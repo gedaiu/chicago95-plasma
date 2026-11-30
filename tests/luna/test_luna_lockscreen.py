@@ -38,7 +38,10 @@ def welcome_reference():
 
 @pytest.fixture(scope="module")
 def ours(qt_app):
-    image = render_qml(qt_app, "LunaLockScreenHarness.qml", (800, 600), {"lockAuthenticator": Authenticator()})
+    image = render_qml(
+        qt_app, "LunaLockScreenHarness.qml", (800, 600),
+        {"lockAuthenticator": Authenticator()}, properties={"selectAccount": True},
+    )
     PREVIEW_DIR.mkdir(parents=True, exist_ok=True)
     image.save(PREVIEW_DIR / "lockscreen.png")
     return image

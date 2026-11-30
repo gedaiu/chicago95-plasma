@@ -15,7 +15,7 @@ FILES = {
     "7": ("segoeui.ttf", "segoeuib.ttf", "segoeuii.ttf", "segoeuiz.ttf"),
 }
 OPTIONAL = {
-    "xp": ("trebucit.ttf", "trebucbi.ttf"),
+    "xp": ("trebucit.ttf", "trebucbi.ttf", "arial.ttf"),
     "7": ("segoeuil.ttf", "seguisb.ttf"),
 }
 

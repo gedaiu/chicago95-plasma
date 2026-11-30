@@ -15,9 +15,9 @@
  */
 pragma ComponentBehavior: Bound
 import QtQuick 2.15
+import QtQuick.Shapes 1.15
 import QtQuick.Window
 import Qt.labs.folderlistmodel 2.15
-import QtQuick.Shapes 1.15
 import "../qml"
 
 Item {
@@ -43,9 +43,10 @@ Item {
         source: "ActiveSessions.qml"
     }
     property string family: "Trebuchet MS"
+    readonly property string panelFamily: locked ? "Tahoma" : family
 
     readonly property real unit: 1
-    readonly property real displayScale: Screen.devicePixelRatio
+    property real displayScale: Screen.devicePixelRatio
     readonly property bool layoutAt120Dpi: displayScale === 1.25
     readonly property real firstRuleHeight: Math.floor(unit * displayScale) / displayScale
     readonly property real secondRuleHeight: Math.round(2 * unit * displayScale) / displayScale - firstRuleHeight
@@ -54,7 +55,7 @@ Item {
     // The SP3 120-DPI footer, including its three device-pixel accent, occupies 122 device rows.
     readonly property real bottomBandTop: height - (layoutAt120Dpi ? 122 / displayScale : 96 * unit)
     readonly property real middleCenterY: (middleBandTop + bottomBandTop) / 2
-    readonly property real dividerX: width / 2 - 2 * unit
+    readonly property real dividerX: width / 2 - (locked && layoutAt120Dpi ? 40 : 2) * unit
     readonly property color skyBlue: "#5a7edc"
     readonly property color bandBlue: "#00309c"
 
@@ -102,6 +103,12 @@ Item {
         return count === 0 ? "" : stockPictures.get(stockPictureOrder[index % count], "fileUrl");
     }
 
+    function openLockedAccount(name, firstCharacter) {
+        if (!locked || !name || accountTiles.count !== 1) return;
+        selectedName = name;
+        accountTiles.itemAt(0).enterPassword(firstCharacter);
+    }
+
     function logIn(userName, password) {
         message = "";
         greeter.login(userName, password, sessionIndex);
@@ -141,41 +148,10 @@ Item {
         width: parent.width
         height: root.bottomBandTop - y
         clip: true
-        Shape {
-            width: 230 * root.unit
-            height: 210 * root.unit
-            ShapePath {
-                strokeColor: "transparent"
-                fillGradient: RadialGradient {
-                    centerX: 60 * root.unit
-                    centerY: 40 * root.unit
-                    centerRadius: 165 * root.unit
-                    focalX: centerX
-                    focalY: centerY
-                    GradientStop {
-                        position: 0
-                        color: "#61ffffff"
-                    }
-                    GradientStop {
-                        position: 1
-                        color: "#00ffffff"
-                    }
-                }
-                startX: 0
-                startY: 0
-                PathLine {
-                    x: 230 * root.unit
-                    y: 0
-                }
-                PathLine {
-                    x: 230 * root.unit
-                    y: 210 * root.unit
-                }
-                PathLine {
-                    x: 0
-                    y: 210 * root.unit
-                }
-            }
+        Image {
+            width: 219 * root.unit
+            height: 207 * root.unit
+            source: "../images/welcome-glow.svg"
         }
     }
 
@@ -279,6 +255,19 @@ Item {
             }
         }
     }
+    HighColorGradient {
+        y: bottomBand.y
+        width: bottomBand.width
+        // Extend the final brush tile to the bottom of the output.
+        height: Math.ceil(bottomBand.height * pixelRatio / 4) * 4 / pixelRatio
+        visible: root.locked && root.layoutAt120Dpi
+        startColor: "#3934ad"
+        endColor: "#00309c"
+        pixelRatio: root.displayScale
+        phaseX: 1
+        phaseY: (Math.round(bottomBand.y * pixelRatio) + 1) % 4
+    }
+
     Rectangle {
         y: root.bottomBandTop
         width: parent.width
@@ -347,7 +336,7 @@ Item {
     XpWordmark {
         id: wordmark
         objectName: "loginWordmark"
-        visible: !root.loggingOn
+        visible: !root.loggingOn && !nativeWordmark.visible
         x: root.shuttingDown ? root.width / 2 + 39 * root.unit : root.dividerX - 21 * root.unit - wordmark.width
         y: root.middleCenterY - 59 * root.unit
         unit: root.unit
@@ -357,6 +346,18 @@ Item {
         company: root.theme.company || ""
         edition: root.theme.brandText ? root.theme.edition || "" : ""
         logo: !root.theme.brandLogo ? "" : String(root.theme.brandLogo).indexOf("/") === 0 ? root.theme.brandLogo : Qt.resolvedUrl("../../" + root.theme.brandLogo)
+    }
+
+    // LOGONUI bitmap 123 is specified in physical pixels, including at 120 DPI.
+    Image {
+        id: nativeWordmark
+        visible: root.locked && !root.shuttingDown && !root.loggingOn && !wordmark.branded
+        width: 137 / root.displayScale
+        height: 86 / root.displayScale
+        x: root.dividerX - 20 * root.unit - width
+        y: Math.round(root.middleCenterY * root.displayScale - height * root.displayScale / 2 - 26) / root.displayScale
+        source: "../images/welcome-wordmark.png"
+        smooth: false
     }
 
     Text {
@@ -377,13 +378,13 @@ Item {
     Text {
         objectName: "screenStatus"
         x: root.shuttingDown ? root.width / 2 + 151 * root.unit - width
-                            : root.dividerX - 171.5 * root.unit - width / 2
-        y: root.middleCenterY + 44 * root.unit
+                            : root.locked ? root.dividerX - 42 * root.unit - width : root.dividerX - 171.5 * root.unit - width / 2
+        y: root.middleCenterY + (root.locked ? 34 : 44) * root.unit
         visible: !root.loggingOn
-        text: root.shuttingDown ? root.shutdownStatus : root.locked ? "To unlock, type your password" : "To begin, click your user name"
+        text: root.shuttingDown ? root.shutdownStatus : root.locked && root.selectedName ? "To unlock, type your password" : "To begin, click your user name"
         color: "#ffffff"
-        font.family: root.family
-        font.pixelSize: (root.shuttingDown ? 18 : 16) * root.unit
+        font.family: root.locked ? "Arial" : root.family
+        font.pixelSize: (root.shuttingDown || root.locked ? 18 : 16) * root.unit
     }
 
     Repeater {
@@ -404,6 +405,7 @@ Item {
         y: root.middleCenterY - height / 2 - 4.5 * root.unit
         spacing: 10 * root.unit
         Repeater {
+            id: accountTiles
             model: root.shuttingDown ? null : root.users
             delegate: LunaUserTile {
                 id: userTile
@@ -412,13 +414,14 @@ Item {
                 name: model.realName || model.name
                 required property int index
                 picture: root.pictureFor(model.icon, index)
+                lockedAccount: root.locked
                 selected: model.name === root.selectedName
                 loggedIn: root.locked || !!root.loggedOnUsers[model.name] || (!!root.theme.previewMode && !!model.loggedIn)
                 visible: !root.loggingOn || selected
                 enabled: !root.loggingOn
                 status: root.loadingStatus
                 failureCount: root.failureCount
-                family: root.family
+                family: root.panelFamily
                 onChosen: root.selectedName = model.name
                 onPasswordAccepted: password => root.logIn(model.name, password)
             }
@@ -511,8 +514,8 @@ Item {
             y: 23 * root.unit
             text: "Turn off computer"
             color: "#ffffff"
-            font.family: root.family
-            font.pixelSize: 17 * root.unit
+            font.family: root.panelFamily
+            font.pixelSize: (root.locked ? 19 : 17) * root.unit
         }
         MouseArea {
             enabled: bottomContent.hasPowerActions
@@ -526,11 +529,11 @@ Item {
             x: root.width - 330 * root.unit
             y: 23 * root.unit
             lineHeight: 1.1
-            visible: !root.locked
+            visible: !root.locked || !root.selectedName
             text: "After you log on, you can add or change accounts.\nJust go to Control Panel and click User Accounts."
             color: "#ffffff"
-            font.family: root.family
-            font.pixelSize: 11 * root.unit
+            font.family: root.panelFamily
+            font.pixelSize: (root.locked ? 12 : 11) * root.unit
         }
         Text {
             id: sessionLink
@@ -600,6 +603,6 @@ Item {
         onPicked: index => root.sessionIndex = index
     }
 
-    Component.onCompleted: if (selectedName === "" && userRepeater.count === 1)
+    Component.onCompleted: if (!locked && selectedName === "" && userRepeater.count === 1)
         selectedName = userRepeater.itemAt(0).label
 }

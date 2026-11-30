@@ -17,6 +17,11 @@
   },
   "file_manager_scale": 1.25,
   "session_screens": {
+    "lock-screen": {
+      "640x480": {"frame": "lock-screen/640x480.png", "exclude": [64, 0, 84, 24], "scale": 1.25},
+      "password-typed": {"frame": "lock-screen/password-typed.png", "entry": "typed", "exclude": [64, 0, 84, 24], "scale": 1.25},
+      "rejected": {"frame": "lock-screen/rejected.png", "failed": true, "exclude": [64, 0, 84, 24], "scale": 1.25}
+    },
     "sign-in": {
       "640x480": {"frame": "sign-in.png"}
     }

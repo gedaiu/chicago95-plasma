@@ -4,9 +4,12 @@ import QtQuick 2.15
 Bevel {
     id: button
     property alias label: caption.text
-    property alias family: caption.font.family
+    property alias family: caption.family
     property alias glyph: captionGlyph.source
     property real captionOffset: 0
+    property real captionXOffset: 0
+    property bool largeGlyph: false
+    property real glyphScale: 1
     property bool held: mouse.pressed && mouse.containsMouse
     signal clicked
     width: 75
@@ -14,29 +17,58 @@ Bevel {
     style: held ? "pressed" : "raised"
     activeFocusOnTab: true
     ClassicText {
+        visible: button.modern && !button.enabled && !captionGlyph.visible
+        x: caption.x + button.edge / 2
+        y: caption.y + button.edge
+        text: caption.text
+        family: button.family
+        color: "white"
+    }
+    ClassicText {
         id: caption
         visible: !captionGlyph.visible
+        color: button.modern && !button.enabled ? button.shadow : "black"
         anchors.centerIn: parent
-        anchors.horizontalCenterOffset: button.held ? 1 : 0
+        anchors.horizontalCenterOffset: button.captionXOffset + (button.held ? 1 : 0)
         anchors.verticalCenterOffset: button.captionOffset + (button.held ? 1 : 0)
     }
     Image {
         id: captionGlyph
         visible: source.toString() !== ""
-        width: 16
-        height: 14
+        width: (button.largeGlyph ? 21 : 16) * button.glyphScale
+        height: (button.largeGlyph ? 19 : 14) * button.glyphScale
+        sourceSize: button.largeGlyph ? Qt.size(Math.round(21 / Screen.devicePixelRatio), Math.round(19 / Screen.devicePixelRatio)) : Qt.size(-1, -1)
         x: button.held ? 1 : 0
         y: x
         smooth: false
     }
-    Rectangle {
-        visible: button.activeFocus
-        anchors.fill: parent
-        anchors.margins: 4
-        color: "transparent"
-        border.width: 1
-        border.color: "#000000"
-        opacity: 0.6
+    Item {
+        id: focusFrame
+        x: 4 * button.edge
+        y: x
+        width: Math.round(button.width / button.edge) - 8
+        height: Math.round(button.height / button.edge) - 8
+        transformOrigin: Item.TopLeft
+        scale: button.edge
+        // One dot per pair of pixels. Scene rectangles stay sharp at fractional output scales.
+        Repeater {
+            model: button.activeFocus ? Math.ceil(focusFrame.width / 2) : 0
+            Item {
+                required property int index
+                x: 2 * index
+                Rectangle { x: 1; visible: parent.x + x < focusFrame.width; width: 1; height: 1; color: "black" }
+                Rectangle { x: focusFrame.height % 2; y: focusFrame.height - 1; visible: parent.x + x < focusFrame.width; width: 1; height: 1; color: "black" }
+            }
+        }
+        Repeater {
+            model: button.activeFocus ? Math.ceil(focusFrame.height / 2) : 0
+            Item {
+                required property int index
+                y: 2 * index
+                Rectangle { y: 1; visible: parent.y + y < focusFrame.height; width: 1; height: 1; color: "black" }
+                Rectangle { x: focusFrame.width - 1; y: focusFrame.width % 2; visible: parent.y + y < focusFrame.height; width: 1; height: 1; color: "black" }
+            }
+        }
     }
     MouseArea {
         id: mouse

@@ -1305,7 +1305,7 @@ qt_qml_dir() {
 apply_shell_menu() { python_applier shell_menu; }
 
 step_tools_common() { # shared by every PySide6 component; idempotent
-  local luna_module lib_module
+  local luna_module lib_module lock_asset
   [ "${TOOLS_COMMON_DONE:-0}" = 1 ] && return
   TOOLS_COMMON_DONE=1
   apply_shell_menu
@@ -1313,6 +1313,9 @@ step_tools_common() { # shared by every PySide6 component; idempotent
   # Every module of lib/: the tools import them from here, and one left out stops them at start.
   for lib_module in "$REPO"/lib/*.py; do put_file "$lib_module" ~/.local/lib/chicago95/"$(basename "$lib_module")"; done
   put_file "$REPO/data/2000-logon-banner.png" ~/.local/share/chicago95/2000-logon-banner.png
+  for lock_asset in 2000-lock-banner.png xp-lock-banner.png; do
+    put_file "$REPO/data/$lock_asset" ~/.local/share/chicago95/"$lock_asset"
+  done
   put_file "$REPO/data/xp-logon-banner.png" ~/.local/share/chicago95/xp-logon-banner.png
   put_file "$REPO/aero/shutdown-button.svg" ~/.local/share/chicago95/aero-shutdown-button.svg
   # The XP modules and screens whatever the look: the Control Panel previews XP's screens from any look (its log on,
@@ -1685,10 +1688,13 @@ step_lockscreen() {
       put_tree "$art" "$dst/contents/lockscreen/classic/aero-art"
       put_file "$(login_logo)" "$dst/contents/lockscreen/classic/brand-logo.$(extension "$(login_logo)")"
     elif [ "$(lockscreen_style)" = 2000 ]; then
-      local banner="$STATE_DIR/lock-banner.png"
+      local banner="$STATE_DIR/lock-banner.png" edition=2000
+      [ "$SETUP_START_MENU_STYLE" != 2001 ] || edition=XP
+      put_file "$REPO/luna/qml/HighColorGradient.qml" "$dst/contents/lockscreen/classic/HighColorGradient.qml"
+      run python3 "$REPO/setup/make_nt_dialog_fonts.py" "$edition" "$dst/contents/lockscreen/classic" || return 1
       write_branding
       run mkdir -p "$STATE_DIR"
-      run env QT_QPA_PLATFORM=offscreen python3 "$REPO/bin/chicago95-shutdown" --login-banner "$banner" || return 1
+      run env QT_QPA_PLATFORM=offscreen python3 "$REPO/bin/chicago95-shutdown" --lock-banner "$banner" || return 1
       put_file "$banner" "$dst/contents/lockscreen/classic/brand-banner.png"
     fi
   fi

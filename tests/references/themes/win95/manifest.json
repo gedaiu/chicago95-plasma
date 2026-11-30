@@ -9,6 +9,11 @@
   "file_manager_gtk3_reference": "file-manager/navigation-toolbar.png",
   "radio_scale": 1,
   "session_screens": {
+    "lock-screen": {
+      "640x480": {"frame": "lock-screen/640x480.png", "caret_visible": false, "exclude": [64, 0, 84, 24]},
+      "password-typed": {"frame": "lock-screen/password-typed.png", "entry": "typed", "exclude": [64, 0, 84, 24]},
+      "rejected": {"frame": "lock-screen/rejected.png", "failed": true, "exclude": [64, 0, 84, 24]}
+    },
     "sign-in": {
       "640x480": {"frame": "sign-in.png"}
     }

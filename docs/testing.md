@@ -187,6 +187,7 @@ python3 -m pytest tests/visual/parity.py -q -k "device_manager or start_menu"
 python3 -m pytest tests/visual/parity.py -q -k properties
 python3 -m pytest tests/visual/parity.py -q -k control_panel_hover
 python3 -m pytest tests/visual/parity.py -q -k motion
+python3 -m pytest tests/visual/parity.py -q -k "lock-screen or lock_screen or unlock_window"
 ```
 
 The suite discovers each theme's manifest under [tests/references/themes](../tests/references/themes).
@@ -257,7 +258,7 @@ meet without treating antialiasing as an intersection.
 | Boot | Qt, generated Plymouth artwork | Full sampled frames on all six looks. Both compare 11 Windows 95 phases, 20 Windows 98 strip phases, six Windows 2000 strip phases and 45 Windows 7 animation phases. Windows 2000 also has a Qt playback cadence check. |
 | Sign-in | Qt Quick | Credential screens and sampled input states. The Windows 7 sign-in arrow has native 96 DPI captures for rest, hover, press, drag outside and release outside. The renderer verifies that the cancelled press sends no authentication request. |
 | Post-login | Qt Quick | Windows 2000 compares the 120-DPI status window, bounds, dialog fill and banner-strip travel speed. |
-| Lock screen | Qt Quick | Windows 2000 compares the empty and typed unlock fields, the rejected-password dialog, and the prompt bounds at 120 DPI. Aero compares the credential prompt at 800×600 and 1024×768. |
+| Lock screen | Qt Quick, installed Plasma greeter on KWin | Full frames for empty, typed, and rejected passwords on 95, 98, 2000 and XP Classic. The 9x references show the guest’s password-protected screen saver at 96 and 120 DPI respectively. XP Luna starts at its account tile. Aero compares 800×600 and 1024×768. A separate installed-greeter test checks the password field bounds or Luna’s idle tile and divider for every theme. |
 | Radio controls | GTK 3, GTK 4, Qt, SVG | Idle and selected indicators on all six looks at their captured DPI. XP Luna compares idle, hover and held press in both selection states across Qt and both GTK versions at 120 DPI. Windows 98, Windows 2000 and XP Classic also compare the installed SVG source at its native size. |
 | File manager | Thunar (GTK 3), GNOME Files (GTK 4) | Navigation bands against Explorer on all six looks in GTK 3 and four looks in GTK 4. Win95 and Win98 GTK 4 coverage checks the Classic title strip across the sidebar seam. GTK 4 also checks the Luna Address field fill and Aero's address and Back/Forward states. |
 | Control Panel | Qt | Icon view from Windows 95 through XP and Category View on XP and Windows 7. XP tests compare all ten category icons, the page background, and the native link underline on hover and exit. Windows 7 compares the steady hover and opening at 96 DPI, the focused heading after a cancelled click, and three hover exits at 144 DPI. The rendered window requests the guest client size at the captured DPI. |

@@ -477,6 +477,12 @@ Each sheet contains fourteen copies of the 1280 × 1024 QEMU framebuffer reduced
 midpoints relative to the click release and the duration of each screenshot call.
 The sparse capture distinguishes the moving strip from the stationary window client.
 
+The Windows 95 OSR2 and Windows 98 SE `lock-screen/` folders contain 640 × 480
+QEMU framebuffer captures of the password-protected screen saver. The three
+frames show the empty password box, three entered characters, and the “Passwords”
+message after submitting them. Windows 95 used 96 DPI and Windows 98 used 120 DPI.
+Each manifest gives the rectangle containing the guest pointer.
+
 The Windows 2000 Professional `themes/win2k/lock-screen/` frames came from the
 local QEMU guest at 1280 × 1024, 120 DPI and RGB565. Ctrl+Alt+Delete and **Lock
 Computer** opened the unlock prompt. The next two frames show three sample
@@ -494,7 +500,17 @@ The Luna `themes/winxp/lock-screen/1280x1024.png` frame came from the local
 SP3 guest at 120 DPI in RGB565. Win+L opened the Welcome screen with the
 signed-in `ref` account. That guest account has no password, so the frame
 shows the account tile before unlocking. The comparison supplies its
-portrait to the production lock-screen renderer as account data.
+original 48 × 48 Chess portrait from the XP installation disc’s `I386/CHESS.BM_`
+to the renderer as account data. The stock wordmark is LOGONUI bitmap 123.
+The Windows 7 Professional wordmark is bitmap 120 from the guest's
+`Windows/Branding/Basebrd/basebrd.dll`.
+
+The Windows 2000 and XP Classic unlock banners use MSGINA bitmap resources
+101 and 103. The message font corrections in `setup/tahoma-message-strikes.json`
+come from calling `GetGlyphOutlineW(GGO_BITMAP)` on 14-pixel Tahoma in both
+reference guests with an identity transform. Each entry records the black-box
+width, horizontal bearing, ascent, advance and monochrome rows. Setup matches
+the installed font’s outline and hinting tables before using those strikes.
 
 The Windows 2000 `themes/win2k/post-login/1280x1024.png` frame follows automatic
 logon in the same guest. It shows “Loading your personal settings...” before the

@@ -18,25 +18,40 @@ Rectangle {
     // "config" is the SDDM theme configuration, injected by the greeter; the lock screen sets modern itself.
     property bool modern: typeof config !== "undefined" && config.loginStyle === "2000"
     // qmllint enable unqualified
-    readonly property color face: scheme.window
+    property color face: scheme.window
     readonly property color white: "#ffffff"
     readonly property color light: modern ? face : Qt.rgba(Math.floor((face.r * 255 + 255) / 2) / 255,
         Math.floor((face.g * 255 + 255) / 2) / 255, Math.floor((face.b * 255 + 255) / 2) / 255, 1)
     readonly property color shadow: modern ? "#808080" : Qt.darker(face, 1.5)  // two thirds of the face
     readonly property color dark: modern ? "#404040" : "#000000"
     readonly property bool sunken: style === "sunken" || style === "pressed"
-    readonly property int outline: isDefault ? 1 : 0
+    property real edge: 1
+    readonly property real outline: isDefault ? edge : 0
     // A held button is dark outside, a text field is grey outside; both are white at the bottom right.
     readonly property color outerTopLeft: style === "pressed" ? dark : sunken ? shadow : style === "window" ? light : white
     readonly property color innerTopLeft: style === "pressed" ? shadow : sunken ? dark : style === "window" ? white : light
 
-    color: style === "sunken" ? scheme.base : face
+    color: style === "sunken" && edge === 1 ? scheme.base : face
     border.width: outline
     border.color: "#000000"
 
     Item {
-        anchors.fill: parent
-        anchors.margins: bevel.outline
+        // Lay out the bevel in whole device pixels. Rounding each nested logical
+        // rectangle independently doubles some borders at 125 percent scale.
+        x: bevel.outline
+        y: bevel.outline
+        width: bevel.edge === 1 ? bevel.width - 2 * bevel.outline : Math.round((bevel.width - 2 * bevel.outline) / bevel.edge)
+        height: bevel.edge === 1 ? bevel.height - 2 * bevel.outline : Math.round((bevel.height - 2 * bevel.outline) / bevel.edge)
+        transformOrigin: Item.TopLeft
+        scale: bevel.edge
+        Rectangle {
+            visible: bevel.style === "sunken" && bevel.edge !== 1
+            x: 2
+            y: 2
+            width: Math.max(0, parent.width - 4)
+            height: Math.max(0, parent.height - 4)
+            color: scheme.base
+        }
 
         Rectangle {
             x: 0

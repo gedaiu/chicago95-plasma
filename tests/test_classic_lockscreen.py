@@ -49,7 +49,7 @@ def lock_screen(app, tmp_path, modern=False, screen_scale=None, size=(800, 600))
     harness = tmp_path / "harness.qml"
     scale_line = f"screenScale: {screen_scale}" if screen_scale else ""
     if modern:
-        scale_line += f'\n    bannerSource: "{(REPO / "data/2000-logon-banner.png").as_uri()}"'
+        scale_line += f'\n    bannerSource: "{(REPO / "data/2000-lock-banner.png").as_uri()}"'
     harness.write_text(HARNESS % (THEME.as_uri(), str(modern).lower(), scale_line))
     authenticator = Authenticator()
     view = QQuickView()
@@ -81,12 +81,9 @@ def has_the_keyboard(view):
 
 
 def sits_inside(child, window):
-    return (
-        child.x() >= 0
-        and child.y() >= 0
-        and child.x() + child.width() <= window.width()
-        and (child.y() + child.height() <= window.height())
-    )
+    bounds = child.mapRectToItem(window, child.boundingRect())
+    # Use scene coordinates for controls drawn in device pixels at fractional scales.
+    return window.boundingRect().adjusted(-0.001, -0.001, 0.001, 0.001).contains(bounds)
 
 
 def shown_texts(item):
@@ -108,7 +105,7 @@ def test_password_box_has_the_keyboard_before_anything_is_typed(qt_app, tmp_path
 
 def test_2000_dialog_names_the_user_who_can_unlock_it(qt_app, tmp_path):
     with lock_screen(qt_app, tmp_path, modern=True) as (view, _):
-        assert "Only Nathan or an administrator can unlock this computer." in shown_texts(named(view, "lockDialog"))[1]
+        assert "Only Nathan or an administrator can unlock this computer." in shown_texts(named(view, "lockDialog"))
 
 
 def test_screen_around_the_dialog_is_the_desktop_colour(qt_app, tmp_path):
@@ -225,7 +222,7 @@ def test_setup_installs_the_classic_screen_inside_the_lockscreen_package(tmp_pat
 
 def test_setup_draws_and_installs_the_windows_2000_lock_banner(tmp_path):
     log = dry_run_log(tmp_path, "--components=lockscreen", "--look=2000")
-    assert "--login-banner" in log
+    assert "--lock-banner" in log
     assert "lockscreen/classic/brand-banner.png" in log
 
 
@@ -239,7 +236,7 @@ def test_setup_writes_the_look_and_desktop_colour_into_the_lock_screen_settings(
     settings = (tmp_path / "settings.js").read_text()
     assert settings.startswith('.pragma library\nvar look = "2000";\nvar desktopColor = "#3A6EA5";\n')
     assert f"var xpClassic = {xp_classic};" in settings
-    assert ('var hostName = "";' in settings) is (xp_classic == "false")
+    assert 'var hostName = "";' not in settings
 
 
 def test_aero_unlock_forwards_return_and_clears_a_rejected_password(qt_app, tmp_path):

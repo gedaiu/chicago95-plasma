@@ -1205,9 +1205,22 @@ def lockscreen_settings(setup):
     text = f".pragma library\nvar look = {js_string(choices['LOGIN_STYLE'])};\nvar desktopColor = {js_string(background_color(choices))};\n"
     xp_classic = choices["LOGIN_STYLE"] == "2000" and choices["START_MENU_STYLE"] == "2001"
     text += f"var xpClassic = {'true' if xp_classic else 'false'};\n"
-    text += f"var hostName = {js_string(os.uname().nodename if xp_classic else '')};\n"
+    if choices["LOGIN_STYLE"] == "2000":
+        bundled = all((directory / "classic" / f"Dialog120-{style}.ttf").is_file() for style in ("Regular", "Bold", "Message"))
+        text += f"var dialogFonts = {str(bundled).lower()};\n"
+    text += f"var hostName = {js_string(os.uname().nodename if choices['LOGIN_STYLE'] == '2000' else '')};\n"
+    if choices["LOGIN_STYLE"] in ("2000", "classic", "luna"):
+        text += f"var outputScale = {float(choices.get('SCALE') or 1)};\n"
+    if choices["LOGIN_STYLE"] in ("2000", "classic"):
+        face = choices.get("FACE") or ("#D4D0C8" if choices["LOGIN_STYLE"] == "2000" else "#C0C0C0")
+        text += f"var faceColor = {js_string(face)};\n"
+        account = setup.environment.get("USER") or setup.output_of("id", "-un").strip()
+        text += f"var accountName = {js_string(account)};\n"
     if choices["LOGIN_STYLE"] == "aero":
-        logo = f"classic/brand-logo.{extension(login_logo(setup))}"
+        artwork = Path(login_logo(setup))
+        logo = f"classic/brand-logo.{extension(str(artwork))}"
+        original_flag = artwork == setup.repo / "sddm/Chicago95Plasma/AeroBrandFlag.svg"
+        text += f"var originalFlag = {str(original_flag).lower()};\n"
         text += f"var brandText = {js_string(choices['BANNER_TEXT'])};\nvar brandEdition = {js_string(choices['EDITION'])};\nvar brandLogo = {js_string(logo)};\n"
     setup.write_file(directory / "settings.js", text)
     setup.show_copy(f"(lock screen look {choices['LOGIN_STYLE']})", directory / "settings.js")

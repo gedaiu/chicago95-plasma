@@ -1,6 +1,8 @@
 """Renders the login theme (sddm/Chicago95Plasma) without SDDM, with lib/login_preview's stand-ins for the
 objects SDDM gives a theme, so tests can compare the dialog with the original screenshots."""
 
+import subprocess
+import sys
 from contextlib import contextmanager
 from pathlib import Path
 
@@ -110,22 +112,31 @@ AeroLockScreen {
         view.close()
 
 
-def render_classic_lock(folder, size, banner, *, typed=False, rejected=False, xp_classic=False):
+def render_classic_lock(folder, size, banner=None, *, look="2000", typed=False, rejected=False, caret_visible=None):
     from reference import qimage_to_pil
 
     theme = prepare_login_theme(THEME, folder, banner=banner).parent
+    if look in ("2000", "2001"):
+        edition = "XP" if look == "2001" else "2000"
+        subprocess.run([sys.executable, REPO / "setup/make_nt_dialog_fonts.py", edition, theme], check=True)
+    dialog_fonts = all((theme / f"Dialog120-{style}.ttf").is_file() for style in ("Regular", "Bold", "Message"))
     scene = theme / "test-lock.qml"
     scene.write_text("""import QtQuick
 ClassicLockScreen {
     userName: "ref"
-    modern: true
-    bannerSource: Qt.resolvedUrl("brand-banner.png")
     authenticator: QtObject { signal failed(int kind) }
     onPasswordEntered: authenticator.failed(0)
 }""")
     view = QQuickView()
     view.setResizeMode(QQuickView.SizeRootObjectToView)
-    view.setInitialProperties({"xpClassic": xp_classic, "hostName": "XP-REFERENCE"})
+    view.setInitialProperties({
+        "modern": look in ("2000", "2001"), "xpClassic": look == "2001",
+        "dialogFonts": dialog_fonts,
+        "gradientSource": QUrl.fromLocalFile(str(REPO / "luna/qml/HighColorGradient.qml")),
+        "hostName": "XP-REFERENCE" if look == "2001" else "REF-0F850E84937",
+        "fullName": "" if look == "2001" else "ref",
+        "bannerSource": QUrl.fromLocalFile(str(theme / "brand-banner.png")) if banner else QUrl(),
+    })
     view.resize(*size)
     view.setSource(QUrl.fromLocalFile(str(scene)))
     assert not view.errors()
@@ -137,6 +148,8 @@ ClassicLockScreen {
                 QTest.keyClick(view, key)
             if rejected:
                 QTest.keyClick(view, Qt.Key_Return)
+        if caret_visible is not None:
+            view.activeFocusItem().setProperty("cursorVisible", caret_visible)
         QTest.qWait(120)
         return qimage_to_pil(view.grabWindow())
     finally:

@@ -432,20 +432,39 @@ def gtk_face(directory, state, index):
     return screen.crop((x0 + dx, y0 + dy, x1 + dx, y1 + dy))
 
 
-@pytest.mark.parametrize("theme", ("win95", "win98"))
-@pytest.mark.parametrize("state", ("rest", "hover", "pressed", "disabled"))
-def test_9x_gtk3_close_face_reaches_the_windows_bottom_edge(theme, state, live_gtk):
+@pytest.mark.parametrize("theme", ("win95", "win98", "win2k", "winxp-classic"))
+@pytest.mark.parametrize("state", ("rest", "hover", "pressed", "disabled", "restore"))
+def test_classic_gtk3_close_and_restore_face_edges(theme, state, live_gtk):
     _, metadata = THEMES[theme]
     look = metadata["look"]
     directory = live_gtk(look, metadata["caption_scale"]) / "caption-gtk-3.0"
-    index = BUTTONS.index("close")
+    index = BUTTONS.index("maximize" if state == "restore" else "close")
     expected, _ = face_region(caption_reference(look), look, state, index)
     actual = gtk_face(directory, state, index)
+    if look in ("2000", "2001"):
+        actual = rgb565(actual)
+    assert actual.size == expected.size
     # Check the straight edges between the corners and clear of the guest pointer.
     width, height = expected.size
-    for y in (0, height - 1):
+    rows = (1, height - 2, height - 1) if state == "restore" else (0, height - 1)
+    for y in rows:
         edge = (1, y, width - 6, y + 1)
         np.testing.assert_array_equal(np.asarray(actual.crop(edge)), np.asarray(expected.crop(edge)))
+
+
+@pytest.mark.parametrize("theme", ("win2k", "winxp-classic"))
+@pytest.mark.parametrize("state", ("rest", "hover", "pressed", "disabled"))
+def test_nt_gtk3_maximize_glyph_has_native_top_bar(theme, state, live_gtk):
+    _, metadata = THEMES[theme]
+    look = metadata["look"]
+    directory = live_gtk(look, metadata["caption_scale"]) / "caption-gtk-3.0"
+    index = BUTTONS.index("maximize")
+    expected, _ = face_region(caption_reference(look), look, state, index)
+    actual = rgb565(gtk_face(directory, state, index))
+    # Inside the two-pixel top bar the ink is solid, including the disabled gray.
+    offset = int(state == "pressed")
+    bar = (5 + offset, 4 + offset, 14 + offset, 6 + offset)
+    np.testing.assert_array_equal(np.asarray(actual.crop(bar)), np.asarray(expected.crop(bar)))
 
 
 @pytest.mark.parametrize("theme", ("win95", "win98"))
@@ -3476,6 +3495,80 @@ def session_screen_images(theme, component, state, tmp_path):
     with Image.open(output) as frame:
         actual = rgb565(frame) if metadata["look"] in ("2000", "2001", "luna") else frame.convert("RGB")
     return expected, actual, capture
+
+
+@pytest.mark.parametrize("theme", THEMES)
+def test_installed_lock_screen_positions_the_credentials_like_windows(theme, installed, visual_output):
+    folder, metadata = THEMES[theme]
+    # Index every theme, so removing a lock-screen entry fails the test during setup.
+    captures = metadata["session_screens"]["lock-screen"]
+    capture = next(capture for state, capture in captures.items() if "x" in state)
+    with Image.open(folder / capture["frame"]) as image:
+        native = image.convert("RGB")
+    scale = capture.get("scale", 1)
+    size = tuple(round(length / scale) for length in native.size)
+    session = installed(metadata["look"], scale, screen=size, components=("lockscreen",), aero_background=None)
+    output = visual_output / theme / "lock-screen" / "plasma"
+    output.mkdir(parents=True, exist_ok=True)
+    # Testing mode opens the installed Plasma shell on the nested compositor and its private session bus.
+    script = session.work / "lock-preview.sh"
+    greeter = Path(subprocess.check_output(["qtpaths6", "--query", "QT_INSTALL_LIBEXECS"], text=True).strip())
+    greeter = greeter / "kscreenlocker_greet"
+    if not greeter.exists():
+        greeter = Path("/usr/libexec/kscreenlocker_greet")
+    assert greeter.is_file(), "The installed greeter is required for the lock-screen visual comparison"
+    frame = output / "installed.png"
+    log = output / "greeter.log"
+    script.write_text(
+        f"#!/bin/sh\nset -eu\n{quote(str(greeter))} --testing --immediateLock --shell org.kde.plasma.desktop "
+        f">{quote(str(log))} 2>&1 &\npid=$!\ntrap 'kill \"$pid\" 2>/dev/null || true' EXIT\n"
+        f"for attempt in $(seq 1 100); do\n"
+        f"    kill -0 \"$pid\" && grep -q '^Locked at ' {quote(str(log))} && break\n"
+        f"    sleep 0.1\ndone\n"
+        f"grep -q '^Locked at ' {quote(str(log))}\n"
+        # KWin fades in the surface after the greeter reports the lock.
+        f"sleep 2\nspectacle -b -n -f -o {quote(str(frame))}\n"
+    )
+    run_session(session.work, script, session.environment, size, scale=scale)
+    with Image.open(frame) as image:
+        actual = image.convert("RGB")
+    assert actual.size == native.size
+    if theme in ("win2k", "winxp-classic"):
+        # A flat fallback gradient can have correct geometry even when the greeter
+        # blocks the caption brush. Native RGB565 varies vertically within each column.
+        for image in (actual, native):
+            green = np.asarray(image)[228:236, 625:760, 1]
+            assert np.count_nonzero(np.ptp(green, axis=0) >= 2) > green.shape[1] // 3
+        assert "Binding loop detected" not in log.read_text()
+    if theme == "winxp":
+        # XP initially shows the logged-on tile. Its vertical divider is the only bright line
+        # crossing the middle of the page, and the password box appears after account selection.
+        def divider(image):
+            band = np.asarray(image)[450:550, 500:621, 0]
+            return np.flatnonzero(np.all(band > 120, axis=0))
+        assert divider(native).size == 1
+        np.testing.assert_array_equal(divider(actual), divider(native))
+        for image in (native, actual):
+            tile = np.asarray(image)[455:545, 625:985]
+            assert np.count_nonzero(tile[:, :, 0] < 55) > 1500
+            assert not np.any(np.all(tile.min(axis=2)[:, 94:194] > 245, axis=1))
+        return
+
+    # Locate the uninterrupted white interior of the password box. Scanning the neighborhood
+    # includes room for a displaced, shortened, or missing control to fail independently.
+    search = {
+        "win95": (180, 235, 350, 273), "win98": (140, 234, 353, 281),
+        "win2k": (545, 454, 796, 490), "winxp-classic": (545, 454, 796, 490),
+        "win7": (275, 387, 519, 421),
+    }[theme]
+
+    def field(image):
+        white = np.asarray(image.crop(search)).min(axis=2) >= 248
+        rows = np.flatnonzero(white.sum(axis=1) > white.shape[1] * 0.7)
+        assert len(rows) > 12, "Missing password field"
+        columns = np.flatnonzero(white[rows].sum(axis=0) > len(rows) * 0.7)
+        return np.array((columns[0], rows[0], columns[-1], rows[-1]))
+    np.testing.assert_allclose(field(actual), field(native), atol=int(scale != 1), rtol=0)
 
 
 def test_win2k_unlock_window_bounds(tmp_path):

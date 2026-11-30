@@ -18,6 +18,7 @@ Item {
     property string name
     property url picture
     property bool loggedIn: false
+    property bool lockedAccount: false
     property bool selected
     readonly property bool hovered: hover.hovered
     readonly property bool highlighted: selected || hovered
@@ -28,15 +29,20 @@ Item {
     readonly property alias password: passwordInput.text
     readonly property real unit: parent && parent.unit ? parent.unit : 1
 
+    function enterPassword(firstCharacter) {
+        passwordInput.forceActiveFocus();
+        if (firstCharacter) passwordInput.insert(passwordInput.cursorPosition, firstCharacter);
+    }
+
     signal chosen
     signal passwordAccepted(string password)
 
-    width: 365 * unit
+    width: (lockedAccount ? 342 : 365) * unit
     height: 70 * unit
 
     // XP fades idle accounts; hovering restores the portrait and lettering,
     // while the blue selection panel only appears after clicking an account.
-    opacity: highlighted || status !== "" ? 1 : 0.5
+    opacity: highlighted || lockedAccount || status !== "" ? 1 : 0.5
     Behavior on opacity {
         NumberAnimation {
             duration: 120
@@ -54,12 +60,18 @@ Item {
             passwordInput.forceActiveFocus();
     }
 
+    Image {
+        visible: tile.lockedAccount && tile.status === ""
+        anchors.fill: parent
+        source: "../images/welcome-account-panel.svg"
+    }
     Rectangle {
+        visible: !tile.lockedAccount
         id: edge
         objectName: "selectionEdge"
         anchors.fill: parent
         radius: 8 * tile.unit
-        opacity: tile.status === "" && tile.selected ? 1 : 0
+        opacity: tile.status === "" && (tile.selected || tile.lockedAccount) ? 1 : 0
         Behavior on opacity {
             NumberAnimation {
                 duration: 120
@@ -83,8 +95,9 @@ Item {
         width: parent.width - tile.unit
         height: parent.height - 2 * tile.unit
         radius: 8 * tile.unit
+        visible: !tile.lockedAccount
         objectName: "selectionFill"
-        opacity: tile.status === "" && tile.selected ? 1 : 0
+        opacity: tile.status === "" && (tile.selected || tile.lockedAccount) ? 1 : 0
         Behavior on opacity {
             NumberAnimation {
                 duration: 120
@@ -110,18 +123,18 @@ Item {
     Rectangle {
         objectName: "avatarFrame"
         x: 10 * tile.unit
-        y: 10 * tile.unit
+        y: (tile.lockedAccount ? 8 : 10) * tile.unit
         width: 52 * tile.unit
         height: 52 * tile.unit
         radius: 3 * tile.unit
-        color: tile.status !== "" || !tile.highlighted ? "#a6b6ce" : "#ffb600"
+        color: tile.status !== "" || !(tile.highlighted || tile.lockedAccount) ? "#a6b6ce" : "#ffb600"
         Rectangle {
             x: tile.unit
             y: tile.unit
             width: parent.width - 2 * tile.unit
             height: parent.height - tile.unit
             radius: 2 * tile.unit
-            color: tile.status !== "" || !tile.highlighted ? "#ffffff" : "#ffee00"
+            color: tile.status !== "" || !(tile.highlighted || tile.lockedAccount) ? "#ffffff" : "#ffee00"
         }
         Rectangle {
             id: face
@@ -178,21 +191,21 @@ Item {
         x: 75 * tile.unit
         // The name stays aligned with the portrait's top in idle, hover and
         // selected states (EEuBC6NcOnA, 0:38); only the password row appears.
-        y: 8 * tile.unit
+        y: (tile.lockedAccount ? 6 : 8) * tile.unit
         text: tile.name
         color: "#ffffff"
         font.family: tile.family
-        font.pixelSize: 16 * tile.unit
+        font.pixelSize: (tile.lockedAccount ? 19 : 16) * tile.unit
     }
     Text {
         objectName: "userStatus"
         visible: tile.selected || tile.loggedIn
-        x: 75 * tile.unit
-        y: 34 * tile.unit
+        x: (tile.lockedAccount ? 73 : 75) * tile.unit
+        y: (tile.lockedAccount ? 27 : 34) * tile.unit
         text: tile.status || (tile.loggedIn ? "Logged on" : "Type your password")
         color: tile.status !== "" ? "#083399" : "#ffffff"
         font.family: tile.family
-        font.bold: tile.status !== ""
+        font.bold: tile.lockedAccount || tile.status !== ""
         font.pixelSize: 11 * tile.unit
     }
 

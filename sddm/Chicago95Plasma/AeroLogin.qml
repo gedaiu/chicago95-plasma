@@ -17,6 +17,7 @@ Rectangle {
     property url userPicture
     property string brandText
     property string brandEdition
+    property bool originalFlag: String(brandLogo).endsWith("/AeroBrandFlag.svg")
     property url brandLogo
     property string account: lastUser || users[0] || ""
     property bool choosing: !account
@@ -368,12 +369,22 @@ Rectangle {
         Keys.onEnterPressed: page.clear()
         onClicked: page.clear()
     }
+    Image {
+        id: stockWordmark
+        visible: page.unlockOnly && page.originalFlag && page.brandText === "Windows 7" && page.brandEdition === "Professional"
+        anchors.horizontalCenter: parent.horizontalCenter
+        anchors.bottom: parent.bottom
+        anchors.bottomMargin: 23
+        width: 350
+        height: 50
+        source: visible ? "AeroProfessionalWordmark.png" : ""
+    }
     Row {
         anchors.horizontalCenter: parent.horizontalCenter
         anchors.bottom: parent.bottom
         anchors.bottomMargin: page.brandEdition ? 29 : 22
         spacing: 7
-        visible: !!page.brandText || !!page.brandLogo.toString()
+        visible: !stockWordmark.visible && (!!page.brandText || !!page.brandLogo.toString())
         Image {
             width: page.brandEdition ? 28 : 35
             height: width

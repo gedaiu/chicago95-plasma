@@ -77,50 +77,52 @@ def gtk3_classic_caption_120(kind, colours, pressed, disabled):
     """Fit the classic face to GTK 3's 2× backing grid at 120 DPI."""
     face, _light, shadow, dark = colours
     is_9x = dark == "#000000"
-    close_9x = kind == "close" and is_9x
-    # At 125%, one pixel of the 2× backing buffer is 0.625 SVG units.
-    left = "-.625" if kind == "minimize" else "0"
-    rim = f'<path d="M{left} 0H20V1.25H.75V18H{left}z" fill="{dark if pressed else HILIGHT}"/>'
+    # One backing pixel spans 0.625 units on the Windows device grid. Keep the
+    # artwork at native size and align its straight edges before Cairo snaps them.
+    x = -0.4375 if kind == "minimize" else -0.25
+    y = 0.25 if is_9x else 0
+    if kind == "restore":
+        # Maximizing changes where GTK places the header on the backing grid.
+        y = -0.25 if is_9x else 0.5
+    left = -0.625 if kind == "minimize" else 0
+    bottom = 18 + max(0, y) if kind == "restore" else 18
+    bevel_x = -0.25 if is_9x else x
+    inner_x = 1 + bevel_x
+    inner_y = 1 + y
+    rim = (
+        f'<path d="M{left:g} 0H20V{inner_y:g}H{inner_x:g}V{bottom:g}H{left:g}z"'
+        f' fill="{dark if pressed else HILIGHT}"/>'
+    )
     if pressed:
-        # The inset shadow stops above the last row of the pressed 9x Close face.
-        shadow_bottom = 17 if close_9x else 18
-        rim += f'<path d="M.75 1.25H19V2.15H1.75V{shadow_bottom}H.75z" fill="{shadow}"/>'
+        inset_top = 2.15 if is_9x else 2 + y
+        inset_bottom = 18 if is_9x and kind != "close" else 17
+        bevel = f"M{inner_x:g} {inner_y:g}H{19 + bevel_x:g}V{inset_top:g}H{2 + bevel_x:g}V{inset_bottom}H{inner_x:g}z"
     else:
-        rim += f'<path d="M19 1.25H20V18H.75V16.75H19z" fill="{shadow}"/>'
-    # Cairo snaps the solid bevel and glyph before KWin scales the window to
-    # 125%. The button spacing puts the glyphs at different pixel phases.
-    if close_9x and not pressed:
-        x, y = -0.375, 0.2
-    elif kind == "minimize":
-        x, y = -0.5, 0.375 if pressed else 0
-    elif kind == "maximize":
-        x, y = -0.25, 0.2
-    elif kind == "restore" and not pressed:
-        # The maximized 9x and NT headers place Restore at different vertical phases.
-        x, y = -0.25, -0.25 if is_9x else 0.5
-    elif kind == "close" and not is_9x:
-        x, y = -0.25, 0
-    else:
-        x, y = -0.25, 0.375
+        lower_edge = 16.75 if is_9x else 17 + y
+        bevel = f"M{19 + bevel_x:g} {inner_y:g}H20V{bottom:g}H{inner_x:g}V{lower_edge:g}H{19 + bevel_x:g}z"
+    rim += f'<path d="{bevel}" fill="{shadow}"/>'
+    if is_9x and kind == "close":
+        # The X is offset within its bevel on the original 9x face.
+        x, y = (-0.25, 0.375) if pressed else (-0.375, 0.2)
     if disabled:
         glyph = caption_glyph_120(kind, HILIGHT, 1) + caption_glyph_120(kind, shadow, 0)
     else:
         glyph = caption_glyph_120(kind, "#000000", int(pressed))
     body = (
         '<g shape-rendering="crispEdges">'
-        f'<rect width="20" height="18" fill="{face}"/>'
+        f'<rect width="20" height="{bottom:g}" fill="{face}"/>'
         f'{rim}<g transform="translate({x:g} {y:g})">{glyph}</g>'
         "</g>"
     )
+    width = CAPTION_W
+    view_width = CAPTION_W_120
     if kind == "minimize":
-        width = CAPTION_W + GTK3_MINIMIZE_GUTTER
+        width += GTK3_MINIMIZE_GUTTER
+        view_width += GTK3_MINIMIZE_GUTTER * 1.25
         body = f'<g transform="translate({GTK3_MINIMIZE_GUTTER * 1.25:g} 0)">{body}</g>'
-        return svg(width * 2, 30, body, view_size=(width * 1.25, 18.75))
-    if kind == "maximize" or close_9x or disabled:
-        # Keep the 18-pixel face inside a whole 15-logical-pixel image.
-        # The transparent footer lets GTK load it at exactly 32×30.
-        return svg(32, 30, body, view_size=(CAPTION_W_120, 18.75))
-    return svg(CAPTION_W * 2, CAPTION_H_120 * 2 / 1.25, body, view_size=(CAPTION_W_120, CAPTION_H_120))
+    # GTK 3 allocates an integer backing image. Leave the area below the
+    # 18-device-pixel face transparent so Cairo never stretches its last row.
+    return svg(width * 2, 30, body, view_size=(view_width, 18.75))
 
 
 def face_url(kind, colours, pressed, disabled, assets, high_dpi, gtk4):
@@ -177,6 +179,7 @@ def caption_css(face, light, shadow, dark, assets=None, dpi=96, *, gtk4=True):
     face_height = CAPTION_H_120 * 96 / dpi if high_dpi else CAPTION_H
     if assets is not None:
         assets.mkdir(parents=True, exist_ok=True)
+    gtk3_scaled = high_dpi and not gtk4 and assets is not None
     rules = [
         rule(
             buttons(),
@@ -191,7 +194,7 @@ def caption_css(face, light, shadow, dark, assets=None, dpi=96, *, gtk4=True):
             background_color="transparent",
             background_repeat="no-repeat",
             background_position="left top" if high_dpi else "center",
-            background_size=f"{CAPTION_W}px {face_height:g}px",
+            background_size=f"{CAPTION_W}px auto" if gtk3_scaled else f"{CAPTION_W}px {face_height:g}px",
         ),
         # libadwaita pads the glyph 4px a side, which would widen each button to 24px around the 16px face.
         rule(buttons(" > image"), opacity="0", min_width="0", min_height="0", padding="0", margin="0"),
@@ -205,9 +208,7 @@ def caption_css(face, light, shadow, dark, assets=None, dpi=96, *, gtk4=True):
         if high_dpi:
             rules.append(rule(buttons(".close"), transform=f"translateX({CLOSE_OFFSET_120:g}px)"))
     else:
-        if high_dpi and assets is not None:
-            close = ".close" if dark == "#000000" else ".close:disabled"
-            rules.append(rule(buttons(close), background_size=f"{CAPTION_W}px auto"))
+        if gtk3_scaled:
             width = CAPTION_W + GTK3_MINIMIZE_GUTTER
             rules.append(
                 rule(
@@ -218,7 +219,6 @@ def caption_css(face, light, shadow, dark, assets=None, dpi=96, *, gtk4=True):
             rules.append(
                 rule(
                     f"{buttons('.maximize', 'window:not(.maximized) ')}, {buttons('.maximize:disabled')}",
-                    background_size=f"{CAPTION_W}px auto",
                     background_position="center top",
                 )
             )

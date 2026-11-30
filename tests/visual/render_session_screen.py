@@ -2,6 +2,7 @@
 
 import json
 import os
+import subprocess
 import sys
 from pathlib import Path
 
@@ -97,7 +98,7 @@ LunaLockScreen {
 """)
     view = QQuickView()
     view.setResizeMode(QQuickView.SizeRootObjectToView)
-    view.setInitialProperties({"userName": "ref", "userPicture": QUrl.fromLocalFile(str(portrait))})
+    view.setInitialProperties({"userName": "ref", "userPicture": QUrl.fromLocalFile(str(portrait.resolve()))})
     view.resize(*size)
     view.setSource(QUrl.fromLocalFile(str(scene)))
     assert not view.errors(), [error.toString() for error in view.errors()]
@@ -110,7 +111,7 @@ LunaLockScreen {
 
 
 def render(manifest, component, state, destination):
-    from chicago95ui import look_settings, make_app
+    from chicago95ui import CHICAGO95RC, look_settings, make_app
 
     manifest = Path(manifest)
     output = Path(destination)
@@ -125,11 +126,17 @@ def render(manifest, component, state, destination):
             physical_size = reference.size
     size = tuple(round(value / scale) for value in physical_size)
     os.environ["QT_SCALE_FACTOR"] = str(scale)
+    if component == "lock-screen" and look in ("luna", "aero"):
+        # conftest gives each renderer an empty private config. Select the installed
+        # look before QApplication picks its font strategy (classic disables antialiasing).
+        Path(CHICAGO95RC).write_text(f"[Look]\nwidgetStyle={look}\n")
     app = make_app("Session screen parity")
     if look == "aero":
         account, brand = "Reference", "Windows 7"
         edition, logo = "Professional", "AeroBrandFlag.svg"
         if component == "lock-screen":
+            cache = Path(os.environ.get("XDG_CACHE_HOME", Path.home() / ".cache")) / "chicago95/sddm-f51ca15"
+            subprocess.run(["bash", REPO / "aero/fetch-login-art.sh", cache], check=True, timeout=90)
             actual = render_aero_lock(app, output.parent, size, account, brand, edition=edition, logo=logo)
         elif "menu_down" in capture:
             actual = render_aero_power_menu(app, output.parent, size, capture["menu_down"], account, brand)
@@ -147,15 +154,21 @@ def render(manifest, component, state, destination):
         from chicago95lunapreviews import copy_screen_trees
 
         if component == "lock-screen":
-            portrait = output.parent / "portrait.png"
-            with Image.open(manifest.parent / capture["frame"]) as native:
-                native.crop(capture["portrait_crop"]).save(portrait)
+            portrait = manifest.parent / capture["portrait"]
             actual = render_luna_lock(output.parent, size, portrait)
         else:
             copy_screen_trees(REPO / "luna", output.parent / "theme/luna", "sddm")
             portrait = REPO / "luna/images/account-pictures/flower.png"
             account = {"name": "ref", "icon": portrait.as_uri()}
             actual = render_login(app, output.parent, size=size, user="ref", users=(account,), loginStyle="luna")
+    elif component == "lock-screen" and look in ("1995", "1998"):
+        from showcase import themed
+
+        with themed(app, look):
+            actual = render_classic_lock(
+                output.parent, size, look=look, typed=capture.get("entry") == "typed",
+                rejected=capture.get("failed", False), caret_visible=capture.get("caret_visible"),
+            )
     elif look in ("1995", "1998"):
         native = Path.home() / ".local/share/fonts/Chicago95" / f"Windows{look[-2:]}" / "MS-Sans-Serif-96-Regular.ttf"
         actual = render_login(
@@ -182,7 +195,7 @@ def render(manifest, component, state, destination):
         }
         assert shutdown.render_login_banner(
             branding if component == "post-login" else {"style": look, "osName": name, "osCompany": "Microsoft"},
-            banner, status=component == "post-login",
+            banner, status=component == "post-login", lock=component == "lock-screen",
         )
         if component == "post-login":
             from PySide6.QtCore import QUrl
@@ -202,7 +215,7 @@ def render(manifest, component, state, destination):
             with themed(app, look):
                 actual = render_classic_lock(
                     output.parent, size, banner, typed=capture.get("entry") == "typed",
-                    rejected=capture.get("failed", False), xp_classic=look == "2001",
+                    rejected=capture.get("failed", False), look=look, caret_visible=capture.get("caret_visible"),
                 )
         else:
             actual = render_login(

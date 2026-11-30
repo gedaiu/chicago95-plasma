@@ -430,6 +430,22 @@ def test_main_saves_the_login_banner_and_exits_zero(shutdown, app_for_main, monk
     assert (exit_code, path.exists()) == (0, True)
 
 
+@pytest.mark.parametrize("style,name", [("2000", "Windows 2000"), ("2001", "Windows XP")])
+def test_unlock_banner_preserves_the_native_resource_and_honors_custom_branding(
+    shutdown, app_for_main, monkeypatch, tmp_path, style, name
+):
+    native_path = tmp_path / "native.png"
+    custom_path = tmp_path / "custom.png"
+    settings = banner_look(style=style, osName=name)
+    monkeypatch.setattr(shutdown.chicago95ui, "look_settings", lambda: settings)
+    assert run_main(shutdown, monkeypatch, "--lock-banner", str(native_path)) == 0
+    settings["osName"] = "Custom workstation"
+    assert run_main(shutdown, monkeypatch, "--lock-banner", str(custom_path)) == 0
+    native, custom = QImage(str(native_path)), QImage(str(custom_path))
+    assert native.size().toTuple() == custom.size().toTuple() == (413, 77)
+    assert native != custom
+
+
 def test_main_exits_one_when_the_login_banner_cannot_be_saved(shutdown, app_for_main, monkeypatch, tmp_path):
     exit_code = run_main(shutdown, monkeypatch, "--login-banner", str(tmp_path / "missing" / "login.png"))
 

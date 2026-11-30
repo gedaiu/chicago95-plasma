@@ -1449,7 +1449,7 @@ LOGIN_BANNER_SIZE = (411, 93)
 STATUS_BANNER_SIZE = (437, 61)
 
 
-def render_login_banner(look, path, scale=4, *, status=False):
+def render_login_banner(look, path, scale=4, *, status=False, lock=False):
     """Draw the classic login banner or the shorter session status banner for QML."""
     original = {"2000": ("Windows 2000", "2000-logon-banner.png"), "2001": ("Windows XP", "xp-logon-banner.png")}.get(
         look.get("style")
@@ -1463,18 +1463,23 @@ def render_login_banner(look, path, scale=4, *, status=False):
         and os.path.basename(look.get("osLogo", "")) in default_logos
     ):
         # Original static banner artwork; custom branding still uses the drawn layout.
+        filename = original[1].replace("-logon-", "-lock-") if lock else original[1]
         candidates = [
-            os.path.join(os.path.dirname(os.path.realpath(__file__)), "..", "data", original[1]),
-            os.path.expanduser("~/.local/share/chicago95/" + original[1]),
+            os.path.join(os.path.dirname(os.path.realpath(__file__)), "..", "data", filename),
+            os.path.expanduser("~/.local/share/chicago95/" + filename),
         ]
         for candidate in candidates:
             image = QImage(candidate)
             if not image.isNull():
+                if lock:
+                    return image.save(str(path))
                 return image.scaled(
                     image.width() * scale, image.height() * scale, Qt.IgnoreAspectRatio, Qt.FastTransformation
                 ).save(str(path))
     width, height = STATUS_BANNER_SIZE if status else LOGIN_BANNER_SIZE
-    banner = BrandBanner(look, login=not status)
+    if lock:
+        width, height, scale = 413, 77, 1
+    banner = BrandBanner(look, login=not (status or lock))
     banner.resize(width, height)
     image = QImage(width * scale, height * scale, QImage.Format_ARGB32)
     image.fill(Qt.white)
@@ -1548,6 +1553,7 @@ def main():
     parser.add_argument("--dry-run", action="store_true", help="print commands instead of running them")
     parser.add_argument("--screenshot", metavar="PATH", help="save the dialog as PNG and exit")
     parser.add_argument("--screenshot-safe", metavar="PATH", help="save the safe screen at 1280x720 and exit")
+    parser.add_argument("--lock-banner", metavar="PATH", help="save the unlock dialog banner as PNG and exit")
     parser.add_argument("--login-banner", metavar="PATH", help="save the login screen's 2000 banner as PNG and exit")
     parser.add_argument("--status-banner", metavar="PATH", help="save the 2000 session status banner as PNG and exit")
     args = parser.parse_args()
@@ -1564,6 +1570,8 @@ def main():
         dialog = screenshot_dialog(args.log_off, action)
         grab_widget(dialog, args.screenshot)
         return 0
+    if args.lock_banner:
+        return 0 if render_login_banner(chicago95ui.look_settings(), args.lock_banner, lock=True) else 1
     if args.login_banner:
         return 0 if render_login_banner(chicago95ui.look_settings(), args.login_banner) else 1
     if args.status_banner:

@@ -15,7 +15,7 @@
       "1280x1024": {
         "frame": "lock-screen/1280x1024.png",
         "exclude": [0, 0, 24, 24],
-        "portrait_crop": [638, 467, 698, 527],
+        "portrait": "lock-screen/chess.png",
         "scale": 1.25
       }
     }

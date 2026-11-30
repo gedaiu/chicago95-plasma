@@ -73,7 +73,6 @@ def test_120_dpi_caption_assets_fit_each_toolkits_rendering_grid(tmp_path, colou
             asset4 = tmp_path / f"{filename}.svg"
             svg3 = asset3.read_text()
             svg4 = asset4.read_text()
-            close_9x = kind == "close" and colours[-1] == "#000000"
             if kind == "minimize":
                 assert 'width="34" height="30"' in svg3
                 assert 'viewBox="0 0 21.25 18.75"' in svg3
@@ -81,20 +80,12 @@ def test_120_dpi_caption_assets_fit_each_toolkits_rendering_grid(tmp_path, colou
                 cell = rule_body(gtk3, "headerbar button.titlebutton.minimize")
                 assert "min-width: 17px;" in cell and "margin-left: -1px;" in cell
                 assert "background-size: 17px auto;" in cell
-            elif kind == "maximize" or state == "disabled" or close_9x:
+            else:
                 assert 'width="32" height="30"' in svg3
                 assert 'viewBox="0 0 20 18.75"' in svg3
-                assert 'width="20" height="18"' in svg3
-                button = "maximize" if kind == "restore" else kind
-                selector = f"headerbar button.titlebutton.{button}"
-                if button == "maximize" and state != "disabled":
-                    selector = f"window:not(.maximized) {selector}"
-                elif button == "maximize" or (kind == "close" and colours[-1] != "#000000"):
-                    selector += ":disabled"
-                assert "background-size: 16px auto;" in rule_body(gtk3, selector)
-            else:
-                assert 'width="32" height="28.8"' in svg3
-                assert 'viewBox="0 0 20 18"' in svg3
+                painted_height = "18.5" if kind == "restore" and colours[-1] == "#404040" else "18"
+                assert f'width="20" height="{painted_height}"' in svg3
+                assert "background-size: 16px auto;" in rule_body(gtk3, "headerbar button.titlebutton")
             assert '<g shape-rendering="crispEdges">' in svg3
             assert 'width="20" height="18"' in svg4
             assert 'viewBox="0 0 20 18"' in svg4

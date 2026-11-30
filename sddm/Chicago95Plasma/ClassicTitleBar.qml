@@ -5,10 +5,14 @@ import QtQuick 2.15
 Rectangle {
     id: titleBar
     property alias title: titleText.text
-    property alias family: titleText.font.family
+    property alias family: titleText.family
     property bool modern: false
     property string pinned: ""
     property real captionInset: 4
+    property color captionColor: "white"
+    property real highColorScale: 0
+    property real buttonReserve: 0
+    property url gradientSource
     readonly property var colors: pinned ? pinned.split(",") : [scheme.highlight]
     x: 3
     y: 3
@@ -29,18 +33,34 @@ Rectangle {
             color: titleBar.colors[titleBar.colors.length - 1]
         }
     }
+    Loader {
+        anchors.fill: parent
+        anchors.rightMargin: titleBar.buttonReserve
+        active: titleBar.highColorScale > 0 && titleBar.gradientSource.toString() !== ""
+        source: titleBar.gradientSource
+        onLoaded: {
+            item.startColor = Qt.binding(() => titleBar.colors[0]);
+            item.endColor = Qt.binding(() => titleBar.colors[titleBar.colors.length - 1]);
+            item.pixelRatio = Qt.binding(() => titleBar.highColorScale);
+        }
+    }
     Rectangle {
-        visible: !titleBar.modern
-        anchors.right: parent.right
-        width: 36
-        height: parent.height
+        visible: !titleBar.modern || titleBar.buttonReserve > 0
+        readonly property real ratio: titleBar.highColorScale || 1
+        x: titleBar.width - (titleBar.modern ? titleBar.buttonReserve : 36)
+        width: Math.round((titleBar.width - x) * ratio)
+        height: Math.round(titleBar.height * ratio)
+        transformOrigin: Item.TopLeft
+        scale: 1 / ratio
         color: titleBar.colors[titleBar.colors.length - 1]
     }
     ClassicText {
         id: titleText
-        x: titleBar.captionInset
+        leftPadding: titleBar.highColorScale ? 1.6 : 0
+        x: titleBar.captionInset - leftPadding
         anchors.verticalCenter: parent.verticalCenter
-        color: "#ffffff"
+        anchors.verticalCenterOffset: titleBar.highColorScale ? 0.8 : 0
+        color: titleBar.captionColor
         font.bold: true
     }
 }

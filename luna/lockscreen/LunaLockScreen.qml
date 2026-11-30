@@ -13,7 +13,24 @@ Item {
     property string userName
     property url userPicture
     property var authenticator
+    property real configuredScale: 0
     property bool shuttingDown: false
+
+    function focusPassword() {
+        if (welcome.selectedName) welcome.openLockedAccount(userName, "");
+        else root.forceActiveFocus();
+    }
+
+    focus: true
+    Keys.onPressed: event => {
+        if (welcome.selectedName || event.modifiers & (Qt.ControlModifier | Qt.AltModifier | Qt.MetaModifier))
+            return;
+        const activate = event.key === Qt.Key_Return || event.key === Qt.Key_Enter || event.key === Qt.Key_Tab;
+        if (activate || (event.text.length && event.text >= " ")) {
+            welcome.openLockedAccount(root.userName, activate ? "" : event.text);
+            event.accepted = true;
+        }
+    }
 
     signal passwordEntered(string password)
     signal suspendRequested
@@ -69,9 +86,11 @@ Item {
         greeter: greeter
         users: users
         sessions: sessions
-        selectedName: root.userName
+        selectedName: ""
         sessionIndex: 0
         shuttingDown: root.shuttingDown
+        displayScale: root.configuredScale % 1 && Screen.devicePixelRatio % 1 === 0
+            ? root.configuredScale : Screen.devicePixelRatio
         locked: true
     }
 }

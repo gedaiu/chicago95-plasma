@@ -67,7 +67,7 @@ Rectangle {
     }
 
     component RetroLabel: ClassicText {
-        font.family: root.uiFamily
+        family: root.uiFamily
     }
 
     component RetroField: ClassicField {

@@ -10,10 +10,9 @@ from fontTools.ttLib import TTFont
 from PIL import ImageFont
 
 
-def make_task_font(source, destination, edition):
+def make_tahoma_strike(source, destination, family, size, bold, *, dialog=False, native_glyphs=None):
     # GDI uses Tahoma's pixel-specific advances from hdmx and its monochrome glyphs.
-    family = f"Chicago95 Windows {edition} Taskbar 120 DPI"
-    size, grid = 14, 64
+    grid = 64
     em = 11 * 120 * grid // 96
     raster = ImageFont.truetype(str(source), size)
     glyphs = {".notdef": TTGlyphPen(None).glyph()}
@@ -25,7 +24,7 @@ def make_task_font(source, destination, edition):
             return False
         cmap = font.getBestCmap()
         copyright_text = font["name"].getDebugName(0) or ""
-        for code in (*range(32, 127), *range(160, 256), 0x2026):
+        for code in (*range(32, 127), *range(160, 256), 0x2026, 0x25CF):
             name = cmap.get(code)
             if name is None:
                 continue
@@ -33,14 +32,27 @@ def make_task_font(source, destination, edition):
             if name in glyphs:
                 continue
             mask, (left, top) = raster.getmask2(chr(code), mode="1", anchor="ls")
+            # GDI preserves nonnegative design bearings when grid fitting a glyph.
+            if dialog and font["hmtx"][name][1] >= 0:
+                left = max(left, 0)
             width, height = mask.size
             pixels = {(left + x, -top - y - 1) for y in range(height) for x in range(width) if mask[y * width + x]}
-            glyphs[name], metrics[name] = strike_glyph(pixels, widths[name], grid)
+            advance = widths[name]
+            native = (native_glyphs or {}).get(f"{code:04X}")
+            if native:
+                width, left, top, advance, rows = native
+                pixels = {(left + x, top - y - 1) for y, row in enumerate(rows)
+                          for x in range(width) if row & (1 << (width - x - 1))}
+            glyphs[name], metrics[name] = strike_glyph(pixels, advance, grid)
     with TemporaryDirectory(dir=destination.parent) as scratch:
         path = Path(scratch) / destination.name
-        save_font(path, family, True, glyphs, characters, metrics, em, size * grid, -3 * grid, grid, copyright_text)
+        save_font(path, family, bold, glyphs, characters, metrics, em, size * grid, -3 * grid, grid, copyright_text)
         path.replace(destination)
     return True
+
+
+def make_task_font(source, destination, edition):
+    return make_tahoma_strike(source, destination, f"Chicago95 Windows {edition} Taskbar 120 DPI", 14, True)
 
 
 if __name__ == "__main__":

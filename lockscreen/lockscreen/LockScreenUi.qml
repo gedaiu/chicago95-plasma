@@ -58,6 +58,11 @@ Item {
     Kirigami.Theme.inherit: false
     Kirigami.Theme.colorSet: Kirigami.Theme.Window
 
+    QtObject {
+        id: lockFeedback
+        signal failed(int kind)
+    }
+
     Connections {
         target: authenticator
         function onFailed(kind) {
@@ -67,6 +72,7 @@ Item {
             const msg = i18ndc("plasma_shell_org.kde.plasma.desktop", "@info:status", "Unlocking failed");
             lockScreenUi.handleMessage(msg);
             root.clearPassword();
+            lockFeedback.failed(kind);
             authenticator.startAuthenticating();
             notificationRemoveTimer.restart();
             rejectPasswordAnimation.start();
@@ -253,7 +259,7 @@ Item {
             anchors.fill: parent
             source: lockScreenUi.luna ? "luna/lockscreen/LunaLockScreen.qml" : lockScreenUi.aero ? "classic/AeroLockScreen.qml" : "classic/ClassicLockScreen.qml"
             onLoaded: {
-                item.authenticator = authenticator;
+                item.authenticator = lockFeedback;
                 item.userName = Qt.binding(() => users.count > 0 ? users.get(0).realName : "");
                 if (lockScreenUi.aero) {
                     item.canSwitchUser = Qt.binding(() => sessionManagement.canSwitchUser);
@@ -261,20 +267,25 @@ Item {
                     item.brandText = Settings.brandText;
                     item.brandEdition = Settings.brandEdition || "";
                     item.brandLogo = Qt.resolvedUrl(Settings.brandLogo);
+                    item.originalFlag = Settings.originalFlag === true;
                 }
+                if (!lockScreenUi.aero) item.configuredScale = Settings.outputScale || 1;
                 if (lockScreenUi.luna || lockScreenUi.aero) {
                     item.userPicture = Qt.binding(() => users.count > 0 ? users.get(0).icon : "");
                     return;
                 }
+                item.faceColor = Settings.faceColor || "#c0c0c0";
                 item.modern = Settings.look === "2000";
                 item.xpClassic = Settings.xpClassic === true;
-                if (item.xpClassic) {
+                if (item.modern) {
+                    item.gradientSource = Qt.resolvedUrl("classic/HighColorGradient.qml");
+                    item.dialogFonts = Settings.dialogFonts === true;
+                    item.fullName = Qt.binding(() => users.count > 0 ? users.get(0).realName : "");
                     item.hostName = Settings.hostName || "";
-                    item.userName = kscreenlocker_userName;
-                }
-                if (item.modern)
+                    item.userName = Settings.accountName || kscreenlocker_userName;
                     item.bannerSource = Qt.resolvedUrl("classic/brand-banner.png");
-                item.desktopColor = Settings.desktopColor;
+                    item.desktopColor = Settings.desktopColor;
+                }
             }
         }
         Connections {

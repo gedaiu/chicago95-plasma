@@ -11,7 +11,7 @@
       "1280x1024": {"frame": "sign-in.png", "exclude": [639, 512, 661, 537], "scale": 1.25}
     },
     "lock-screen": {
-      "1280x1024": {"frame": "lock-screen/1280x1024.png", "exclude": [0, 0, 24, 24], "scale": 1.25},
+      "1280x1024": {"frame": "lock-screen/1280x1024.png", "caret_visible": false, "exclude": [0, 0, 24, 24], "scale": 1.25},
       "password-typed": {"frame": "lock-screen/password-typed.png", "exclude": [0, 0, 24, 24], "scale": 1.25, "entry": "typed"},
       "rejected": {"frame": "lock-screen/rejected.png", "exclude": [0, 0, 24, 24], "scale": 1.25, "failed": true}
     }
