@@ -189,6 +189,9 @@ entry:disabled {
   border-radius: 0;
   color: #6d6d6d;
 }
+entry.chicago95-read-only:not(:disabled) {
+  background-color: #f0f0f0;
+}
 progressbar trough {
   padding: 0;
   border: 1px solid #9d9d9d;

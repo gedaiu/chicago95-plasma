@@ -1,6 +1,83 @@
 """Classic tree expander artwork and GTK 4 tree-view geometry."""
 
 
+def classic_gtk3_tree(tree, text_column):
+    """Use a native GTK 3 tree with Classic branch guides and caption selection."""
+    import cairo
+    from gi.repository import Gtk
+
+    class Caption(Gtk.CellRendererText):
+        def do_render(self, cr, widget, row, cell, flags):
+            context = widget.get_style_context()
+            rtl = widget.get_direction() == Gtk.TextDirection.RTL
+            model = widget.get_model()
+            indices = self.path.get_indices()
+            leading = cell.x + cell.width if rtl else cell.x
+            direction = -1 if rtl else 1
+            x = leading - 10 * direction
+            y = row.y + row.height // 2
+            node = model.get_iter(self.path)
+
+            def color(name):
+                _, rgba = context.lookup_color(name)
+                cr.set_source_rgba(rgba.red, rgba.green, rgba.blue, rgba.alpha)
+
+            def rectangle(left, top, width, height):
+                cr.rectangle(left, top, width, height)
+                cr.fill()
+
+            def dots(column, start, stop):
+                for line in range(start, stop, 2):
+                    cr.rectangle(column, line, 1, 1)
+
+            cr.save()
+            cr.set_antialias(cairo.ANTIALIAS_NONE)
+            if flags & Gtk.CellRendererState.SELECTED:
+                focused = widget.has_focus()
+                width = min(cell.width, widget.create_pango_layout(self.props.text).get_pixel_size()[0] + 4)
+                color("theme_selected_bg_color" if focused else "bg_color")
+                rectangle(leading - width if rtl else leading, row.y, width, row.height)
+
+            color("border_shade")
+            if len(indices) > 1:
+                dots(x, row.y, y)
+            if model.iter_next(node) is not None:
+                dots(x, y + 2, row.y + row.height)
+            for depth in range(1, len(indices)):
+                ancestor = model.get_iter(Gtk.TreePath.new_from_indices(indices[:depth]))
+                if model.iter_next(ancestor) is not None:
+                    pitch = 16 + widget.get_level_indentation()
+                    dots(x - direction * (len(indices) - depth) * pitch, row.y, row.y + row.height)
+            for column in range(x, leading, 2 * direction):
+                cr.rectangle(column, y, 1, 1)
+            cr.fill()
+
+            if model.iter_has_child(node):
+                rectangle(x - 4, y - 4, 9, 9)
+                color("theme_base_color")
+                rectangle(x - 3, y - 3, 7, 7)
+                color("theme_fg_color")
+                rectangle(x - 2, y, 5, 1)
+                if not widget.row_expanded(self.path):
+                    rectangle(x, y - 2, 1, 5)
+            cr.restore()
+            Gtk.CellRendererText.do_render(self, cr, widget, row, cell, flags)
+
+    tree.get_style_context().add_class("chicago95-caption-tree")
+    tree.set_enable_tree_lines(False)
+    tree.set_level_indentation(3)
+    renderer = Caption(xpad=2, ypad=1, xalign=0, yalign=0)
+    renderer.set_fixed_size(-1, 16)
+    column = Gtk.TreeViewColumn("", renderer)
+
+    def bind(_column, cell, model, item, _data):
+        cell.path = model.get_path(item)
+        cell.props.text = model.get_value(item, text_column)
+
+    column.set_cell_data_func(renderer, bind)
+    tree.append_column(column)
+
+
 def classic_tree_expander(assets, *, expanded, disabled=False, canvas=9):
     """Draw the raised square and plus or minus symbol on the native grid."""
     glyph = "M2 4h5v1H2z" if expanded else "M4 2h1v2h2v1H5v2H4V5H2V4h2z"

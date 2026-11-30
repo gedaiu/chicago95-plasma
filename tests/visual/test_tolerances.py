@@ -41,6 +41,20 @@ def test_editor_includes_exact_matches(tmp_path):
         assert np.asarray(panel)[0].tolist() == [[192, 192, 192]] * 6 + [[0, 0, 0]] * 3
 
 
+def test_record_only_comparison_publishes_a_differing_window_as_failed(tmp_path):
+    case = "win95/widget-gallery/gtk3/active"
+    output = tmp_path / "visual" / case / "comparison.png"
+    output.parent.mkdir(parents=True)
+    original = Image.new("RGB", (2, 1))
+    rendered = original.copy()
+    rendered.putpixel((0, 0), (1, 0, 0))
+    compare(original, rendered, output, record_metrics=True, assert_match=False)
+
+    record = collect([tmp_path])[case]
+    assert record["changed"] == 1
+    assert not record["passed"]
+
+
 def test_editor_uses_latest_measured_result_even_when_a_passing_capture_differs(tmp_path):
     case = "win95/run/qt"
     reference = Image.new("RGB", (2, 1))

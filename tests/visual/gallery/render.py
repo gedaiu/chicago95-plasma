@@ -26,6 +26,9 @@ def gtk_gallery(version):
     gi.require_version("Gtk", f"{version}.0")
     from gi.repository import GLib, Gtk
 
+    sys.path.insert(0, str(Path.home() / ".local/lib/chicago95"))
+    from gtk_inputs import bind_read_only_entry, stacked_spin_button
+
     modern = version == 4
     win95 = os.environ.get("GALLERY_LOOK") == "1995"
     window = Gtk.Window(title="Controls")
@@ -83,9 +86,13 @@ def gtk_gallery(version):
                 widget.set_state_flags(Gtk.StateFlags.ACTIVE, False)
         elif kind == "entry":
             widget = Gtk.Entry()
+            bind_read_only_entry(widget)
             widget.set_width_chars(1)
             widget.set_text("" if state == "empty" else "Sample")
             widget.set_editable(state != "read-only")
+            if modern and win95 and state == "password":
+                # GTK 4 lets the application choose the password mask.
+                widget.set_invisible_char("*")
             widget.set_visibility(state != "password")
         elif kind in ("checkbox", "radio"):
             if kind == "radio":
@@ -113,6 +120,8 @@ def gtk_gallery(version):
             widget = Gtk.SpinButton.new_with_range(0, 100, 1)
             widget.set_width_chars(1)
             widget.set_value(42)
+            if win95:
+                widget = stacked_spin_button(widget)
         elif kind == "progress":
             widget = Gtk.ProgressBar()
             widget.set_orientation(orientation)

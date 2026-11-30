@@ -587,17 +587,18 @@ def visual_output(tmp_path_factory):
     publish_run(run)
 
 
-def exact(expected, actual, directory, mask=None):
+def exact(expected, actual, directory, mask=None, *, assert_match=True):
     directory.mkdir(parents=True, exist_ok=True)
     actual.save(directory / "rendered.png")
     compare(
         expected, actual, directory / "comparison.png", mask, record_metrics=True,
         tolerance=tolerance_for(directory, expected.size),
         approval=approval_for(directory, expected),
+        assert_match=assert_match,
     )
 
 
-def gallery_pair(theme, installed, *, views=False):
+def gallery_pair(theme, installed, visual_output, *, views=False):
     folder, metadata = THEMES[theme]
     reference = folder / "widget-gallery"
     report = "views-geometry.json" if views else "geometry.json"
@@ -610,12 +611,21 @@ def gallery_pair(theme, installed, *, views=False):
         with Image.open(reference / f"{state}.png") as image:
             native[state] = gallery.GalleryFrame(image.convert("RGB"), tuple(geometry["client"]), geometry["controls"])
     session = installed(metadata["look"], scale, screen=(820, 580))
-    return theme, scale, native, gallery.capture(session, scale, views=views)
+    frames = gallery.capture(session, scale, views=views)
+    # A run filtered to individual controls still produces fresh whole-window images.
+    # Publish both so the review app shows the same render at either level.
+    for (renderer, state), frame in frames.items():
+        exact(
+            native[state].image, frame.image,
+            visual_output / theme / "widget-gallery" / renderer / state,
+            assert_match=False,
+        )
+    return theme, scale, native, frames
 
 
 @pytest.fixture(scope="module", params=THEMES)
-def widget_gallery(request, installed):
-    return gallery_pair(request.param, installed)
+def widget_gallery(request, installed, visual_output):
+    return gallery_pair(request.param, installed, visual_output)
 
 
 @pytest.mark.parametrize("renderer", gallery.RENDERERS)
@@ -638,8 +648,8 @@ def test_widget_gallery_window_matches_windows(widget_gallery, state, renderer, 
 
 
 @pytest.fixture(scope="module", params=THEMES)
-def navigation_gallery(request, installed):
-    return gallery_pair(request.param, installed, views=True)
+def navigation_gallery(request, installed, visual_output):
+    return gallery_pair(request.param, installed, visual_output, views=True)
 
 
 @pytest.mark.parametrize("renderer", gallery.RENDERERS)

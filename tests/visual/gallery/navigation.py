@@ -103,14 +103,12 @@ def gtk_views(Gtk, kind, modern, *, win95=False):
             model.append(parent, ["Document"])
             tree = Gtk.TreeView(model=model)
             tree.set_headers_visible(False)
-            renderer = Gtk.CellRendererText()
             if win95:
-                tree.set_enable_tree_lines(True)
-                tree.set_level_indentation(3)
-                renderer.set_padding(2, 1)
-                renderer.set_fixed_size(-1, 16)
-                renderer.set_alignment(0.0, 0.0)
-            tree.append_column(Gtk.TreeViewColumn("", renderer, text=0))
+                from gtk_tree import classic_gtk3_tree
+
+                classic_gtk3_tree(tree, 0)
+            else:
+                tree.append_column(Gtk.TreeViewColumn("", Gtk.CellRendererText(), text=0))
             tree.expand_all()
             tree.get_selection().select_path(Gtk.TreePath.new_from_string("0:0"))
             return gtk_data_view(Gtk, tree) if win95 else tree

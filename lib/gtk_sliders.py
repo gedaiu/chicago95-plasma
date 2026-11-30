@@ -284,7 +284,14 @@ def win95_plain_track_css(orientation, version, assets):
         thumb_size = "11px 21px" if horizontal else "21px 11px"
         thumb_selector = f"{selector} trough > slider"
         if version == "4.0":
-            rules.append(f"{thumb_selector} {{ padding: 0; margin: 0; border: none; }}\n")
+            # The SVG owns the bevel. GTK 4's inherited rectangular shadow
+            # otherwise covers the dark edge and frames the transparent tip.
+            rules.append(f"""{thumb_selector} {{
+  padding: 0; margin: 0; border: none;
+  background-color: transparent;
+  box-shadow: none;
+}}
+""")
         for disabled in (False, True):
             state = ":disabled" if disabled else ":not(:disabled)"
             suffix = "-disabled" if disabled else ""

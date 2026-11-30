@@ -7,7 +7,9 @@ import pytest
 from PIL import Image
 
 
-def compare(original, actual, output, mask=None, *, record_metrics=False, tolerance=None, approval=None):
+def compare(
+    original, actual, output, mask=None, *, record_metrics=False, tolerance=None, approval=None, assert_match=True
+):
     reference_size, rendered_size = original.size, actual.size
     metrics_path = output.with_suffix(".metrics.json")
     geometry = ""
@@ -57,7 +59,7 @@ def compare(original, actual, output, mask=None, *, record_metrics=False, tolera
             **({"pixels_over_tolerance": remaining} if has_policy else {}),
         }) + "\n")
         staging.replace(metrics_path)
-    if remaining or geometry:
+    if assert_match and (remaining or geometry):
         region = " in the top-left overlap" if geometry else ""
         result = (
             f"{changed}/{total} pixels differ" if not has_policy

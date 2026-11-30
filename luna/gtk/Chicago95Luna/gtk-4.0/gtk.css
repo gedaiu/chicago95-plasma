@@ -245,6 +245,9 @@ entry:disabled, spinbutton:disabled {
   background-color: #ECE9D8;
   color: #A1A192;
 }
+entry.chicago95-read-only:not(:disabled) {
+  background-color: #ECE9D8;
+}
 
 selection, entry selection, text selection, .view:selected, row:selected, treeview.view:selected, menuitem:hover, modelbutton:hover, iconview:selected, calendar:selected {
   background-color: #316AC5;

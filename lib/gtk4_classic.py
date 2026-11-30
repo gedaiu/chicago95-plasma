@@ -1,12 +1,22 @@
 """GTK 4 widget details measured on Windows 95."""
 
 if __package__:
-    from .gtk_inputs import CLASSIC_SUNKEN_EDGES, classic_combo_arrow_assets, classic_toggle_fill_asset
+    from .gtk_inputs import (
+        CLASSIC_SUNKEN_EDGES,
+        classic_combo_arrow_assets,
+        classic_toggle_fill_asset,
+        win95_stacked_spin_css,
+    )
     from .gtk_notebooks import win95_gtk4_notebook_css
     from .gtk_scrollbars import win95_gtk4_scrollbar_css
     from .gtk_tree import win95_gtk4_tree_css
 else:
-    from gtk_inputs import CLASSIC_SUNKEN_EDGES, classic_combo_arrow_assets, classic_toggle_fill_asset
+    from gtk_inputs import (
+        CLASSIC_SUNKEN_EDGES,
+        classic_combo_arrow_assets,
+        classic_toggle_fill_asset,
+        win95_stacked_spin_css,
+    )
     from gtk_notebooks import win95_gtk4_notebook_css
     from gtk_scrollbars import win95_gtk4_scrollbar_css
     from gtk_tree import win95_gtk4_tree_css
@@ -76,6 +86,9 @@ entry:not(.flat) {{
 entry:disabled > text {{
   color: @disabled_font;
   text-shadow: none;
+}}
+box.chicago95-stacked-spin > spinbutton > text {{
+  padding: 0 2px 4px 1px;
 }}
 dropdown > button.toggle {{
   min-height: 17px;
@@ -201,4 +214,9 @@ columnview > listview > row > cell:not(:first-child) {{ padding: 0 5px; }}
 columnview > listview > row > cell > label {{ padding: 0; }}
 progressbar.horizontal > trough {{ padding-right: 3px; }}
 progressbar.horizontal:dir(rtl) > trough {{ padding-left: 3px; padding-right: 2px; }}
-""" + win95_gtk4_notebook_css() + win95_gtk4_scrollbar_css(assets, toggle_fill) + win95_gtk4_tree_css(assets)
+""" + (
+        win95_gtk4_notebook_css()
+        + win95_gtk4_scrollbar_css(assets, toggle_fill)
+        + win95_gtk4_tree_css(assets)
+        + win95_stacked_spin_css(assets)
+    )

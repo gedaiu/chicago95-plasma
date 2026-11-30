@@ -22,6 +22,59 @@ CLASSIC_SUNKEN_EDGES = (
 )
 
 
+def bind_read_only_entry(entry):
+    """Expose a GTK entry's editability to the theme without affecting sensitivity."""
+    def sync(widget, _property=None):
+        read_only = not widget.get_editable()
+        if hasattr(widget, "add_css_class"):
+            change_class = widget.add_css_class if read_only else widget.remove_css_class
+        else:
+            context = widget.get_style_context()
+            change_class = context.add_class if read_only else context.remove_class
+        change_class("chicago95-read-only")
+
+    entry.connect("notify::editable", sync)
+    sync(entry)
+
+
+def stacked_spin_button(spin):
+    """Wrap a GTK spin editor with independent up and down buttons on its trailing edge."""
+    from gi.repository import Gtk
+
+    field = Gtk.Box(orientation=Gtk.Orientation.HORIZONTAL)
+    buttons = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, homogeneous=True)
+    modern = hasattr(field, "append")
+    if modern:
+        field.add_css_class("chicago95-stacked-spin")
+        spin.set_hexpand(True)
+        field.append(spin)
+        field.append(buttons)
+    else:
+        field.get_style_context().add_class("chicago95-stacked-spin")
+        field.pack_start(spin, True, True, 0)
+        field.pack_start(buttons, False, False, 0)
+
+    def step(_button, direction):
+        spin.update()
+        spin.spin(direction, spin.get_adjustment().get_step_increment())
+
+    for style, name, direction in (
+        ("up", "Increase", Gtk.SpinType.STEP_FORWARD),
+        ("down", "Decrease", Gtk.SpinType.STEP_BACKWARD),
+    ):
+        button = Gtk.Button(focus_on_click=False)
+        if modern:
+            button.add_css_class(style)
+            button.update_property([Gtk.AccessibleProperty.LABEL], [name])
+            buttons.append(button)
+        else:
+            button.get_style_context().add_class(style)
+            button.get_accessible().set_name(name)
+            buttons.pack_start(button, True, True, 0)
+        button.connect("clicked", step, direction)
+    return field
+
+
 def classic_gtk3_buttons():
     return """/* Independent raised edges keep Cairo from mixing the corner colors. */
 button.text-button:not(.flat):not(:active):not(:checked) {
@@ -218,6 +271,15 @@ progressbar.horizontal:dir(rtl) > trough {{ padding-left: 3px; padding-right: 2p
             selector = node + (":disabled" if disabled else ":not(:disabled)")
             image = classic_tree_expander(assets, expanded=expanded, disabled=disabled, canvas=14)
             rules.append(f'{selector} {{ -gtk-icon-source: url("{image.as_uri()}"); }}\n')
+    rules.append("""
+treeview.view.chicago95-caption-tree:selected {
+  background-color: @theme_base_color;
+}
+treeview.view.chicago95-caption-tree.expander:checked,
+treeview.view.chicago95-caption-tree.expander:not(:checked) {
+  -gtk-icon-source: none;
+}
+""")
     return "".join(rules)
 
 
@@ -353,6 +415,54 @@ def win95_gtk3_spin_steppers(assets):
             )
             rules.append(f'spinbutton:not(.vertical){state} button.{direction} '
                          f'{{ background-image: url("{path.as_uri()}"); }}\n')
+    return "".join(rules) + win95_stacked_spin_css(assets)
+
+
+def win95_stacked_spin_css(assets):
+    widget = "box.chicago95-stacked-spin"
+    stepper = f"{widget} > box > button"
+    rules = [f"""
+{widget} {{
+  padding: 2px;
+  background-color: @theme_base_color;
+  box-shadow: {CLASSIC_SUNKEN_EDGES};
+}}
+{widget}:disabled {{ background-color: @bg_color; }}
+{widget} > spinbutton:not(.vertical) {{
+  min-width: 0; min-height: 0; padding: 0; border: 0;
+  background: none; box-shadow: none;
+}}
+{widget} > spinbutton:not(.vertical) > button:not(.toggle) {{
+  min-width: 0; min-height: 0; padding: 0; margin: 0; border: 0;
+  background: none; box-shadow: none; -gtk-icon-source: none;
+}}
+{stepper}, {stepper}:disabled {{
+  min-width: 15px; min-height: 10px;
+  padding: 0; margin: 0; border: 0; border-radius: 0;
+  background-color: @bg_color;
+  background-repeat: no-repeat;
+  background-size: 4px 4px;
+  background-position: calc(50% - 0.5px) calc(50% + 1px);
+  box-shadow: inset 2px 0 @border_bright, inset 0 2px @border_bright,
+              inset -2px 0 @border_shade, inset 0 -2px @border_shade,
+              inset 1px 0 @border_light, inset 0 1px @border_light,
+              inset -1px 0 @border_dark, inset 0 -1px @border_dark;
+}}
+{stepper}:active:not(:disabled) {{
+  box-shadow: inset 0 0 0 1px @border_shade;
+  background-position: calc(50% + 0.5px) calc(50% + 2px);
+}}
+"""]
+    for direction, glyph in (("up", "M1 0h1v1h1v1H0V1h1z"), ("down", "M0 0h3v1H2v1H1V1H0z")):
+        for disabled, ink in ((False, "#000000"), (True, "#808080")):
+            state = ":disabled" if disabled else ":not(:disabled)"
+            path = (assets / f"stacked-spin-{direction}{'-disabled' if disabled else ''}.svg").resolve()
+            highlight = f'<path d="{glyph}" fill="white" transform="translate(1 1)"/>' if disabled else ""
+            path.write_text(
+                '<svg xmlns="http://www.w3.org/2000/svg" width="4" height="4" shape-rendering="crispEdges">'
+                f'{highlight}<path d="{glyph}" fill="{ink}"/></svg>\n'
+            )
+            rules.append(f'{stepper}.{direction}{state} {{ background-image: url("{path.as_uri()}"); }}\n')
     return "".join(rules)
 
 
@@ -518,7 +628,11 @@ def input_css(theme, version, luna=False):
     buttons = "combobox button.combo, combobox button, dropdown > button.toggle"
     box_spacing = " border-spacing: 0;" if version == "4.0" else ""
     rules = [
-        f"""/* Shared native dropdown/spin-box geometry; GTK retains its native button arrangement. */
+        f"""entry.chicago95-read-only:not(:disabled) {{
+  background-color: {face};
+  background-image: none;
+}}
+/* Shared native dropdown/spin-box geometry; GTK retains its native button arrangement. */
 combobox, dropdown {{ padding: 0; margin: 0; border: none; background: transparent; }}
 {buttons}, spinbutton:not(.vertical) {{
   min-height: {size}px; min-width: 0; padding: 1px; margin: 0;
