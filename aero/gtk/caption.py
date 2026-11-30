@@ -6,20 +6,23 @@ import sys
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "aurorae"))
+sys.path.insert(0, str(Path(__file__).resolve().parents[2] / "lib"))
+from gtk_geometry import css_pixels, gtk3_caption_gaps  # noqa: E402
 from make_aero_aurorae import AURORAE_STATES, BUTTON_FACES, button_state, caption_rim, palette  # noqa: E402
 
 FACE_HEIGHT = palette.BUTTON_HEIGHT
 GTK4_CAPTION_TOP = 4
-MAXIMIZED_CAPTION_TOP = -2 / 3
 NATIVE_CAPTION_DPI = 144
-GTK4_144_DPI_OFFSETS = {"minimize": 4 / 3, "maximize": 2 / 3}
+MAXIMIZED_CAPTION_TOP = css_pixels(-1, NATIVE_CAPTION_DPI)
+GTK4_144_DPI_OFFSETS = {"minimize": css_pixels(2, NATIVE_CAPTION_DPI), "maximize": css_pixels(1, NATIVE_CAPTION_DPI)}
 
 
 def caption_widths(gtk4, dpi):
     widths = dict(palette.BUTTON_WIDTHS)
-    widths["restore"] = 40 / 1.5 if gtk4 or dpi == 144 else widths["maximize"]
-    if dpi == 144:
-        widths["maximize"] = 40 / 1.5
+    native_maximize = css_pixels(40, NATIVE_CAPTION_DPI)
+    widths["restore"] = native_maximize if gtk4 or dpi == NATIVE_CAPTION_DPI else widths["maximize"]
+    if dpi == NATIVE_CAPTION_DPI:
+        widths["maximize"] = native_maximize
     elif gtk4:
         widths["maximize"] -= 1
     return widths
@@ -158,13 +161,12 @@ headerbar windowcontrols button, headerbar windowcontrols button:disabled {{
                     f"{{ transform: translateX({offset:.6f}px); }}"
                 )
     else:
+        rules.append(gtk3_caption_gaps(0))
         rules.append("""
 headerbar.titlebar { padding: 0 5px; }
 headerbar.titlebar .title, headerbar.titlebar .subtitle { margin: 0; padding: 0; }
 headerbar.titlebar .title { font-size: 12px; font-weight: normal; text-shadow: 0 0 3px white; }
 headerbar.titlebar .subtitle { font-size: 10px; }
-headerbar.titlebar button.titlebutton + button.titlebutton:dir(ltr) { margin-left: -6px; }
-headerbar.titlebar button.titlebutton + button.titlebutton:dir(rtl) { margin-right: -6px; }
 headerbar.titlebar button.image-button:not(.titlebutton) {
   min-width: 22px; min-height: 22px; margin: 0; padding: 0 2px;
   background: transparent; border: 1px solid transparent; box-shadow: none;

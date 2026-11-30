@@ -297,14 +297,16 @@ def test_every_arrow_in_the_toolbar_is_black(strip):
     assert "color: #000000;" in rule_body(strip, f"{gtk_header.STRIP} arrow")
 
 
-def test_the_window_frame_goes_into_gtk_4_only(tmp_path):
-    lines = run_bash_with_steps(
+def test_setup_writes_the_classic_frame_on_each_toolkits_decoration_node(tmp_path):
+    gtk3, gtk4 = run_bash_with_steps(
         tmp_path,
-        'SETUP_DECORATION=classic; write_gtk_titlebar_css "#000080" "#808080" "#C0C0C0"; '
-        "grep -c window.csd ~/.config/gtk-3.0/gtk.css ~/.config/gtk-4.0/gtk.css",
+        'SETUP_DECORATION=classic; SETUP_DPI=96; write_gtk_titlebar_css "#000080" "#808080" "#C0C0C0"; '
+        "grep 'window.csd.*> decoration {' ~/.config/gtk-3.0/gtk.css; "
+        "grep '^window.csd, window.csd:backdrop {' ~/.config/gtk-4.0/gtk.css",
     )
 
-    assert [line.rsplit(":", 1)[1] != "0" for line in lines] == [False, True]
+    assert ":not(.maximized)" in gtk3
+    assert gtk4 == "window.csd, window.csd:backdrop {"
 
 
 def test_the_window_buttons_keep_their_16_by_14_size_among_the_squared_toolbar_buttons(strip):

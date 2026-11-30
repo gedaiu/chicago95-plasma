@@ -17,6 +17,11 @@ import re
 import sys
 from pathlib import Path
 
+if __package__:
+    from . import gtk_geometry
+else:
+    import gtk_geometry
+
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent / "aurorae"))
 from bevel import (  # noqa: E402
     CAPTION_H,
@@ -41,8 +46,6 @@ CAPTION_BUTTONS = (
 )
 # 9x leaves 2px before the close button; minimize and maximize sit flush.
 CLOSE_GAP = 2
-# GtkHeaderBar's built-in GTK 3 controls have six logical pixels between them.
-GTK3_HEADER_SPACING = 6
 # Room to paint the left bevel without shifting the 16px face or its glyph.
 GTK3_MINIMIZE_GUTTER = 1
 # At 120 DPI the native gap is three device pixels. GTK's two logical
@@ -106,6 +109,15 @@ def gtk3_classic_caption_120(kind, colours, pressed, disabled):
         x, y = (-0.25, 0.375) if pressed else (-0.375, 0.2)
     if disabled:
         glyph = caption_glyph_120(kind, HILIGHT, 1) + caption_glyph_120(kind, shadow, 0)
+    elif is_9x and kind == "restore" and not pressed:
+        # End the foreground window's horizontal strokes on the backing grid.
+        # Otherwise the dark samples extend into the first row of the opening
+        # and the gap below the glyph after fractional compositor scaling.
+        glyph = (
+            '<path d="M7 4h9v7h-3v3.625H4V8h3z'
+            'M8 6v2h5v2h2V6z'
+            'M5 9.625V14h7V9.625z" fill="#000000" fill-rule="evenodd"/>'
+        )
     else:
         glyph = caption_glyph_120(kind, "#000000", int(pressed))
     body = (
@@ -114,15 +126,16 @@ def gtk3_classic_caption_120(kind, colours, pressed, disabled):
         f'{rim}<g transform="translate({x:g} {y:g})">{glyph}</g>'
         "</g>"
     )
-    width = CAPTION_W
     view_width = CAPTION_W_120
     if kind == "minimize":
-        width += GTK3_MINIMIZE_GUTTER
-        view_width += GTK3_MINIMIZE_GUTTER * 1.25
-        body = f'<g transform="translate({GTK3_MINIMIZE_GUTTER * 1.25:g} 0)">{body}</g>'
+        gutter = GTK3_MINIMIZE_GUTTER * 120 / 96
+        view_width += gutter
+        body = f'<g transform="translate({gutter:g} 0)">{body}</g>'
     # GTK 3 allocates an integer backing image. Leave the area below the
     # 18-device-pixel face transparent so Cairo never stretches its last row.
-    return svg(width * 2, 30, body, view_size=(view_width, 18.75))
+    _, intrinsic_width, _ = gtk_geometry.gtk3_artwork_extent(view_width, 120)
+    _, intrinsic_height, view_height = gtk_geometry.gtk3_artwork_extent(CAPTION_H_120, 120)
+    return svg(intrinsic_width, intrinsic_height, body, view_size=(view_width, view_height))
 
 
 def face_url(kind, colours, pressed, disabled, assets, high_dpi, gtk4):
@@ -176,7 +189,7 @@ def rule(selector, **properties):
 def caption_css(face, light, shadow, dark, assets=None, dpi=96, *, gtk4=True):
     colours = (face, light, shadow, dark)
     high_dpi = dpi == 120
-    face_height = CAPTION_H_120 * 96 / dpi if high_dpi else CAPTION_H
+    face_height = gtk_geometry.css_pixels(CAPTION_H_120, dpi) if high_dpi else CAPTION_H
     if assets is not None:
         assets.mkdir(parents=True, exist_ok=True)
     gtk3_scaled = high_dpi and not gtk4 and assets is not None
@@ -225,11 +238,10 @@ def caption_css(face, light, shadow, dark, assets=None, dpi=96, *, gtk4=True):
         # The 120-DPI Windows pair has about one logical pixel of separation.
         # GTK 3 allocates the button positions in whole logical pixels.
         pair_gap = int(high_dpi)
-        adjacent = "headerbar.titlebar button.titlebutton + button.titlebutton"
+        adjacent = gtk_geometry.GTK3_ADJACENT_CAPTION
+        rules.append(gtk_geometry.gtk3_caption_gaps(pair_gap, close_gap=CLOSE_GAP))
         for direction, side in (("ltr", "left"), ("rtl", "right")):
             margin = f"margin_{side}"
-            rules.append(rule(f"{adjacent}:dir({direction})", **{margin: f"{pair_gap - GTK3_HEADER_SPACING}px"}))
-            rules.append(rule(f"{adjacent}.close:dir({direction})", **{margin: f"{CLOSE_GAP - GTK3_HEADER_SPACING}px"}))
             if high_dpi and assets is not None:
                 # Borrow the pair's one logical pixel of spacing so GTK can place the
                 # centered face on its half-logical-pixel backing grid without clipping.
@@ -237,7 +249,7 @@ def caption_css(face, light, shadow, dark, assets=None, dpi=96, *, gtk4=True):
                     rules.append(
                         rule(
                             f"{adjacent}.minimize:dir(ltr)",
-                            margin_left=f"{pair_gap - GTK3_HEADER_SPACING - GTK3_MINIMIZE_GUTTER}px",
+                            margin_left=f"{pair_gap - gtk_geometry.GTK3_HEADER_SPACING - GTK3_MINIMIZE_GUTTER}px",
                         )
                     )
                 maximize = f"{adjacent}.maximize"
@@ -245,7 +257,7 @@ def caption_css(face, light, shadow, dark, assets=None, dpi=96, *, gtk4=True):
                     rule(
                         f"window:not(.maximized) {maximize}:dir({direction}), {maximize}:disabled:dir({direction})",
                         min_width=f"{CAPTION_W + pair_gap}px",
-                        **{margin: f"{-GTK3_HEADER_SPACING}px"},
+                        **{margin: f"{-gtk_geometry.GTK3_HEADER_SPACING}px"},
                     )
                 )
     faces = [(kind, f".{kind}", "") for kind in ("minimize", "maximize", "close")]
@@ -266,6 +278,14 @@ def caption_css(face, light, shadow, dark, assets=None, dpi=96, *, gtk4=True):
                     background_image=face_url(kind, colours, pressed, disabled, assets, high_dpi, gtk4),
                 )
             )
+    if gtk3_scaled and dark == "#000000":
+        # Extend the raised highlight through the fractional samples at the
+        # top and left of Restore's cell in a maximized GTK 3 header.
+        highlight = gtk_geometry.css_pixels(0.625, dpi)
+        rules.append(rule(
+            buttons(".maximize:not(:active):not(:disabled)", "window.maximized "),
+            box_shadow=f"-{highlight:g}px -{highlight:g}px 0 {HILIGHT}, 0 -{highlight:g}px 0 {HILIGHT}",
+        ))
     return "".join(rules)
 
 
@@ -459,6 +479,30 @@ def unified_frame_css(face, light, shadow, dark):
     )
 
 
+def gtk3_frame_css(face, light, shadow, dark):
+    # GTK 3 reserves decoration border and padding outside Wayland's window
+    # geometry. Paint the bevel inside that surface with no drop shadow.
+    normal = "window.csd:not(.popup):not(.unified)" + "".join(f":not(.{state})" for state in WHOLE_SCREEN)
+    return (
+        rule(
+            f"{normal} > decoration",
+            margin="0",
+            padding="4px",
+            border="none",
+            border_image="none",
+            border_radius="0",
+            background_color=face,
+            background_image="none",
+            background_clip="border-box",
+            box_shadow=(
+                f"inset 2px 0 #FFFFFF, inset 0 2px #FFFFFF, inset -2px 0 {shadow}, inset 0 -2px {shadow}, "
+                f"inset 1px 0 {light}, inset 0 1px {light}, inset -1px 0 {dark}, inset 0 -1px {dark}"
+            ),
+        )
+        + rule(f"{normal} headerbar.titlebar", min_height=f"{TITLE_H}px", border_bottom=f"1px solid {face}")
+    )
+
+
 def path_bar_css(light, shadow, dark):
     """GNOME Files' path bar as Explorer's Address bar: one sunken white field with the folders as plain text in it,
     not a row of raised buttons crowding the slashes between them."""
@@ -550,8 +594,12 @@ def main():
     if args.gtk == "4.0":
         sys.stdout.write(sheet + frame_css(args.face, args.light, args.shadow, args.dark))
     else:
+        # At fractional DPI the decoration inset also sets the caption
+        # buttons' position on GTK 3's integer backing grid.
         sys.stdout.write(
-            without_gtk4_properties(sheet) + unified_frame_css(args.face, args.light, args.shadow, args.dark)
+            without_gtk4_properties(sheet)
+            + (gtk3_frame_css(args.face, args.light, args.shadow, args.dark) if args.dpi == 96 else "")
+            + unified_frame_css(args.face, args.light, args.shadow, args.dark)
         )
 
 

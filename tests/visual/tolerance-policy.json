@@ -76187,10 +76187,25 @@
       ],
       "regions": [],
       "review": {
-        "status": "approved",
+        "status": "rejected",
         "comment": ""
       },
-      "approved_pixels": "iVBORw0KGgoAAAANSUhEUgAAACgAAAASCAYAAAApH5ymAAABdElEQVRIS+WVMYqDQBSGX1jFPqUgKb2GVsHGK5jCC4hVwm4hLKTKDVS0tEidQlgiS3KHtLohIHsAC8FlXCJZM+NkshO22L8ch9/v/e/NzKhpmgY46nD4BEF44uY4QoBZlnEx3G63sFi8wOn0wcWvKIrHAO7371wAUcEPSZAEWNc1FVwQhG4PFVDTNKohMjnr3GIS4D1+gwneY4hmkASo6zpIkkQsuqqqq4KpgJcJ9YUKYElwNptBFEVEQMMwYLPZsLX4t4BlWXY/dF0XVqvVD0A0c+PxuF27CZClrbckSPObTCYQx/HfAl6ezL5kWYYgCNpl0zTpLe6ngpu7S9FmEPmFYQiiKGJnz7ZtUFW1/XY8HmG9Xg/P4C2ApLnEXTPIL01TIqBlWV2L+8Leg/8SMEkSYoKO47AnSBNLi6fT6aCdoijg+z52D/WpYxVuBvM8H7RBJxydZJweBphlb6y1YbXb7b6fOs/zuBgizefPsFy+cvP7Ag1WeQKwkt4nAAAAEGRlQkcxQkNFRDc5MkQxMjYyNTA2U7vV4wAAAABJRU5ErkJggg=="
+      "annotations": [
+        {
+          "x": 7,
+          "y": 10,
+          "width": 1,
+          "height": 1,
+          "text": "this gray line should not be here"
+        },
+        {
+          "x": 6,
+          "y": 15,
+          "width": 1,
+          "height": 1,
+          "text": "this gray line should not be here"
+        }
+      ]
     },
     "win98/caption/gtk3/disabled/close": {
       "size": [
@@ -95741,6 +95756,76 @@
       "review": {
         "status": "rejected",
         "comment": "start is broken"
+      }
+    },
+    "win95/widget-controls/gtk3/button/default": {
+      "size": [
+        83,
+        24
+      ],
+      "regions": [],
+      "annotations": [
+        {
+          "x": 8,
+          "y": 23,
+          "width": 1,
+          "height": 1,
+          "text": "it looks like the buttons have wronhg heights"
+        }
+      ]
+    },
+    "win95/widget-controls/gtk3/button/pressed": {
+      "size": [
+        83,
+        24
+      ],
+      "regions": [],
+      "annotations": [
+        {
+          "x": 29,
+          "y": 11,
+          "width": 1,
+          "height": 1,
+          "text": "the text is misplaced"
+        },
+        {
+          "x": 81,
+          "y": 5,
+          "width": 1,
+          "height": 1,
+          "text": "there is a missing line on the sides"
+        }
+      ],
+      "review": {
+        "status": "rejected",
+        "comment": ""
+      }
+    },
+    "win95/widget-controls/gtk3/checkbox/disabled": {
+      "size": [
+        30,
+        22
+      ],
+      "regions": [],
+      "annotations": [
+        {
+          "x": 15,
+          "y": 10,
+          "width": 1,
+          "height": 1,
+          "text": "this line is not correct"
+        }
+      ]
+    },
+    "win95/widget-controls/gtk3/checkbox/labelled": {
+      "size": [
+        104,
+        24
+      ],
+      "regions": [],
+      "review": {
+        "status": "rejected",
+        "comment": "everything is missplaced"
       }
     }
   }

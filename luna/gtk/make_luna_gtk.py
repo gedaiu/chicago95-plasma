@@ -19,6 +19,9 @@ from pathlib import Path
 
 HERE = Path(__file__).resolve().parent
 LUNA_ROOT = HERE.parent
+sys.path.insert(0, str(LUNA_ROOT.parent / "lib"))
+from gtk_geometry import css_pixels, gtk3_caption_gaps  # noqa: E402
+
 THEME_NAME = "Chicago95Luna"
 FONT_FAMILY = 'Tahoma, "Wine Tahoma", "DejaVu Sans Condensed", sans-serif'
 CAPTION_FONT = '"Trebuchet MS", "Fira Sans", sans-serif'
@@ -611,7 +614,8 @@ def radio_rules(assets=None):
     if native_120dpi:
         # The XP face is 16 physical pixels at 120 DPI. The indicator node
         # still needs a whole logical pixel allocation for GTK's layout.
-        yield block("radio", background_size="12.8px 12.8px", background_position="left top")
+        face_size = css_pixels(16, 120)
+        yield block("radio", background_size=f"{face_size:g}px {face_size:g}px", background_position="left top")
     for checked in ("", ":checked"):
         for pseudo, state in (
             ("", "checked" if checked else "normal"),
@@ -688,7 +692,7 @@ def caption_url(asset):
 
 def caption_controls(assets, *, gtk3=False, dpi=96):
     high_dpi = dpi == aurorae.LARGE_CAPTION_DPI
-    size = aurorae.LARGE_CAPTION * 96 / dpi if high_dpi and not gtk3 else aurorae.BUTTON
+    size = css_pixels(aurorae.LARGE_CAPTION, dpi) if high_dpi and not gtk3 else aurorae.BUTTON
     size = f"{size:g}px"
     rules = [
         block("headerbar", min_height="26px", padding="2px 4px"),
@@ -710,16 +714,8 @@ def caption_controls(assets, *, gtk3=False, dpi=96):
         block("headerbar windowcontrols", padding="0", margin="0"),
     ]
     if gtk3:
-        # GtkHeaderBar adds six pixels between controls. Keep Luna's
-        # two-pixel gap after accounting for the preceding right margin.
-        adjacent = "headerbar.titlebar button.titlebutton + button.titlebutton"
-        for direction, side in (("ltr", "left"), ("rtl", "right")):
-            margin = f"margin_{side}"
-            rules.append(block(f"{adjacent}:dir({direction})", **{margin: "-5px"}))
-            if high_dpi:
-                # At 120 DPI the extra unit before Close keeps the three
-                # faces in phase with the compositor's pixel sampling.
-                rules.append(block(f"{adjacent}.close:dir({direction})", **{margin: "-4px"}))
+        # At 120 DPI one extra unit before Close aligns the faces to the compositor grid.
+        rules.append(gtk3_caption_gaps(2, close_gap=3 if high_dpi else None, trailing_margin=1))
     else:
         # GTK 4 rounds both margins separately. One spacing value preserves
         # the native 120-DPI pitch when the 27-pixel face is installed.
@@ -733,8 +729,9 @@ def caption_controls(assets, *, gtk3=False, dpi=96):
             # The 23-unit pitch paints 28.75 pixels at 125%. Move the outer
             # faces by a quarter pixel to keep the native 29-pixel spacing.
             # Raise every face by the same amount to align its vertical position.
-            horizontal = {"minimize": "calc(50% - 0.2px)", "close": "calc(50% + 0.2px)"}
-            position = f"{horizontal.get(kind, 'center')} calc(50% - 0.2px)"
+            offset = css_pixels(0.25, dpi)
+            horizontal = {"minimize": f"calc(50% - {offset:g}px)", "close": f"calc(50% + {offset:g}px)"}
+            position = f"{horizontal.get(kind, 'center')} calc(50% - {offset:g}px)"
         rules.append(
             block(
                 ", ".join(bases),
@@ -1241,7 +1238,11 @@ def scrollbar_backend_rules(version):
 def input_backend_rules(version):
     # Committed themes use relative asset paths and remain relocatable.
     root = HERE / THEME_NAME
-    return inputs.input_css(root, version, luna=True).replace((root / f"gtk-{version}").as_uri() + "/", "")
+    rules = inputs.input_css(root, version, luna=True).replace((root / f"gtk-{version}").as_uri() + "/", "")
+    if version == "3.0":
+        # Keep the checkbox's 13px face and adjust its placement in the GTK 3 row.
+        rules += block("checkbutton > check", margin_top="2px")
+    return rules
 
 
 def build_css(version):

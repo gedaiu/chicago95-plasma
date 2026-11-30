@@ -1252,6 +1252,9 @@ combobox:hover button, dropdown:hover > button.toggle, spinbutton:not(.vertical)
 combobox:active button, dropdown:active > button.toggle, spinbutton:not(.vertical):active {
   border-color: #6F8DDB;
 }
+checkbutton > check {
+  margin-top: 2px;
+}
 
 headerbar.titlebar, .titlebar.default-decoration, messagedialog .titlebar {
   background-image: linear-gradient(to right, rgba(0, 5, 177, 0.78) 0px, rgba(0, 74, 218, 0.7) 3px, rgba(0, 83, 225, 0.48) 7px, rgba(22, 135, 250, 0.12) 16px, rgba(22, 135, 250, 0.12) 28px, transparent 28px), linear-gradient(to left, rgba(0, 0, 93, 0.83) 0px, rgba(0, 14, 206, 0.49) 3px, rgba(0, 0, 177, 0.21) 8px, rgba(0, 0, 163, 0.05) 28px, rgba(0, 0, 163, 0.05) 28px, transparent 28px), linear-gradient(to bottom, #0058EE 0%, #3F97FF 3%, #2B90FF 7%, #0372FF 10%, #0365F1 14%, #005CE9 17%, #0058E6 21%, #0054E3 24%, #0054E3 31%, #0055E5 34%, #0055E5 48%, #0055EA 52%, #0055EA 55%, #0058EE 59%, #005BF2 62%, #005AF5 66%, #0060F9 69%, #0164F9 72%, #026AFE 76%, #026AFE 86%, #0065FD 90%, #0060FC 93%, #004DE3 97%, #0043CF 100%);
@@ -1320,13 +1323,8 @@ headerbar windowcontrols {
   margin: 0;
 }
 
-headerbar.titlebar button.titlebutton + button.titlebutton:dir(ltr) {
-  margin-left: -5px;
-}
-
-headerbar.titlebar button.titlebutton + button.titlebutton:dir(rtl) {
-  margin-right: -5px;
-}
+headerbar.titlebar button.titlebutton + button.titlebutton:dir(ltr) { margin-left: -5px; }
+headerbar.titlebar button.titlebutton + button.titlebutton:dir(rtl) { margin-right: -5px; }
 
 headerbar button.titlebutton.minimize, headerbar windowcontrols button.minimize {
   min-width: 21px;

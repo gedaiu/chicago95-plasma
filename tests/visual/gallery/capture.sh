@@ -39,7 +39,8 @@ EOF
             cat >"probe.js" <<EOF
 const w = workspace.windowList().find(w => w.caption === 'Controls');
 if (w && w.active === ('$state' !== 'inactive') && w.frameGeometry.x === 20) {
-    const b = w.frameGeometry;
+    // GTK 3 reports its classic painted frame in the surface's shadow insets.
+    const b = '$renderer' === 'gtk3' && '$GALLERY_GTK3_BUFFER' === '1' ? w.bufferGeometry : w.frameGeometry;
     console.warn('gallery-bounds ' + JSON.stringify(['$renderer','$state',b.x,b.y,b.width,b.height,w.noBorder]));
 }
 EOF

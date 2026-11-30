@@ -453,6 +453,11 @@ def test_classic_gtk3_close_and_restore_face_edges(theme, state, live_gtk):
     for y in rows:
         edge = (1, y, width - 6, y + 1)
         np.testing.assert_array_equal(np.asarray(actual.crop(edge)), np.asarray(expected.crop(edge)))
+    if look in ("1995", "1998") and state == "restore":
+        # The opening and the face just below the foreground window must
+        # stay flat where GTK 3 used to leave gray horizontal fringes.
+        for strip in ((6, 10, 12, 11), (4, 15, 13, 16)):
+            np.testing.assert_array_equal(np.asarray(actual.crop(strip)), np.asarray(expected.crop(strip)))
 
 
 @pytest.mark.parametrize("theme", ("win2k", "winxp-classic"))

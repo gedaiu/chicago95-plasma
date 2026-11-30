@@ -339,12 +339,17 @@ drop_static_busy_frames() { # the busy cursors open on a flat black/white frame 
 }
 
 import_gtk_progress() {
-  local version target radio_assets=""
+  local version target radio_assets="" input_assets=""
   [ "${SETUP_DRY_RUN:-0}" = 1 ] && return 0
   if [ "$1" = Chicago95 ] && [ "${SETUP_DPI:-96}" = 120 ] && [[ "${SETUP_LOOK:-}" =~ ^(1998|2000|2001)$ ]]; then
     radio_assets="$STATE_DIR/gtk-classic-radio"
     backup "$radio_assets"
     record "$radio_assets"
+  fi
+  if [ "$1" = Chicago95 ]; then
+    input_assets="$STATE_DIR/gtk-classic-inputs"
+    backup "$input_assets"
+    record "$input_assets"
   fi
   local thunar_rule=62-chicago95-thunar-tahoma.conf thunar_tahoma=""
   local fontconfig_dir="${XDG_CONFIG_HOME:-$HOME/.config}/fontconfig/conf.d"
@@ -365,7 +370,7 @@ import_gtk_progress() {
     backup "$target"
     mkdir -p "$(dirname "$target")"
     python3 - "$target" "$REPO/config/gtk-progress-classic.css" "$1" "$version" \
-      "$radio_assets" "${SETUP_LOOK:-}" "${SETUP_DPI:-96}" "$thunar_tahoma" <<'PYPROGRESS'
+      "$radio_assets" "${SETUP_LOOK:-}" "${SETUP_DPI:-96}" "$thunar_tahoma" "$input_assets" <<'PYPROGRESS'
 import re
 import sys
 from pathlib import Path
@@ -373,9 +378,10 @@ from string import Template
 
 target, source = map(Path, sys.argv[1:3])
 sys.path.insert(0, str(source.parent.parent / "lib"))
-from gtk_inputs import classic_radio_css, input_css
+from gtk_inputs import classic_checkbox_css, classic_gtk3_buttons, classic_radio_css, input_css, win95_gtk3_controls_css
 from gtk_sliders import slider_css
 from gtk_header import without_gtk4_properties
+from gtk_geometry import GTK3_PROGRESS_LENGTHS
 begin, end = "/* Chicago95 progress BEGIN */", "/* Chicago95 progress END */"
 text = target.read_text() if target.exists() else ""
 text = re.sub(re.escape(begin) + r".*?" + re.escape(end) + r"\n?", "", text, flags=re.S)
@@ -388,8 +394,13 @@ if sys.argv[3] == "Chicago95":
              + input_css(Path.home() / ".themes/Chicago95", sys.argv[4]) + slider_css(sys.argv[4]))
     if sys.argv[5]:
         block += classic_radio_css(Path(sys.argv[5]), sys.argv[6], gtk3=sys.argv[4] == "3.0")
+    if sys.argv[4] == "3.0" or sys.argv[6] == "1995":
+        block += classic_checkbox_css(Path(sys.argv[9]), sys.argv[6], dpi=int(sys.argv[7]))
     if sys.argv[4] == "3.0":  # GTK 3 warns on every start about properties only GTK 4 knows
+        block += classic_gtk3_buttons()
         if sys.argv[6] == "1995":
+            block += win95_gtk3_controls_css(Path(sys.argv[9]))
+            block += classic_radio_css(Path(sys.argv[9]), sys.argv[6], gtk3=True)
             block += source.with_name("gtk-thunar-win95.css").read_text()
         elif sys.argv[6] == "1998":
             block += source.with_name("gtk-thunar-win98.css").read_text()
@@ -411,6 +422,8 @@ if sys.argv[4] == "3.0" and sys.argv[8]:
     }[sys.argv[8]]
     rules = Template(source.with_name("gtk-thunar-tahoma-120.css.in").read_text())
     block += rules.substitute(leading=leading, left=left, right=right, size=size, top=top, bottom=-top)
+if sys.argv[4] == "3.0" and sys.argv[3] in ("Chicago95", "Chicago95Luna", "Chicago95Aero"):
+    block += GTK3_PROGRESS_LENGTHS
 if block:
     text = text.rstrip() + "\n" + begin + "\n" + block + end + "\n"
 target.write_text(text)

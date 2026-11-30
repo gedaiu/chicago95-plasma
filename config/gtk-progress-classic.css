@@ -8,7 +8,7 @@ progressbar {
 progressbar > trough {
   min-width: 0;
   min-height: 0;
-  padding: 3px;
+  padding: 2px;
   margin: 0;
   border: none;
   border-radius: 0;
@@ -32,31 +32,31 @@ progressbar > trough > progress {
 }
 progressbar.horizontal > trough,
 progressbar.horizontal > trough > progress {
-  min-height: 13px;
+  min-height: 14px;
 }
 progressbar.vertical > trough,
 progressbar.vertical > trough > progress {
-  min-width: 13px;
+  min-width: 14px;
 }
 progressbar.horizontal > trough > progress {
   background-image: linear-gradient(
     to right,
     @selected_bg_color 0px,
-    @selected_bg_color 8px,
-    transparent 8px,
-    transparent 10px
+    @selected_bg_color 9px,
+    transparent 9px,
+    transparent 11px
   );
-  background-size: 10px 100%;
+  background-size: 11px 100%;
 }
 progressbar.vertical > trough > progress {
   background-image: linear-gradient(
     to top,
     @selected_bg_color 0px,
-    @selected_bg_color 8px,
-    transparent 8px,
-    transparent 10px
+    @selected_bg_color 9px,
+    transparent 9px,
+    transparent 11px
   );
-  background-size: 100% 10px;
+  background-size: 100% 11px;
   background-position: left bottom;
 }
 progressbar:disabled > trough > progress {

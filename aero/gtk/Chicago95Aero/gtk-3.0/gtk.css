@@ -2,6 +2,29 @@
 
 @import url("../controls.css");
 
+window.background {
+  background: #f0f0f0;
+}
+
+/* Adwaita's minimum otherwise grows a 24px dialog button to 34px. */
+button.text-button:not(.flat) {
+  min-height: 16px;
+  padding-top: 2px;
+  padding-bottom: 2px;
+}
+
+button.text-button.default:not(.flat):not(:active):not(:checked) {
+  box-shadow: inset 0 0 0 3px #d2eef6, inset 0 0 0 2px #40d7fc,
+              inset 0 0 0 1px #3c7fb1;
+  background-image: linear-gradient(to bottom, #f0f3f5, #e8edf0 49%, #d6e2e9 50%, #c8d5dd);
+}
+
+button.text-button:active:not(.flat) {
+  background-color: transparent;
+  box-shadow: inset 0 0 0 2px #9eb0ba, inset 0 0 0 1px #2c628b;
+  background-image: linear-gradient(to bottom, #e5f4fc, #c4e5f6 51%, #98d2ef 52%, #68b3db);
+}
+
 scrollbar:disabled slider {
   border-color: #bdbdbd;
   background: linear-gradient(#f7f7f7, #e9e9e9);

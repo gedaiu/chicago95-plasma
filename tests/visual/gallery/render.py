@@ -1,6 +1,7 @@
 """Real controls painted by the toolkit in a private, installed desktop session."""
 
 import json
+import os
 import sys
 from pathlib import Path
 
@@ -24,6 +25,8 @@ def gtk_gallery(version):
         header.set_show_title_buttons(True)
     else:
         header.set_title("Controls")
+        if os.environ.get("GALLERY_GTK3_BUFFER") == "1":
+            header.set_has_subtitle(False)
         header.set_show_close_button(True)
     window.set_titlebar(header)
     canvas = Gtk.Fixed()
@@ -102,6 +105,7 @@ def gtk_gallery(version):
         elif kind == "progress":
             widget = Gtk.ProgressBar()
             widget.set_orientation(orientation)
+            widget.set_inverted(state == "vertical")
             widget.set_fraction({"half": 0.5, "vertical": 0.5, "full": 1, "empty": 0}[state])
         elif kind == "scrollbar":
             adjustment = Gtk.Adjustment(value=25, lower=0, upper=100, step_increment=1, page_increment=20, page_size=20)
@@ -131,7 +135,9 @@ def gtk_gallery(version):
         else:
             raise ValueError(key)
         widget.set_sensitive(state != "disabled")
-        widget.set_size_request(width, height)
+        # A closed Win32 combo box derives its field height from the font and
+        # theme. Let GtkComboBox allocate its natural height for the comparison.
+        widget.set_size_request(width, -1 if kind == "combo" and not modern else height)
         canvas.put(widget, x, y)
         widgets[key] = widget
         if key == "button/default":

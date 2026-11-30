@@ -1,11 +1,143 @@
 """Classic indicator artwork and native GTK input styling."""
 
-from math import ceil
 from pathlib import Path
+
+if __package__:
+    from .gtk_geometry import css_pixels, gtk3_artwork_extent
+else:
+    from gtk_geometry import css_pixels, gtk3_artwork_extent
+
+
+def classic_gtk3_buttons():
+    return """/* Independent raised edges keep Cairo from mixing the corner colors. */
+button.text-button:not(.flat):not(:active):not(:checked) {
+  box-shadow:
+    inset 2px 0 @border_light, inset 0 2px @border_light,
+    inset -2px 0 @border_shade, inset 0 -2px @border_shade,
+    inset 1px 0 @border_bright, inset 0 1px @border_bright,
+    inset -1px 0 @border_dark, inset 0 -1px @border_dark;
+}
+button.text-button:not(.flat):not(.default):not(:active):not(:checked) {
+  border: none;
+  padding: 3px;
+}
+/* Keep the default ring within the button's allocation. */
+button.text-button.default:not(.flat):not(:active):not(:checked) {
+  border-color: #000000;
+  border-image: none;
+}
+button.text-button:active:not(.flat) {
+  border: none;
+  border-image: none;
+  padding: 3px;
+  box-shadow:
+    inset 2px 0 @border_shade, inset 0 2px @border_shade,
+    inset -2px 0 @border_light, inset 0 -2px @border_light,
+    inset 1px 0 @border_dark, inset 0 1px @border_dark,
+    inset -1px 0 @border_bright, inset 0 -1px @border_bright;
+}
+button.text-button:active:not(.flat) > label {
+  padding: 2px 0 0 2px;
+}
+"""
+
+
+def win95_gtk3_controls_css(assets):
+    """Apply Windows 95 measurements to the GTK 3 controls."""
+    assets.mkdir(parents=True, exist_ok=True)
+    arrow = "combobox > box > button > box > arrow"
+    rules = [f"""entry {{
+  /* U+002A is the Windows 95 password mask. */
+  -GtkEntry-invisible-char: 42;
+  min-height: 12px;
+  padding: 0 3px 4px 1px;
+}}
+entry:disabled:disabled {{
+  color: @disabled_font;
+  text-shadow: none;
+}}
+combobox > box > button.combo {{
+  min-height: 17px;
+  box-shadow:
+    inset 2px 0 @border_dark, inset 0 2px @border_dark,
+    inset -2px 0 @border_light, inset 0 -2px @border_light,
+    inset 1px 0 @border_shade, inset 0 1px @border_shade,
+    inset -1px 0 @border_bright, inset 0 -1px @border_bright;
+}}
+{arrow} {{ min-height: 17px; background-size: 16px 17px; }}
+menubar > menuitem {{ min-height: 18px; }}
+progressbar.horizontal > trough {{ padding-right: 3px; }}
+progressbar.horizontal:dir(rtl) > trough {{ padding-left: 3px; padding-right: 2px; }}
+"""]
+    glyph = "M4 6h7v1h-1v1H9v1H8v1H7V9H6V8H5V7H4z"
+    for disabled in (False, True):
+        ink = "#808080" if disabled else "#000000"
+        emboss = f'<path d="{glyph}" transform="translate(1 1)" fill="white"/>' if disabled else ""
+        path = assets / ("combo-arrow-disabled.svg" if disabled else "combo-arrow.svg")
+        path.write_text(
+            '<svg xmlns="http://www.w3.org/2000/svg" width="16" height="17" shape-rendering="crispEdges">'
+            '<rect width="16" height="17" fill="#000000"/>'
+            '<rect width="15" height="16" fill="#dfdfdf"/>'
+            '<rect x="1" y="1" width="14" height="15" fill="#808080"/>'
+            '<rect x="1" y="1" width="13" height="14" fill="white"/>'
+            '<rect x="2" y="2" width="12" height="13" fill="#c0c0c0"/>'
+            f'{emboss}<path d="{glyph}" fill="{ink}"/></svg>\n'
+        )
+        selector = arrow.replace("combobox", "combobox:disabled") + ":disabled" if disabled else arrow
+        rules.append(f'{selector} {{ background-image: url("{path.resolve().as_uri()}"); }}\n')
+    return "".join(rules)
+
+
+def classic_checkbox_css(assets, look, *, dpi=96):
+    """The classic square indicator and its label use different insets."""
+    assets.mkdir(parents=True, exist_ok=True)
+    nt = look in ("2000", "2001")
+    face, dark, light = ("#d4d0c8", "#404040", "#d4d0c8") if nt else ("#c0c0c0", "#000000", "#dfdfdf")
+    # At 120 DPI, XP Classic scales the frame while 9x and 2000 keep it at 13 device pixels.
+    size = 16 if look == "2001" and dpi == 120 else 13
+    extent = css_pixels(size, dpi) if dpi == 120 else size
+    position = "left center" if dpi == 120 else "left 1px"
+    rules = ["checkbutton > label { padding-left: 1px; }"]
+    tick = "M9 3h1v3H9v1H8v1H7v1H6v1H5V9H4V8H3V5h1v1h1v1h1V6h1V5h1V4h1z"
+    for state, insensitive in (("off", False), ("on", False), ("mixed", False),
+                               ("off", True), ("on", True), ("mixed", True)):
+        fill = face if insensitive else "white"
+        pattern = ""
+        if state == "mixed" and not insensitive:
+            pattern = (
+                '<pattern id="mixed" width="2" height="2" patternUnits="userSpaceOnUse">'
+                f'<rect width="2" height="2" fill="{face}"/>'
+                '<path d="M0 0h1v1H0zM1 1h1v1H1z" fill="white"/></pattern>'
+            )
+            fill = "url(#mixed)"
+        mark = ""
+        if state != "off":
+            ink = "#808080" if insensitive or state == "mixed" else "black"
+            shift = (size - 13) // 2
+            mark = f'<path d="{tick}" fill="{ink}" transform="translate({shift} {shift})"/>'
+        image = assets / f'checkbox-{state}{"-disabled" if insensitive else ""}.svg'
+        image.write_text(
+            f'<svg xmlns="http://www.w3.org/2000/svg" width="{size}" height="{size}"'
+            f' viewBox="0 0 {size} {size}" shape-rendering="crispEdges">'
+            f'{pattern}<rect width="{size}" height="{size}" fill="white"/>'
+            f'<rect x="1" y="1" width="{size - 2}" height="{size - 2}" fill="{light}"/>'
+            f'<path d="M0 0h{size - 1}v1H1v{size - 2}H0z" fill="#808080"/>'
+            f'<path d="M1 1h{size - 3}v1H2v{size - 4}H1z" fill="{dark}"/>'
+            f'<rect x="2" y="2" width="{size - 4}" height="{size - 4}" fill="{fill}"/>{mark}</svg>\n'
+        )
+        selector = {"off": ":not(:checked):not(:indeterminate)", "on": ":checked:not(:indeterminate)",
+                    "mixed": ":indeterminate"}[state]
+        selector += ":disabled" if insensitive else ":not(:disabled)"
+        rules.append(
+            f'checkbutton > check{selector} {{ background-image: url("{image.resolve().as_uri()}");'
+            f' background-size: {extent:g}px {extent:g}px; background-repeat: no-repeat;'
+            f' background-position: {position}; -gtk-icon-source: none; box-shadow: none; }}'
+        )
+    return "\n".join(rules) + "\n"
 
 
 def classic_radio_svg(look, *, disabled=False, checked=False, colours=None, gtk3_2x=False):
-    """Draw the Classic radio indicator from its native 120-DPI geometry."""
+    """Draw the Classic radio indicator from the measured geometry."""
     if look == "2001":
         size = 14
         outline = "M4 0H10V1H11V2H12V3H13V4H14V10H13V11H12V12H11V13H10V14H4V13H3V12H2V11H1V10H0V4H1V3H2V2H3V1H4Z"
@@ -24,17 +156,19 @@ def classic_radio_svg(look, *, disabled=False, checked=False, colours=None, gtk3
         inset = "M9 3H10V4H11V8H10V10H8V9H9V8H10V4H9Z M2 9H4V10H2Z M4 10H8V11H4Z"
         dot = "M5 4H7V5H8V7H7V8H5V7H4V5H5Z"
     if colours is None:
-        face, border = ("#c0c0c0", "#000000") if look == "1998" else ("#d4d0c8", "#404040")
+        face, border = ("#c0c0c0", "#000000") if look in ("1995", "1998") else ("#d4d0c8", "#404040")
         colours = face, "#808080", border, "#ffffff", "#000000"
     face, shade, border, base, ink = colours
-    rings = ((outline, face if disabled else base), (shadow, shade), (dark, border), (inset, face))
+    inner_highlight = "#dfdfdf" if look == "1995" else face
+    rings = ((outline, face if disabled else base), (shadow, shade), (dark, border), (inset, inner_highlight))
+    if look == "1995":
+        highlight = "M10 2h1v2h1v4h-1v2h-1v1H8v1H4v-1H2v-1h2v1h4v-1h2V8h1V4h-1z"
+        rings += ((highlight, base),)
     art = (*rings, (dot, shade if disabled else ink)) if checked else rings
     shapes = "\n".join(f'  <path d="{shape}" fill="{colour}"/>' for shape, colour in art)
     # GTK 3 paints to a 2× integer backing buffer at 125% output scale.
     # Pad to a whole CSS pixel so Cairo draws the paths once on that grid.
-    logical = ceil(size / 1.25)
-    intrinsic = logical * 2 if gtk3_2x else size
-    extent = logical * 1.25 if gtk3_2x else size
+    _, intrinsic, extent = gtk3_artwork_extent(size, 120) if gtk3_2x else (size, size, size)
     rendering = ' shape-rendering="crispEdges"' if gtk3_2x else ""
     svg = (
         f'<svg xmlns="http://www.w3.org/2000/svg" width="{intrinsic}" height="{intrinsic}" '
@@ -44,24 +178,32 @@ def classic_radio_svg(look, *, disabled=False, checked=False, colours=None, gtk3
 
 
 def classic_radio_css(assets, look, *, gtk3=False):
-    """Give the Classic radio artwork its measured physical size at 120 DPI."""
+    """Give the Classic radio artwork its measured size and position."""
     assets.mkdir(parents=True, exist_ok=True)
     styles = []
+    win95 = look == "1995"
+    doubled = gtk3 and not win95
     for disabled, selected in ((False, False), (False, True), (True, False), (True, True)):
         state = ("-disabled" if disabled else "") + ("-checked" if selected else "")
-        suffix = "@2x" if gtk3 else ""
+        suffix = "@2x" if doubled else ""
         path = assets / f"radio{state}{suffix}.svg"
-        size, svg = classic_radio_svg(look, disabled=disabled, checked=selected, gtk3_2x=gtk3)
+        size, svg = classic_radio_svg(look, disabled=disabled, checked=selected, gtk3_2x=doubled)
         path.write_text(svg)
         image = f'url("{path.resolve().as_uri()}")'
         selector = (":disabled" if disabled else ":not(:disabled)") + (":checked" if selected else ":not(:checked)")
         selector += ":not(:indeterminate)"
         selectors = f"checkbutton > radio{selector}, radiobutton > radio{selector}"
-        styles.append(f'{selectors} {{ background-image: {image}; -gtk-icon-source: none; }}')
-    logical = f"{ceil(size / 1.25) if gtk3 else size / 1.25:g}px"
+        placement = f" background-size: {size}px {size}px; background-position: 1px 1px;" if win95 else ""
+        styles.append(f'{selectors} {{ background-image: {image};{placement} -gtk-icon-source: none; }}')
+    if win95:
+        return (
+            "radiobutton > radio, checkbutton > radio { background-repeat: no-repeat; box-shadow: none; }\n"
+            + "\n".join(styles) + "\n"
+        )
+    logical = gtk3_artwork_extent(size, 120)[0] if gtk3 else css_pixels(size, 120)
     return (
         "checkbutton > radio, radiobutton > radio { background-color: transparent;\n"
-        f"  background-size: {logical} {logical}; "
+        f"  background-size: {logical:g}px {logical:g}px; "
         "  background-repeat: no-repeat; background-position: left top; box-shadow: none; }\n"
         + "\n".join(styles)
         + "\n"
