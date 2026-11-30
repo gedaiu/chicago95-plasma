@@ -14,14 +14,12 @@ detect_distro() {
   SETUP_DISTRO=unknown
   SETUP_DISTRO_LIKE=""
   SETUP_PKG=""
-  [ -r /etc/os-release ] && SETUP_DISTRO=$(
-    . /etc/os-release
-    printf '%s' "${ID:-unknown}"
-  )
-  [ -r /etc/os-release ] && SETUP_DISTRO_LIKE=$(
-    . /etc/os-release
-    printf '%s' "${ID_LIKE:-}"
-  )
+  local release="${SETUP_OS_RELEASE:-/etc/os-release}"
+  if [ -r "$release" ]; then
+    SETUP_DISTRO=$(sed -n 's/^ID=//p' "$release" | tr -d "\"'")
+    SETUP_DISTRO=${SETUP_DISTRO:-unknown}
+    SETUP_DISTRO_LIKE=$(sed -n 's/^ID_LIKE=//p' "$release" | tr -d "\"'")
+  fi
   for manager in dnf apt-get pacman zypper; do command -v $manager >/dev/null 2>&1 && {
     SETUP_PKG=$manager
     break

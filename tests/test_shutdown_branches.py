@@ -359,6 +359,19 @@ def test_run_command_starts_the_process_when_not_dry_run(shutdown, tmp_path):
     assert marker.exists() is True
 
 
+def test_first_restart_waits_for_the_kde_call_to_finish(shutdown, tmp_path, monkeypatch):
+    caller = tmp_path / "gdbus"
+    reply = tmp_path / "reply"
+    caller.write_text('#!/bin/sh\nsleep 0.1\nprintf "%s\\n" "$@" > "$RESTART_REPLY"\n')
+    caller.chmod(0o755)
+    monkeypatch.setenv("PATH", f"{tmp_path}:/usr/bin")
+    monkeypatch.setenv("RESTART_REPLY", str(reply))
+
+    shutdown.run_command(shutdown.shutdown_command(shutdown.RESTART, shutdown.dbus_caller()), dry_run=False)
+
+    assert reply.read_text().splitlines()[-1] == "org.kde.Shutdown.logoutAndReboot"
+
+
 def test_shutdown_sound_plays_through_the_player_when_both_exist(shutdown, sound_root, path_with, tmp_path, capsys):
     path_with("pw-play")
     sound = make_sound(sound_root, "Chicago95")

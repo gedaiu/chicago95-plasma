@@ -1010,7 +1010,11 @@ def run_command(argv, dry_run):
     if dry_run:
         print("dry-run, would run:", " ".join(argv))
         return
-    subprocess.Popen(argv)
+    if "org.kde.Shutdown" in argv:
+        # A transient systemd service can reap its children as soon as the dialog exits.
+        subprocess.run(argv, check=True)
+    else:
+        subprocess.Popen(argv)
 
 
 class ShutdownStipple(QWidget):

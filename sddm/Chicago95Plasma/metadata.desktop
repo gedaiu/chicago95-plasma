@@ -8,3 +8,4 @@ MainScript=main.qml
 ConfigFile=theme.conf
 Theme-Id=Chicago95Plasma
 Theme-API=2.0
+QtVersion=6

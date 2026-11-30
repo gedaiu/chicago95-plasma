@@ -31,6 +31,7 @@ HERE = Path(__file__).resolve()
 PALETTE_CANDIDATES = (HERE.with_name("chicago95lunapalette.py"), HERE.parents[1] / "palette.py")
 FLAG_CANDIDATES = (HERE.parent / "images" / "windows-xp-flag.svg", HERE.parents[1] / "images" / "windows-xp-flag.svg")
 BUTTON_THEMES = (
+    HERE.parent / "images",
     Path.home() / ".local/share/aurorae/themes/Chicago95Luna",
     HERE.parents[1] / "aurorae" / "theme",
 )

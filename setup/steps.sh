@@ -1324,6 +1324,10 @@ step_tools_common() { # shared by every PySide6 component; idempotent
   done
   put_file "$REPO/luna/palette.py" ~/.local/lib/chicago95/chicago95lunapalette.py
   put_file "$REPO/luna/images/windows-xp-flag.svg" ~/.local/lib/chicago95/images/windows-xp-flag.svg
+  local caption
+  for caption in minimize maximize close; do
+    put_file "$REPO/luna/aurorae/theme/$caption.svg" "$HOME/.local/lib/chicago95/images/$caption.svg"
+  done
   put_file "$REPO/setup/animations.conf" ~/.local/lib/chicago95/animations.conf
   put_file "$REPO/setup/post_xp_boot.script.in" ~/.local/share/chicago95/post_xp_boot.script.in
   put_tree "$REPO/data/qml" ~/.local/share/chicago95/qml
@@ -1857,10 +1861,20 @@ step_sddm() { # login screen; system files, so it asks for the administrator pas
   fi
   commands+=("sudo tee $SDDM_THEME_DIR/theme.conf   (writes: login style $SETUP_LOGIN_STYLE)")
   commands+=("sudo tee $SDDM_OVERRIDE   (writes: [Theme] Current=Chicago95Plasma)")
-  if ! ui_sudo "To change the login screen, Setup must write to a system folder." "${commands[@]}"; then
+  local previous_manager="" switch_manager=0 login_config
+  if [ "${SETUP_DISTRO:-}" = fedora ]; then
+    previous_manager=$(readlink /etc/systemd/system/display-manager.service || true)
+    previous_manager=${previous_manager##*/}
+    if [ "$previous_manager" != sddm.service ]; then
+      switch_manager=1
+      commands+=("sudo systemctl enable --force sddm.service (takes effect next boot)")
+    fi
+    command -v sddm >/dev/null || commands+=("sudo dnf install -y sddm sddm-wayland-plasma")
+  fi
+  if ! ui_sudo "To change the login screen, Setup configures the system greeter." "${commands[@]}"; then
     ui_message "Login screen not changed" "No administrator password was accepted, so Setup skipped the login screen." \
-      "Everything else is installed. Run ./install.sh --components=sddm to try again."
-    return
+      "Run Setup again to finish installing the login screen."
+    return 1
   fi
   if [ "$SETUP_LOGIN_STYLE" = aero ]; then
     local art="${XDG_CACHE_HOME:-$HOME/.cache}/chicago95/sddm-f51ca15"
@@ -1871,7 +1885,10 @@ step_sddm() { # login screen; system files, so it asks for the administrator pas
     brand_logo=$(login_logo)
     run sudo cp "$brand_logo" "$SDDM_THEME_DIR/brand-logo.$(extension "$brand_logo")" || return 1
   fi
-  run sudo mkdir -p "$SDDM_THEME_DIR"
+  if [ "${SETUP_DISTRO:-}" = fedora ] && ! command -v sddm >/dev/null; then
+    run sudo dnf install -y sddm sddm-wayland-plasma || return 1
+  fi
+  run sudo mkdir -p "$SDDM_THEME_DIR" /etc/sddm.conf.d
   run sudo cp -r "$SDDM_THEME_SRC/." "$SDDM_THEME_DIR/"
   local file luna_tree
   while IFS= read -r file; do show_copy "$file" "$SDDM_THEME_DIR/${file#"$SDDM_THEME_SRC"/}"; done < <(find "$SDDM_THEME_SRC" -type f | sort)
@@ -1901,7 +1918,15 @@ step_sddm() { # login screen; system files, so it asks for the administrator pas
   fi
   if [ "${SETUP_DRY_RUN:-0}" = 1 ]; then run sudo tee "$SDDM_THEME_DIR/theme.conf"; else sddm_theme_conf | sudo tee "$SDDM_THEME_DIR/theme.conf" >/dev/null; fi
   show_copy "(login style: $SETUP_LOGIN_STYLE)" "$SDDM_THEME_DIR/theme.conf"
-  if [ "${SETUP_DRY_RUN:-0}" = 1 ]; then run sudo tee "$SDDM_OVERRIDE"; else printf '[Theme]\nCurrent=Chicago95Plasma\n' | sudo tee "$SDDM_OVERRIDE" >/dev/null; fi
+  login_config=$'[Theme]\nCurrent=Chicago95Plasma'
+  if grep -qx 'User=plasma-setup' /etc/sddm.conf.d/99-plasma-setup.conf 2>/dev/null; then
+    login_config+=$'\n[Autologin]\nUser='
+  fi
+  if [ "${SETUP_DRY_RUN:-0}" = 1 ]; then run sudo tee "$SDDM_OVERRIDE"; else printf '%s\n' "$login_config" | sudo tee "$SDDM_OVERRIDE" >/dev/null; fi
+  if [ "$switch_manager" = 1 ]; then
+    run sudo systemctl enable --force sddm.service || return 1
+    record "display-manager:$previous_manager"
+  fi
   record "root:$SDDM_OVERRIDE"
   record "root-dir:$SDDM_THEME_DIR"
   show_copy "(Setup)" "$SDDM_OVERRIDE"
@@ -1922,14 +1947,21 @@ stage_luna_plymouth() {
 
 step_plymouth() { # boot screen; system files and a rebuilt boot image, so it asks for the administrator password
   local theme_src="${SETUP_CHICAGO95_SRC:-$HOME/src/Chicago95}/Plymouth/Chicago95" name=Chicago95 current build=""
-  command -v plymouth-set-default-theme >/dev/null 2>&1 || {
-    ui_status "Plymouth is not installed; skipping the boot screen"
-    return
-  }
+  if [ "${SETUP_DISTRO:-}" = fedora ]; then
+    local packages=(plymouth-scripts plymouth-plugin-script dracut grubby)
+    if ! rpm -q "${packages[@]}" >/dev/null 2>&1; then
+      ui_sudo "The boot screen needs Fedora's Plymouth script renderer and boot-image tools." "sudo dnf install -y ${packages[*]}" || return 1
+      run sudo dnf install -y "${packages[@]}" || return 1
+    fi
+  fi
+  if [ "${SETUP_DRY_RUN:-0}" != 1 ] && ! command -v plymouth-set-default-theme >/dev/null 2>&1; then
+    ui_status "Boot screen installation requires plymouth-set-default-theme"
+    return 1
+  fi
   # The classic boot screens are Chicago95's own theme, the 9x ones drawn over it: the others are drawn here.
-  if [[ " vista 7 8 8.1 10 11 luna 2000 " != *" $(boot_style) "* ]] && [ ! -d "$theme_src" ]; then
-    ui_status "Chicago95 Plymouth theme not found in $theme_src; skipping the boot screen"
-    return
+  if [[ " vista 7 8 8.1 10 11 luna 2000 " != *" $(boot_style) "* ]] && [ ! -d "$theme_src" ] && [ "${SETUP_DRY_RUN:-0}" != 1 ]; then
+    ui_status "Boot screen installation requires the Chicago95 theme at $theme_src"
+    return 1
   fi
   if [[ " vista 7 8 8.1 10 11 " == *" $(boot_style) "* ]]; then
     if [ "$(boot_style)" = 7 ]; then install_seven_session_art || return 1; fi
@@ -1982,24 +2014,42 @@ step_plymouth() { # boot screen; system files and a rebuilt boot image, so it as
     theme_src="$build"
   fi
   current=$(plymouth-set-default-theme 2>/dev/null || true)
-  [ "$current" = "$name" ] && [ "$name" = Chicago95 ] && {
-    ui_status "The boot screen is already Chicago95"
-    return
-  }
+  local boot_commands=("sudo plymouth-set-default-theme -R $name")
+  if [ "${SETUP_DISTRO:-}" = fedora ]; then
+    boot_commands=("sudo plymouth-set-default-theme $name" "Rebuild the default kernel's boot image with dracut and enable graphical boot with grubby")
+  fi
   if ! ui_sudo "To change the boot screen, Setup must copy the theme to a system folder and rebuild the boot image. That takes a minute or two." \
-    "sudo rm -rf /usr/share/plymouth/themes/$name" "sudo cp -r $theme_src /usr/share/plymouth/themes/$name" "sudo plymouth-set-default-theme -R $name" \
-    "sudo tee $PLYMOUTH_RETAIN_DROPIN"; then
+    "sudo rm -rf /usr/share/plymouth/themes/$name" "sudo cp -r $theme_src /usr/share/plymouth/themes/$name" \
+    "sudo tee $PLYMOUTH_RETAIN_DROPIN" "${boot_commands[@]}"; then
     ui_message "Boot screen not changed" "No administrator password was accepted, so Setup skipped the boot screen." \
-      "Everything else is installed. Run ./install.sh --components=plymouth to try again."
-    return
+      "Run Setup again to finish installing the boot screen."
+    return 1
   fi
   run sudo rm -rf "/usr/share/plymouth/themes/$name"
   run sudo cp -r "$theme_src" "/usr/share/plymouth/themes/$name"
   show_copy "$theme_src" "/usr/share/plymouth/themes/$name"
+  [[ "$current" == Chicago95* ]] || record "plymouth:$current"
   ui_status "Rebuilding the boot image; this takes a minute or two..."
-  run sudo plymouth-set-default-theme -R "$name" >>"$SETUP_LOG" 2>&1
+  if [ "${SETUP_DISTRO:-}" = fedora ]; then
+    run sudo plymouth-set-default-theme "$name" || return 1
+    local kernel entry
+    if [ "${SETUP_DRY_RUN:-0}" = 1 ]; then
+      run sudo dracut --force --kver "<default kernel version>"
+      run sudo grubby --update-kernel=DEFAULT --args=rhgb
+    else
+      kernel=$(sudo grubby --default-kernel) || return 1
+      [[ "$kernel" == /boot/vmlinuz-* ]] || return 1
+      run sudo dracut --force --kver "${kernel#/boot/vmlinuz-}" >>"$SETUP_LOG" 2>&1 || return 1
+      entry=$(sudo grubby --info="$kernel") || return 1
+      if ! sed -n 's/^args="\(.*\)"$/\1/p' <<<"$entry" | grep -Eq '(^| )(rhgb|splash)( |$)'; then
+        run sudo grubby --update-kernel="$kernel" --args=rhgb || return 1
+        record "rhgb:$kernel"
+      fi
+    fi
+  else
+    run sudo plymouth-set-default-theme -R "$name" >>"$SETUP_LOG" 2>&1 || return 1
+  fi
   retain_boot_screen
-  [[ "$current" == Chicago95* ]] || record "plymouth:$current" # uninstall returns to the theme that was there before Setup's
   [ -z "$build" ] || run rm -rf "$build"
 }
 

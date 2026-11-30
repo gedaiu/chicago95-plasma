@@ -22,6 +22,7 @@ from model import (
     plan,
     validate,
 )
+from chicago95distro import read_os_release
 from previews import render, sound_url
 from PySide6.QtCore import QProcess, QProcessEnvironment, QSignalBlocker, Qt
 from PySide6.QtGui import QBrush, QColor, QFont, QFontDatabase, QIcon, QPainter, QPalette, QPen, QPixmap
@@ -245,7 +246,10 @@ class SetupWizard(QWizard):
         side.addWidget(description)
         side.addStretch()
         saved = backend.read_key_values(self.saved) if self.saved.is_file() else {}
-        picked = saved.get("COMPONENTS", "base look taskbar startmenu controlpanel sounds background desktop").split()
+        default_components = "base look taskbar startmenu controlpanel sounds background desktop splash"
+        if read_os_release().get("ID") == "fedora":
+            default_components += " plymouth sddm"
+        picked = saved.get("COMPONENTS", default_components).split()
         for key in COMPONENTS:
             item = QListWidgetItem(key, self.components)
             item.setCheckState(Qt.Checked if key in picked else Qt.Unchecked)

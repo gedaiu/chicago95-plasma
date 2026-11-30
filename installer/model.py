@@ -52,7 +52,10 @@ COMPONENTS = {
         "Install the system boot screen and rebuild the boot image (administrator access).",
         REF + "win95bootsm.png",
     ),
-    "sddm": ("Install the system login screen (administrator access).", REF + "w2klogon.png"),
+    "sddm": (
+        "Install the system login screen (administrator access). On Fedora, Setup installs SDDM for the next boot.",
+        REF + "w2klogon.png",
+    ),
     "firefox": ("Apply the desktop colours to Firefox.", "installer/screenshots/firefox.png"),
 }
 
