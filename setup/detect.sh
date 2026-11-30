@@ -36,7 +36,7 @@ detect_plasma() {
   if [[ ":$SETUP_DESKTOP:" == *:KDE:* ]]; then SETUP_IN_PLASMA=1; fi
 }
 
-# Logical geometry of the primary (first enabled) output and its scale, from kscreen-doctor.
+# Use the primary enabled output, or the first enabled output on older KScreen versions.
 detect_screen() {
   SETUP_WIDTH=2560
   SETUP_HEIGHT=1440
@@ -46,8 +46,7 @@ detect_screen() {
   # kscreen-doctor asks the compositor: without one (no display) it aborts, which is a crash report.
   dump=""
   if [ -n "${WAYLAND_DISPLAY:-}${DISPLAY:-}" ]; then dump=$(kscreen-doctor -o 2>/dev/null | sed 's/\x1b\[[0-9;]*m//g' || true); fi
-  geometry=$(printf '%s\n' "$dump" | awk '/enabled/{on=1} on && /Geometry:/{print $3; exit}')
-  scale=$(printf '%s\n' "$dump" | awk '/enabled/{on=1} on && /Scale:/{print $2; exit}')
+  read -r geometry scale <<< "$(printf '%s\n' "$dump" | awk -f "${BASH_SOURCE[0]%/*}/primary-output.awk")"
   if [[ "$geometry" =~ ^([0-9]+)x([0-9]+)$ ]]; then
     SETUP_WIDTH=${BASH_REMATCH[1]}
     SETUP_HEIGHT=${BASH_REMATCH[2]}

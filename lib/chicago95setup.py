@@ -91,19 +91,14 @@ def classic_effects_as_animations(choices, repo):
 
 
 def detect_screen(environment):
-    """setup/detect.sh's detect_screen: the first enabled output's logical size and scale, from kscreen-doctor."""
-    width, height, scale = "2560", "1440", "1"
+    """Use the same primary-output selection as the shell installer."""
     if environment.get("WAYLAND_DISPLAY") or environment.get("DISPLAY"):
-        dump = run_quietly(["kscreen-doctor", "-o"])
-        dump = re.sub(r"\x1b\[[0-9;]*m", "", dump)
-        enabled = dump[dump.find("enabled") :] if "enabled" in dump else ""
-        geometry = re.search(r"Geometry:\s*\S+\s+(\d+)x(\d+)", enabled)
-        found_scale = re.search(r"Scale:\s*([0-9.]+)", enabled)
+        dump = re.sub(r"\x1b\[[0-9;]*m", "", run_quietly(["kscreen-doctor", "-o"]))
+        selected = run_quietly(["awk", "-f", str(REPO / "setup/primary-output.awk")], input=dump)
+        geometry = re.fullmatch(r"(\d+)x(\d+) (\d+(?:\.\d+)?)", selected.strip())
         if geometry:
-            width, height = geometry.groups()
-        if found_scale:
-            scale = found_scale.group(1)
-    return width, height, scale
+            return geometry.groups()
+    return "2560", "1440", "1"
 
 
 def run_quietly(command, **options):

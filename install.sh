@@ -520,6 +520,9 @@ PANEL_CHOSEN="${OPT_PANEL:-${SETUP_PANEL:-}}"
 while IFS='=' read -r name value; do
   case $name in
   screen) [[ "$value" =~ ^([0-9]+)x([0-9]+)@([0-9.]+)$ ]] && {
+    if [[ -n "${OPT_SCREEN:-}" || "$value" != "${SETUP_WIDTH}x${SETUP_HEIGHT}@${SETUP_SCALE}" ]]; then
+      SETUP_SCREEN_SOURCE=manual
+    fi
     SETUP_WIDTH=${BASH_REMATCH[1]}
     SETUP_HEIGHT=${BASH_REMATCH[2]}
     SETUP_SCALE=${BASH_REMATCH[3]}

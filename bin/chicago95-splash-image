@@ -4,6 +4,8 @@ shows pictures, so Setup renders the 2000 screen at the monitor's size and the P
 progress blocks over it. Run with QT_QPA_PLATFORM=offscreen; nothing is shown."""
 
 import argparse
+import math
+import os
 import sys
 from pathlib import Path
 
@@ -70,9 +72,12 @@ def main():
     parser.add_argument("--out", required=True, help="the PNG to write")
     arguments = parser.parse_args()
     width, height = (int(part) for part in arguments.size.lower().split("x"))
+    if not math.isfinite(arguments.scale) or arguments.scale <= 0:
+        parser.error("scale must be a positive finite number")
+    os.environ["QT_SCALE_FACTOR"] = str(arguments.scale)
     stock2000 = render(
         arguments.splash,
-        (round(width * arguments.scale), round(height * arguments.scale)),
+        (width, height),
         arguments.stage,
         arguments.text,
         arguments.out,

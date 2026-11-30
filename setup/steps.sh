@@ -1821,6 +1821,12 @@ start_logo_file() {
 xp_login() { [ "$SETUP_LOGIN_STYLE" = luna ]; }
 
 sddm_theme_conf() {
+  local scale=${SETUP_SCALE:-0} resolution=""
+  if [ "${SETUP_SCREEN_SOURCE:-}" = default ]; then
+    scale=0
+  elif [ -n "${SETUP_WIDTH:-}" ] && [ -n "${SETUP_HEIGHT:-}" ] && [ "$scale" != 0 ]; then
+    resolution=$(LC_ALL=C awk -v w="$SETUP_WIDTH" -v h="$SETUP_HEIGHT" -v s="$scale" 'BEGIN {printf "%dx%d", int(w*s+0.5), int(h*s+0.5)}')
+  fi
   LOGIN_STYLE="$SETUP_LOGIN_STYLE" \
     LOGIN_FONT="$([ -z "$(native_sddm_font)" ] || printf '%s' MS-Sans-Serif-96-Regular.ttf)" \
     LOGIN_TITLE="$SETUP_LOGIN_TITLE" LOGIN_MESSAGE="$SETUP_LOGIN_MESSAGE" \
@@ -1831,7 +1837,7 @@ sddm_theme_conf() {
     BRAND_LOGO="$({ xp_login || [ "$SETUP_LOGIN_STYLE" = aero ]; } && printf 'brand-logo.%s' "$(extension "$(login_logo)")")" \
     COMPANY="$(xp_login && printf '%s' "$SETUP_COMPANY")" \
     EDITION="$({ xp_login || [ "$SETUP_LOGIN_STYLE" = aero ]; } && printf '%s' "$SETUP_EDITION")" \
-    SCALE="$(awk -v s="${SETUP_SCALE:-0}" 'BEGIN { print int(s + 0.5) }')" \
+    SCALE="$scale" SCALE_RESOLUTION="$resolution" \
     awk -F= 'BEGIN {
             value["loginStyle"] = ENVIRON["LOGIN_STYLE"]; value["loginTitle"] = ENVIRON["LOGIN_TITLE"]
             value["loginFont"] = ENVIRON["LOGIN_FONT"]
@@ -1840,7 +1846,7 @@ sddm_theme_conf() {
             value["desktopColor"] = ENVIRON["LOGIN_DESKTOP_COLOR"]
             value["brandText"] = ENVIRON["BRAND_TEXT"]; value["brandLogo"] = ENVIRON["BRAND_LOGO"]
             value["company"] = ENVIRON["COMPANY"]; value["edition"] = ENVIRON["EDITION"]
-            value["scale"] = ENVIRON["SCALE"]
+            value["scale"] = ENVIRON["SCALE"]; value["scaleResolution"] = ENVIRON["SCALE_RESOLUTION"]
         }
         /^[A-Za-z]+=/ && ($1 in value) { print $1 "=" value[$1]; next }
         { print }' "$SDDM_THEME_SRC/theme.conf"

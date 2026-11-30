@@ -2,8 +2,7 @@ pragma ComponentBehavior: Bound
 import QtQuick 2.15
 import SddmComponents 2.0
 
-// Chicago95 log on dialog. Drawn at 1x in classic pixels and scaled by a whole number,
-// so every bevel line stays one crisp pixel wide on any screen.
+// Chicago95 log on dialog. The greeter draws classic pixel measurements at the active display scale.
 // loginStyle in theme.conf: "classic" (1995/1998 key dialog on teal), "2000" (branded banner on blue) or
 // "luna" (Windows XP welcome screen, luna/sddm/LunaLogin.qml, loaded in place of the dialog below).
 Rectangle {
@@ -15,10 +14,20 @@ Rectangle {
     readonly property bool luna: config.loginStyle === "luna"
     color: config.desktopColor || (modern ? "#3A6EA5" : "#008080")
 
-    // A classic pixel is `scale` screen pixels (Setup writes the session's scale rounded), or as many as fit the
-    // screen; the greeter may run at a device pixel ratio of its own (X11 HiDPI), which the item scale divides out.
+    // Qt already scales the scene by the greeter's own device pixel ratio.
     property real screenScale: Screen.devicePixelRatio
-    readonly property int screenPixels: config.scale > 0 ? config.scale : Math.max(1, Math.floor(Math.min(width * screenScale / 640, height * screenScale / 720)))
+    readonly property real screenPixels: {
+        const configured = Number(config.scale);
+        if (configured > 0) {
+            if (!config.scaleResolution) return configured;
+            const [w, h] = String(config.scaleResolution).split("x").map(Number);
+            // Fractional output scales round the logical window size to whole pixels.
+            if (Math.abs(width * screenScale - w) <= screenScale &&
+                Math.abs(height * screenScale - h) <= screenScale)
+                return Math.max(configured, screenScale);
+        }
+        return Math.max(screenScale, Math.floor(Math.min(width * screenScale / 640, height * screenScale / 720)));
+    }
     readonly property real pixelScale: screenPixels / screenScale
     readonly property string uiFamily: uiFont.status === FontLoader.Ready ? uiFont.name : "sans-serif"
     readonly property bool win95: !modern && uiFamily === "Chicago95 Windows 95"
@@ -730,7 +739,10 @@ Rectangle {
     }
 
     Loader {
-        anchors.fill: parent
+        anchors.centerIn: parent
+        width: parent.width / root.pixelScale
+        height: parent.height / root.pixelScale
+        scale: root.pixelScale
         active: root.luna
         source: "luna/sddm/LunaLogin.qml"
         onLoaded: {
@@ -738,12 +750,16 @@ Rectangle {
             item.users = root.users;
             item.sessions = root.sessions;
             item.theme = root.theme;
+            item.displayScale = Qt.binding(() => root.screenPixels);
             item.keyboardState = root.keyboardState;
         }
     }
 
     Loader {
-        anchors.fill: parent
+        anchors.centerIn: parent
+        width: parent.width / root.pixelScale
+        height: parent.height / root.pixelScale
+        scale: root.pixelScale
         active: root.aero
         sourceComponent: AeroLogin {
             greeter: root.greeter

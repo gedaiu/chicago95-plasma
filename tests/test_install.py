@@ -282,11 +282,43 @@ def test_load_settings_with_saved_login_title_puts_it_in_the_login_theme_conf(tm
 
 
 @pytest.mark.parametrize(
-    ("screen_scale", "line"), [("1", "scale=1"), ("1.25", "scale=1"), ("1.5", "scale=2"), ("3", "scale=3")]
+    ("screen_scale", "line"), [("1", "scale=1"), ("1.25", "scale=1.25"), ("1.5", "scale=1.5"), ("3", "scale=3")]
 )
-def test_login_theme_conf_draws_a_classic_pixel_as_the_screen_scale_rounded(tmp_path, screen_scale, line):
+def test_login_theme_conf_preserves_the_session_scale(tmp_path, screen_scale, line):
     theme_conf = run_bash_with_steps(tmp_path, f"SETUP_SCALE={screen_scale}; sddm_theme_conf")
     assert line in theme_conf
+
+
+def test_boot_and_greeter_use_the_primary_output_geometry_and_fractional_scale(tmp_path, monkeypatch):
+    import chicago95setup
+
+    dump = tmp_path / "outputs"
+    dump.write_text(
+        "Output: 1 HDMI-A-1\n enabled\n priority 2\n Geometry: 0,0 1920x1080\n Scale: 1\n"
+        "Output: 2 DP-1\n enabled\n priority 1\n Geometry: 1920,0 2560x1440\n Scale: 1.5\n"
+    )
+    doctor = tmp_path / "kscreen-doctor"
+    doctor.write_text(f'#!/bin/sh\ncat "{dump}"\n')
+    doctor.chmod(0o755)
+    monkeypatch.setenv("PATH", f"{tmp_path}:{os.environ['PATH']}")
+    assert chicago95setup.detect_screen({"DISPLAY": ":1"}) == ("2560", "1440", "1.5")
+    lines = run_bash_with_steps(tmp_path, f"""
+        source {REPO}/setup/detect.sh
+        export WAYLAND_DISPLAY=wayland-test
+        kscreen-doctor() {{ cat {dump}; }}
+        detect_screen
+        echo "$SETUP_WIDTH $SETUP_HEIGHT $SETUP_DPI"
+        sddm_theme_conf
+    """)
+    assert "2560 1440 144" in lines
+    assert "scale=1.5" in lines
+    assert "scaleResolution=3840x2160" in lines
+
+
+def test_headless_install_leaves_the_login_scale_automatic(tmp_path):
+    settings = run_bash_with_steps(tmp_path, "SETUP_SCREEN_SOURCE=default SETUP_SCALE=1 sddm_theme_conf")
+    assert "scale=0" in settings
+    assert "scaleResolution=" in settings
 
 
 def test_login_theme_conf_without_a_known_scale_leaves_the_theme_to_pick_one(tmp_path):
@@ -2739,6 +2771,26 @@ def test_dry_run_of_the_2000_boot_screen_renders_a_shutting_down_picture_for_shu
     run_setup(tmp_path, "--dry-run", "--login-style=2000", "--components=plymouth")
     log = next(tmp_path.glob("chicago95-setup-*.log")).read_text()
     assert "--text Shutting down --out" in log
+
+
+def test_boot_export_applies_the_chosen_density_once(tmp_path):
+    from PIL import Image
+
+    splash = tmp_path / "splash"
+    shutil.copytree(REPO / "splash/chicago95.splashscreen/contents/splash", splash)
+    settings = splash / "settings.js"
+    settings.write_text(settings.read_text().replace('var style = "classic"', 'var style = "2000"'))
+    image = tmp_path / "boot.png"
+    subprocess.run(
+        [sys.executable, REPO / "bin/chicago95-splash-image",
+         "--splash", splash, "--text-loader",
+         "--size", "640x480", "--scale", "1.5", "--out", image],
+        env={**os.environ, "QT_QPA_PLATFORM": "offscreen", "QT_SCALE_FACTOR": "2"},
+        check=True, capture_output=True, timeout=30,
+    )
+    with Image.open(image) as boot:
+        assert boot.size == (960, 720)
+        assert boot.convert("RGB").crop((0, 576, 960, 600)).getbbox() == (0, 0, 960, 24)
 
 
 def test_the_2000_plymouth_script_shows_the_shutdown_picture_when_shutting_down_or_rebooting():

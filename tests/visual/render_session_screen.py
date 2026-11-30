@@ -220,7 +220,7 @@ def render(manifest, component, state, destination):
         else:
             actual = render_login(
                 app, output.parent, size=size, user="ref", users=("ref",), banner=banner,
-                loginStyle="2000", loginTitle="Log On to Windows", titleActive="#0A246A,#A6CAF0", scale=round(scale),
+                loginStyle="2000", loginTitle="Log On to Windows", titleActive="#0A246A,#A6CAF0", scale=scale,
                 desktopColor="#000000" if look == "2001" else "",
             )
     if "bounds" in capture:

@@ -118,6 +118,43 @@ def test_2000_status_dialog_fits_the_loading_preview(qt_app, tmp_path):
         assert 0 < top_left.y() < bottom_right.y() < view.height()
 
 
+@pytest.mark.parametrize(("look", "name", "message"), (
+    ("luna", "lunaWelcome", "loadingStatus"), ("aero", "sessionSpinner", "statusText"),
+))
+def test_welcome_screens_follow_live_stage_changes(qt_app, tmp_path, look, name, message):
+    from chicago95lunapreviews import copy_screen_trees
+    from PySide6.QtCore import QObject
+
+    if look == "luna":
+        copy_screen_trees(REPO / "luna", tmp_path / "luna", "sddm", "splash")
+    with splash_view(qt_app, tmp_path, booting=False, stage=1, logonStyle=look) as view:
+        root = view.rootObject()
+        page = root.findChild(QObject, name)
+        if look == "aero":
+            page = page.parentItem().parentItem()
+        for stage, expected in ((2, "Applying your personal settings..."), (5, "Preparing desktop...")):
+            root.setProperty("stage", stage)
+            assert page.property(message) == expected
+
+
+def test_high_resolution_status_dialog_scales_its_visible_frame(qt_app, tmp_path):
+    from PySide6.QtCore import QObject
+
+    with splash_view(qt_app, tmp_path, size=(2560, 1440), booting=False, logonStyle="2000") as view:
+        root = view.rootObject()
+        dialog = root.findChild(QObject, "startupStatus")
+        actual = qimage_to_pil(view.grabWindow()).convert("RGB")
+        left = dialog.mapToScene(QPointF()).x()
+        right = dialog.mapToScene(QPointF(dialog.width(), 0)).x()
+        assert right - left == 886
+        y = round(dialog.mapToScene(QPointF(0, 64)).y())
+        row = actual.crop((0, y, actual.width, y + 1))
+        desktop = row.getpixel((0, 0))
+        frame = [x for x in range(row.width) if row.getpixel((x, 0)) != desktop]
+        assert len(frame) == 886
+        assert abs(frame[0] - left) <= 0.5
+
+
 def test_control_panel_boot_rehearsal_uses_current_2000_settings(qt_app):
     from conftest import load_script
 

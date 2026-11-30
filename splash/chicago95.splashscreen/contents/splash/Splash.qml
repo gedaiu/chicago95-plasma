@@ -29,6 +29,10 @@ Rectangle {
     // KSplash stage is supplied by the session; each stage names what the session is doing.
     property var stageStatuses: ["Loading your personal settings...", "Loading your personal settings...", "Applying your personal settings...", "Starting session manager...", "Starting window manager...", "Preparing desktop..."]
     property string sessionStatus: stageStatuses[Math.max(0, Math.min(stage, stageStatuses.length - 1))]
+    // width and height are already in Qt logical pixels. Only a large logical
+    // desktop needs extra magnification for the fixed-size session controls.
+    readonly property real sessionScale: Math.max(1, Math.floor(Math.min(width / 640, height / 720)))
+
     function playBootPreview() {
         textFill.stop();
         bitmapTimer.stop();
@@ -62,16 +66,20 @@ Rectangle {
         visible: active
         anchors.centerIn: parent
         anchors.verticalCenterOffset: -parent.height * 0.14
-        scale: Math.min(1, parent.width / (width + 12))
+        scale: Math.min(root.sessionScale, parent.width / (width + 12), parent.height / (height + 12))
         sourceComponent: Component {
             StartupStatus { statusText: root.sessionStatus; banner: root.statusBanner; stripPhase: root.statusStripPhase }
         }
     }
 
     Loader {
-        anchors.fill: parent
+        anchors.centerIn: parent
+        width: parent.width / root.sessionScale
+        height: parent.height / root.sessionScale
+        scale: root.sessionScale
         active: !root.booting && Settings.logonStyle === "aero"
         source: active ? "SevenSession.qml" : ""
+        onLoaded: item.statusText = Qt.binding(() => root.stage < 2 ? qsTr("Welcome") : root.sessionStatus)
     }
 
     readonly property bool modern: booting && Settings.style === "2000"
@@ -163,10 +171,14 @@ Rectangle {
     }
 
     Loader {
-        anchors.fill: parent
+        anchors.centerIn: parent
+        width: parent.width / root.sessionScale
+        height: parent.height / root.sessionScale
+        scale: root.sessionScale
         active: root.welcome
         source: "luna/splash/LunaWelcome.qml"
         onLoaded: {
+            item.loadingStatus = Qt.binding(() => root.sessionStatus);
             item.userName = Settings.userName || "";
             item.userPicture = Settings.userPicture ? "file://" + Settings.userPicture : "";
             item.branding = {
