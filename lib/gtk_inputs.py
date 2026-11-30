@@ -4,10 +4,14 @@ from pathlib import Path
 
 if __package__:
     from .gtk_geometry import css_pixels, gtk3_artwork_extent
+    from .gtk_notebooks import classic_top_tab_face
     from .gtk_scrollbars import classic_scrollbar_glyph
+    from .gtk_tree import classic_tree_expander
 else:
     from gtk_geometry import css_pixels, gtk3_artwork_extent
+    from gtk_notebooks import classic_top_tab_face
     from gtk_scrollbars import classic_scrollbar_glyph
+    from gtk_tree import classic_tree_expander
 
 
 CLASSIC_SUNKEN_EDGES = (
@@ -85,10 +89,85 @@ combobox > box > button.combo, {text_view}, list.view {{
 /* A list used as a data view has a sunken white well. */
 list.view {{ padding: 2px; background-color: @theme_base_color; }}
 list.view > row label {{ padding-left: 2px; }}
+scrolledwindow.frame {{
+  border: 0;
+  padding: 2px;
+  box-shadow: {CLASSIC_SUNKEN_EDGES};
+}}
+treeview.view:not(:selected) {{
+  background-color: @theme_base_color;
+}}
+treeview.view {{
+  -GtkTreeView-expander-size: 14;
+  -GtkTreeView-horizontal-separator: 4;
+  -GtkTreeView-vertical-separator: 0;
+  -GtkTreeView-tree-line-pattern: "\\1 \\1 ";
+}}
+treeview.view:selected {{
+  border-left-color: @border_shade;
+}}
+treeview.view:selected:not(:focus) {{
+  background-color: @bg_color;
+  color: @theme_fg_color;
+}}
+treeview.view header button {{
+  min-height: 15px;
+  padding: 0 1px 2px;
+  border: none;
+  border-image: none;
+  border-radius: 0;
+  font-weight: normal;
+}}
+treeview.view header button:not(:active):not(:checked) {{
+  background: @bg_color;
+  box-shadow:
+    inset 2px 0 @border_light, inset 0 2px @border_light,
+    inset -2px 0 @border_shade, inset 0 -2px @border_shade,
+    inset 1px 0 @border_bright, inset 0 1px @border_bright,
+    inset -1px 0 @border_dark, inset 0 -1px @border_dark;
+}}
+treeview.view header button.filler:not(:active):not(:checked) {{
+  box-shadow:
+    inset 2px 0 @border_light, inset 0 2px @border_light,
+    inset 0 -2px @border_shade, inset 1px 0 @border_bright,
+    inset 0 1px @border_bright, inset 0 -1px @border_dark;
+}}
+treeview.view header button.filler:dir(rtl):not(:active):not(:checked) {{
+  box-shadow:
+    inset -2px 0 @border_light, inset 0 2px @border_light,
+    inset 0 -2px @border_shade, inset -1px 0 @border_bright,
+    inset 0 1px @border_bright, inset 0 -1px @border_dark;
+}}
 spinbutton:not(.vertical) {{ box-shadow: {CLASSIC_SUNKEN_EDGES}; }}
 spinbutton:not(.vertical) entry {{ padding: 0 2px 4px 1px; }}
 {arrow} {{ min-height: 17px; background-size: 16px 17px; }}
 menubar > menuitem {{ min-height: 18px; }}
+toolbar.horizontal:not(.osd) {{
+  padding: 0;
+  border: none;
+  box-shadow: none;
+}}
+toolbar.horizontal > toolbutton {{ -GtkToolButton-icon-spacing: 4; }}
+toolbar.horizontal > toolbutton > button.flat {{
+  min-width: 0;
+  min-height: 0;
+  margin: 0;
+  padding: 0 4px 0 5px;
+  border: none;
+  background-color: transparent;
+  background-image: none;
+  box-shadow: none;
+}}
+toolbar.horizontal > toolbutton > button.flat > box.vertical > label {{ padding: 0; }}
+toolbar.horizontal > toolbutton > button.flat:hover:not(:disabled) {{
+  box-shadow: inset 1px 0 @border_bright, inset 0 1px @border_bright,
+              inset -1px 0 @border_shade, inset 0 -1px @border_shade;
+}}
+toolbar.horizontal > toolbutton > button.flat:active,
+toolbar.horizontal > toolbutton > button.flat:checked {{
+  box-shadow: inset 1px 0 @border_shade, inset 0 1px @border_shade,
+              inset -1px 0 @border_bright, inset 0 -1px @border_bright;
+}}
 /* Offset GtkStatusbar's built-in widget margins to keep the pane flush. */
 statusbar {{ margin: -4px -10px -6px; padding: 0; }}
 {status_frame} {{
@@ -130,7 +209,15 @@ progressbar.horizontal:dir(rtl) > trough {{ padding-left: 3px; padding-right: 2p
         f'{{ background-image: url("{disabled.as_uri()}"); }}\n',
         win95_gtk3_spin_steppers(assets),
         win95_gtk3_scrollbar_css(assets, toggle_fill),
+        win95_gtk3_notebook_css(assets),
     ))
+    for expanded in (False, True):
+        state = ":checked" if expanded else ":not(:checked)"
+        node = "treeview.view.expander" + state
+        for disabled in (False, True):
+            selector = node + (":disabled" if disabled else ":not(:disabled)")
+            image = classic_tree_expander(assets, expanded=expanded, disabled=disabled, canvas=14)
+            rules.append(f'{selector} {{ -gtk-icon-source: url("{image.as_uri()}"); }}\n')
     return "".join(rules)
 
 
@@ -143,6 +230,43 @@ def classic_toggle_fill_asset(assets):
         '<path d="M1 0h1v1H1z M0 1h1v1H0z" fill="white"/></svg>\n'
     )
     return path
+
+
+def win95_gtk3_notebook_css(assets):
+    """Give a top-aligned notebook the Classic selected overlap and pane bevel."""
+    face = classic_top_tab_face(assets)
+    tab = "notebook > header.top > tabs > tab"
+    return f"""notebook > header.top, notebook.frame > header.top {{ margin: 0 2px; }}
+{tab}, {tab}:checked {{
+  border-width: 2px 2px 0;
+  border-image: url("{face.as_uri()}");
+  border-image-slice: 2 2 1 2;
+}}
+{tab} {{ margin: 2px 0 0; padding: 1px 4px 2px; }}
+{tab}:checked {{
+  margin: 0 -2px -2px;
+  padding: 1px 6px 5px;
+  border-bottom-width: 1px;
+  background-clip: border-box;
+}}
+/* The first selected tab meets the pane's left bevel on the overlap row. */
+notebook > header.top > tabs:only-child > tab:first-child:checked:dir(ltr) {{
+  background-image: linear-gradient(to right, @border_bright 1px, @border_light 1px);
+  background-position: left bottom;
+  background-size: 2px 1px;
+  background-repeat: no-repeat;
+  background-origin: border-box;
+}}
+notebook.frame > header.top + stack:not(:only-child) {{
+  border: none;
+  padding: 4px;
+  box-shadow:
+    inset 2px 0 @border_light, inset 0 2px @border_light,
+    inset -2px 0 @border_shade, inset 0 -2px @border_shade,
+    inset 1px 0 @border_bright, inset 0 1px @border_bright,
+    inset -1px 0 @border_dark, inset 0 -1px @border_dark;
+}}
+"""
 
 
 def win95_gtk3_scrollbar_css(assets, checker):

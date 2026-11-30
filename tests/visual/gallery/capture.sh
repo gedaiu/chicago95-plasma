@@ -49,6 +49,12 @@ EOF
         done
         grep -Fq "gallery-bounds [\"$renderer\",\"$state\"" "$GALLERY_LOG"
         if [ "$state" = interaction ]; then
+            if [ "$renderer" = gtk4 ]; then
+                # Wayland requires a recent input serial to publish the primary selection.
+                entry=$(python3 "$REPO/tests/visual/gallery/registration.py" \
+                    "$WORK/gallery-$renderer-active.png" "$GALLERY_SCALE" entry/text)
+                python3 "$WORK/eis_pointer.py" "move:$entry" "click:left"
+            fi
             touch "gallery-$renderer-select"
             for tick in $(seq 1 30); do
                 [ -f "gallery-$renderer-selected" ] && break

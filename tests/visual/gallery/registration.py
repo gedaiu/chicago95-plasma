@@ -24,5 +24,6 @@ if __name__ == "__main__":
     with Image.open(sys.argv[1]) as image:
         left, top = client_origin(image, scale)
     layout = json.loads(Path(__file__).with_name("controls.json").read_text())
-    x, y, w, h = layout["controls"]["button/rest"]
+    control = sys.argv[3] if len(sys.argv) > 3 else "button/rest"
+    x, y, w, h = layout["controls"][control]
     print(f"{round(left / scale + x + w / 2)},{round(top / scale + y + h / 2)}")

@@ -4,6 +4,83 @@ import re
 from pathlib import Path
 
 
+def classic_top_tab_face(assets):
+    """Write the two-pixel Win95 tab bevel with stretchable straight edges."""
+    assets.mkdir(parents=True, exist_ok=True)
+    image = assets.resolve() / "notebook-top.svg"
+    image.write_text(
+        '<svg xmlns="http://www.w3.org/2000/svg" width="9" height="7" viewBox="0 0 9 7"'
+        ' shape-rendering="crispEdges">\n'
+        '  <path fill="#ffffff" d="M2 0h5v1H2z M1 1h1v1H1z M0 2h1v4H0z"/>\n'
+        '  <path fill="#dfdfdf" d="M2 1h5v1H2z M1 2h1v4H1z"/>\n'
+        '  <path fill="#808080" d="M7 2h1v4H7z"/>\n'
+        '  <path fill="#000000" d="M7 1h1v1H7z M8 2h1v4H8z"/>\n'
+        '</svg>\n'
+    )
+    return image
+
+
+def win95_gtk4_notebook_css():
+    """Lay out the raised top tabs and page edge on the Classic pixel grid."""
+    return """
+notebook > header.top,
+notebook.frame > header.top {
+  margin: 0;
+  padding: 0 2px;
+  background-image:
+    linear-gradient(@border_dark, @border_dark),
+    linear-gradient(@border_bright, @border_bright),
+    linear-gradient(@border_bright, @border_bright),
+    linear-gradient(@border_shade, @border_shade),
+    linear-gradient(@border_light, @border_light);
+  background-size: 1px 2px, calc(100% - 1px) 1px, 1px 1px, 1px 1px, 100% 1px;
+  background-position: right bottom, left calc(100% - 1px), left bottom,
+                       calc(100% - 1px) bottom, left bottom;
+  background-repeat: no-repeat;
+  background-origin: border-box;
+}
+notebook > header.top > tabs { transform: none; }
+notebook > header.top > tabs > tab,
+notebook > header.top > tabs > tab:hover,
+notebook > header.top > tabs > tab:checked {
+  min-height: 16px;
+  margin: 2px 0;
+  padding: 0 4px;
+  border-width: 2px 2px 0;
+  border-color: transparent;
+  border-image: none;
+  box-shadow: none;
+  /* Paint the corners at their own size so stretching the edges stays sharp. */
+  background-image:
+    linear-gradient(to bottom, @border_bright 1px, @border_light 1px),
+    linear-gradient(to right, @border_bright 1px, @border_light 1px),
+    linear-gradient(to left, @border_dark 1px, @border_shade 1px),
+    linear-gradient(@border_bright, @border_bright),
+    linear-gradient(@border_dark, @border_dark);
+  background-size: calc(100% - 4px) 2px, 2px calc(100% - 2px), 2px calc(100% - 2px), 1px 1px, 1px 1px;
+  background-position: 2px top, left 2px, right 2px, 1px 1px, calc(100% - 1px) 1px;
+  background-repeat: no-repeat;
+  background-origin: border-box;
+  background-clip: border-box;
+}
+notebook > header.top > tabs > tab:checked {
+  margin: 0 -2px;
+  padding: 0 6px 4px;
+  background-size: calc(100% - 4px) 2px, 2px calc(100% - 3px), 2px calc(100% - 3px), 1px 1px, 1px 1px;
+}
+notebook > header.top > tabs:first-child > tab:checked:first-child:dir(ltr) {
+  background-size: calc(100% - 4px) 2px, 2px calc(100% - 2px), 2px calc(100% - 3px), 1px 1px, 1px 1px;
+}
+notebook > header.top > tabs:first-child > tab:checked:first-child:dir(rtl) {
+  background-size: calc(100% - 4px) 2px, 2px calc(100% - 3px), 2px calc(100% - 2px), 1px 1px, 1px 1px;
+}
+notebook > header.top + stack:not(:only-child) {
+  border-top-width: 0;
+  box-shadow: inset 1px 0 @border_light, inset -1px -1px @border_shade;
+}
+"""
+
+
 def notebook_css(theme):
     source = Path(theme) / "gtk-3.0/gtk-notebooks.css"
     css = source.read_text()

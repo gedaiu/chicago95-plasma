@@ -2,10 +2,14 @@
 
 if __package__:
     from .gtk_inputs import CLASSIC_SUNKEN_EDGES, classic_combo_arrow_assets, classic_toggle_fill_asset
+    from .gtk_notebooks import win95_gtk4_notebook_css
     from .gtk_scrollbars import win95_gtk4_scrollbar_css
+    from .gtk_tree import win95_gtk4_tree_css
 else:
     from gtk_inputs import CLASSIC_SUNKEN_EDGES, classic_combo_arrow_assets, classic_toggle_fill_asset
+    from gtk_notebooks import win95_gtk4_notebook_css
     from gtk_scrollbars import win95_gtk4_scrollbar_css
+    from gtk_tree import win95_gtk4_tree_css
 
 
 def win95_gtk4_controls_css(assets):
@@ -40,6 +44,30 @@ button.text-button.toggle:not(.flat):checked {{
 }}
 button.text-button.toggle:not(.flat):checked > label {{
   text-shadow: none;
+}}
+box.toolbar.flat:not(.osd) {{
+  padding: 0;
+  border: 0;
+  box-shadow: none;
+}}
+box.toolbar.flat > button.flat.text-below {{
+  min-height: 0;
+  padding: 0 4px 0 5px;
+  border: 0;
+}}
+box.toolbar.flat > button.flat.text-below:dir(rtl) {{
+  padding: 0 5px 0 4px;
+}}
+box.toolbar.flat > button.flat.text-below > box > label {{
+  transform: translateY(4px);
+}}
+box.toolbar.flat > button.flat.text-below:hover:not(:active):not(:disabled) {{
+  box-shadow: inset 1px 0 @border_bright, inset 0 1px @border_bright,
+              inset -1px 0 @border_shade, inset 0 -1px @border_shade;
+}}
+box.toolbar.flat > button.flat.text-below:active:not(:disabled) {{
+  box-shadow: inset 1px 0 @border_shade, inset 0 1px @border_shade,
+              inset -1px 0 @border_bright, inset 0 -1px @border_bright;
 }}
 entry:not(.flat) {{
   min-height: 12px;
@@ -173,4 +201,4 @@ columnview > listview > row > cell:not(:first-child) {{ padding: 0 5px; }}
 columnview > listview > row > cell > label {{ padding: 0; }}
 progressbar.horizontal > trough {{ padding-right: 3px; }}
 progressbar.horizontal:dir(rtl) > trough {{ padding-left: 3px; padding-right: 2px; }}
-""" + win95_gtk4_scrollbar_css(assets, toggle_fill)
+""" + win95_gtk4_notebook_css() + win95_gtk4_scrollbar_css(assets, toggle_fill) + win95_gtk4_tree_css(assets)

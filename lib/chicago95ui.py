@@ -122,10 +122,12 @@ from PySide6.QtGui import (
     QTransform,
 )
 from PySide6.QtWidgets import (
+    QAbstractItemView,
     QAbstractSpinBox,
     QApplication,
     QDialog,
     QFrame,
+    QHeaderView,
     QLabel,
     QLineEdit,
     QListView,
@@ -136,9 +138,14 @@ from PySide6.QtWidgets import (
     QStyle,
     QStyledItemDelegate,
     QStyleOptionButton,
+    QStyleOptionFocusRect,
     QStyleOptionFrame,
+    QStyleOptionHeader,
+    QStyleOptionViewItem,
     QTabBar,
     QTextEdit,
+    QToolBar,
+    QTreeView,
     QWidget,
 )
 
@@ -947,7 +954,7 @@ def tab_width(metrics, caption):
     return max(metrics.horizontalAdvance(caption) + TAB_PADDING * 2, TAB_MIN_WIDTH)
 
 
-def paint_tab(painter, rect, palette, selected):
+def paint_tab(painter, rect, palette, selected, *, win95=False, first=False):
     """A tab as the originals draw it: a white left edge and top with a two-step corner, a grey-and-black right
     edge; the selected tab also hides the page frame under it and runs its edges down to meet the frame."""
     face, light, shadow, dark = (
@@ -959,9 +966,14 @@ def paint_tab(painter, rect, palette, selected):
     left, top, right, bottom = rect.left(), rect.top(), rect.right(), rect.bottom()
     seam = TAB_SEAM if selected else 0
     painter.fillRect(rect.adjusted(0, 0, 0, seam), face)
+    leading_seam = seam if not win95 or first else seam // 2
     painter.fillRect(left + 2, top, rect.width() - 4, 1, light)
     painter.fillRect(left + 1, top + 1, 1, 1, light)
-    painter.fillRect(left, top + 2, 1, bottom - top - 1 + seam, light)
+    painter.fillRect(left, top + 2, 1, bottom - top - 1 + leading_seam, light)
+    if win95:
+        inner_light = palette.midlight()
+        painter.fillRect(left + 2, top + 1, rect.width() - 4, 1, inner_light)
+        painter.fillRect(left + 1, top + 2, 1, bottom - top - 1 + leading_seam, inner_light)
     painter.fillRect(right - 1, top + 1, 1, 1, dark)
     painter.fillRect(right - 1, top + 2, 1, bottom - top - 1 + seam // 2, shadow)
     painter.fillRect(right, top + 2, 1, bottom - top - 1 + seam // 2, dark)
@@ -1019,6 +1031,15 @@ class ClassicStyle(QProxyStyle):
     def drawPrimitive(self, element, option, painter, widget=None):
         if element == QStyle.PE_FrameFocusRect and is_drop_down_list(widget):
             return
+        if element == QStyle.PE_IndicatorBranch and self.win95_tree(widget):
+            self.paint_win95_tree_branch(painter, option)
+            return
+        if element == QStyle.PE_PanelItemViewItem and self.win95_tree(widget) and option.state & QStyle.State_Selected:
+            item = QStyleOptionViewItem(option)
+            item.state &= ~QStyle.State_Selected
+            super().drawPrimitive(element, item, painter, widget)
+            painter.fillRect(self.win95_tree_caption_rect(option, widget), option.palette.highlight())
+            return
         if self.look == "1995" and element == QStyle.PE_FrameStatusBarItem:
             rect = option.rect.adjusted(0, 0, 0, 1)
             bar = widget.parentWidget() if widget is not None else None
@@ -1029,6 +1050,9 @@ class ClassicStyle(QProxyStyle):
             painter.fillRect(rect.left(), rect.top(), 1, rect.height() - 1, dark)
             painter.fillRect(rect.left(), rect.bottom(), rect.width(), 1, light)
             painter.fillRect(rect.right(), rect.top(), 1, rect.height(), light)
+            return
+        if self.look == "1995" and element == QStyle.PE_FrameTabWidget and option.shape == QTabBar.RoundedNorth:
+            self.paint_win95_raised_panel(painter, option.rect, option.palette, light_first=True, fill=False)
             return
         if element == QStyle.PE_PanelLineEdit and option.state & QStyle.State_ReadOnly:
             field = QStyleOptionFrame(option)
@@ -1071,7 +1095,7 @@ class ClassicStyle(QProxyStyle):
             return
         if element == QStyle.PE_FrameLineEdit or (
             element == QStyle.PE_Frame and self.look == "1995"
-            and isinstance(widget, (QPlainTextEdit, QTextEdit, QListView))
+            and isinstance(widget, (QPlainTextEdit, QTextEdit, QAbstractItemView))
             and widget.frameShadow() == QFrame.Sunken
             and not is_drop_down_list(widget)
         ):
@@ -1101,6 +1125,64 @@ class ClassicStyle(QProxyStyle):
         super().drawPrimitive(element, option, painter, widget)
 
     def drawControl(self, element, option, painter, widget=None):
+        if element == QStyle.CE_ItemViewItem and self.win95_tree(widget) and option.state & QStyle.State_Selected:
+            item = QStyleOptionViewItem(option)
+            focused = bool(item.state & QStyle.State_HasFocus)
+            item.state &= ~QStyle.State_HasFocus
+            if not focused:
+                item.palette.setBrush(QPalette.Highlight, item.palette.window())
+                item.palette.setBrush(QPalette.HighlightedText, item.palette.text())
+            item.showDecorationSelected = False
+            super().drawControl(element, item, painter, widget)
+            if focused:
+                focus = QStyleOptionFocusRect()
+                focus.rect = self.win95_tree_caption_rect(item, widget)
+                focus.state, focus.palette = option.state, option.palette
+                focus.backgroundColor = option.palette.highlight().color()
+                self.drawPrimitive(QStyle.PE_FrameFocusRect, focus, painter, widget)
+            return
+        if element in (QStyle.CE_HeaderSection, QStyle.CE_HeaderEmptyArea) and self.win95_horizontal_header(widget):
+            if not option.state & QStyle.State_Sunken:
+                empty = element == QStyle.CE_HeaderEmptyArea
+                self.paint_win95_raised_panel(
+                    painter, option.rect, option.palette, light_first=True, open_end=empty,
+                )
+                return
+        if element == QStyle.CE_HeaderLabel and self.win95_horizontal_header(widget):
+            label = QStyleOptionHeader(option)
+            direction = -1 if option.direction == Qt.RightToLeft else 1
+            label.rect.adjust(direction * 2, -2, direction * 2, 2)
+            super().drawControl(element, label, painter, widget)
+            return
+        if element == QStyle.CE_ToolButtonLabel and self.win95_toolbar_label(option, widget):
+            rect = QRect(option.rect)
+            if option.state & (QStyle.State_Sunken | QStyle.State_On):
+                rect.translate(
+                    self.pixelMetric(QStyle.PM_ButtonShiftHorizontal, option, widget),
+                    self.pixelMetric(QStyle.PM_ButtonShiftVertical, option, widget),
+                )
+            icon = QRect(rect.left(), rect.top() + 1, rect.width(), option.iconSize.height())
+            enabled = bool(option.state & QStyle.State_Enabled)
+            if enabled:
+                mode = QIcon.Mode.Active if option.state & QStyle.State_MouseOver else QIcon.Mode.Normal
+            else:
+                mode = QIcon.Mode.Disabled
+            state = QIcon.State.On if option.state & QStyle.State_On else QIcon.State.Off
+            pixmap = option.icon.pixmap(option.iconSize, painter.device().devicePixelRatioF(), mode, state)
+            self.drawItemPixmap(painter, icon, Qt.AlignCenter, pixmap)
+            label = rect.adjusted(3, option.iconSize.height() + 2, -3, 0)
+            label.setHeight(option.fontMetrics.height())
+            if label.width() >= option.fontMetrics.size(Qt.TextShowMnemonic, option.text).width():
+                alignment = Qt.AlignHCenter
+            else:
+                alignment = Qt.AlignRight if option.direction == Qt.RightToLeft else Qt.AlignLeft
+            flags = alignment | Qt.AlignTop | Qt.TextShowMnemonic | Qt.TextDontClip
+            if not self.styleHint(QStyle.SH_UnderlineShortcut, option, widget):
+                flags |= Qt.TextHideMnemonic
+            self.drawItemText(
+                painter, label, flags, option.palette, enabled, option.text, QPalette.ButtonText,
+            )
+            return
         if self.look == "1995" and element == QStyle.CE_CheckBoxLabel:
             label = QStyleOptionButton(option)
             label.rect.translate(0, -1)
@@ -1199,9 +1281,14 @@ class ClassicStyle(QProxyStyle):
             return
         if element in (QStyle.CE_TabBarTabShape, QStyle.CE_TabBarTabLabel) and option.shape == QTabBar.RoundedNorth:
             shape, caption = tab_rects(option)
+            selected = bool(option.state & QStyle.State_Selected)
+            first = option.position in (option.TabPosition.Beginning, option.TabPosition.OnlyOneTab)
+            win95 = self.look == "1995"
             if element == QStyle.CE_TabBarTabShape:
-                paint_tab(painter, shape, option.palette, bool(option.state & QStyle.State_Selected))
+                paint_tab(painter, shape, option.palette, selected, win95=win95, first=first)
             else:
+                if win95:
+                    caption.translate(-1, -2)
                 paint_tab_caption(
                     painter, caption, option.palette, option.text, bool(option.state & QStyle.State_Enabled)
                 )
@@ -1219,6 +1306,52 @@ class ClassicStyle(QProxyStyle):
                 painter.fillRect(left + inset, top + row, width, 1, colour)
             return
         super().drawControl(element, option, painter, widget)
+
+    def win95_toolbar_label(self, option, widget):
+        return (
+            self.look == "1995" and widget is not None and isinstance(widget.parentWidget(), QToolBar)
+            and option.toolButtonStyle == Qt.ToolButtonTextUnderIcon and option.arrowType == Qt.NoArrow
+            and not option.icon.isNull() and bool(option.text)
+        )
+
+    def win95_horizontal_header(self, widget):
+        return self.look == "1995" and isinstance(widget, QHeaderView) and widget.orientation() == Qt.Horizontal
+
+    def win95_tree(self, widget):
+        return self.look == "1995" and isinstance(widget, QTreeView) and widget.rootIsDecorated()
+
+    def win95_tree_caption_rect(self, option, widget):
+        text = super().subElementRect(QStyle.SE_ItemViewItemText, option, widget)
+        width = min(option.fontMetrics.horizontalAdvance(option.text) + 4, text.width())
+        alignment = option.displayAlignment & Qt.AlignHorizontal_Mask
+        return QStyle.alignedRect(option.direction, alignment, QSize(width, option.rect.height()), text)
+
+    @staticmethod
+    def paint_win95_tree_branch(painter, option):
+        rect, state = option.rect, option.state
+        x, y = rect.left() + rect.width() // 2, rect.top() + rect.height() // 2
+        shadow = option.palette.dark()
+        node = state & QStyle.State_Item
+        branch = state & QStyle.State_Children
+        rtl = option.direction == Qt.RightToLeft
+        if node and (not branch or rect.top() > 0):
+            for row in range(y, rect.top() - 1, -2):
+                painter.fillRect(x, row, 1, 1, shadow)
+        if state & QStyle.State_Sibling:
+            first_row = y + 2 if node else rect.top()
+            for row in range(first_row, rect.bottom() + 1, 2):
+                painter.fillRect(x, row, 1, 1, shadow)
+        if node:
+            edge = rect.left() - 1 if rtl else rect.right() + 1
+            step = -2 if rtl else 2
+            for column in range(x + step, edge, step):
+                painter.fillRect(column, y, 1, 1, shadow)
+        if branch:
+            painter.fillRect(x - 4, y - 4, 9, 9, shadow)
+            painter.fillRect(x - 3, y - 3, 7, 7, option.palette.base())
+            painter.fillRect(x - 2, y, 5, 1, option.palette.text())
+            if not state & QStyle.State_Open:
+                painter.fillRect(x, y - 2, 1, 5, option.palette.text())
 
     def drawItemText(self, painter, rect, flags, palette, enabled, text, role=QPalette.NoRole):
         if self.look == "1995" and isinstance(painter.device(), QLabel) and flags & Qt.AlignVCenter:
@@ -1431,6 +1564,7 @@ class ClassicStyle(QProxyStyle):
         white, shadow, black = QColor("#FFFFFF"), option.palette.dark().color(), QColor("#000000")
         face, light = option.palette.window().color(), option.palette.midlight().color()
         enabled = bool(option.state & QStyle.State_Enabled)
+        win95 = self.look == "1995"
         field = self.subControlRect(QStyle.CC_SpinBox, option, QStyle.SC_SpinBoxFrame, widget)
         painter.fillRect(option.rect, face)
         painter.fillRect(field.adjusted(2, 2, -2, -2), option.palette.base() if enabled else option.palette.window())
@@ -1448,19 +1582,33 @@ class ClassicStyle(QProxyStyle):
         ):
             button = self.subControlRect(QStyle.CC_SpinBox, option, sub_control, widget)
             pushed = bool(option.activeSubControls & sub_control and option.state & QStyle.State_Sunken)
-            paint_bitmap(
-                painter,
-                button.left(),
-                button.top(),
-                SPIN_BUTTON_PUSHED if pushed else SPIN_BUTTON_FACE,
-                {"W": white, "S": shadow, "K": black, ".": face, "L": light},
-            )
-            left, top = button.left() + SPIN_ARROW_AT[0] + pushed, button.top() + SPIN_ARROW_AT[1] + pushed
-            if enabled and option.stepEnabled & step_enabled:
-                paint_bitmap(painter, left, top, arrow, {"K": black})
+            glyph = arrow
+            if win95:
+                if button.isEmpty():
+                    continue
+                if pushed:
+                    painter.fillRect(button, shadow)
+                    painter.fillRect(button.adjusted(1, 1, -1, -1), face)
+                else:
+                    self.paint_win95_raised_panel(painter, button, option.palette)
+                left = button.left() + (button.width() - 4) // 2 + pushed
+                top = button.top() + (button.height() - 2) // 2 + pushed
+                if option.buttonSymbols == QAbstractSpinBox.PlusMinus:
+                    glyph = (".K.", "KKK", ".K.") if sub_control == QStyle.SC_SpinBoxUp else ("KKK",)
             else:
-                paint_bitmap(painter, left + 1, top + 1, arrow, {"K": white})
-                paint_bitmap(painter, left, top, arrow, {"K": shadow})
+                paint_bitmap(
+                    painter,
+                    button.left(),
+                    button.top(),
+                    SPIN_BUTTON_PUSHED if pushed else SPIN_BUTTON_FACE,
+                    {"W": white, "S": shadow, "K": black, ".": face, "L": light},
+                )
+                left, top = button.left() + SPIN_ARROW_AT[0] + pushed, button.top() + SPIN_ARROW_AT[1] + pushed
+            if enabled and option.stepEnabled & step_enabled:
+                paint_bitmap(painter, left, top, glyph, {"K": black})
+            else:
+                paint_bitmap(painter, left + 1, top + 1, glyph, {"K": white})
+                paint_bitmap(painter, left, top, glyph, {"K": shadow})
 
     def drawComplexControl(self, control, option, painter, widget=None):
         if control == QStyle.CC_ScrollBar and self.look == "1995":
@@ -1514,16 +1662,7 @@ class ClassicStyle(QProxyStyle):
             rect = self.subControlRect(QStyle.CC_ScrollBar, option, part, widget)
             if rect.width() < 4 or rect.height() < 4:
                 continue
-            painter.fillRect(rect, palette.button())
-            painter.fillRect(rect.left(), rect.top(), rect.width() - 1, 1, palette.midlight())
-            painter.fillRect(rect.left(), rect.top(), 1, rect.height() - 1, palette.midlight())
-            inner = rect.adjusted(1, 1, -1, -1)
-            painter.fillRect(inner.left(), inner.top(), inner.width() - 1, 1, palette.light())
-            painter.fillRect(inner.left(), inner.top(), 1, inner.height() - 1, palette.light())
-            painter.fillRect(inner.left(), inner.bottom(), inner.width(), 1, palette.dark())
-            painter.fillRect(inner.right(), inner.top(), 1, inner.height(), palette.dark())
-            painter.fillRect(rect.left(), rect.bottom(), rect.width(), 1, palette.shadow())
-            painter.fillRect(rect.right(), rect.top(), 1, rect.height(), palette.shadow())
+            self.paint_win95_raised_panel(painter, rect, palette)
             if part != QStyle.SC_ScrollBarSlider:
                 forward = part == QStyle.SC_ScrollBarAddLine
                 if horizontal and option.direction == Qt.RightToLeft:
@@ -1534,6 +1673,22 @@ class ClassicStyle(QProxyStyle):
                     )
                 ink = palette.buttonText() if enabled else palette.dark()
                 self.draw_win95_scrollbar_arrow(painter, rect, horizontal, forward, ink)
+
+    @staticmethod
+    def paint_win95_raised_panel(painter, rect, palette, *, light_first=False, open_end=False, fill=True):
+        if fill:
+            painter.fillRect(rect, palette.button())
+        lights = (palette.light(), palette.midlight()) if light_first else (palette.midlight(), palette.light())
+        for depth, (leading, trailing) in enumerate(zip(lights, (palette.shadow(), palette.dark()), strict=True)):
+            line = rect.adjusted(depth, depth, -depth, -depth)
+            if line.isEmpty():
+                break
+            width = rect.right() - line.left() + 1 if open_end else line.width()
+            painter.fillRect(line.left(), line.top(), width, 1, leading)
+            painter.fillRect(line.left(), line.top(), 1, line.height() - 1, leading)
+            painter.fillRect(line.left(), line.bottom(), width, 1, trailing)
+            if not open_end:
+                painter.fillRect(line.right(), line.top(), 1, line.height(), trailing)
 
     @staticmethod
     def draw_win95_scrollbar_arrow(painter, rect, horizontal, forward, ink):
@@ -1615,6 +1770,19 @@ class ClassicStyle(QProxyStyle):
             return self.win95_scrollbar_rect(option, sub_control, widget)
         if control == QStyle.CC_SpinBox:
             rect = option.rect
+            if self.look == "1995":
+                if sub_control == QStyle.SC_SpinBoxFrame:
+                    return rect
+                interior = rect.adjusted(2, 2, -2, -2)
+                button_width = 15 if option.buttonSymbols != QAbstractSpinBox.NoButtons else 0
+                up = QRect(interior.right() - button_width + 1, interior.top(), button_width, interior.height() // 2)
+                zones = {
+                    QStyle.SC_SpinBoxEditField: interior.adjusted(0, 0, -button_width, 0),
+                    QStyle.SC_SpinBoxUp: up,
+                    QStyle.SC_SpinBoxDown: up.adjusted(0, up.height(), 0, interior.height() - up.height()),
+                }
+                if sub_control in zones:
+                    return QStyle.visualRect(option.direction, rect, zones[sub_control])
             button_width, button_height = SPIN_BUTTON
             field = QRect(rect.left(), rect.top(), rect.width() - button_width, rect.height())
             spin_rects = {
@@ -1694,7 +1862,13 @@ class ClassicStyle(QProxyStyle):
             ticks = SLIDER_TICK_GAP + SLIDER_TICK_ROWS if option.tickPosition == QSlider.TicksBelow else 0
             return QSize(size.width(), len(SLIDER_THUMB) + ticks)
         grown = super().sizeFromContents(contents, option, size, widget)
-        if contents == QStyle.CT_ComboBox:
+        if contents == QStyle.CT_ItemViewItem and self.win95_tree(widget):
+            grown.setHeight(max(grown.height(), 16))
+        elif contents == QStyle.CT_HeaderSection and self.win95_horizontal_header(widget):
+            grown.setHeight(grown.height() - 4)
+        elif contents == QStyle.CT_ToolButton and self.win95_toolbar_label(option, widget):
+            grown.setWidth(grown.width() - 4)
+        elif contents == QStyle.CT_ComboBox:
             grown.setHeight(grown.height() + 1)  # the originals' lists are a row taller than Qt's
         elif contents == QStyle.CT_MenuBar and self.look == "1995":
             grown.setHeight(max(grown.height(), 18))
@@ -1725,6 +1899,13 @@ class ClassicStyle(QProxyStyle):
             self.drawPrimitive(QStyle.PE_FrameFocusRect, focus, painter, widget)
 
     def pixelMetric(self, metric, option=None, widget=None):
+        if metric == QStyle.PM_TreeViewIndentation and self.look == "1995" and isinstance(widget, QTreeView):
+            return 19
+        if (
+            metric in (QStyle.PM_ToolBarFrameWidth, QStyle.PM_ToolBarItemMargin) and self.look == "1995"
+            and isinstance(widget, QToolBar)
+        ):
+            return 0
         if metric == QStyle.PM_TabBarBaseOverlap:
             return TAB_SEAM
         if metric in (QStyle.PM_TabBarTabOverlap, QStyle.PM_TabBarTabShiftHorizontal, QStyle.PM_TabBarTabShiftVertical):
@@ -1744,18 +1925,24 @@ class ClassicStyle(QProxyStyle):
         if (
             self.look == "1995"
             and element == QStyle.SE_ItemViewItemText
-            and isinstance(widget, QListView)
             and not is_drop_down_list(widget)
         ):
             leading = -1 if option.direction == Qt.RightToLeft else 1
-            rect = rect.adjusted(-leading, 0, -leading, 0)
+            if isinstance(widget, QListView):
+                rect.translate(-leading, 0)
+            elif isinstance(widget, QTreeView):
+                if self.win95_tree(widget):
+                    rect.translate(-leading, -1)
+                else:
+                    rect.translate(leading * (1 if option.index.column() == 0 else 3), 0)
         if (
             element == QStyle.SE_LineEditContents
             and isinstance(widget, QLineEdit)
             and widget.font().family() == "Chicago95 Windows 95"
         ):
             masked = widget.echoMode() in (QLineEdit.Password, QLineEdit.PasswordEchoOnEdit)
-            rect.translate(-1, -3 if masked else -2)
+            spin_editor = isinstance(widget.parentWidget(), QAbstractSpinBox)
+            rect.translate(-1, -3 if masked or spin_editor else -2)
         return rect
 
     def styleHint(self, hint, option=None, widget=None, return_data=None):

@@ -26,17 +26,43 @@ def gtk_views(Gtk, kind, modern, *, win95=False):
         toolbar = Gtk.Box() if modern else Gtk.Toolbar()
         if modern:
             toolbar.add_css_class("toolbar")
+            if win95:
+                toolbar.add_css_class("flat")
+                toolbar.set_overflow(Gtk.Overflow.HIDDEN)
         else:
-            toolbar.set_style(Gtk.ToolbarStyle.TEXT)
+            toolbar.set_style(Gtk.ToolbarStyle.BOTH if win95 else Gtk.ToolbarStyle.TEXT)
+            if win95:
+                toolbar.set_icon_size(Gtk.IconSize.SMALL_TOOLBAR)
         for text in ("Back", "Next", "Open"):
             if modern:
                 button = Gtk.Button(label=text)
                 button.add_css_class("flat")
+                if win95:
+                    # A flat Win32 toolbar keeps the image lane even on a text-only action.
+                    contents = Gtk.Box(orientation=Gtk.Orientation.VERTICAL)
+                    icon = Gtk.Image()
+                    icon.set_size_request(-1, 16)
+                    contents.append(icon)
+                    contents.append(Gtk.Label(label=text))
+                    button.set_child(contents)
+                    button.add_css_class("text-below")
                 toolbar.append(button)
             else:
                 button = Gtk.ToolButton(label=text)
+                if win95:
+                    # I_IMAGENONE reserves the toolbar's 16px image row without drawing an icon.
+                    icon = Gtk.Image()
+                    icon.set_size_request(16, 16)
+                    button.set_icon_widget(icon)
+                    button.set_homogeneous(False)
                 toolbar.insert(button, -1)
             button.set_sensitive(text != "Next")
+        if not modern and win95:
+            # Win32's CCS_NORESIZE keeps this toolbar shorter than its contents.
+            viewport = Gtk.ScrolledWindow()
+            viewport.set_policy(Gtk.PolicyType.EXTERNAL, Gtk.PolicyType.EXTERNAL)
+            viewport.add(toolbar)
+            return viewport
         return toolbar
     if kind == "status-bar":
         if not win95:
@@ -77,18 +103,37 @@ def gtk_views(Gtk, kind, modern, *, win95=False):
             model.append(parent, ["Document"])
             tree = Gtk.TreeView(model=model)
             tree.set_headers_visible(False)
-            tree.append_column(Gtk.TreeViewColumn("", Gtk.CellRendererText(), text=0))
+            renderer = Gtk.CellRendererText()
+            if win95:
+                tree.set_enable_tree_lines(True)
+                tree.set_level_indentation(3)
+                renderer.set_padding(2, 1)
+                renderer.set_fixed_size(-1, 16)
+                renderer.set_alignment(0.0, 0.0)
+            tree.append_column(Gtk.TreeViewColumn("", renderer, text=0))
             tree.expand_all()
             tree.get_selection().select_path(Gtk.TreePath.new_from_string("0:0"))
-            return tree
+            return gtk_data_view(Gtk, tree) if win95 else tree
         model = Gtk.ListStore(str, str)
         model.append(["Document", "File"])
         table = Gtk.TreeView(model=model)
         for index, label in enumerate(("Name", "Type")):
-            column = Gtk.TreeViewColumn(label, Gtk.CellRendererText(), text=index)
+            renderer = Gtk.CellRendererText()
+            if win95:
+                # The report view uses tight text rows and leading insets for each column.
+                renderer.set_padding(1 if index == 0 else 3, 0)
+                renderer.set_alignment(0.0, 0.0)
+            column = Gtk.TreeViewColumn(label, renderer, text=index)
             column.set_sizing(Gtk.TreeViewColumnSizing.FIXED)
             column.set_fixed_width(120)
             table.append_column(column)
+        if win95:
+            # The report's unused header area occupies the width after the last data column.
+            filler = Gtk.TreeViewColumn("")
+            filler.set_expand(True)
+            table.append_column(filler)
+            filler.get_button().get_style_context().add_class("filler")
+            return gtk_data_view(Gtk, table)
         return table
 
     if kind == "tree":
@@ -135,11 +180,30 @@ def gtk_views(Gtk, kind, modern, *, win95=False):
     return table
 
 
+def gtk_data_view(Gtk, view):
+    frame = Gtk.ScrolledWindow()
+    frame.set_policy(Gtk.PolicyType.AUTOMATIC, Gtk.PolicyType.AUTOMATIC)
+    frame.set_shadow_type(Gtk.ShadowType.IN)
+    frame.add(view)
+    return frame
+
+
 def qt_views(W, window, kind, *, win95=False):
     if kind == "toolbar":
         bar = W.QToolBar(window)
+        if win95:
+            from PySide6.QtCore import QSize, Qt
+            from PySide6.QtGui import QIcon, QPixmap
+
+            # An I_IMAGENONE button still reserves the default 16px image row in this Win32 toolbar.
+            bar.setToolButtonStyle(Qt.ToolButtonTextUnderIcon)
+            bar.setIconSize(QSize(16, 16))
+            image = QPixmap(bar.iconSize())
+            image.fill(Qt.transparent)
+            icon = QIcon(image)
         for text in ("Back", "Next", "Open"):
-            bar.addAction(text).setEnabled(text != "Next")
+            action = bar.addAction(icon, text) if win95 else bar.addAction(text)
+            action.setEnabled(text != "Next")
         return bar
     if kind == "status-bar":
         bar = W.QStatusBar(window)
