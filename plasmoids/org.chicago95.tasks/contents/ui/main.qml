@@ -449,6 +449,7 @@ PlasmoidItem {
             id: entry
             required property var model
             required property int index
+            readonly property string displayTitle: model.display ?? ""
             readonly property bool launcher: root.pagesButtons ? model.IsLauncher === true : index < root.launcherCount
             readonly property var modelIndex: tasksModel.makeModelIndex(index)
             readonly property bool fileManager: ["thunar.desktop", "org.kde.dolphin.desktop"].includes(String(model.LauncherUrlWithoutIcon ?? "").split(/[/:]/).pop())
@@ -512,7 +513,7 @@ PlasmoidItem {
                     }
                     PlasmaCore.ToolTipArea {
                         anchors.fill: parent
-                        mainText: entry.model.display
+                        mainText: entry.displayTitle
                         icon: entry.model.decoration
                         DragSortArea {
                             id: launcherArea
@@ -570,7 +571,7 @@ PlasmoidItem {
                     Binding {
                         target: face.item
                         property: "text"
-                        value: entry.model.display
+                        value: entry.displayTitle
                     }
                     Binding {
                         target: face.item
@@ -621,7 +622,7 @@ PlasmoidItem {
                         interactive: root.pagesButtons
                         mainItem: Loader {
                             id: tip
-                            property string title: entry.model.display
+                            property string title: entry.displayTitle
                             property var windowId: entry.model.WinIdList ? entry.model.WinIdList[0] : null
                             property int previewSize: Plasmoid.configuration.previewSize ?? 0
                             property string bevel: Plasmoid.configuration.bevel
@@ -630,7 +631,7 @@ PlasmoidItem {
                             onLoaded: {
                                 if (root.pagesButtons && item.chooseWindow) {
                                     item.ids = Qt.binding(() => entry.model.WinIdList ?? []);
-                                    item.titleAt = row => entry.model.IsGroupParent ? tasksModel.data(tasksModel.makeModelIndex(entry.index, row), Qt.DisplayRole) : entry.model.display;
+                                    item.titleAt = row => entry.model.IsGroupParent ? tasksModel.data(tasksModel.makeModelIndex(entry.index, row), Qt.DisplayRole) : entry.displayTitle;
                                     item.iconAt = row => entry.model.IsGroupParent ? tasksModel.data(tasksModel.makeModelIndex(entry.index, row), Qt.DecorationRole) : entry.model.decoration;
                                     item.closeWindow.connect(row => tasksModel.requestClose(entry.model.IsGroupParent ? tasksModel.makeModelIndex(entry.index, row) : entry.modelIndex));
                                     item.chooseWindow.connect(row => {

@@ -22,7 +22,7 @@ Rectangle {
     readonly property real pixelScale: screenPixels / screenScale
     readonly property string uiFamily: uiFont.status === FontLoader.Ready ? uiFont.name : "sans-serif"
     readonly property bool win95: !modern && uiFamily === "Chicago95 Windows 95"
-    property int sessionIndex: Math.max(0, sessionModel.lastIndex)
+    property int sessionIndex: Math.max(0, sessionModel?.lastIndex ?? 0)
     property bool showOptions: false
     readonly property bool classicOptions: !modern && (showOptions || sessionNames.length > 1)
 
@@ -367,7 +367,7 @@ Rectangle {
         readonly property int bottomButtonsY: height - 37
 
         TitleBar {
-            title: String(root.theme.loginTitle || "Log On to %h").replace("%h", root.greeter.hostName || "this computer")
+            title: String(root.theme.loginTitle || "Log On to %h").replace("%h", root.greeter?.hostName || "this computer")
         }
 
         Row {
@@ -405,6 +405,10 @@ Rectangle {
             visible: !root.modern
             x: dialog.labelX
             y: root.win95 ? 33 : 34
+            width: okButton.x - x - 8
+            wrapMode: Text.WordWrap
+            maximumLineCount: 2
+            elide: Text.ElideRight
             text: root.theme.loginMessage || "Type a user name and password to log on."
         }
 
@@ -435,7 +439,7 @@ Rectangle {
             y: dialog.rowY(0)
             width: dialog.fieldWidth
             height: dialog.rowHeight
-            text: root.users.lastUser
+            text: root.users?.lastUser ?? ""
             KeyNavigation.tab: passwordField.input
             arrowSpace: root.userNames.length > 1 ? 18 : 0
             // The users of this computer, like an editable dropdown: type a name or pick one.
@@ -584,7 +588,7 @@ Rectangle {
             y: shutDownButton.y + shutDownButton.height
             width: 100
             // Stand by and Hibernate only where the machine can do them.
-            readonly property var choices: [
+            readonly property var choices: !root.greeter ? [] : [
                 {
                     name: "Shut down",
                     run: () => root.greeter.powerOff()
@@ -593,12 +597,12 @@ Rectangle {
                     name: "Restart",
                     run: () => root.greeter.reboot()
                 }
-            ].concat(root.greeter.canSuspend ? [
+            ].concat(root.greeter?.canSuspend ? [
                 {
                     name: "Stand by",
                     run: () => root.greeter.suspend()
                 }
-            ] : []).concat(root.greeter.canHibernate ? [
+            ] : []).concat(root.greeter?.canHibernate ? [
                 {
                     name: "Hibernate",
                     run: () => root.greeter.hibernate()
@@ -746,7 +750,7 @@ Rectangle {
             users: root.userNames
             sessions: root.sessionNames
             lastSession: root.sessionIndex
-            lastUser: root.users.lastUser || ""
+            lastUser: root.users?.lastUser || ""
             brandText: root.theme.brandText || ""
             brandEdition: root.theme.edition || ""
             brandLogo: root.theme.brandLogo ? Qt.resolvedUrl(root.theme.brandLogo) : ""
