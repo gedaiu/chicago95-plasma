@@ -69,6 +69,11 @@ The packaged Windows 2000 desktop icons use the original resource masks and the
 15-bit ImageList palette visible in the guest's RGB565 desktop capture. The
 resource IDs are recorded in `data/desktop-icons/native/sources.tsv`.
 
+The 120 DPI XP Classic Start flag uses the first 20 columns of the 25 × 20
+32-bit bitmap 143 in the English XP SP3 `explorer.exe`. The five trailing
+columns are transparent. The Start menu's original banner and shortcut icon
+resources are listed in `data/start-menu/native/sources.tsv`.
+
 | File | Source |
 | --- | --- |
 | `win95emptydesktop.png` | https://guidebookgallery.org/pics/gui/desktop/empty/win95.png (GUIdebook: the Windows 95 desktop with its icons down the left) |
@@ -889,3 +894,29 @@ The first frame follows Alt+R and Alt+Down with 800×600 selected. Up moves
 the thumb to 1024×768 in the second. Clicking the 1280×768 label selects it
 in the third frame. The pointer is outside the crops. Escape dismisses the
 flyout and leaves the choice pending. The guest's resolution stayed at 800×600.
+
+### Native widget and window-frame gallery
+
+Each directory under `themes/*/widget-gallery/` contains four full window captures from the corresponding Windows VM. Windows 95 ran at 96 DPI, Windows 98, 2000, XP Classic and XP Luna at 120 DPI, and Windows 7 Aero at 144 DPI. The Windows 7 WDDM guest reported active desktop composition. Its windows and the Linux windows were captured over a black backdrop so the glass samples have the same background. The executable creates Win32 and common-controls widgets and requests visual styles where the guest supports them. The guest supplies the font, decoration, colors and control metrics.
+
+To refresh a reference, build the fixture with Clang, LLD, llvm-rc and the MinGW i686 headers and import libraries. Set `MINGW32_SYSROOT` to the MinGW sysroot if necessary.
+
+```sh
+tests/visual/gallery/build.sh /tmp/gallery.exe
+```
+
+Run the executable from a writable A: drive in the reference guest, with the desktop clear. Capture the full desktop at its native resolution once the gallery appears and the progress indicators settle. Press F2 to give a second window focus and capture the inactive frame. Press F2 again and then F3 to hover the first push button and select the text in the second entry. Capture that frame and copy the guest's `A:\LAYOUT.TXT`. The registration square marks the origin of the client area. This example imports the three PNGs for Windows 2000.
+
+```sh
+python3 tests/visual/gallery/import_reference.py --layout LAYOUT.TXT \
+    --active active.png --inactive inactive.png --interaction interaction.png \
+    --output tests/references/themes/win2k/widget-gallery
+```
+
+The fourth capture covers menu and tool bars, tree and table views, password entry, toggled and disabled widgets, and a status bar. Build the second page with `tests/visual/gallery/build.sh /tmp/views.exe views`. Run it in the guest and capture the active window with the entire status bar visible. Import that full desktop PNG with `--views views.png --layout LAYOUT.TXT --output tests/references/themes/win2k/widget-gallery`, substituting the guest's theme folder.
+
+Run the corresponding comparisons with the following command. Each theme gets an isolated installation. KWin reports the position of each window and its activation state, and GTK and Qt report their own control allocations. The tests compare the original-size crops and full windows. The review editor lists **Widget controls**, **Window frame**, and **Widget gallery** under each theme.
+
+```sh
+python3 -m pytest -q tests/visual/parity.py -k 'widget_gallery or window_frame_matches_windows'
+```

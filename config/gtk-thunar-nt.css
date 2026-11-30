@@ -1,0 +1,24 @@
+/* Explorer leaves the command faces flat until the pointer enters them. */
+.thunar toolbar {
+  padding: 1px 2px;
+}
+.thunar toolbar toolbutton button,
+.thunar toolbar toolitem > button {
+  border: 1px solid transparent;
+  border-radius: 0;
+  min-width: 20px;
+  min-height: 20px;
+  margin: 0;
+  padding: 1px 2px;
+  box-shadow: none;
+  background: transparent;
+}
+.thunar toolbar toolbutton button:hover,
+.thunar toolbar toolitem > button:hover {
+  border-color: white #808080 #808080 white;
+}
+.thunar toolbar toolbutton button:active,
+.thunar toolbar toolbutton button:checked,
+.thunar toolbar toolitem > button:checked {
+  border-color: #808080 white white #808080;
+}

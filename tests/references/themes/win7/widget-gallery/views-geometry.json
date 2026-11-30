@@ -1,0 +1,102 @@
+{
+  "dpi": 144,
+  "client": [
+    11,
+    74,
+    708,
+    480
+  ],
+  "controls": {
+    "menu-bar/rest": [
+      0,
+      -30,
+      708,
+      29
+    ],
+    "toolbar/rest": [
+      9,
+      42,
+      684,
+      45
+    ],
+    "tree/expanded": [
+      15,
+      105,
+      248,
+      147
+    ],
+    "table/headers": [
+      279,
+      105,
+      411,
+      147
+    ],
+    "entry/password": [
+      15,
+      267,
+      216,
+      36
+    ],
+    "button/toggled": [
+      251,
+      267,
+      129,
+      36
+    ],
+    "label/disabled": [
+      399,
+      267,
+      120,
+      36
+    ],
+    "checkbox/labelled": [
+      534,
+      267,
+      156,
+      36
+    ],
+    "slider/disabled": [
+      15,
+      321,
+      213,
+      38
+    ],
+    "scrollbar/disabled": [
+      252,
+      324,
+      198,
+      27
+    ],
+    "group/disabled": [
+      471,
+      312,
+      219,
+      78
+    ],
+    "tabs/second": [
+      15,
+      372,
+      261,
+      68
+    ],
+    "text-area/disabled": [
+      291,
+      372,
+      165,
+      69
+    ],
+    "progress/vertical": [
+      660,
+      396,
+      27,
+      48
+    ],
+    "status-bar/rest": [
+      0,
+      450,
+      708,
+      30
+    ]
+  },
+  "composition_enabled": true
+}

@@ -113,6 +113,7 @@ from PySide6.QtGui import (
     QAction,
     QColor,
     QFont,
+    QFontDatabase,
     QFontMetrics,
     QIcon,
     QKeyEvent,
@@ -315,6 +316,7 @@ class RetroMenuStyle(chicago95ui.ClassicStyle):
 
     underline_shortcuts = True  # 2000 hides the shortcut letters' underlines until Alt is pressed
     look = "1995"
+    xp_menu_strike = False
     native_font = False
 
     def styleHint(self, hint, option=None, widget=None, returnData=None):
@@ -357,6 +359,8 @@ class RetroMenuStyle(chicago95ui.ClassicStyle):
                 result.setHeight(max(ROOT_ICON + 2, height))
                 style = style_of(widget)
                 margin = style["native_extra_width"] if self.native_font else style.get("extra_width", 20)
+                if self.xp_menu_strike:
+                    margin += 7
                 result.setWidth(result.width() + round(margin * UI_SCALE))
             else:
                 result.setWidth(result.width() + round(16 * UI_SCALE))
@@ -407,15 +411,20 @@ class RetroMenuStyle(chicago95ui.ClassicStyle):
             if widget.banner:
                 # The root icon goes where the original puts it, drawn after Qt (which fills the row
                 # background); Qt lays out only the text.
+                action = widget.actionAt(option.rect.center())
+                size = (action.property("rootIconSize") if action else None) or ROOT_ICON
                 root_icon = (
-                    option.icon.pixmap(ROOT_ICON, ROOT_ICON),
-                    option.rect.top() + (option.rect.height() - ROOT_ICON) // 2,
+                    option.icon.pixmap(size, size),
+                    round(style_of(widget)["icon_x"] * UI_SCALE) + (ROOT_ICON - size) // 2,
+                    option.rect.top() + (option.rect.height() - size) // 2,
                 )
                 option.icon = QIcon()
                 style = style_of(widget)
                 # Qt positions the native faces two pixels below Explorer's root-menu baseline.
                 drop = round((style["text_drop"] - (2 if self.native_font else 0)) * UI_SCALE)
                 gap = style["text_gap"] + (1 if self.native_font and self.look == "2001" else 0)
+                if self.xp_menu_strike:
+                    gap -= 2
                 option.rect = option.rect.adjusted(ITEM_LEFT_PAD + round(gap * UI_SCALE), drop, 0, drop)
             else:
                 option.rect = option.rect.adjusted(ITEM_LEFT_PAD, 0, 0, 0)
@@ -423,7 +432,7 @@ class RetroMenuStyle(chicago95ui.ClassicStyle):
         if clipped:
             painter.restore()
         if root_icon:
-            painter.drawPixmap(round(style_of(widget)["icon_x"] * UI_SCALE), root_icon[1], root_icon[0])
+            painter.drawPixmap(root_icon[1], root_icon[2], root_icon[0])
 
     def drawPrimitive(self, element, option, painter, widget=None):
         if element == QStyle.PE_IndicatorArrowRight and isinstance(widget, RetroMenu) and widget.banner:
@@ -460,6 +469,7 @@ class RetroMenu(QMenu):
     def __init__(self, title="", parent=None, banner=False):
         super().__init__(title, parent)
         self.banner = banner_settings() if banner else None  # also answers "is this the root menu?"
+        self.banner_pixmap = original_banner(self.banner) if banner else QPixmap()
         if parent is not None and parent.property("lunaStartMenuCascade"):
             self.setProperty("lunaStartMenuCascade", True)
         self.setContentsMargins(
@@ -483,6 +493,7 @@ class RetroMenu(QMenu):
         )
         if self.banner:
             self.banner = banner_settings()  # read on every open, so a new choice in Setup shows without a restart
+            self.banner_pixmap = original_banner(self.banner)
             QApplication.instance().setPalette(
                 chicago95ui.retro_palette(chicago95ui.read_scheme())
             )  # and System Settings colours
@@ -523,6 +534,13 @@ class RetroMenu(QMenu):
         painter.fillRect(1, h - 2, w - 2, 1, shadow)
         painter.fillRect(w - 2, 1, 1, h - 2, shadow)
         strip = QRect(3, 3, BANNER_WIDTH, self.height() - 6)
+        pixmap = self.banner_pixmap
+        if not pixmap.isNull():
+            painter.fillRect(strip, Qt.black)
+            painter.setClipRect(strip)
+            height = round(strip.width() * pixmap.height() / pixmap.width())
+            painter.drawPixmap(strip.left(), strip.bottom() - height + 1, strip.width(), height, pixmap)
+            return
         fill = QLinearGradient(0, strip.top(), 0, strip.bottom())
         for position, colour in banner_stops(self.banner["bannerBackground"], strip.height()):
             fill.setColorAt(position, QColor(colour))
@@ -742,15 +760,33 @@ def win95_suspend_icon():
     return QIcon(layer)
 
 
-def native_menu_icon(style, item):
+def native_menu_asset(style, item):
     if any(part in ("", ".", "..") or Path(part).name != part for part in (style, item)):
-        return QIcon()
+        return None
     filename = f"start-menu/native/{style}/{item}.png"
     checkout = Path(__file__).resolve().parent.parent / "data" / filename
     if checkout.is_file():
-        return chicago95ui.bitmap_icon(checkout)
+        return checkout
     installed = QStandardPaths.locate(QStandardPaths.GenericDataLocation, f"chicago95/{filename}")
-    return chicago95ui.bitmap_icon(Path(installed)) if installed else QIcon()
+    return Path(installed) if installed else None
+
+
+def original_banner(settings):
+    look = settings["style"]
+    editions = {"2000": "Windows 2000 Professional", "2001": "Windows XP Professional"}
+    stock_gradient = "#000000,#000021@200,#000081@120,#0000b2@70,#0000e3@45,#0000f3@20,#0000ff@0"
+    if (settings["bannerText"] == editions.get(look)
+            and settings["bannerTextColor"].lower() == settings["bannerNumberColor"].lower() == "#ffffff"
+            and settings["bannerBackground"].lower() == stock_gradient):
+        path = native_menu_asset(look, "professional-banner")
+        if path:
+            return QPixmap(str(path))
+    return QPixmap()
+
+
+def native_menu_icon(style, item):
+    path = native_menu_asset(style, item)
+    return chicago95ui.bitmap_icon(path) if path else QIcon()
 
 
 def root_icon(item, style):
@@ -937,7 +973,9 @@ def build_root_menu():
     top_items = TOP_ROOT_ITEMS.get(style, ())
     for item in top_items:
         command = ["xdg-open", f"{PROJECT_URL}/releases"] if style == "1998" else SOFTWARE_CENTRE_COMMANDS[item]
-        add_entry(root, label(item), root_icon(item, style), lambda command=command: launch(command))
+        action = add_entry(root, label(item), root_icon(item, style), lambda command=command: launch(command))
+        if style == "2001":
+            action.setProperty("rootIconSize", round(32 * UI_SCALE))
     if top_items:
         root.addSeparator()
     programs = RetroMenu(label("programs"), root)
@@ -1102,6 +1140,15 @@ def apply_classic_menu_look(app):
     app.setStyle(style)
     app.setPalette(chicago95ui.retro_palette(chicago95ui.read_scheme()))
     menu_font = chicago95ui.classic_ui_font(style.look, round(11 * UI_SCALE))
+    if style.look == "2001" and app.devicePixelRatio() == 1:
+        # The 96-DPI Classic root menu uses the 8-point MS Sans Serif bitmap strike.
+        for family in ("Chicago95 Windows XP MS Sans Serif", "Chicago95 Windows 98", "Chicago95 Windows 95"):
+            if QFontDatabase.hasFamily(family):
+                style.xp_menu_strike = True
+                menu_font = QFont(family)
+                menu_font.setPixelSize(11)
+                menu_font.setHintingPreference(QFont.PreferNoHinting)
+                break
     menu_font.setStyleStrategy(QFont.NoAntialias)
     style.native_font = menu_font.family() not in (chicago95ui.UI_FONT_FAMILY, "Noto Sans")
     app.setFont(menu_font)

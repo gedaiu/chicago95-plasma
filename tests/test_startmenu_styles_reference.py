@@ -35,7 +35,7 @@ STYLES = {
         extra_top=(),
         settings="[StartMenu]\nstyle=2001\nbannerText=Windows XP Professional\nbannerTextColor=#FFFFFF\n"
         "bannerNumberColor=#FFFFFF\n"
-        "bannerBackground=#000000@225,#000080@195,#0000FF@125,#0000FF@60,#000080@0\n",
+        "bannerBackground=#000000,#000021@200,#000081@120,#0000B2@70,#0000E3@45,#0000F3@20,#0000FF@0\n",
         kdeglobals="[Colors:Window]\nBackgroundNormal=212,208,200\n\n[Colors:Selection]\nBackgroundNormal=10,36,106\n",
     ),
 }
@@ -171,6 +171,26 @@ def banner_parts_lengths(image):
             start = b
     parts.append(rows[-1] - start + 1)
     return parts
+
+
+def test_xp_classic_root_labels_and_banner_match_the_original(startmenu, qt_app, tmp_path):
+    from PySide6.QtGui import QFontDatabase
+
+    if not any(QFontDatabase.hasFamily(family) for family in (
+        "Chicago95 Windows XP MS Sans Serif", "Chicago95 Windows 98", "Chicago95 Windows 95",
+    )):
+        pytest.skip("The 96 DPI MS Sans Serif strike is required")
+    style = STYLES["2001"]
+    reference = screenshot(style["screenshot"]).crop(style["menu"])
+    ours = render_start_menu(startmenu, qt_app, tmp_path, style["settings"], style["kdeglobals"], without=())
+    # Use positions relative to the top for the two labels and to the bottom
+    # for the banner, since the user's menu can contain extra commands.
+    assert ours.width == reference.width
+    labels = (61, 3, 165, 65)
+    assert ours.crop(labels).tobytes() == reference.crop(labels).tobytes()
+    def banner(image):
+        return image.crop((3, image.height - 236, 24, image.height - 3)).tobytes()
+    assert banner(ours) == banner(reference)
 
 
 def test_2000_banner_parts_match_the_originals_word_by_word(startmenu, qt_app, tmp_path):

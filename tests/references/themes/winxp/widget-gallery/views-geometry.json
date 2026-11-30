@@ -1,0 +1,101 @@
+{
+  "dpi": 120,
+  "client": [
+    4,
+    61,
+    590,
+    400
+  ],
+  "controls": {
+    "menu-bar/rest": [
+      0,
+      -25,
+      590,
+      24
+    ],
+    "toolbar/rest": [
+      8,
+      35,
+      570,
+      38
+    ],
+    "tree/expanded": [
+      13,
+      88,
+      206,
+      122
+    ],
+    "table/headers": [
+      233,
+      88,
+      342,
+      122
+    ],
+    "entry/password": [
+      13,
+      223,
+      180,
+      30
+    ],
+    "button/toggled": [
+      209,
+      223,
+      107,
+      30
+    ],
+    "label/disabled": [
+      333,
+      223,
+      100,
+      30
+    ],
+    "checkbox/labelled": [
+      445,
+      223,
+      130,
+      30
+    ],
+    "slider/disabled": [
+      13,
+      268,
+      177,
+      31
+    ],
+    "scrollbar/disabled": [
+      210,
+      270,
+      165,
+      23
+    ],
+    "group/disabled": [
+      393,
+      260,
+      182,
+      65
+    ],
+    "tabs/second": [
+      13,
+      310,
+      217,
+      56
+    ],
+    "text-area/disabled": [
+      243,
+      310,
+      137,
+      58
+    ],
+    "progress/vertical": [
+      550,
+      330,
+      23,
+      40
+    ],
+    "status-bar/rest": [
+      0,
+      375,
+      590,
+      25
+    ]
+  }
+}

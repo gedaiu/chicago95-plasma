@@ -24,25 +24,33 @@ WIN95 = {
     "misc-small-toolbar-icons": "true",
 }
 
+NT_ACTIONS = "back:1,forward:1,open-parent:1,search:1,"
+NT_LOCATION = "view-switcher:1,location-bar:1,menu:1"
+CLASSIC_PROFILES = {
+    "1995": WIN95,
+    "2000": {"last-toolbar-items": NT_ACTIONS + "undo:1," + NT_LOCATION, "misc-small-toolbar-icons": "true"},
+    "2001": {"last-toolbar-items": NT_ACTIONS + NT_LOCATION},
+}
+
 
 def navigation_changes(style, current, look=""):
     toolbar = current.get("last-toolbar-items")
     from_aero = toolbar == AERO["last-toolbar-items"]
-    from_win95 = toolbar == WIN95["last-toolbar-items"]
+    previous = next((p for p in CLASSIC_PROFILES.values() if p["last-toolbar-items"] == toolbar), {})
     changes = {}
     if style == "aero":
         changes.update(AERO)
     elif from_aero:
         # Keep preferences that the user changed while the Aero look was active.
         changes.update((name, value) for name, value in STANDARD.items() if current.get(name) == AERO[name])
-    win95 = style == "classic" and look == "1995"
-    if win95 and (toolbar is None or from_aero):
-        changes.update(WIN95)
-    elif from_win95 and not win95:
-        if style != "aero":
-            changes["last-toolbar-items"] = None
-        if current.get("misc-small-toolbar-icons") == WIN95["misc-small-toolbar-icons"]:
-            changes["misc-small-toolbar-icons"] = None
+    profile = CLASSIC_PROFILES.get(look, {}) if style == "classic" else {}
+    if profile and (toolbar is None or from_aero or previous):
+        changes.update(profile)
+    elif previous and style != "aero":
+        changes["last-toolbar-items"] = None
+    if ("misc-small-toolbar-icons" in previous and "misc-small-toolbar-icons" not in profile
+            and current.get("misc-small-toolbar-icons") == previous["misc-small-toolbar-icons"]):
+        changes["misc-small-toolbar-icons"] = None
     return {name: value for name, value in changes.items() if current.get(name) != value}
 
 

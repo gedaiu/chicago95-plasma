@@ -1,0 +1,8 @@
+.thunar menubar,
+.thunar toolbar {
+  background-image: url("win98-rebar.svg");
+  background-position: left top;
+  background-size: 9.6px 20px;
+  background-repeat: no-repeat;
+  padding-left: 8px;
+}

@@ -183,12 +183,15 @@ Run the exact Windows comparisons explicitly.
 ```sh
 python3 -m pytest tests/visual/parity.py -q
 python3 -m pytest tests/visual/parity.py -q -k "win95 and caption and gtk4"
+python3 -m pytest tests/visual/parity.py -q -k "widget_gallery or window_frame_matches_windows"
 python3 -m pytest tests/visual/parity.py -q -k "device_manager or start_menu"
 python3 -m pytest tests/visual/parity.py -q -k properties
 python3 -m pytest tests/visual/parity.py -q -k control_panel_hover
 python3 -m pytest tests/visual/parity.py -q -k motion
 python3 -m pytest tests/visual/parity.py -q -k "lock-screen or lock_screen or unlock_window"
 ```
+
+In the review app, choose **All captures** and open a theme. **Widget controls** contains separate GTK 3, GTK 4, and Qt comparisons for individual controls and states. **Window frame** covers the active and inactive GTK header bars and KWin server decorations, including all four corners. **Widget gallery** shows the whole windows so you can inspect spacing and controls together. Each renderer uses its own measured bounds, so size differences appear in the editor. [Native fixture and reference capture instructions](../tests/references/SOURCES.md#native-widget-and-window-frame-gallery)
 
 The suite discovers each theme's manifest under [tests/references/themes](../tests/references/themes).
 The folder names are `win95`, `win98`, `win2k`, `winxp-classic`, `winxp`, and `win7`.

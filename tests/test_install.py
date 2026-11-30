@@ -2862,7 +2862,9 @@ def test_thunar_restores_its_standard_navigation_after_leaving_aero(tmp_path, st
     }
 
 
-@pytest.mark.parametrize(("style", "look"), (("luna", "luna"), ("classic", "1995")))
+@pytest.mark.parametrize(("style", "look"), (
+    ("luna", "luna"), ("classic", "1995"), ("classic", "2000"), ("classic", "2001"),
+))
 def test_thunar_leaves_custom_navigation_alone_outside_aero(tmp_path, style, look):
     profile = tmp_path / ".config/xfce4/xfconf/xfce-perchannel-xml/thunar.xml"
     profile.parent.mkdir(parents=True)
@@ -2889,6 +2891,28 @@ def test_thunar_win95_places_the_address_before_the_actions_and_restores_the_def
     assert {item.get("name"): item.get("value") for item in ElementTree.parse(profile).getroot()} == {
         "last-view": "ThunarDetailsView",
     }
+
+
+def test_classic_thunar_switches_native_navigation_profiles(tmp_path):
+    from xml.etree import ElementTree
+
+    profile = tmp_path / ".config/xfce4/xfconf/xfce-perchannel-xml/thunar.xml"
+    profile.parent.mkdir(parents=True)
+    profile.write_text('<channel><property name="last-view" type="string" value="ThunarDetailsView"/></channel>')
+
+    def settings(look):
+        run_bash_with_steps(tmp_path, f"SETUP_HAS_THUNAR=1 SETUP_WIDGET_STYLE=classic SETUP_LOOK={look} step_explorer")
+        return {item.get("name"): item.get("value") for item in ElementTree.parse(profile).getroot()}
+
+    nt = settings("2000")
+    assert nt["last-toolbar-items"].split(",") == [
+        "back:1", "forward:1", "open-parent:1", "search:1", "undo:1", "view-switcher:1", "location-bar:1", "menu:1",
+    ]
+    assert nt["misc-small-toolbar-icons"] == "true"
+    xp = settings("2001")
+    assert xp["last-toolbar-items"] == nt["last-toolbar-items"].replace("undo:1,", "")
+    assert "misc-small-toolbar-icons" not in xp
+    assert settings("1998") == {"last-view": "ThunarDetailsView"}
 
 
 def test_choosing_windows_7_frames_after_the_luna_look_selects_the_aero_decoration(tmp_path):

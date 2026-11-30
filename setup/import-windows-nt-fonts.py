@@ -4,6 +4,7 @@
 import argparse
 import os
 import shutil
+import struct
 from pathlib import Path
 from tempfile import TemporaryDirectory
 
@@ -62,13 +63,19 @@ def main():
         with TemporaryDirectory(dir=destination) as scratch:
             for name in files:
                 install_font(sources[name], Path(scratch) / name, args.edition)
+            if args.edition == "xp" and "sserife.fon" in sources:
+                from font_strikes import ansi_strike, write_font
+
+                strike = ansi_strike(sources["sserife.fon"], 96)
+                destination_font = Path(scratch) / "ClassicMenu-96.ttf"
+                write_font(strike, destination_font, "Chicago95 Windows XP MS Sans Serif", 96, False)
             if args.edition in ("2000", "xp"):
                 from make_nt_task_font import make_task_font
 
                 make_task_font(sources["tahomabd.ttf"], Path(scratch) / "Taskbar-120-Bold.ttf", args.edition.upper())
             for path in Path(scratch).iterdir():
                 path.replace(destination / path.name)
-    except (OSError, ValueError) as error:
+    except (OSError, ValueError, struct.error) as error:
         parser.error(str(error))
     print(destination)
 

@@ -1,0 +1,203 @@
+{
+  "dpi": 96,
+  "client": [
+    4,
+    23,
+    472,
+    320
+  ],
+  "controls": {
+    "button/rest": [
+      10,
+      8,
+      83,
+      24
+    ],
+    "button/default": [
+      102,
+      8,
+      83,
+      24
+    ],
+    "button/pressed": [
+      194,
+      8,
+      83,
+      24
+    ],
+    "button/disabled": [
+      286,
+      8,
+      83,
+      24
+    ],
+    "entry/empty": [
+      10,
+      44,
+      104,
+      23
+    ],
+    "entry/text": [
+      124,
+      44,
+      104,
+      23
+    ],
+    "entry/read-only": [
+      238,
+      44,
+      104,
+      23
+    ],
+    "entry/disabled": [
+      352,
+      44,
+      104,
+      23
+    ],
+    "checkbox/off": [
+      10,
+      80,
+      30,
+      22
+    ],
+    "checkbox/on": [
+      54,
+      80,
+      30,
+      22
+    ],
+    "checkbox/mixed": [
+      98,
+      80,
+      30,
+      22
+    ],
+    "checkbox/disabled": [
+      142,
+      80,
+      30,
+      22
+    ],
+    "radio/off": [
+      194,
+      80,
+      30,
+      22
+    ],
+    "radio/on": [
+      238,
+      80,
+      30,
+      22
+    ],
+    "radio/disabled": [
+      282,
+      80,
+      30,
+      22
+    ],
+    "label/rest": [
+      352,
+      80,
+      104,
+      22
+    ],
+    "combo/rest": [
+      10,
+      114,
+      136,
+      21
+    ],
+    "combo/disabled": [
+      154,
+      114,
+      136,
+      21
+    ],
+    "spin/rest": [
+      300,
+      114,
+      75,
+      24
+    ],
+    "spin/disabled": [
+      385,
+      114,
+      75,
+      24
+    ],
+    "progress/half": [
+      10,
+      152,
+      138,
+      18
+    ],
+    "progress/empty": [
+      156,
+      152,
+      76,
+      18
+    ],
+    "progress/full": [
+      240,
+      152,
+      76,
+      18
+    ],
+    "scrollbar/horizontal": [
+      10,
+      185,
+      146,
+      18
+    ],
+    "slider/horizontal": [
+      168,
+      180,
+      146,
+      28
+    ],
+    "scrollbar/vertical": [
+      336,
+      150,
+      18,
+      104
+    ],
+    "slider/vertical": [
+      379,
+      150,
+      30,
+      104
+    ],
+    "group/rest": [
+      10,
+      218,
+      130,
+      58
+    ],
+    "tabs/first": [
+      149,
+      218,
+      173,
+      62
+    ],
+    "list/selected": [
+      10,
+      284,
+      130,
+      30
+    ],
+    "text-area/rest": [
+      331,
+      267,
+      129,
+      47
+    ],
+    "separator/horizontal": [
+      154,
+      298,
+      160,
+      2
+    ]
+  }
+}

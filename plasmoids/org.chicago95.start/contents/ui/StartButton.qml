@@ -29,7 +29,12 @@ Item {
     readonly property real pixelScale: Window.window?.devicePixelRatio ?? Screen.devicePixelRatio
     readonly property bool win95DeviceGrid: look === "1995" && pixelScale === 1.25
     readonly property bool usesWin98Inset: look === "1998" && pixelScale === 1.25
+    readonly property string xpStrikeFamily: "Chicago95 Windows XP Taskbar 120 DPI"
+    readonly property bool useXpStrike: isXpClassic && pixelScale === 1.25 && Qt.fontFamilies().includes(xpStrikeFamily)
+        && !/[^ -~\u00a0-\u00ff\u2026]/.test(text)
     readonly property string nativeStartFont: {
+        if (useXpStrike)
+            return xpStrikeFamily;
         if (isXpClassic)
             return Qt.fontFamilies().includes("Tahoma") ? "Tahoma" : "";
         if (pixelScale !== 1.25 || (look !== "1995" && look !== "1998"))
@@ -46,7 +51,7 @@ Item {
     readonly property int logoSize: 16
 
     readonly property int contentX: isXpClassic ? 2 : 4
-    readonly property int trailingFace: bevel !== "2000" ? 0 : isXpClassic ? -2 : 1
+    readonly property real trailingFace: useXpStrike ? 1 - label.leftPadding : bevel !== "2000" ? 0 : isXpClassic ? -2 : 1
     // The text's advance runs 3px past its last stroke: the original's face before the bevel.
     implicitWidth: contentX + content.implicitWidth + (label.visible ? 0 : 3) + 2 + trailingFace
         + (win95DeviceGrid ? -1 / pixelScale : usesWin98Inset && nativeStartFont ? 2 : 0)
@@ -55,10 +60,10 @@ Item {
     Item {
         id: buttonFace
         // At 120 DPI the Windows 98 bevel sits one pixel inside its slot and leaves two pixels at the other end.
-        readonly property real line: button.win95DeviceGrid ? 1 / button.pixelScale : 1
-        x: button.usesWin98Inset || button.win95DeviceGrid ? 1 / button.pixelScale : 0
+        readonly property real line: button.win95DeviceGrid || button.useXpStrike ? 1 / button.pixelScale : 1
+        x: button.usesWin98Inset || button.win95DeviceGrid || button.useXpStrike ? 1 / button.pixelScale : 0
         y: button.height - height + button.bottomCorrection
-        width: button.width - (button.usesWin98Inset ? 3 / button.pixelScale : 0)
+        width: button.width - ((button.usesWin98Inset ? 3 : button.useXpStrike ? 2 : 0) / button.pixelScale)
         height: button.buttonHeight
 
         Rectangle {
@@ -149,21 +154,25 @@ Item {
 
         RowLayout {
             id: content
-            spacing: button.isXpClassic ? 4 : 3
+            spacing: button.useXpStrike ? 2 : button.isXpClassic ? 4 : 3
             // Whole pixels: a half-pixel offset would resample the pixel-art logo.
-            x: button.contentX - (button.win95DeviceGrid ? buttonFace.x : 0) + (button.held ? 1 : 0)
-            y: Math.round((parent.height - height) / 2) + (button.held ? 1 : 0)
+            readonly property real pressOffset: button.held ? (button.useXpStrike ? 1 / button.pixelScale : 1) : 0
+            x: button.contentX - (button.win95DeviceGrid || button.useXpStrike ? buttonFace.x : 0) + pressOffset
+            y: Math.round((parent.height - height) / 2) + pressOffset
 
             Image {
                 id: logoImage
                 visible: button.logoSource.toString() !== ""
                 readonly property bool win98Flag: button.usesWin98Inset
                     && button.logoSource.toString() === Qt.resolvedUrl("../images/logo-flag-16.png").toString()
-                source: win98Flag ? Qt.resolvedUrl("../images/logo-flag-win98-20.png") : button.logoSource
+                readonly property bool xpFlag: button.isXpClassic && button.pixelScale === 1.25
+                    && button.logoSource.toString() === Qt.resolvedUrl("../images/logo-xp-16.png").toString()
+                source: xpFlag ? Qt.resolvedUrl("../images/logo-xp-20.png")
+                    : win98Flag ? Qt.resolvedUrl("../images/logo-flag-win98-20.png") : button.logoSource
                 // Align the native frame to the physical grid inside the centered row.
                 transform: Translate {
                     x: logoImage.win98Flag ? -1 / button.pixelScale : 0
-                    y: logoImage.win98Flag ? 0.5 / button.pixelScale : 0
+                    y: logoImage.xpFlag ? -2 / button.pixelScale : logoImage.win98Flag ? 0.5 / button.pixelScale : 0
                 }
                 Layout.preferredWidth: button.logoSize
                 Layout.preferredHeight: button.logoSize
@@ -183,13 +192,13 @@ Item {
                 font.bold: true
                 font.pixelSize: 11
                 font.letterSpacing: button.nativeStartFont ? 0 : 0.5
-                leftPadding: button.win95DeviceGrid && button.nativeStartFont ? 0.125 : 0
+                leftPadding: button.useXpStrike ? 0.3 : button.win95DeviceGrid && button.nativeStartFont ? 0.125 : 0
                 font.hintingPreference: button.nativeStartFont
-                    ? (button.isXpClassic ? Font.PreferFullHinting : Font.PreferNoHinting)
+                    ? (button.isXpClassic && !button.useXpStrike ? Font.PreferFullHinting : Font.PreferNoHinting)
                     : Font.PreferDefaultHinting
                 transform: Translate {
                     x: button.nativeStartFont && !button.isXpClassic ? -1 / button.pixelScale : 0
-                    y: x
+                    y: button.useXpStrike ? -1 / button.pixelScale : x
                 }
                 color: button.textColor
                 // A pixel font: drawn without smoothing, like the original's text.

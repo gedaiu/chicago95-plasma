@@ -49,7 +49,7 @@ MENU_SETTINGS = {
     "2001": (
         "[StartMenu]\nstyle=2001\nbannerText=Windows XP Professional\nbannerTextColor=#FFFFFF\n"
         "bannerNumberColor=#FFFFFF\n"
-        "bannerBackground=#000000@225,#000080@195,#0000FF@125,#0000FF@60,#000080@0\n",
+        "bannerBackground=#000000,#000021@200,#000081@120,#0000B2@70,#0000E3@45,#0000F3@20,#0000FF@0\n",
         LOOK_2000_KDEGLOBALS,
     ),
 }

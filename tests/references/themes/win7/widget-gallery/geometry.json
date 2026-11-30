@@ -1,0 +1,204 @@
+{
+  "dpi": 144,
+  "client": [
+    11,
+    44,
+    708,
+    480
+  ],
+  "controls": {
+    "button/rest": [
+      15,
+      12,
+      125,
+      36
+    ],
+    "button/default": [
+      153,
+      12,
+      125,
+      36
+    ],
+    "button/pressed": [
+      291,
+      12,
+      125,
+      36
+    ],
+    "button/disabled": [
+      429,
+      12,
+      125,
+      36
+    ],
+    "entry/empty": [
+      15,
+      66,
+      156,
+      35
+    ],
+    "entry/text": [
+      186,
+      66,
+      156,
+      35
+    ],
+    "entry/read-only": [
+      357,
+      66,
+      156,
+      35
+    ],
+    "entry/disabled": [
+      528,
+      66,
+      156,
+      35
+    ],
+    "checkbox/off": [
+      15,
+      120,
+      45,
+      33
+    ],
+    "checkbox/on": [
+      81,
+      120,
+      45,
+      33
+    ],
+    "checkbox/mixed": [
+      147,
+      120,
+      45,
+      33
+    ],
+    "checkbox/disabled": [
+      213,
+      120,
+      45,
+      33
+    ],
+    "radio/off": [
+      291,
+      120,
+      45,
+      33
+    ],
+    "radio/on": [
+      357,
+      120,
+      45,
+      33
+    ],
+    "radio/disabled": [
+      423,
+      120,
+      45,
+      33
+    ],
+    "label/rest": [
+      528,
+      120,
+      156,
+      33
+    ],
+    "combo/rest": [
+      15,
+      171,
+      204,
+      28
+    ],
+    "combo/disabled": [
+      231,
+      171,
+      204,
+      28
+    ],
+    "spin/rest": [
+      450,
+      171,
+      113,
+      36
+    ],
+    "spin/disabled": [
+      578,
+      171,
+      112,
+      36
+    ],
+    "progress/half": [
+      15,
+      228,
+      207,
+      27
+    ],
+    "progress/empty": [
+      234,
+      228,
+      114,
+      27
+    ],
+    "progress/full": [
+      360,
+      228,
+      114,
+      27
+    ],
+    "scrollbar/horizontal": [
+      15,
+      278,
+      219,
+      27
+    ],
+    "slider/horizontal": [
+      252,
+      270,
+      219,
+      42
+    ],
+    "scrollbar/vertical": [
+      504,
+      225,
+      27,
+      156
+    ],
+    "slider/vertical": [
+      569,
+      225,
+      45,
+      156
+    ],
+    "group/rest": [
+      15,
+      327,
+      195,
+      87
+    ],
+    "tabs/first": [
+      224,
+      327,
+      259,
+      93
+    ],
+    "list/selected": [
+      15,
+      426,
+      195,
+      45
+    ],
+    "text-area/rest": [
+      497,
+      401,
+      193,
+      70
+    ],
+    "separator/horizontal": [
+      231,
+      447,
+      241,
+      2
+    ]
+  },
+  "composition_enabled": true
+}

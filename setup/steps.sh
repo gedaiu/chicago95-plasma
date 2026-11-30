@@ -357,7 +357,7 @@ import_gtk_progress() {
   elif cmp -s "$REPO/config/fontconfig/$thunar_rule" "$fontconfig_dir/$thunar_rule"; then
     run rm -f "$fontconfig_dir/$thunar_rule"
   fi
-  if [ "$1" = Chicago95 ] && [ "${SETUP_LOOK:-}" = 1998 ]; then
+  if [ "$1" = Chicago95 ] && [[ "${SETUP_LOOK:-}" =~ ^(1998|2000)$ ]]; then
     put_file "$REPO/config/win98-rebar.svg" "$HOME/.config/gtk-3.0/win98-rebar.svg"
   fi
   for version in 3.0 4.0; do
@@ -393,6 +393,10 @@ if sys.argv[3] == "Chicago95":
             block += source.with_name("gtk-thunar-win95.css").read_text()
         elif sys.argv[6] == "1998":
             block += source.with_name("gtk-thunar-win98.css").read_text()
+        elif sys.argv[6] in ("2000", "2001"):
+            block += source.with_name("gtk-thunar-nt.css").read_text()
+            if sys.argv[6] == "2000":
+                block += source.with_name("gtk-thunar-win2000.css").read_text()
         block = without_gtk4_properties(block)
 elif sys.argv[3] == "Chicago95Luna" and sys.argv[7] == "120":
     theme = Path.home() / ".themes/Chicago95Luna"

@@ -1,0 +1,308 @@
+"""Real controls painted by the toolkit in a private, installed desktop session."""
+
+import json
+import sys
+from pathlib import Path
+
+from navigation import gtk_menu, gtk_views, qt_views
+
+views = "--views" in sys.argv
+layout = json.loads(Path(__file__).with_name("views.json" if views else "controls.json").read_text())
+
+
+def gtk_gallery(version):
+    import gi
+
+    gi.require_version("Gtk", f"{version}.0")
+    from gi.repository import GLib, Gtk
+
+    modern = version == 4
+    window = Gtk.Window(title="Controls")
+    header = Gtk.HeaderBar()
+    if modern:
+        header.set_title_widget(Gtk.Label(label="Controls"))
+        header.set_show_title_buttons(True)
+    else:
+        header.set_title("Controls")
+        header.set_show_close_button(True)
+    window.set_titlebar(header)
+    canvas = Gtk.Fixed()
+    if views:
+        box = Gtk.Box(orientation=Gtk.Orientation.VERTICAL)
+        menu = gtk_menu(Gtk, modern)
+        if modern:
+            box.append(menu)
+            box.append(canvas)
+        else:
+            box.pack_start(menu, False, True, 0)
+            box.pack_start(canvas, True, True, 0)
+        (window.set_child if modern else window.add)(box)
+    else:
+        (window.set_child if modern else window.add)(canvas)
+    canvas.set_size_request(*layout["client"])
+    marker = Gtk.DrawingArea()
+    marker.set_size_request(5, 5)
+
+    def draw(context):
+        context.set_source_rgb(1, 0, 1)
+        context.paint()
+
+    if modern:
+        marker.set_draw_func(lambda _, context, w, h: draw(context))
+    else:
+        marker.connect("draw", lambda _, context: draw(context))
+    canvas.put(marker, 0, 0)
+    widgets = {}
+    for key, (x, y, width, height) in layout["controls"].items():
+        kind, state = key.split("/")
+        orientation = Gtk.Orientation.VERTICAL if state == "vertical" else Gtk.Orientation.HORIZONTAL
+        if kind == "menu-bar":
+            widgets[key] = menu
+            continue
+        if kind in ("toolbar", "status-bar", "tree", "table"):
+            widget = gtk_views(Gtk, kind, modern)
+        elif kind == "button":
+            widget = Gtk.ToggleButton(label="Button") if state == "toggled" else Gtk.Button(label="Button")
+            if state == "toggled":
+                widget.set_active(True)
+            if state == "pressed":
+                widget.set_state_flags(Gtk.StateFlags.ACTIVE, False)
+        elif kind == "entry":
+            widget = Gtk.Entry()
+            widget.set_width_chars(1)
+            widget.set_text("" if state == "empty" else "Sample")
+            widget.set_editable(state != "read-only")
+            widget.set_visibility(state != "password")
+        elif kind in ("checkbox", "radio"):
+            if kind == "radio":
+                # An unchecked radio needs a second, selected member in its own group.
+                peer = Gtk.CheckButton() if modern else Gtk.RadioButton()
+                widget = Gtk.CheckButton() if modern else Gtk.RadioButton.new_from_widget(peer)
+                if modern:
+                    widget.set_group(peer)
+                peer.set_active(True)
+                widget._peer = peer
+            else:
+                widget = Gtk.CheckButton(label="Option") if state == "labelled" else Gtk.CheckButton()
+            widget.set_active(state != "off")
+            widget.set_inconsistent(state == "mixed")
+        elif kind == "label":
+            widget = Gtk.Label(label="Sample", xalign=0)
+        elif kind == "combo":
+            if modern:
+                widget = Gtk.DropDown.new_from_strings(["First"])
+            else:
+                widget = Gtk.ComboBoxText()
+                widget.append_text("First")
+                widget.set_active(0)
+        elif kind == "spin":
+            widget = Gtk.SpinButton.new_with_range(0, 100, 1)
+            widget.set_width_chars(1)
+            widget.set_value(42)
+        elif kind == "progress":
+            widget = Gtk.ProgressBar()
+            widget.set_orientation(orientation)
+            widget.set_fraction({"half": 0.5, "vertical": 0.5, "full": 1, "empty": 0}[state])
+        elif kind == "scrollbar":
+            adjustment = Gtk.Adjustment(value=25, lower=0, upper=100, step_increment=1, page_increment=20, page_size=20)
+            widget = Gtk.Scrollbar(orientation=orientation, adjustment=adjustment)
+        elif kind == "slider":
+            widget = Gtk.Scale.new_with_range(orientation, 0, 100, 1)
+            widget.set_draw_value(False)
+            widget.set_value(25)
+        elif kind == "group":
+            widget = Gtk.Frame(label="Options")
+        elif kind == "tabs":
+            widget = Gtk.Notebook()
+            for title in ("General", "Details"):
+                widget.append_page(Gtk.Box(), Gtk.Label(label=title))
+        elif kind == "list":
+            widget = Gtk.ListBox()
+            row = Gtk.ListBoxRow()
+            label = Gtk.Label(label="Selected", xalign=0)
+            (row.set_child if modern else row.add)(label)
+            (widget.append if modern else widget.add)(row)
+            widget.select_row(row)
+        elif kind == "text-area":
+            widget = Gtk.TextView()
+            widget.get_buffer().set_text("Sample")
+        elif kind == "separator":
+            widget = Gtk.Separator(orientation=orientation)
+        else:
+            raise ValueError(key)
+        widget.set_sensitive(state != "disabled")
+        widget.set_size_request(width, height)
+        canvas.put(widget, x, y)
+        widgets[key] = widget
+        if key == "button/default":
+            if modern:
+                window.set_default_widget(widget)
+            else:
+                widget.set_can_default(True)
+                widget.grab_default()
+    (canvas.set_focusable if modern else canvas.set_can_focus)(True)
+    (window.present if modern else window.show_all)()
+    if views:
+        widgets["tabs/second"].set_current_page(1)
+    canvas.grab_focus()
+
+    def record_client():
+        boxes = {}
+        for key, widget in widgets.items():
+            if modern:
+                ok, box = widget.compute_bounds(canvas)
+                assert ok, key
+                boxes[key] = [box.get_x(), box.get_y(), box.get_width(), box.get_height()]
+            else:
+                x, y = widget.translate_coordinates(canvas, 0, 0)
+                boxes[key] = [x, y, widget.get_allocated_width(), widget.get_allocated_height()]
+        size = [canvas.get_allocated_width(), canvas.get_allocated_height()]
+        Path(f"gallery-gtk{version}-client.json").write_text(json.dumps({"size": size, "controls": boxes}))
+        return False
+
+    def select_text():
+        if not Path(f"gallery-gtk{version}-select").exists():
+            return True
+        entry = widgets["entry/text"]
+        entry.grab_focus()
+        entry.select_region(0, -1)
+        assert entry.get_selection_bounds() == (0, len("Sample"))
+        Path(f"gallery-gtk{version}-selected").touch()
+        return False
+
+    GLib.timeout_add(300, record_client)
+    GLib.timeout_add(100, select_text)
+    GLib.MainLoop().run()
+
+
+def qt_gallery():
+    from PySide6 import QtWidgets as W
+    from PySide6.QtCore import QPoint, Qt, QTimer
+
+    sys.path.insert(0, str(Path.home() / ".local/lib/chicago95"))
+    import chicago95ui
+
+    app = W.QApplication([])
+    chicago95ui.apply_style(app)
+    window = W.QWidget()
+    window.setWindowTitle("Controls")
+    root = window
+    if views:
+        box = W.QVBoxLayout(root)
+        box.setContentsMargins(0, 0, 0, 0)
+        box.setSpacing(0)
+        menu = W.QMenuBar(root)
+        menu.setNativeMenuBar(False)
+        for title in ("&File", "&Edit", "&View", "&Help"):
+            menu.addMenu(title).addAction("Item")
+        box.addWidget(menu)
+        window = W.QWidget(root)
+        window.setFixedSize(*layout["client"])
+        box.addWidget(window)
+        root.adjustSize()
+    else:
+        window.resize(*layout["client"])
+    marker = W.QWidget(window)
+    marker.setGeometry(0, 0, 5, 5)
+    marker.setStyleSheet("background-color: #ff00ff;")
+    widgets = {}
+    for key, rect in layout["controls"].items():
+        kind, state = key.split("/")
+        orientation = Qt.Vertical if state == "vertical" else Qt.Horizontal
+        if kind == "menu-bar":
+            widgets[key] = menu
+            continue
+        if kind in ("toolbar", "status-bar", "tree", "table"):
+            widget = qt_views(W, window, kind)
+        elif kind == "button":
+            widget = W.QPushButton("Button", window)
+            widget.setDefault(state == "default")
+            widget.setDown(state == "pressed")
+            if state == "toggled":
+                widget.setCheckable(True)
+                widget.setChecked(True)
+        elif kind == "entry":
+            widget = W.QLineEdit("" if state == "empty" else "Sample", window)
+            widget.setReadOnly(state == "read-only")
+            if state == "password":
+                widget.setEchoMode(W.QLineEdit.Password)
+        elif kind == "checkbox":
+            widget = W.QCheckBox("Option" if state == "labelled" else "", window)
+            widget.setCheckState({"off": Qt.Unchecked, "mixed": Qt.PartiallyChecked}.get(state, Qt.Checked))
+        elif kind == "radio":
+            widget = W.QRadioButton(window)
+            widget.setAutoExclusive(False)
+            widget.setChecked(state != "off")
+        elif kind == "label":
+            widget = W.QLabel("Sample", window)
+        elif kind == "combo":
+            widget = W.QComboBox(window)
+            widget.addItem("First")
+        elif kind == "spin":
+            widget = W.QSpinBox(window)
+            widget.setValue(42)
+        elif kind == "progress":
+            widget = W.QProgressBar(window)
+            widget.setTextVisible(False)
+            widget.setOrientation(orientation)
+            widget.setValue({"empty": 0, "half": 50, "vertical": 50, "full": 100}[state])
+        elif kind in ("slider", "scrollbar"):
+            widget = (W.QSlider if kind == "slider" else W.QScrollBar)(orientation, window)
+            widget.setRange(0, 100 if kind == "slider" else 80)
+            widget.setPageStep(20)
+            widget.setValue(25)
+        elif kind == "group":
+            widget = W.QGroupBox("Options", window)
+        elif kind == "tabs":
+            widget = W.QTabWidget(window)
+            for title in ("General", "Details"):
+                widget.addTab(W.QWidget(), title)
+            widget.setCurrentIndex(int(state == "second"))
+        elif kind == "list":
+            widget = W.QListWidget(window)
+            widget.addItem("Selected")
+            widget.setCurrentRow(0)
+        elif kind == "text-area":
+            widget = W.QPlainTextEdit("Sample", window)
+        elif kind == "separator":
+            widget = W.QFrame(window)
+            widget.setFrameShape(W.QFrame.HLine)
+            widget.setFrameShadow(W.QFrame.Sunken)
+        else:
+            raise ValueError(key)
+        widgets[key] = widget
+        widget.setGeometry(*rect)
+        widget.setEnabled(state != "disabled")
+    window.setFocus()
+    root.show()
+
+    def record_client():
+        boxes = {}
+        for key, widget in widgets.items():
+            pos = window.mapFromGlobal(widget.mapToGlobal(QPoint(0, 0)))
+            boxes[key] = [pos.x(), pos.y(), widget.width(), widget.height()]
+        Path("gallery-qt-client.json").write_text(
+            json.dumps({"size": [window.width(), window.height()], "controls": boxes})
+        )
+
+    def select_text():
+        if Path("gallery-qt-select").exists():
+            entry = widgets["entry/text"]
+            entry.setFocus()
+            entry.selectAll()
+            assert entry.selectedText() == "Sample"
+            Path("gallery-qt-selected").touch()
+        else:
+            QTimer.singleShot(100, select_text)
+
+    QTimer.singleShot(100, select_text)
+
+    QTimer.singleShot(300, record_client)
+    app.exec()
+
+
+if __name__ == "__main__":
+    if sys.argv[1] == "qt":
+        qt_gallery()
+    else:
+        gtk_gallery({"gtk3": 3, "gtk4": 4}[sys.argv[1]])

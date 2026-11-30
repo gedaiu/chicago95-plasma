@@ -15,6 +15,7 @@ import numpy as np
 import pytest
 from aurorae_model import Window
 from conftest import REPO, load_script
+from gallery import comparison as gallery
 from original_pixels import compare
 from PIL import Image, ImageChops, ImageColor, ImageFilter
 from plasma_session import (
@@ -69,6 +70,8 @@ COMPONENTS = (
     "display-properties",
     "file-manager",
     "widget-controls",
+    "widget-gallery",
+    "window-frame",
     "boot",
     "sign-in",
     "post-login",
@@ -587,6 +590,75 @@ def exact(expected, actual, directory, mask=None):
         tolerance=tolerance_for(directory, expected.size),
         approval=approval_for(directory, expected),
     )
+
+
+def gallery_pair(theme, installed, *, views=False):
+    folder, metadata = THEMES[theme]
+    reference = folder / "widget-gallery"
+    report = "views-geometry.json" if views else "geometry.json"
+    geometry = json.loads((reference / report).read_text())
+    if metadata["look"] == "aero":
+        assert geometry["composition_enabled"], "Aero frame comparisons require a composited Windows reference"
+    scale = geometry["dpi"] / 96
+    native = {}
+    for state in (("views",) if views else ("active", "inactive", "interaction")):
+        with Image.open(reference / f"{state}.png") as image:
+            native[state] = gallery.GalleryFrame(image.convert("RGB"), tuple(geometry["client"]), geometry["controls"])
+    session = installed(metadata["look"], scale, screen=(820, 580))
+    return theme, scale, native, gallery.capture(session, scale, views=views)
+
+
+@pytest.fixture(scope="module", params=THEMES)
+def widget_gallery(request, installed):
+    return gallery_pair(request.param, installed)
+
+
+@pytest.mark.parametrize("renderer", gallery.RENDERERS)
+@pytest.mark.parametrize("control", [*gallery.LAYOUT["controls"], *gallery.INTERACTIONS])
+def test_widget_gallery_matches_windows(widget_gallery, control, renderer, visual_output):
+    theme, _, native, frames = widget_gallery
+    state = "interaction" if control in gallery.INTERACTIONS else "active"
+    key = gallery.INTERACTIONS.get(control, control)
+    expected = native[state].control(key)
+    actual = frames[renderer, state].control(key)
+    exact(expected, actual, visual_output / theme / "widget-controls" / renderer / control)
+
+
+@pytest.mark.parametrize("renderer", gallery.RENDERERS)
+@pytest.mark.parametrize("state", ("active", "inactive", "interaction"))
+def test_widget_gallery_window_matches_windows(widget_gallery, state, renderer, visual_output):
+    theme, _, native, frames = widget_gallery
+    output = visual_output / theme / "widget-gallery" / renderer / state
+    exact(native[state].image, frames[renderer, state].image, output)
+
+
+@pytest.fixture(scope="module", params=THEMES)
+def navigation_gallery(request, installed):
+    return gallery_pair(request.param, installed, views=True)
+
+
+@pytest.mark.parametrize("renderer", gallery.RENDERERS)
+@pytest.mark.parametrize("control", [*gallery.VIEWS["controls"], "whole-window"])
+def test_widget_gallery_navigation(navigation_gallery, control, renderer, visual_output):
+    theme, _, native_frames, frames = navigation_gallery
+    native = native_frames["views"]
+    actual = frames[renderer, "views"]
+    if control == "whole-window":
+        exact(native.image, actual.image, visual_output / theme / "widget-gallery" / renderer / "views")
+    else:
+        output = visual_output / theme / "widget-controls" / renderer / control
+        exact(native.control(control), actual.control(control), output)
+
+
+@pytest.mark.parametrize("renderer", ("gtk3", "gtk4", "kwin"))
+@pytest.mark.parametrize("state", ("active", "inactive"))
+@pytest.mark.parametrize("part", gallery.FRAME_PARTS)
+def test_window_frame_matches_windows(widget_gallery, part, state, renderer, visual_output):
+    theme, scale, native, frames = widget_gallery
+    expected = gallery.frame_crop(native[state], scale, part)
+    source = "qt" if renderer == "kwin" else renderer
+    actual = gallery.frame_crop(frames[source, state], scale, part)
+    exact(expected, actual, visual_output / theme / "window-frame" / renderer / state / part)
 
 
 @pytest.fixture(scope="module")
@@ -1566,6 +1638,19 @@ def test_win2k_quick_launch_band(desktop_scenes):
 def test_nt_classic_active_task_button_placement(desktop_scenes, theme, bounds):
     # Compare the entire installed button, including the title and the face just outside its edges.
     assert_taskbar_region(desktop_scenes, theme, bounds)
+
+
+def test_xp_classic_start_label_and_frame_geometry(desktop_scenes):
+    expected, actual = populated_taskbar_pair(desktop_scenes, "winxp-classic")
+    # Verify the ink stays in its native position and leaves room at the trailing bevel.
+    label = (25, 8, 62, 26)
+    def ink_bounds(image):
+        return image.crop(label).convert("L").point(lambda value: 255 if value < 32 else 0).getbbox()
+
+    assert ink_bounds(expected) == ink_bounds(actual) == (1, 4, 35, 14)
+    # Include all four bevels plus the face between the final letter and the frame.
+    for bounds in ((0, 3, 66, 6), (0, 6, 4, 28), (60, 6, 66, 28), (0, 28, 66, 31)):
+        assert actual.crop(bounds).tobytes() == expected.crop(bounds).tobytes()
 
 
 def test_win95_populated_taskbar_captions(qt_app, desktop_scenes):
@@ -3236,6 +3321,19 @@ def test_file_manager_navigation(theme, gtk3_navigation):
     exact(*gtk3_navigation(theme))
 
 
+@pytest.mark.parametrize("theme", ("win2k", "winxp-classic"))
+def test_thunar_navigation_buttons_stay_flat_at_rest(theme, gtk3_navigation):
+    expected, actual, _ = gtk3_navigation(theme)
+
+    def vertical_edges(image):
+        band = np.asarray(image.crop((0, 36, 110, 49)).convert("RGB"))
+        # A raised button has a dark vertical side running the height of its face.
+        # Windows 2000 also has one such stroke at the toolbar grip.
+        return (band.max(axis=2) < 155).sum(axis=0) >= 12
+
+    np.testing.assert_array_equal(vertical_edges(actual), vertical_edges(expected))
+
+
 def test_win98_thunar_menu_geometry(gtk3_navigation):
     reference, rendered, _ = gtk3_navigation("win98")
 
@@ -4287,6 +4385,8 @@ def test_coverage(theme):
             "display-properties",
             "file-manager",
             "widget-controls",
+            "widget-gallery",
+            "window-frame",
             "boot",
             "sign-in",
             "post-login",
@@ -4326,7 +4426,10 @@ def test_coverage(theme):
     gaps.append("file-manager: contents, action states, and other supported file managers")
     if "radio_scale" not in metadata:
         gaps.append("widget-controls / GTK: native radio reference")
-    gaps.append("widget-controls: other control types, action states and toolkit variants")
+    for name in ("active.png", "inactive.png", "interaction.png", "geometry.json", "views.png", "views-geometry.json"):
+        if not (folder / "widget-gallery" / name).is_file():
+            gaps.append(f"widget gallery and window frames: missing {name}")
+    gaps.append("widget-controls: expanded popups and remaining focus, hover and pressed combinations")
     if not (folder / "taskbar-band.png").is_file():
         gaps.append("taskbar / Plasma: empty-band reference")
     if "start_button" not in metadata:
