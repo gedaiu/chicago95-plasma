@@ -1390,7 +1390,7 @@ def session_end_text(choice, look):
 class SessionEndNotice(QObject):
     """A notification saying the session is ending, with Cancel, that runs the action after delay_ms unless Cancel
     came first. Cancel later is the notification daemon's: it answers KWin's Cancel Logout prompt for the user.
-    Finishes once the action ran, was cancelled, or its notification closed."""
+    Closing the notification leaves the pending action in place."""
 
     finished = Signal()
 
@@ -1403,7 +1403,6 @@ class SessionEndNotice(QObject):
     def start(self):
         summary, body = session_end_text(self.choice, self.look)
         self.bus.add_signal_receiver(self.action_invoked, "ActionInvoked", NOTIFICATIONS)
-        self.bus.add_signal_receiver(self.notification_closed, "NotificationClosed", NOTIFICATIONS)
         hints = dbus.Dictionary({chicago95ui.SESSION_END_HINT: dbus.Boolean(True)}, signature="sv")
         dbus.Interface(self.bus.get_object(NOTIFICATIONS, NOTIFICATIONS_PATH), NOTIFICATIONS).Notify(
             "Chicago95",
@@ -1430,10 +1429,6 @@ class SessionEndNotice(QObject):
     def action_invoked(self, notification_id, key):
         if int(notification_id) == self.notification_id and key == "cancel":
             self.cancelled = True
-
-    def notification_closed(self, notification_id, _reason):
-        if int(notification_id) == self.notification_id:
-            self.finished.emit()
 
 
 def end_session(app, bus, choice, look, action, delay_ms=0):

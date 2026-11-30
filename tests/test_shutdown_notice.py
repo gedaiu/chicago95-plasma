@@ -122,12 +122,13 @@ def test_cancel_before_the_delay_has_passed_never_runs_the_action(shutdown, stac
     assert ran == []
 
 
-def test_notice_finishes_when_its_notification_is_closed(shutdown, stack, announce):
-    notice, _ran = announce(shutdown.LOG_OFF)
-    finished = []
-    notice.finished.connect(lambda: finished.append(True))
-    stack.close(shown_popup(stack).notification_id, 3)
-    assert wait_until(lambda: finished == [True])
+def test_dismissing_the_notice_keeps_the_pending_restart(shutdown, stack, announce):
+    notice, ran = announce(shutdown.RESTART, delay_ms=350)
+    results_at_exit = []
+    notice.finished.connect(lambda: results_at_exit.append(list(ran)))
+    stack.close(shown_popup(stack).notification_id, 2)
+    assert wait_until(lambda: bool(results_at_exit))
+    assert results_at_exit == [[shutdown.RESTART]]
 
 
 def end_session_on(shutdown, qt_app, bus_address):
