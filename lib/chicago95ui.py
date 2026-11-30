@@ -117,6 +117,7 @@ from PySide6.QtWidgets import (
     QApplication,
     QDialog,
     QFrame,
+    QLineEdit,
     QProxyStyle,
     QPushButton,
     QStyle,
@@ -974,6 +975,7 @@ class ClassicStyle(QProxyStyle):
     is white to its frame (tests/test_qt_controls_reference.py)."""
 
     PRESSED_PANELS = (QStyle.PE_PanelButtonCommand, QStyle.PE_PanelButtonBevel)
+    look = ""
 
     def indicator_colours(self, option):
         palette = option.palette
@@ -990,6 +992,11 @@ class ClassicStyle(QProxyStyle):
 
     def drawPrimitive(self, element, option, painter, widget=None):
         if element == QStyle.PE_FrameFocusRect and is_drop_down_list(widget):
+            return
+        if element == QStyle.PE_PanelLineEdit and option.state & QStyle.State_ReadOnly:
+            field = QStyleOptionFrame(option)
+            field.palette.setBrush(QPalette.Base, field.palette.window())
+            super().drawPrimitive(element, field, painter, widget)
             return
         if element == QStyle.PE_IndicatorCheckBox:
             colours = self.indicator_colours(option)
@@ -1041,24 +1048,42 @@ class ClassicStyle(QProxyStyle):
         super().drawPrimitive(element, option, painter, widget)
 
     def drawControl(self, element, option, painter, widget=None):
-        if element == QStyle.CE_ComboBoxLabel and widget is not None and option.state & QStyle.State_Enabled:
-            offset = widget.property("classicLabelDeviceOffset")
+        if element == QStyle.CE_ProgressBar and self.look == "1995" and option.maximum > option.minimum:
+            super().drawControl(QStyle.CE_ProgressBarGroove, option, painter, widget)
+            self.draw_win95_progress_chunks(option, painter)
+            if option.textVisible:
+                super().drawControl(QStyle.CE_ProgressBarLabel, option, painter, widget)
+            return
+        if (
+            element == QStyle.CE_ShapedFrame
+            and option.frameShape == QFrame.HLine
+            and option.state & QStyle.State_Sunken
+        ):
+            rect = option.rect
+            top = rect.center().y()
+            painter.fillRect(rect.left(), top, rect.width() - 1, 1, option.palette.dark())
+            painter.fillRect(rect.right(), top, 1, 1, option.palette.light())
+            painter.fillRect(rect.left(), top + 1, rect.width(), 1, option.palette.light())
+            return
+        if element == QStyle.CE_ComboBoxLabel:
+            enabled = bool(option.state & QStyle.State_Enabled)
+            offset = widget.property("classicLabelDeviceOffset") if enabled and widget is not None else None
+            if offset is None and widget is not None and widget.font().family() == "Chicago95 Windows 95":
+                offset = QPointF(-1, 0)
+            if not enabled:
+                # Classic disabled fields use gray text without Qt's engraved shadow.
+                from PySide6.QtWidgets import QStyleOptionComboBox
+
+                option = QStyleOptionComboBox(option)
+                option.state |= QStyle.State_Enabled
+                option.palette.setColor(QPalette.Text, option.palette.color(QPalette.Disabled, QPalette.Text))
             if offset is not None:
                 transform = painter.deviceTransform()
                 painter.save()
                 painter.translate(offset.x() / transform.m11(), offset.y() / transform.m22())
-                super().drawControl(element, option, painter, widget)
+            super().drawControl(element, option, painter, widget)
+            if offset is not None:
                 painter.restore()
-                return
-        if element == QStyle.CE_ComboBoxLabel and not option.state & QStyle.State_Enabled:
-            # QWindowsStyle engraves disabled combo labels unless a helper-specific proxy
-            # overrides it. Every combo must match, including unwrapped Qt controls.
-            from PySide6.QtWidgets import QStyleOptionComboBox
-
-            label = QStyleOptionComboBox(option)
-            label.state |= QStyle.State_Enabled
-            label.palette.setColor(QPalette.Text, option.palette.color(QPalette.Disabled, QPalette.Text))
-            super().drawControl(element, label, painter, widget)
             return
         if element == QStyle.CE_RadioButton:
             self.draw_classic_radio_button(option, painter, widget)
@@ -1126,6 +1151,33 @@ class ClassicStyle(QProxyStyle):
                 painter.fillRect(left + inset, top + row, width, 1, colour)
             return
         super().drawControl(element, option, painter, widget)
+
+    @staticmethod
+    def draw_win95_progress_chunks(option, painter):
+        horizontal = bool(option.state & QStyle.State_Horizontal)
+        reverse = option.invertedAppearance ^ (option.direction == Qt.RightToLeft if horizontal else True)
+        track = option.rect.adjusted(2, 2, -2, -2)
+        if horizontal:
+            track.adjust(int(reverse), 0, -int(not reverse), 0)
+        if track.isEmpty() or option.progress <= option.minimum:
+            return
+
+        length = track.width() if horizontal else track.height()
+        chunk_width, chunk_gap = 9, 2
+        stride = chunk_width + chunk_gap
+        scaled_value = (option.progress - option.minimum) * length
+        steps, remainder = divmod(scaled_value, (option.maximum - option.minimum) * stride)
+        # Windows draws whole chunks at intermediate values and clips the last one to the track.
+        filled = min(length, (steps + bool(remainder)) * stride)
+        for offset in range(0, filled, stride):
+            width = min(chunk_width, filled - offset)
+            position = length - offset - width if reverse else offset
+            chunk = (
+                QRect(track.left() + position, track.top(), width, track.height())
+                if horizontal
+                else QRect(track.left(), track.top() + position, track.width(), width)
+            )
+            painter.fillRect(chunk, option.palette.highlight())
 
     def classic_slider(self, option):
         from PySide6.QtWidgets import QSlider
@@ -1421,6 +1473,22 @@ class ClassicStyle(QProxyStyle):
             return len(SLIDER_THUMB)
         return super().pixelMetric(metric, option, widget)
 
+    def subElementRect(self, element, option, widget=None):
+        rect = super().subElementRect(element, option, widget)
+        if (
+            element == QStyle.SE_LineEditContents
+            and isinstance(widget, QLineEdit)
+            and widget.font().family() == "Chicago95 Windows 95"
+        ):
+            masked = widget.echoMode() in (QLineEdit.Password, QLineEdit.PasswordEchoOnEdit)
+            rect.translate(-1, -3 if masked else -2)
+        return rect
+
+    def styleHint(self, hint, option=None, widget=None, return_data=None):
+        if hint == QStyle.SH_LineEdit_PasswordCharacter and look_settings()["style"] == "1995":
+            return ord("*")
+        return super().styleHint(hint, option, widget, return_data)
+
 
 _CLASSIC_STYLE = []
 
@@ -1431,7 +1499,9 @@ def classic_style():
 
     if not _CLASSIC_STYLE or not shiboken6.isValid(_CLASSIC_STYLE[0]):
         _CLASSIC_STYLE[:] = [ClassicStyle("Windows")]
-    return _CLASSIC_STYLE[0]
+    style = _CLASSIC_STYLE[0]
+    style.look = look_settings()["style"]
+    return style
 
 
 class PlainDisabledTextStyle(ClassicStyle):

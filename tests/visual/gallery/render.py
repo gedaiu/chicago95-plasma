@@ -11,6 +11,15 @@ views = "--views" in sys.argv
 layout = json.loads(Path(__file__).with_name("views.json" if views else "controls.json").read_text())
 
 
+def control_rect(key, rect):
+    x, y, width, height = rect
+    # SS_ETCHEDHORZ reduces the requested span by its two end pixels.
+    # GtkSeparator and QFrame accept the visible line width directly.
+    if key == "separator/horizontal":
+        width -= 2
+    return x, y, width, height
+
+
 def gtk_gallery(version):
     import gi
 
@@ -56,7 +65,8 @@ def gtk_gallery(version):
         marker.connect("draw", lambda _, context: draw(context))
     canvas.put(marker, 0, 0)
     widgets = {}
-    for key, (x, y, width, height) in layout["controls"].items():
+    for key, rect in layout["controls"].items():
+        x, y, width, height = control_rect(key, rect)
         kind, state = key.split("/")
         orientation = Gtk.Orientation.VERTICAL if state == "vertical" else Gtk.Orientation.HORIZONTAL
         if kind == "menu-bar":
@@ -136,8 +146,8 @@ def gtk_gallery(version):
             raise ValueError(key)
         widget.set_sensitive(state != "disabled")
         # A closed Win32 combo box derives its field height from the font and
-        # theme. Let GtkComboBox allocate its natural height for the comparison.
-        widget.set_size_request(width, -1 if kind == "combo" and not modern else height)
+        # theme. Let the toolkit allocate its natural height for the comparison.
+        widget.set_size_request(width, -1 if kind == "combo" else height)
         canvas.put(widget, x, y)
         widgets[key] = widget
         if key == "button/default":
@@ -213,6 +223,7 @@ def qt_gallery():
     marker.setStyleSheet("background-color: #ff00ff;")
     widgets = {}
     for key, rect in layout["controls"].items():
+        x, y, width, height = control_rect(key, rect)
         kind, state = key.split("/")
         orientation = Qt.Vertical if state == "vertical" else Qt.Horizontal
         if kind == "menu-bar":
@@ -244,6 +255,7 @@ def qt_gallery():
         elif kind == "combo":
             widget = W.QComboBox(window)
             widget.addItem("First")
+            height = widget.sizeHint().height()
         elif kind == "spin":
             widget = W.QSpinBox(window)
             widget.setValue(42)
@@ -277,7 +289,7 @@ def qt_gallery():
         else:
             raise ValueError(key)
         widgets[key] = widget
-        widget.setGeometry(*rect)
+        widget.setGeometry(x, y, width, height)
         widget.setEnabled(state != "disabled")
     window.setFocus()
     root.show()

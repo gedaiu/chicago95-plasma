@@ -24,6 +24,19 @@ frame > label {
   margin: 0 0 0 6px;
   padding: 0 4px 0 0;
 }
+
+/* The etched line ends with a highlight that meets its bottom edge. */
+separator.horizontal {
+  min-height: 2px;
+  border: none;
+  background-image:
+    linear-gradient(@border_bright, @border_bright),
+    linear-gradient(to bottom, @border_shade 0, @border_shade 1px, @border_bright 1px);
+  background-size: 1px 100%, 100% 100%;
+  background-position: right top, left top;
+  background-repeat: no-repeat;
+}
+
 /* Message dialogs (Electron's native ones among them) pack their buttons edge to edge; the originals kept them apart. */
 messagedialog .dialog-action-area {
   padding: 6px;

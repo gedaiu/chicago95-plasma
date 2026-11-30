@@ -382,6 +382,7 @@ from gtk_inputs import classic_checkbox_css, classic_gtk3_buttons, classic_radio
 from gtk_sliders import slider_css
 from gtk_header import without_gtk4_properties
 from gtk_geometry import GTK3_PROGRESS_LENGTHS
+from gtk4_classic import win95_gtk4_controls_css
 begin, end = "/* Chicago95 progress BEGIN */", "/* Chicago95 progress END */"
 text = target.read_text() if target.exists() else ""
 text = re.sub(re.escape(begin) + r".*?" + re.escape(end) + r"\n?", "", text, flags=re.S)
@@ -409,6 +410,9 @@ if sys.argv[3] == "Chicago95":
             if sys.argv[6] == "2000":
                 block += source.with_name("gtk-thunar-win2000.css").read_text()
         block = without_gtk4_properties(block)
+    elif sys.argv[6] == "1995":
+        block += win95_gtk4_controls_css(Path(sys.argv[9]))
+        block += classic_radio_css(Path(sys.argv[9]), sys.argv[6])
 elif sys.argv[3] == "Chicago95Luna" and sys.argv[7] == "120":
     theme = Path.home() / ".themes/Chicago95Luna"
     rules = source.parent.parent / "luna/gtk/Chicago95Luna/radio-120dpi.css"

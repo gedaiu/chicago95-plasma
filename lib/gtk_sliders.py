@@ -281,7 +281,7 @@ scale.vertical marks.top { padding-right: 1px; }
         # GTK3 moves the thumb centre to the trough endpoints. Its painted track
         # extends into the reserved half-thumb space; GTK4 already includes it.
         pad = ("0 5px" if horizontal else "5px 0") if version == "3.0" else "0"
-        rules.append(f"""scale.{orientation} {{ padding: {pad}; min-width: 0; min-height: 0; }}
+        rules.append(f"""scale.{orientation} {{ padding: {pad}; margin: 0; min-width: 0; min-height: 0; }}
 scale.{orientation} trough {{ min-width: 0; min-height: 0; background: none; }}
 scale.{orientation} {{ background-origin: border-box;
   background-image: linear-gradient(@border_shade, @border_shade),

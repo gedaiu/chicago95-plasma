@@ -8,6 +8,14 @@ else:
     from gtk_geometry import css_pixels, gtk3_artwork_extent
 
 
+CLASSIC_SUNKEN_EDGES = (
+    "inset 2px 0 @border_dark, inset 0 2px @border_dark, "
+    "inset -2px 0 @border_light, inset 0 -2px @border_light, "
+    "inset 1px 0 @border_shade, inset 0 1px @border_shade, "
+    "inset -1px 0 @border_bright, inset 0 -1px @border_bright"
+)
+
+
 def classic_gtk3_buttons():
     return """/* Independent raised edges keep Cairo from mixing the corner colors. */
 button.text-button:not(.flat):not(:active):not(:checked) {
@@ -26,7 +34,8 @@ button.text-button.default:not(.flat):not(:active):not(:checked) {
   border-color: #000000;
   border-image: none;
 }
-button.text-button:active:not(.flat) {
+button.text-button:active:not(.flat),
+button.text-button:checked:not(.flat) {
   border: none;
   border-image: none;
   padding: 3px;
@@ -44,9 +53,17 @@ button.text-button:active:not(.flat) > label {
 
 def win95_gtk3_controls_css(assets):
     """Apply Windows 95 measurements to the GTK 3 controls."""
-    assets.mkdir(parents=True, exist_ok=True)
+    toggle_fill = classic_toggle_fill_asset(assets)
+    group = ":not(statusbar) > frame:not(.view):not(.border-inset):not(.border-outset):not(.border-ridge)"
+    text_view = ":not(scrolledwindow) > textview"
     arrow = "combobox > box > button > box > arrow"
-    rules = [f"""entry {{
+    rules = [f"""button.text-button.toggle:checked:not(.flat):not(:disabled) {{
+  background-image: url("{toggle_fill.as_uri()}");
+  background-size: 2px 2px;
+  background-repeat: repeat;
+  background-position: left top;
+}}
+entry {{
   /* U+002A is the Windows 95 password mask. */
   -GtkEntry-invisible-char: 42;
   min-height: 12px;
@@ -58,22 +75,63 @@ entry:disabled:disabled {{
 }}
 combobox > box > button.combo {{
   min-height: 17px;
-  box-shadow:
-    inset 2px 0 @border_dark, inset 0 2px @border_dark,
-    inset -2px 0 @border_light, inset 0 -2px @border_light,
-    inset 1px 0 @border_shade, inset 0 1px @border_shade,
-    inset -1px 0 @border_bright, inset 0 -1px @border_bright;
+}}
+combobox > box > button.combo, {text_view} {{
+  box-shadow: {CLASSIC_SUNKEN_EDGES};
 }}
 {arrow} {{ min-height: 17px; background-size: 16px 17px; }}
 menubar > menuitem {{ min-height: 18px; }}
 progressbar.horizontal > trough {{ padding-right: 3px; }}
 progressbar.horizontal:dir(rtl) > trough {{ padding-left: 3px; padding-right: 2px; }}
+{text_view} {{ padding: 3px; }}
+{text_view} {{ background-color: #ffffff; }}
+{text_view}:disabled {{ background-color: @bg_color; }}
+{text_view} > text {{ background-color: transparent; }}
+{group} {{
+  padding: 0 0 0 7px;
+  box-shadow: none;
+}}
+{group}:dir(rtl) {{ padding: 0 7px 0 0; }}
+{group} > border:not(.flat) {{
+  margin: -1px 0 0 -7px;
+  box-shadow:
+    inset 2px 0 @border_bright, inset 0 2px @border_bright,
+    inset -2px 0 @border_shade, inset 0 -2px @border_shade,
+    inset 1px 0 @border_shade, inset 0 1px @border_shade,
+    inset -1px 0 @border_bright, inset 0 -1px @border_bright;
+}}
+{group}:dir(rtl) > border:not(.flat) {{ margin: -1px -7px 0 0; }}
+{group} > label {{ margin: 0; padding: 0 2px; }}
 """]
+    normal, disabled = classic_combo_arrow_assets(assets)
+    rules.extend((
+        f'{arrow} {{ background-image: url("{normal.as_uri()}"); }}\n',
+        f'{arrow.replace("combobox", "combobox:disabled")}:disabled '
+        f'{{ background-image: url("{disabled.as_uri()}"); }}\n',
+    ))
+    return "".join(rules)
+
+
+def classic_toggle_fill_asset(assets):
+    """Write the white checks over a transparent tile so either toolkit can set the face color."""
+    assets.mkdir(parents=True, exist_ok=True)
+    path = assets.resolve() / "toggle-fill.svg"
+    path.write_text(
+        '<svg xmlns="http://www.w3.org/2000/svg" width="2" height="2" shape-rendering="crispEdges">'
+        '<path d="M1 0h1v1H1z M0 1h1v1H0z" fill="white"/></svg>\n'
+    )
+    return path
+
+
+def classic_combo_arrow_assets(assets):
+    """Write the shared Windows 95 raised arrow faces and return their paths."""
+    assets.mkdir(parents=True, exist_ok=True)
     glyph = "M4 6h7v1h-1v1H9v1H8v1H7V9H6V8H5V7H4z"
+    paths = []
     for disabled in (False, True):
         ink = "#808080" if disabled else "#000000"
         emboss = f'<path d="{glyph}" transform="translate(1 1)" fill="white"/>' if disabled else ""
-        path = assets / ("combo-arrow-disabled.svg" if disabled else "combo-arrow.svg")
+        path = assets.resolve() / ("combo-arrow-disabled.svg" if disabled else "combo-arrow.svg")
         path.write_text(
             '<svg xmlns="http://www.w3.org/2000/svg" width="16" height="17" shape-rendering="crispEdges">'
             '<rect width="16" height="17" fill="#000000"/>'
@@ -83,9 +141,8 @@ progressbar.horizontal:dir(rtl) > trough {{ padding-left: 3px; padding-right: 2p
             '<rect x="2" y="2" width="12" height="13" fill="#c0c0c0"/>'
             f'{emboss}<path d="{glyph}" fill="{ink}"/></svg>\n'
         )
-        selector = arrow.replace("combobox", "combobox:disabled") + ":disabled" if disabled else arrow
-        rules.append(f'{selector} {{ background-image: url("{path.resolve().as_uri()}"); }}\n')
-    return "".join(rules)
+        paths.append(path)
+    return paths
 
 
 def classic_checkbox_css(assets, look, *, dpi=96):
