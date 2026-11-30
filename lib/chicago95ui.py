@@ -128,6 +128,7 @@ from PySide6.QtWidgets import (
     QFrame,
     QLabel,
     QLineEdit,
+    QListView,
     QPlainTextEdit,
     QProxyStyle,
     QPushButton,
@@ -1069,7 +1070,10 @@ class ClassicStyle(QProxyStyle):
                     painter.fillRect(left + x, top + y, 1, 1, colours["mark"])
             return
         if element == QStyle.PE_FrameLineEdit or (
-            element == QStyle.PE_Frame and self.look == "1995" and isinstance(widget, (QPlainTextEdit, QTextEdit))
+            element == QStyle.PE_Frame and self.look == "1995"
+            and isinstance(widget, (QPlainTextEdit, QTextEdit, QListView))
+            and widget.frameShadow() == QFrame.Sunken
+            and not is_drop_down_list(widget)
         ):
             # A field's sunken frame: shadow and black outside and inside at the top left, light grey and
             # white at the bottom right (Qt puts the button colour where the light grey goes).
@@ -1459,6 +1463,9 @@ class ClassicStyle(QProxyStyle):
                 paint_bitmap(painter, left, top, arrow, {"K": shadow})
 
     def drawComplexControl(self, control, option, painter, widget=None):
+        if control == QStyle.CC_ScrollBar and self.look == "1995":
+            self.draw_win95_scrollbar(option, painter, widget)
+            return
         if control == QStyle.CC_SpinBox:
             self.draw_classic_spin_box(option, painter, widget)
             return
@@ -1493,6 +1500,62 @@ class ClassicStyle(QProxyStyle):
             and option.subControls & QStyle.SC_SliderHandle
         ):
             self.dither_disabled_slider_handle(option, painter, widget)
+
+    def draw_win95_scrollbar(self, option, painter, widget):
+        # Qt already draws the dithered track and pressed feedback. Replace the resting bevels and arrows.
+        super().drawComplexControl(QStyle.CC_ScrollBar, option, painter, widget)
+        palette = option.palette
+        horizontal = option.orientation == Qt.Horizontal
+        enabled = bool(option.state & QStyle.State_Enabled) and option.maximum > option.minimum
+        pressed = option.activeSubControls if option.state & QStyle.State_Sunken else QStyle.SC_None
+        for part in (QStyle.SC_ScrollBarSubLine, QStyle.SC_ScrollBarAddLine, QStyle.SC_ScrollBarSlider):
+            if not option.subControls & part or pressed & part or (part == QStyle.SC_ScrollBarSlider and not enabled):
+                continue
+            rect = self.subControlRect(QStyle.CC_ScrollBar, option, part, widget)
+            if rect.width() < 4 or rect.height() < 4:
+                continue
+            painter.fillRect(rect, palette.button())
+            painter.fillRect(rect.left(), rect.top(), rect.width() - 1, 1, palette.midlight())
+            painter.fillRect(rect.left(), rect.top(), 1, rect.height() - 1, palette.midlight())
+            inner = rect.adjusted(1, 1, -1, -1)
+            painter.fillRect(inner.left(), inner.top(), inner.width() - 1, 1, palette.light())
+            painter.fillRect(inner.left(), inner.top(), 1, inner.height() - 1, palette.light())
+            painter.fillRect(inner.left(), inner.bottom(), inner.width(), 1, palette.dark())
+            painter.fillRect(inner.right(), inner.top(), 1, inner.height(), palette.dark())
+            painter.fillRect(rect.left(), rect.bottom(), rect.width(), 1, palette.shadow())
+            painter.fillRect(rect.right(), rect.top(), 1, rect.height(), palette.shadow())
+            if part != QStyle.SC_ScrollBarSlider:
+                forward = part == QStyle.SC_ScrollBarAddLine
+                if horizontal and option.direction == Qt.RightToLeft:
+                    forward = not forward
+                if not enabled:
+                    self.draw_win95_scrollbar_arrow(
+                        painter, rect.translated(1, 1), horizontal, forward, palette.light(),
+                    )
+                ink = palette.buttonText() if enabled else palette.dark()
+                self.draw_win95_scrollbar_arrow(painter, rect, horizontal, forward, ink)
+
+    @staticmethod
+    def draw_win95_scrollbar_arrow(painter, rect, horizontal, forward, ink):
+        # Four rows of a symmetric triangle, rotated for the horizontal buttons.
+        if horizontal and (rect.width() < 8 or rect.height() < 9):
+            return
+        if not horizontal and (rect.width() < 9 or rect.height() < 8):
+            return
+        if horizontal:
+            left = rect.left() + (rect.width() - 8) // 2 + (2 if forward else 1)
+            top = rect.top() + (rect.height() - 7) // 2
+        else:
+            left = rect.left() + (rect.width() - 8) // 2
+            top = rect.top() + (rect.height() - 4) // 2
+        for offset in range(4):
+            run = 2 * offset + 1
+            if horizontal:
+                x = left + (3 - offset if forward else offset)
+                painter.fillRect(x, top + 3 - offset, 1, run, ink)
+            else:
+                y = top + (3 - offset if forward else offset)
+                painter.fillRect(left + 3 - offset, y, run, 1, ink)
 
     def dither_disabled_slider_handle(self, option, painter, widget):
         """The classic track bar greys its thumb with the 50% dither (tests/test_qt_controls_reference.py)."""
@@ -1546,6 +1609,10 @@ class ClassicStyle(QProxyStyle):
         paint_bitmap(painter, left, top, DROP_DOWN_ARROW, {"K": option.palette.dark().color()})
 
     def subControlRect(self, control, option, sub_control, widget=None):
+        if self.look == "1995" and control == QStyle.CC_ScrollBar and sub_control in (
+            QStyle.SC_ScrollBarSlider, QStyle.SC_ScrollBarSubPage, QStyle.SC_ScrollBarAddPage
+        ):
+            return self.win95_scrollbar_rect(option, sub_control, widget)
         if control == QStyle.CC_SpinBox:
             rect = option.rect
             button_width, button_height = SPIN_BUTTON
@@ -1582,6 +1649,32 @@ class ClassicStyle(QProxyStyle):
             if sub_control == QStyle.SC_SliderGroove:
                 return QRect(option.rect.left(), option.rect.top() + SLIDER_GROOVE_TOP, option.rect.width(), 4)
         return super().subControlRect(control, option, sub_control, widget)
+
+    def win95_scrollbar_rect(self, option, part, widget):
+        groove = super().subControlRect(QStyle.CC_ScrollBar, option, QStyle.SC_ScrollBarGroove, widget)
+        horizontal = option.orientation == Qt.Horizontal
+        track = max(0, groove.width() if horizontal else groove.height())
+        value_range = option.maximum - option.minimum
+        page = option.pageStep
+        if value_range > 0:
+            span = value_range + page
+            minimum = self.pixelMetric(QStyle.PM_ScrollBarSliderMin, option, widget)
+            thumb = min(track, max(minimum, (track * page + span // 2) // span))
+            offset = (track - thumb) * (option.sliderPosition - option.minimum) // value_range
+        else:
+            thumb, offset = track, 0
+        backward = option.upsideDown != (horizontal and option.direction == Qt.RightToLeft)
+        if part == QStyle.SC_ScrollBarSlider:
+            start, length = offset, thumb
+        elif part == QStyle.SC_ScrollBarSubPage:
+            start, length = 0, offset
+        else:
+            start, length = offset + thumb, track - offset - thumb
+        if backward:
+            start = track - start - length
+        if horizontal:
+            return QRect(groove.left() + start, groove.top(), length, groove.height())
+        return QRect(groove.left(), groove.top() + start, groove.width(), length)
 
     def sizeFromContents(self, contents, option, size, widget=None):
         if contents == QStyle.CT_TabBarTab and option.shape == QTabBar.RoundedNorth:
@@ -1648,6 +1741,14 @@ class ClassicStyle(QProxyStyle):
 
     def subElementRect(self, element, option, widget=None):
         rect = super().subElementRect(element, option, widget)
+        if (
+            self.look == "1995"
+            and element == QStyle.SE_ItemViewItemText
+            and isinstance(widget, QListView)
+            and not is_drop_down_list(widget)
+        ):
+            leading = -1 if option.direction == Qt.RightToLeft else 1
+            rect = rect.adjusted(-leading, 0, -leading, 0)
         if (
             element == QStyle.SE_LineEditContents
             and isinstance(widget, QLineEdit)

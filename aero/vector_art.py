@@ -6,6 +6,7 @@ import hashlib
 import io
 import json
 import os
+import re
 import struct
 import subprocess
 import tempfile
@@ -319,6 +320,19 @@ def svg_bytes(source, shaded=False, preserve_bounds=True):
     return ET.tostring(root)
 
 
+def kvantum_config(source):
+    """Fit the imported Aero combo box to the native font and border insets."""
+    before, heading, rest = source.partition(b"[ComboBox]\n")
+    if not heading:
+        raise ValueError("The upstream Kvantum config needs a ComboBox section")
+    section, separator, after = rest.partition(b"\n[")
+    # Kvantum includes the frame in the natural height and lays the text within it.
+    # The inherited button insets add six logical pixels, while the combo needs three.
+    section = re.sub(rb"(?m)^text\.margin\.left=4$", b"text.margin.left=1\ntext.margin.right=1", section)
+    insets = b"frame.top=2\nframe.bottom=1\ntext.disabled.color=#6d6d6d\n"
+    return before + heading + insets + section + separator + after
+
+
 def paint_session_spinner(root, image):
     """Fit the 18 glossy ring poses using six circular sectors with radial colour ramps."""
     side = image.height
@@ -569,7 +583,7 @@ def cursor_theme(source, dest):
 
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("kind", choices=("icons", "controls", "bitmap", "cursors"))
+    parser.add_argument("kind", choices=("icons", "controls", "bitmap", "cursors", "kvantum-config"))
     parser.add_argument("source", type=Path)
     parser.add_argument("dest", type=Path)
     args = parser.parse_args()
@@ -579,6 +593,8 @@ if __name__ == "__main__":
         cursor_theme(args.source, args.dest)
     elif args.kind == "controls":
         write(args.dest, svg_bytes(args.source.read_bytes()))
+    elif args.kind == "kvantum-config":
+        write(args.dest, kvantum_config(args.source.read_bytes()))
     else:
         with Image.open(args.source) as image:
             write(args.dest, bitmap_svg(image))

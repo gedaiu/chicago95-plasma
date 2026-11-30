@@ -2,8 +2,10 @@
 
 if __package__:
     from .gtk_inputs import CLASSIC_SUNKEN_EDGES, classic_combo_arrow_assets, classic_toggle_fill_asset
+    from .gtk_scrollbars import win95_gtk4_scrollbar_css
 else:
     from gtk_inputs import CLASSIC_SUNKEN_EDGES, classic_combo_arrow_assets, classic_toggle_fill_asset
+    from gtk_scrollbars import win95_gtk4_scrollbar_css
 
 
 def win95_gtk4_controls_css(assets):
@@ -171,4 +173,4 @@ columnview > listview > row > cell:not(:first-child) {{ padding: 0 5px; }}
 columnview > listview > row > cell > label {{ padding: 0; }}
 progressbar.horizontal > trough {{ padding-right: 3px; }}
 progressbar.horizontal:dir(rtl) > trough {{ padding-left: 3px; padding-right: 2px; }}
-"""
+""" + win95_gtk4_scrollbar_css(assets, toggle_fill)

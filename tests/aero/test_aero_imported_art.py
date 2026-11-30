@@ -128,6 +128,20 @@ def test_kvantum_embedded_controls_keep_their_artwork(qt_app, tmp_path):
         compare(render(converted, size, name), render(original, size, name), tmp_path, name, 28)
 
 
+def test_kvantum_combobox_uses_smaller_insets_without_changing_the_button_style():
+    source = (
+        b"[PanelButtonCommand]\nframe.top=3\nframe.bottom=3\n"
+        b"[ComboBox]\ninherits=PanelButtonCommand\ntext.margin.left=4\n"
+        b"[PanelButtonTool]\nframe.top=3\nframe.bottom=3\n"
+    )
+    assert vector_art.kvantum_config(source) == (
+        b"[PanelButtonCommand]\nframe.top=3\nframe.bottom=3\n"
+        b"[ComboBox]\nframe.top=2\nframe.bottom=1\ntext.disabled.color=#6d6d6d\n"
+        b"inherits=PanelButtonCommand\ntext.margin.left=1\ntext.margin.right=1\n"
+        b"[PanelButtonTool]\nframe.top=3\nframe.bottom=3\n"
+    )
+
+
 def test_aero_cursor_shapes_and_all_busy_frames_match_xcursor(qt_app, tmp_path):
     root = Path(os.environ.get("XDG_DATA_HOME", Path.home() / ".local/share")) / "icons/Windows-7-Aero-Cursors_Default"
     if not (root / "cursors/watch").exists():

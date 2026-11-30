@@ -1095,7 +1095,9 @@ apply_aero_qt_style() {
     fi
   done
   run python3 "$REPO/aero/vector_art.py" controls "$cache/Windows7Aero.svg" "$cache/Windows7Aero-paths.svg" || return 1
-  put_file "$cache/Windows7Aero.kvconfig" "$HOME/.config/Kvantum/Windows7Aero/Windows7Aero.kvconfig"
+  run python3 "$REPO/aero/vector_art.py" kvantum-config \
+    "$cache/Windows7Aero.kvconfig" "$cache/Windows7Aero-fitted.kvconfig" || return 1
+  put_file "$cache/Windows7Aero-fitted.kvconfig" "$HOME/.config/Kvantum/Windows7Aero/Windows7Aero.kvconfig"
   put_file "$cache/Windows7Aero-paths.svg" "$HOME/.config/Kvantum/Windows7Aero/Windows7Aero.svg"
   kconf ~/.config/Kvantum/kvantum.kvconfig General theme Windows7Aero
   kconf kdeglobals KDE widgetStyle kvantum

@@ -77,6 +77,30 @@ def test_radio_button_indicators_are_the_originals_12px_circles(gallery, qt_app)
     assert same_pixels(off, their_off) and same_pixels(on, their_on), (off.size, on.size)
 
 
+@pytest.mark.parametrize("right_to_left, inside, before, after", [(False, 44, 43, 67), (True, 101, 102, 78)])
+def test_win95_scrollbar_hit_regions_follow_the_drawn_thumb(qt_app, right_to_left, inside, before, after):
+    from chicago95ui import ClassicStyle
+    from PySide6.QtCore import QPoint, Qt
+    from PySide6.QtWidgets import QScrollBar, QStyle, QStyleOptionSlider
+
+    style = ClassicStyle("Windows")
+    style.look = "1995"
+    bar = QScrollBar(Qt.Horizontal)
+    bar.setStyle(style)
+    bar.resize(146, 18)
+    bar.setLayoutDirection(Qt.RightToLeft if right_to_left else Qt.LeftToRight)
+    bar.setRange(0, 80)
+    bar.setPageStep(20)
+    bar.setValue(25)
+    option = QStyleOptionSlider()
+    bar.initStyleOption(option)
+
+    assert [
+        style.hitTestComplexControl(QStyle.CC_ScrollBar, option, QPoint(x, 8), bar)
+        for x in (inside, before, after)
+    ] == [QStyle.SC_ScrollBarSlider, QStyle.SC_ScrollBarSubPage, QStyle.SC_ScrollBarAddPage]
+
+
 def ink_rows(image, box):
     left, top, right, bottom = box
     rows = [y for y in range(top, bottom) if any(sum(image.getpixel((x, y))) < 150 for x in range(left, right))]

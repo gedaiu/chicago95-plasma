@@ -2,6 +2,7 @@
 
 import json
 import os
+import subprocess
 import sys
 from pathlib import Path
 
@@ -23,13 +24,19 @@ def aero_style(app):
     theme = config / "Windows7Aero"
     theme.mkdir(parents=True)
     cache = Path(os.environ.get("XDG_CACHE_HOME", Path.home() / ".cache")) / "chicago95" / "kvantum-f51ca15"
-    for source, target in (
-        ("Windows7Aero-paths.svg", "Windows7Aero.svg"),
-        ("Windows7Aero.kvconfig", "Windows7Aero.kvconfig"),
-    ):
-        if not (cache / source).is_file():
-            raise FileNotFoundError(f"Control Panel parity needs the Aero artwork installed by Setup: {cache / source}")
-        (theme / target).symlink_to(cache / source)
+    artwork = cache / "Windows7Aero-paths.svg"
+    existing_config = cache / "Windows7Aero.kvconfig"
+    for source in (artwork, existing_config):
+        if not source.is_file():
+            raise FileNotFoundError(f"Control Panel parity needs the Aero artwork installed by Setup: {source}")
+    (theme / "Windows7Aero.svg").symlink_to(artwork)
+    subprocess.run(
+        [
+            sys.executable, str(REPO / "aero/vector_art.py"), "kvantum-config",
+            str(existing_config), str(theme / existing_config.name),
+        ],
+        check=True,
+    )
     (config / "kvantum.kvconfig").write_text("[General]\ntheme=Windows7Aero\n")
     colours = (REPO / "aero/Chicago95Aero.colors").read_text()
     return installed_look(app, "[StartMenu]\nstyle=aero\n[Look]\nwidgetStyle=aero\n", colours)

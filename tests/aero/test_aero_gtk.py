@@ -390,7 +390,9 @@ def test_notebook_paints_the_selected_tab_and_hover_face(gtk_pixels, side):
 def test_disabled_form_face_is_distinct(gtk_pixels, kind):
     normal, disabled = [gtk_pixels[f"palette {prefix}{kind}"] for prefix in ("", "disabled-")]
     assert np.abs(normal - disabled).mean() > 5
-    assert np.all(disabled[5:-5, 5:-5] == 244)
+    # The native disabled edit uses the dialog face, and the button has a lighter fill.
+    face = 240 if kind == "entry" else 244
+    assert np.all(disabled[5:-5, 5:-5] == face)
 
 
 @pytest.mark.parametrize(("label", "state"), [("button", 0), ("disabled-button", 3)])

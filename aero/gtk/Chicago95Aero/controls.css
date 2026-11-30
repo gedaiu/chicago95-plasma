@@ -10,25 +10,76 @@ button {
   border-radius: 3.6px;
   background-clip: padding-box;
   background-image: linear-gradient(to bottom, #f7f7f7, #e8e8e8 49%, #dcdcdc 50%, #cfcfcf);
-  box-shadow: inset 0 0 0 2px #fafafa, inset 0 0 0 1px #707070;
+  box-shadow: inset 0 0 0 1px #707070, inset 0 0 0 2px #fafafa;
   color: #151515;
   text-shadow: none;
 }
+/* Size standard dialog controls independently of Adwaita's touch targets. */
+button.text-button:not(.flat) {
+  min-height: 16px;
+  padding-top: 2px;
+  padding-bottom: 2px;
+}
+button.text-button.default:not(.flat):not(:active):not(:checked) {
+  box-shadow: inset 0 0 0 1px #3c7fb1, inset 0 0 0 2px #40d7fc,
+              inset 0 0 0 3px #d2eef6;
+  background-image: linear-gradient(to bottom, #f0f3f5, #e8edf0 49%, #d6e2e9 50%, #c8d5dd);
+}
+button.text-button:active:not(.flat),
+button.text-button:checked:not(.flat) {
+  background-color: transparent;
+  border-color: transparent;
+  box-shadow: inset 0 0 0 1px #2c628b, inset 0 0 0 2px #9eb0ba;
+  background-image: linear-gradient(to bottom, #e5f4fc, #c4e5f6 51%, #98d2ef 52%, #68b3db);
+}
 button:hover {
-  box-shadow: inset 0 0 0 2px #e9f6ff, inset 0 0 0 1px #3c7fb1;
+  box-shadow: inset 0 0 0 1px #3c7fb1, inset 0 0 0 2px #e9f6ff;
   background-image: linear-gradient(to bottom, #eaf6fd, #d9effc 49%, #bee5fc 50%, #a7d9f5);
 }
 button:active,
 button:checked {
-  box-shadow: inset 0 0 0 2px #c4e5f6, inset 0 0 0 1px #2c628b;
+  box-shadow: inset 0 0 0 1px #2c628b, inset 0 0 0 2px #c4e5f6;
   background-image: linear-gradient(to bottom, #c4e5f6, #98d2ef);
 }
 entry,
-spinbutton {
+spinbutton:not(.vertical) {
   background: white;
   color: #151515;
-  border: 1px solid #8a939c;
-  border-radius: 2px;
+  border: 1px solid;
+  border-color: #abadb3 #dbdfe6 #e3e9ef #e2e3ea;
+  border-radius: 0;
+}
+entry {
+  min-height: 16px;
+  padding: 1px 2px;
+}
+spinbutton:not(.vertical) {
+  min-height: 16px;
+  padding: 0;
+}
+spinbutton:not(.vertical) > entry,
+spinbutton:not(.vertical) > text {
+  min-width: 0;
+  min-height: 16px;
+  padding: 1px 2px;
+  border: 0;
+}
+spinbutton:not(.vertical) > button {
+  min-width: 16px;
+  min-height: 16px;
+  margin: 0;
+  padding: 0;
+  border-width: 0;
+}
+combobox > box > button.combo,
+dropdown > button.toggle {
+  min-width: 0;
+  min-height: 16px;
+  padding: 0 3px;
+}
+combobox:not(.linked) > box > button.combo > box > cellview {
+  margin: 0;
+  padding: 0;
 }
 entry:focus,
 spinbutton:focus {
@@ -130,7 +181,13 @@ button:disabled, entry:disabled {
 button:disabled {
   border-color: transparent;
   background-clip: padding-box;
-  box-shadow: inset 0 0 0 2px #fcfcfc, inset 0 0 0 1px #adb2b5;
+  box-shadow: inset 0 0 0 1px #adb2b5, inset 0 0 0 2px #fcfcfc;
+}
+entry:disabled {
+  background: #f0f0f0;
+  border-color: #afafaf;
+  border-radius: 0;
+  color: #6d6d6d;
 }
 progressbar trough {
   padding: 0;

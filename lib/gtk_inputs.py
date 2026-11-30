@@ -4,8 +4,10 @@ from pathlib import Path
 
 if __package__:
     from .gtk_geometry import css_pixels, gtk3_artwork_extent
+    from .gtk_scrollbars import classic_scrollbar_glyph
 else:
     from gtk_geometry import css_pixels, gtk3_artwork_extent
+    from gtk_scrollbars import classic_scrollbar_glyph
 
 
 CLASSIC_SUNKEN_EDGES = (
@@ -127,6 +129,7 @@ progressbar.horizontal:dir(rtl) > trough {{ padding-left: 3px; padding-right: 2p
         f'{arrow.replace("combobox", "combobox:disabled")}:disabled '
         f'{{ background-image: url("{disabled.as_uri()}"); }}\n',
         win95_gtk3_spin_steppers(assets),
+        win95_gtk3_scrollbar_css(assets, toggle_fill),
     ))
     return "".join(rules)
 
@@ -140,6 +143,66 @@ def classic_toggle_fill_asset(assets):
         '<path d="M1 0h1v1H1z M0 1h1v1H0z" fill="white"/></svg>\n'
     )
     return path
+
+
+def win95_gtk3_scrollbar_css(assets, checker):
+    """Style the native GTK 3 range, and leave its steppers interactive."""
+    rules = [
+        f"""scrollbar > contents > trough {{
+  background-color: @bg_color;
+  background-image: url("{checker.as_uri()}");
+  background-size: 2px 2px;
+  background-position: left top;
+  background-repeat: repeat;
+}}
+scrollbar > contents > trough > slider,
+scrollbar > contents > button.up,
+scrollbar > contents > button.down {{
+  border: none;
+  border-image: none;
+  border-radius: 0;
+  background-color: @scrollbar_bg_color;
+  box-shadow:
+    inset 2px 0 @border_bright, inset 0 2px @border_bright,
+    inset -2px 0 @border_shade, inset 0 -2px @border_shade,
+    inset 1px 0 @border_light, inset 0 1px @border_light,
+    inset -1px 0 @border_dark, inset 0 -1px @border_dark;
+}}
+scrollbar > contents > trough > slider {{
+  min-width: 12px;
+  min-height: 12px;
+  background-image: none;
+}}
+scrollbar > contents > trough > slider:disabled {{
+  background: transparent;
+  box-shadow: none;
+}}
+scrollbar.horizontal > contents > trough > slider {{ min-height: 16px; }}
+scrollbar.vertical > contents > trough > slider {{ min-width: 16px; }}
+/* Standalone scrollbars use the control thickness. Scrolled windows retain the system metric. */
+scrollbar.horizontal:not(.bottom):not(.top) > contents > trough > slider {{ min-height: 18px; }}
+scrollbar.vertical:not(.left):not(.right) > contents > trough > slider {{ min-width: 18px; }}
+scrollbar > contents > button.up:active,
+scrollbar > contents > button.down:active {{
+  background-position: calc(50% + 1px) calc(50% + 1px);
+  box-shadow: inset 1px 0 @border_shade, inset 0 1px @border_shade,
+              inset -1px 0 @border_shade, inset 0 -1px @border_shade;
+}}
+"""
+    ]
+    for axis, directions, size in (
+        ("horizontal", ("left", "right"), "16px 8px"),
+        ("vertical", ("up", "down"), "8px 16px"),
+    ):
+        for stepper, direction in zip(("up", "down"), directions, strict=True):
+            button = f"scrollbar.{axis} > contents > button.{stepper}"
+            glyph = classic_scrollbar_glyph(assets, direction, disabled=False)
+            disabled = classic_scrollbar_glyph(assets, direction, disabled=True)
+            rules.append(f"""{button} {{ background-size: {size}; }}
+{button}, {button}:active {{ background-image: url("{glyph.as_uri()}"); }}
+{button}:disabled {{ background-image: url("{disabled.as_uri()}"); }}
+""")
+    return "".join(rules)
 
 
 def win95_gtk3_spin_steppers(assets):
