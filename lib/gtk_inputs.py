@@ -55,6 +55,7 @@ def win95_gtk3_controls_css(assets):
     """Apply Windows 95 measurements to the GTK 3 controls."""
     toggle_fill = classic_toggle_fill_asset(assets)
     group = ":not(statusbar) > frame:not(.view):not(.border-inset):not(.border-outset):not(.border-ridge)"
+    status_frame = group.replace(":not(statusbar)", "statusbar")
     text_view = ":not(scrolledwindow) > textview"
     arrow = "combobox > box > button > box > arrow"
     rules = [f"""button.text-button.toggle:checked:not(.flat):not(:disabled) {{
@@ -76,11 +77,28 @@ entry:disabled:disabled {{
 combobox > box > button.combo {{
   min-height: 17px;
 }}
-combobox > box > button.combo, {text_view} {{
+combobox > box > button.combo, {text_view}, list.view {{
   box-shadow: {CLASSIC_SUNKEN_EDGES};
 }}
+/* A list used as a data view has a sunken white well. */
+list.view {{ padding: 2px; background-color: @theme_base_color; }}
+list.view > row label {{ padding-left: 2px; }}
+spinbutton:not(.vertical) {{ box-shadow: {CLASSIC_SUNKEN_EDGES}; }}
+spinbutton:not(.vertical) entry {{ padding: 0 2px 4px 1px; }}
 {arrow} {{ min-height: 17px; background-size: 16px 17px; }}
 menubar > menuitem {{ min-height: 18px; }}
+/* Offset GtkStatusbar's built-in widget margins to keep the pane flush. */
+statusbar {{ margin: -4px -10px -6px; padding: 0; }}
+{status_frame} {{
+  min-height: 18px;
+  margin: 0;
+  padding: 0;
+  box-shadow:
+    inset 1px 0 @border_shade, inset 0 1px @border_shade,
+    inset -1px 0 @border_bright, inset 0 -1px @border_bright;
+}}
+statusbar > frame > box {{ margin: -4px; padding: 0 3px; }}
+statusbar > frame > box > label {{ margin: 0; padding: 0; }}
 progressbar.horizontal > trough {{ padding-right: 3px; }}
 progressbar.horizontal:dir(rtl) > trough {{ padding-left: 3px; padding-right: 2px; }}
 {text_view} {{ padding: 3px; }}
@@ -108,6 +126,7 @@ progressbar.horizontal:dir(rtl) > trough {{ padding-left: 3px; padding-right: 2p
         f'{arrow} {{ background-image: url("{normal.as_uri()}"); }}\n',
         f'{arrow.replace("combobox", "combobox:disabled")}:disabled '
         f'{{ background-image: url("{disabled.as_uri()}"); }}\n',
+        win95_gtk3_spin_steppers(assets),
     ))
     return "".join(rules)
 
@@ -121,6 +140,33 @@ def classic_toggle_fill_asset(assets):
         '<path d="M1 0h1v1H1z M0 1h1v1H0z" fill="white"/></svg>\n'
     )
     return path
+
+
+def win95_gtk3_spin_steppers(assets):
+    """Draw Win95 stepper arrows inside GTK 3's horizontal action panels."""
+    rules = ["""spinbutton:not(.vertical) button {
+  /* GtkSpinButton paints its built-in icon directly on the button node. */
+  -gtk-icon-transform: scale(0.001);
+}
+"""]
+    for direction, glyph in (("up", "M7 6h1v1h1v1H6V7h1z"), ("down", "M6 7h3v1H8v1H7V8H6z")):
+        for disabled, ink in ((False, "#000000"), (True, "#808080")):
+            state = ":disabled" if disabled else ""
+            path = (assets / f"spin-{direction}{'-disabled' if disabled else ''}.svg").resolve()
+            highlight = f'<path d="{glyph}" fill="#ffffff" transform="translate(1 1)"/>' if disabled else ""
+            path.write_text(
+                '<svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" '
+                'shape-rendering="crispEdges">'
+                '<path d="M0 0h16v16H0z" fill="#c0c0c0"/>'
+                '<path d="M0 0h15v1H1v14H0z" fill="#dfdfdf"/>'
+                '<path d="M1 1h13v1H2v12H1z" fill="#ffffff"/>'
+                '<path d="M14 1h1v14H1v-1h13z" fill="#808080"/>'
+                '<path d="M15 0h1v16H0v-1h15z" fill="#000000"/>'
+                f'{highlight}<path d="{glyph}" fill="{ink}"/></svg>\n'
+            )
+            rules.append(f'spinbutton:not(.vertical){state} button.{direction} '
+                         f'{{ background-image: url("{path.as_uri()}"); }}\n')
+    return "".join(rules)
 
 
 def classic_combo_arrow_assets(assets):

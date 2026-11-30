@@ -4,6 +4,11 @@ Horizontal lower-point thumb follows win98mouse.png; other orientations follow
 the corresponding QWindowsStyle bevel. Disabled interiors use the classic dither.
 """
 
+if __package__:
+    from .classic_trackbar import win95_thumb_svg
+else:
+    from classic_trackbar import win95_thumb_svg
+
 THUMBS = {
     ("horizontal", "after", False): (
         "WWWWWWWWWWK",
@@ -249,7 +254,52 @@ def artwork(rows):
     )
 
 
-def slider_css(version):
+def win95_plain_track_css(orientation, version, assets):
+    """The unmarked 9x track has square 8px end insets and a 4px bevel."""
+    horizontal = orientation == "horizontal"
+    direction = "bottom" if horizontal else "right"
+    span = "calc(100% - 16px)"
+    sizes = f"1px 3px, 1px 3px, 1px 1px, {span} 4px" if horizontal else f"3px 1px, 3px 1px, 1px 1px, 4px {span}"
+    positions = (
+        "8px 9px, calc(100% - 8px) 9px, calc(100% - 9px) 10px, 8px 9px"
+        if horizontal
+        else "9px 8px, 9px calc(100% - 8px), 10px calc(100% - 9px), 9px 8px"
+    )
+    selector = f"scale.{orientation}:not(.marks-before):not(.marks-after)"
+    # GTK3 reserves half the thumb inside the trough in its range calculation.
+    leading, trailing = (13, 12) if version == "3.0" else (8, 7)
+    padding = f"0 {trailing}px 0 {leading}px" if horizontal else f"{leading}px 0 {trailing}px 0"
+    rules = [f"""{selector} {{
+  padding: {padding};
+  background-image: linear-gradient(@border_shade, @border_shade),
+    linear-gradient(@border_bright, @border_bright), linear-gradient(@border_light, @border_light),
+    linear-gradient(to {direction}, @border_shade 1px, @border_dark 1px, @border_dark 2px,
+      @border_light 2px, @border_light 3px, @border_bright 3px);
+  background-size: {sizes};
+  background-position: {positions};
+}}
+"""]
+    if assets is not None:
+        assets.mkdir(parents=True, exist_ok=True)
+        thumb_size = "11px 21px" if horizontal else "21px 11px"
+        thumb_selector = f"{selector} trough > slider"
+        if version == "4.0":
+            rules.append(f"{thumb_selector} {{ padding: 0; margin: 0; border: none; }}\n")
+        for disabled in (False, True):
+            state = ":disabled" if disabled else ":not(:disabled)"
+            suffix = "-disabled" if disabled else ""
+            path = assets / f"slider-{orientation}{suffix}.svg"
+            path.write_text(win95_thumb_svg(horizontal, disabled))
+            rules.append(f"""{thumb_selector}{state} {{
+  background-image: url("{path.resolve().as_uri()}");
+  background-size: {thumb_size};
+  background-position: left top;
+}}
+""")
+    return "".join(rules)
+
+
+def slider_css(version, look=None, *, assets=None):
     rules = [
         """/* Classic trackbars: native-size thumbs and four-pixel sunken channel. */
 scale { padding: 0; margin: 0; border: none; }
@@ -302,6 +352,8 @@ scale.{orientation} mark indicator {{ min-width: {1 if horizontal else (1 if ver
             for disabled in (False, True):
                 pseudo = ":disabled" if disabled else ":not(:disabled)"
                 rules.append(f"{selector} slider{pseudo} {{\n{artwork(THUMBS[orientation, point, disabled])}\n}}")
+        if look == "1995":
+            rules.append(win95_plain_track_css(orientation, version, assets))
     if version == "3.0":
         rules.append(
             "scale.horizontal marks.top { padding-bottom: 2px; }scale.vertical marks.top { padding-right: 2px; }"

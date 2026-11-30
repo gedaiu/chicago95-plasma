@@ -392,7 +392,8 @@ if sys.argv[3] == "Chicago95Aero":
     text = text.replace(source.with_name(toolbar).read_text(), "")
 if sys.argv[3] == "Chicago95":
     block = (source.read_text() + source.with_name("gtk-frames-classic.css").read_text()
-             + input_css(Path.home() / ".themes/Chicago95", sys.argv[4]) + slider_css(sys.argv[4]))
+             + input_css(Path.home() / ".themes/Chicago95", sys.argv[4])
+             + slider_css(sys.argv[4], sys.argv[6], assets=Path(sys.argv[9])))
     if sys.argv[5]:
         block += classic_radio_css(Path(sys.argv[5]), sys.argv[6], gtk3=sys.argv[4] == "3.0")
     if sys.argv[4] == "3.0" or sys.argv[6] == "1995":

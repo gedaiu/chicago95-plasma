@@ -31,6 +31,12 @@ def widget_style():
     return settings.get("Look", "widgetStyle", fallback="classic")
 
 
+def selected_look():
+    settings = configparser.ConfigParser(interpolation=None, strict=False)
+    settings.read(CHICAGO95RC)
+    return settings.get("StartMenu", "style", fallback=None)
+
+
 def luna_widgets():
     return widget_style() == "luna"
 
@@ -95,6 +101,7 @@ os.environ.pop("QT_QPA_PLATFORMTHEME", None)
 
 from PySide6.QtCore import QEvent, QObject, QPointF, QRect, QRectF, QSize, Qt, QTimer
 from PySide6.QtGui import (
+    QBrush,
     QColor,
     QFont,
     QFontDatabase,
@@ -108,24 +115,36 @@ from PySide6.QtGui import (
     QPalette,
     QPen,
     QPixmap,
+    QPolygonF,
     QRadialGradient,
     QRawFont,
     QRegion,
+    QTransform,
 )
 from PySide6.QtWidgets import (
     QAbstractSpinBox,
     QApplication,
     QDialog,
     QFrame,
+    QLabel,
     QLineEdit,
+    QPlainTextEdit,
     QProxyStyle,
     QPushButton,
+    QStatusBar,
     QStyle,
     QStyledItemDelegate,
+    QStyleOptionButton,
     QStyleOptionFrame,
     QTabBar,
+    QTextEdit,
     QWidget,
 )
+
+if __package__:
+    from .classic_trackbar import win95_thumb_layers
+else:
+    from classic_trackbar import win95_thumb_layers
 
 KDEGLOBALS = os.path.join(os.environ.get("XDG_CONFIG_HOME", os.path.expanduser("~/.config")), "kdeglobals")
 
@@ -628,9 +647,7 @@ def ui_font(pixel_size=11, bold=False, *, look=None):
         font.setStyleStrategy(QFont.PreferAntialias)
         return font
     if look is None:
-        settings = configparser.ConfigParser(interpolation=None, strict=False)
-        settings.read(CHICAGO95RC)
-        look = settings.get("StartMenu", "style", fallback=None)
+        look = selected_look()
     return classic_ui_font(look, pixel_size, bold)
 
 
@@ -977,6 +994,14 @@ class ClassicStyle(QProxyStyle):
     PRESSED_PANELS = (QStyle.PE_PanelButtonCommand, QStyle.PE_PanelButtonBevel)
     look = ""
 
+    def polish(self, target):
+        result = super().polish(target)
+        if self.look == "1995" and isinstance(target, (QPlainTextEdit, QTextEdit)):
+            document = target.document()
+            if document.documentMargin() == 4:
+                document.setDocumentMargin(1)
+        return result
+
     def indicator_colours(self, option):
         palette = option.palette
         enabled = bool(option.state & QStyle.State_Enabled)
@@ -993,6 +1018,17 @@ class ClassicStyle(QProxyStyle):
     def drawPrimitive(self, element, option, painter, widget=None):
         if element == QStyle.PE_FrameFocusRect and is_drop_down_list(widget):
             return
+        if self.look == "1995" and element == QStyle.PE_FrameStatusBarItem:
+            rect = option.rect.adjusted(0, 0, 0, 1)
+            bar = widget.parentWidget() if widget is not None else None
+            if isinstance(bar, QStatusBar):
+                rect.setRight(min(rect.right(), bar.rect().right()))
+            dark, light = option.palette.dark(), option.palette.light()
+            painter.fillRect(rect.left(), rect.top(), rect.width() - 1, 1, dark)
+            painter.fillRect(rect.left(), rect.top(), 1, rect.height() - 1, dark)
+            painter.fillRect(rect.left(), rect.bottom(), rect.width(), 1, light)
+            painter.fillRect(rect.right(), rect.top(), 1, rect.height(), light)
+            return
         if element == QStyle.PE_PanelLineEdit and option.state & QStyle.State_ReadOnly:
             field = QStyleOptionFrame(option)
             field.palette.setBrush(QPalette.Base, field.palette.window())
@@ -1006,7 +1042,15 @@ class ClassicStyle(QProxyStyle):
             )
             paint_bitmap(painter, left, top, CHECK_BOX, colours)
             if option.state & QStyle.State_NoChange:
-                painter.fillRect(left + 3, top + 3, 7, 7, colours["mark"])
+                if self.look == "1995":
+                    painter.save()
+                    painter.setBrushOrigin(left + 2, top + 2)
+                    dither = QBrush(option.palette.window().color(), Qt.Dense4Pattern)
+                    painter.fillRect(left + 2, top + 2, 9, 9, dither)
+                    painter.restore()
+                    paint_bitmap(painter, left + 2, top + 2, CHECK_MARK, {"K": colours["s"]})
+                else:
+                    painter.fillRect(left + 3, top + 3, 7, 7, colours["mark"])
             elif option.state & QStyle.State_On:
                 paint_bitmap(painter, left + 2, top + 2, CHECK_MARK, {"K": colours["mark"]})
             return
@@ -1016,12 +1060,17 @@ class ClassicStyle(QProxyStyle):
                 option.rect.left() + (option.rect.width() - 12) // 2,
                 option.rect.top() + (option.rect.height() - 12) // 2,
             )
+            if self.look == "1995":
+                left += -1 if option.direction == Qt.RightToLeft else 1
+                top -= 1
             paint_bitmap(painter, left, top, RADIO_BUTTON, colours)
             if option.state & QStyle.State_On:
                 for x, y in RADIO_DOT:
                     painter.fillRect(left + x, top + y, 1, 1, colours["mark"])
             return
-        if element == QStyle.PE_FrameLineEdit:
+        if element == QStyle.PE_FrameLineEdit or (
+            element == QStyle.PE_Frame and self.look == "1995" and isinstance(widget, (QPlainTextEdit, QTextEdit))
+        ):
             # A field's sunken frame: shadow and black outside and inside at the top left, light grey and
             # white at the bottom right (Qt puts the button colour where the light grey goes).
             palette, rect = option.palette, option.rect
@@ -1048,7 +1097,19 @@ class ClassicStyle(QProxyStyle):
         super().drawPrimitive(element, option, painter, widget)
 
     def drawControl(self, element, option, painter, widget=None):
-        if element == QStyle.CE_ProgressBar and self.look == "1995" and option.maximum > option.minimum:
+        if self.look == "1995" and element == QStyle.CE_CheckBoxLabel:
+            label = QStyleOptionButton(option)
+            label.rect.translate(0, -1)
+            super().drawControl(element, label, painter, widget)
+            return
+        if (
+            self.look == "1995"
+            and element == QStyle.CE_PushButtonBevel
+            and not option.features & (QStyleOptionButton.Flat | QStyleOptionButton.HasMenu)
+        ):
+            self.draw_win95_button_bevel(option, painter)
+            return
+        if element == QStyle.CE_ProgressBar and self.look in (None, "1995") and option.maximum > option.minimum:
             super().drawControl(QStyle.CE_ProgressBarGroove, option, painter, widget)
             self.draw_win95_progress_chunks(option, painter)
             if option.textVisible:
@@ -1107,7 +1168,10 @@ class ClassicStyle(QProxyStyle):
             )
             left = option.rect.left() + (option.rect.width() - ink + 1) // 2
             label = QRect(left, option.rect.top(), option.rect.right() - left + 1, option.rect.height())
-            if option.state & (QStyle.State_Sunken | QStyle.State_On):
+            if self.look == "1995":
+                label.translate(-1, -1)
+            pushed = QStyle.State_Sunken if self.look == "1995" else QStyle.State_Sunken | QStyle.State_On
+            if option.state & pushed:
                 label.translate(
                     self.pixelMetric(QStyle.PM_ButtonShiftHorizontal, option, widget),
                     self.pixelMetric(QStyle.PM_ButtonShiftVertical, option, widget),
@@ -1152,6 +1216,41 @@ class ClassicStyle(QProxyStyle):
             return
         super().drawControl(element, option, painter, widget)
 
+    def drawItemText(self, painter, rect, flags, palette, enabled, text, role=QPalette.NoRole):
+        if self.look == "1995" and isinstance(painter.device(), QLabel) and flags & Qt.AlignVCenter:
+            label = painter.device()
+            rect = rect.translated(1, 0) if isinstance(label.parentWidget(), QStatusBar) else rect.translated(0, -1)
+        super().drawItemText(painter, rect, flags, palette, enabled, text, role)
+
+    @staticmethod
+    def draw_win95_button_bevel(option, painter):
+        palette = option.palette
+        rect = QRect(option.rect)
+        painter.fillRect(rect, palette.button())
+        if option.features & QStyleOptionButton.DefaultButton:
+            painter.save()
+            painter.setPen(palette.shadow().color())
+            painter.drawRect(rect.adjusted(0, 0, -1, -1))
+            painter.restore()
+            rect.adjust(1, 1, -1, -1)
+        if option.state & QStyle.State_On:
+            painter.save()
+            painter.setBrushOrigin(rect.topLeft())
+            painter.fillRect(rect, QBrush(palette.light().color(), Qt.Dense4Pattern))
+            painter.restore()
+        if option.state & (QStyle.State_On | QStyle.State_Sunken):
+            edges = ((palette.shadow(), palette.light()), (palette.dark(), palette.midlight()))
+        else:
+            edges = ((palette.light(), palette.shadow()), (palette.midlight(), palette.dark()))
+        for leading, trailing in edges:
+            if rect.isEmpty():
+                break
+            painter.fillRect(rect.left(), rect.top(), rect.width(), 1, leading)
+            painter.fillRect(rect.left(), rect.top(), 1, rect.height(), leading)
+            painter.fillRect(rect.right(), rect.top(), 1, rect.height(), trailing)
+            painter.fillRect(rect.left(), rect.bottom(), rect.width(), 1, trailing)
+            rect.adjust(1, 1, -1, -1)
+
     @staticmethod
     def draw_win95_progress_chunks(option, painter):
         horizontal = bool(option.state & QStyle.State_Horizontal)
@@ -1183,6 +1282,64 @@ class ClassicStyle(QProxyStyle):
         from PySide6.QtWidgets import QSlider
 
         return option.orientation == Qt.Horizontal and option.tickPosition in (QSlider.NoTicks, QSlider.TicksBelow)
+
+    def win95_plain_slider(self, option):
+        from PySide6.QtWidgets import QSlider
+
+        return self.look == "1995" and option.tickPosition == QSlider.NoTicks
+
+    @staticmethod
+    def win95_slider_rects(option):
+        length = option.rect.width() if option.orientation == Qt.Horizontal else option.rect.height()
+        inset = min(8, max(0, (length - 11) // 2))
+        groove = QRect(inset, 9, length - 2 * inset, 4)
+        position = QStyle.sliderPositionFromValue(
+            option.minimum, option.maximum, option.sliderPosition, max(0, groove.width() - 11), option.upsideDown
+        )
+        return groove, QRect(groove.left() + position, 2, 11, 21)
+
+    @staticmethod
+    @functools.cache
+    def win95_slider_art(horizontal):
+        return tuple(QPolygonF([QPointF(x, y) for x, y in layer]) for layer in win95_thumb_layers(horizontal))
+
+    def draw_win95_plain_slider(self, option, painter):
+        groove, thumb = self.win95_slider_rects(option)
+        horizontal = option.orientation == Qt.Horizontal
+        palette = option.palette
+        painter.save()
+        painter.translate(option.rect.topLeft())
+        if not horizontal:
+            painter.setTransform(QTransform(0, 1, 1, 0, 0, 0), True)
+        if option.subControls & QStyle.SC_SliderGroove and not groove.isEmpty():
+            x, y, width, _ = groove.getRect()
+            for row, color in enumerate((palette.dark(), palette.shadow(), palette.midlight(), palette.light())):
+                painter.fillRect(x, y + row, width, 1, color)
+            painter.fillRect(x, y, 1, 3, palette.dark())
+            painter.fillRect(groove.right(), y, 1, 3, palette.light())
+            painter.fillRect(groove.right() - 1, y + 1, 1, 1, palette.midlight())
+        if option.subControls & QStyle.SC_SliderHandle:
+            painter.translate(thumb.topLeft())
+            painter.setRenderHint(QPainter.Antialiasing, False)
+            painter.setPen(Qt.NoPen)
+            outline, shade, highlight, *light, face = self.win95_slider_art(horizontal)
+            brushes = (palette.shadow(), palette.dark(), palette.light()) + (palette.midlight(),) * len(light)
+            for polygon, brush in zip((outline, shade, highlight, *light), brushes, strict=True):
+                painter.setBrush(brush)
+                painter.drawPolygon(polygon)
+            painter.setBrush(palette.button())
+            painter.drawPolygon(face)
+            if not option.state & QStyle.State_Enabled:
+                painter.setBrushOrigin(1, 0)
+                painter.setBrush(QBrush(palette.light().color(), Qt.Dense4Pattern))
+                painter.drawPolygon(face)
+        painter.restore()
+
+    @staticmethod
+    def orient_slider_rect(rect, option):
+        if option.orientation == Qt.Vertical:
+            rect = QRect(rect.top(), rect.left(), rect.height(), rect.width())
+        return rect.translated(option.rect.topLeft())
 
     def slider_handle_left(self, option):
         return QStyle.sliderPositionFromValue(
@@ -1308,6 +1465,9 @@ class ClassicStyle(QProxyStyle):
         if control == QStyle.CC_GroupBox and option.text and not option.subControls & QStyle.SC_GroupBoxCheckBox:
             self.draw_classic_group_box(option, painter, widget)
             return
+        if control == QStyle.CC_Slider and self.win95_plain_slider(option):
+            self.draw_win95_plain_slider(option, painter)
+            return
         if control == QStyle.CC_Slider and self.classic_slider(option):
             self.draw_classic_slider(option, painter)
             if not option.state & QStyle.State_Enabled:
@@ -1403,7 +1563,14 @@ class ClassicStyle(QProxyStyle):
         if control == QStyle.CC_GroupBox and sub_control == QStyle.SC_GroupBoxLabel and option.text:
             label = super().subControlRect(control, option, sub_control, widget)
             frame = super().subControlRect(control, option, QStyle.SC_GroupBoxFrame, widget)
-            return label.translated(frame.left() + GROUP_TITLE_INK - label.left(), GROUP_TITLE_DROP)
+            offset = int(self.look == "1995")
+            return label.translated(frame.left() + GROUP_TITLE_INK - label.left() - offset, GROUP_TITLE_DROP - offset)
+        if control == QStyle.CC_Slider and self.win95_plain_slider(option):
+            groove, thumb = self.win95_slider_rects(option)
+            if sub_control == QStyle.SC_SliderHandle:
+                return self.orient_slider_rect(thumb, option)
+            if sub_control == QStyle.SC_SliderGroove:
+                return self.orient_slider_rect(groove, option)
         if control == QStyle.CC_Slider and self.classic_slider(option):
             if sub_control == QStyle.SC_SliderHandle:
                 return QRect(
@@ -1424,6 +1591,10 @@ class ClassicStyle(QProxyStyle):
             return QSize(tab_width(option.fontMetrics, option.text) + insets * TAB_INSET, TAB_HEIGHT)
         if contents == QStyle.CT_SpinBox:
             return QSize(size.width() + SPIN_BUTTON[0] + 4, SPIN_HEIGHT)
+        if contents == QStyle.CT_Slider and self.win95_plain_slider(option):
+            if option.orientation == Qt.Horizontal:
+                return size.expandedTo(QSize(27, 25))
+            return size.expandedTo(QSize(25, 27))
         if contents == QStyle.CT_Slider and self.classic_slider(option):
             from PySide6.QtWidgets import QSlider
 
@@ -1432,6 +1603,8 @@ class ClassicStyle(QProxyStyle):
         grown = super().sizeFromContents(contents, option, size, widget)
         if contents == QStyle.CT_ComboBox:
             grown.setHeight(grown.height() + 1)  # the originals' lists are a row taller than Qt's
+        elif contents == QStyle.CT_MenuBar and self.look == "1995":
+            grown.setHeight(max(grown.height(), 18))
         return grown
 
     def draw_classic_radio_button(self, option, painter, widget):
@@ -1500,7 +1673,7 @@ def classic_style():
     if not _CLASSIC_STYLE or not shiboken6.isValid(_CLASSIC_STYLE[0]):
         _CLASSIC_STYLE[:] = [ClassicStyle("Windows")]
     style = _CLASSIC_STYLE[0]
-    style.look = look_settings()["style"]
+    style.look = selected_look()
     return style
 
 

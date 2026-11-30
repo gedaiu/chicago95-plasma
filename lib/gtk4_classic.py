@@ -9,6 +9,8 @@ else:
 def win95_gtk4_controls_css(assets):
     combo_arrow, combo_disabled = classic_combo_arrow_assets(assets)
     toggle_fill = classic_toggle_fill_asset(assets)
+    group = "frame:not(.view):not(.border-inset):not(.border-outset):not(.border-ridge)"
+    list_box = "list:not(.navigation-sidebar):not(.boxed-list):not(.boxed-list-separate)"
     return f"""
 button.text-button.default:not(.flat):not(:active):not(:checked) {{
   border-color: @border_dark;
@@ -72,7 +74,101 @@ dropdown:disabled > button.toggle > box > stack > row label {{
   text-shadow: none;
   background-color: @bg_color;
 }}
+{group} {{
+  /* GTK 4 has no frame border node. The label covers the bevel at its baseline. */
+  padding-top: 0;
+  box-shadow: none;
+  background-image:
+    linear-gradient(@border_bright, @border_bright),
+    linear-gradient(@border_shade, @border_shade),
+    linear-gradient(@border_shade, @border_shade),
+    linear-gradient(@border_bright, @border_bright),
+    linear-gradient(to right, @border_shade 1px, @border_bright 1px),
+    linear-gradient(to left, @border_bright 1px, @border_shade 1px);
+  background-size: 100% 1px, calc(100% - 1px) 1px,
+                   calc(100% - 1px) 1px, calc(100% - 3px) 1px,
+                   2px calc(100% - 6px), 2px calc(100% - 6px);
+  background-position: left bottom, left calc(100% - 1px),
+                       left 6px, 1px 7px, left bottom, right bottom;
+  background-repeat: no-repeat;
+  background-origin: border-box;
+}}
+{group} > label {{
+  margin-left: 4px;
+  padding-left: 2px;
+  padding-right: 2px;
+  background-color: @bg_color;
+}}
 menubar > item {{ min-height: 18px; }}
+statusbar {{ margin-top: 2px; padding: 0; }}
+statusbar > box {{
+  min-height: 18px;
+  padding: 0 3px;
+  background-image:
+    linear-gradient(@border_bright, @border_bright),
+    linear-gradient(@border_bright, @border_bright),
+    linear-gradient(@border_shade, @border_shade),
+    linear-gradient(@border_shade, @border_shade);
+  background-size: 100% 1px, 1px 100%, 100% 1px, 1px 100%;
+  background-position: left bottom, right top, left top, left top;
+  background-origin: border-box;
+  background-repeat: no-repeat;
+}}
+{list_box} {{
+  padding: 2px;
+  background-color: #ffffff;
+  box-shadow: {CLASSIC_SUNKEN_EDGES};
+}}
+{list_box} > row {{
+  min-height: 13px;
+  padding: 0 2px;
+  border: none;
+}}
+{list_box} > row > label {{ padding: 0; }}
+{list_box} > row:selected:not(:focus-visible) {{
+  outline-width: 0;
+}}
+columnview:not(.navigation-sidebar) {{
+  padding: 2px;
+  border: none;
+  background-color: #ffffff;
+  /* The empty space after the final column continues the header band. */
+  background-image: linear-gradient(to bottom, @border_bright 1px,
+    @border_light 1px, @border_light 2px, @bg_color 2px, @bg_color 15px,
+    @border_shade 15px, @border_shade 16px, @border_dark 16px);
+  background-size: calc(100% - 4px) 17px;
+  background-position: 2px 2px;
+  background-repeat: no-repeat;
+  background-origin: border-box;
+  box-shadow: {CLASSIC_SUNKEN_EDGES};
+}}
+columnview:not(.navigation-sidebar) > listview {{
+  padding: 0;
+  border: none;
+  background-color: #ffffff;
+  box-shadow: none;
+}}
+columnview.view > header > button {{
+  min-height: 15px;
+  font-weight: normal;
+}}
+columnview.view > header > button label {{ margin: 0; }}
+/* Extend the raised leading edge onto the blank part of the header band. */
+columnview.view > header > button:last-child:not(:active):not(:checked):dir(ltr) {{
+  box-shadow: inset 1px 1px @border_light, inset -1px -1px @border_shade,
+              4px 0 0 -2px @border_light, 2px 0 0 -1px @border_bright;
+}}
+columnview.view > header > button:last-child:not(:active):not(:checked):dir(rtl) {{
+  box-shadow: inset 1px 1px @border_light, inset -1px -1px @border_shade,
+              -4px 0 0 -2px @border_light, -2px 0 0 -1px @border_bright;
+}}
+columnview > listview > row {{
+  min-height: 14px;
+  border: none;
+}}
+columnview > listview > row > cell {{ padding: 0 4px; }}
+columnview > listview > row > cell:not(:first-child) {{ padding: 0 5px; }}
+columnview > listview > row > cell > label {{ padding: 0; }}
 progressbar.horizontal > trough {{ padding-right: 3px; }}
 progressbar.horizontal:dir(rtl) > trough {{ padding-left: 3px; padding-right: 2px; }}
 """

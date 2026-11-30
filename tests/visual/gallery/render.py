@@ -27,6 +27,7 @@ def gtk_gallery(version):
     from gi.repository import GLib, Gtk
 
     modern = version == 4
+    win95 = os.environ.get("GALLERY_LOOK") == "1995"
     window = Gtk.Window(title="Controls")
     header = Gtk.HeaderBar()
     if modern:
@@ -73,7 +74,7 @@ def gtk_gallery(version):
             widgets[key] = menu
             continue
         if kind in ("toolbar", "status-bar", "tree", "table"):
-            widget = gtk_views(Gtk, kind, modern)
+            widget = gtk_views(Gtk, kind, modern, win95=win95)
         elif kind == "button":
             widget = Gtk.ToggleButton(label="Button") if state == "toggled" else Gtk.Button(label="Button")
             if state == "toggled":
@@ -132,6 +133,8 @@ def gtk_gallery(version):
                 widget.append_page(Gtk.Box(), Gtk.Label(label=title))
         elif kind == "list":
             widget = Gtk.ListBox()
+            if not modern and win95:
+                widget.get_style_context().add_class(Gtk.STYLE_CLASS_VIEW)
             row = Gtk.ListBoxRow()
             label = Gtk.Label(label="Selected", xalign=0)
             (row.set_child if modern else row.add)(label)
@@ -160,6 +163,9 @@ def gtk_gallery(version):
     (window.present if modern else window.show_all)()
     if views:
         widgets["tabs/second"].set_current_page(1)
+        if win95:
+            # The Windows 95 reference keeps menu access keys visible at rest.
+            window.set_mnemonics_visible(True)
     canvas.grab_focus()
 
     def record_client():
@@ -195,6 +201,7 @@ def qt_gallery():
     from PySide6 import QtWidgets as W
     from PySide6.QtCore import QPoint, Qt, QTimer
 
+    win95 = os.environ.get("GALLERY_LOOK") == "1995"
     sys.path.insert(0, str(Path.home() / ".local/lib/chicago95"))
     import chicago95ui
 
@@ -230,7 +237,7 @@ def qt_gallery():
             widgets[key] = menu
             continue
         if kind in ("toolbar", "status-bar", "tree", "table"):
-            widget = qt_views(W, window, kind)
+            widget = qt_views(W, window, kind, win95=win95)
         elif kind == "button":
             widget = W.QPushButton("Button", window)
             widget.setDefault(state == "default")
@@ -266,6 +273,9 @@ def qt_gallery():
             widget.setValue({"empty": 0, "half": 50, "vertical": 50, "full": 100}[state])
         elif kind in ("slider", "scrollbar"):
             widget = (W.QSlider if kind == "slider" else W.QScrollBar)(orientation, window)
+            if win95 and kind == "slider" and state == "vertical":
+                # The sampled Win32 trackbar's values increase downward.
+                widget.setInvertedAppearance(True)
             widget.setRange(0, 100 if kind == "slider" else 80)
             widget.setPageStep(20)
             widget.setValue(25)

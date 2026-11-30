@@ -60,6 +60,7 @@ def capture(session, scale, *, views=False):
             "GDK_BACKEND": "wayland",
             "GTK_A11Y": "none",
             "GALLERY_LOG": str(log),
+            "GALLERY_LOOK": session.look,
             "GALLERY_SCALE": str(scale),
             "GALLERY_PAGE": "views" if views else "controls",
             "GALLERY_GTK3_BUFFER": "1" if scale == 1 and session.look in ("1995", "1998", "2000", "2001") else "0",

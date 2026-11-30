@@ -1,6 +1,16 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 4 1" preserveAspectRatio="none" shape-rendering="crispEdges">
-  <path d="M0 0h1v1H0z" fill="#ff3000"/>
-  <path d="M1 0h1v1H1z" fill="#ffcf00"/>
-  <path d="M2 0h1v1H2z" fill="#67cf30"/>
-  <path d="M3 0h1v1H3z" fill="#0098ff"/>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 216 1" preserveAspectRatio="none">
+  <defs>
+    <!-- The 216-pixel VM stripe changes colour at 51, 112, and 166. -->
+    <linearGradient id="stripe">
+      <stop offset="0" stop-color="#ff3000"/>
+      <stop offset="23.611111%" stop-color="#ff3000"/>
+      <stop offset="23.611111%" stop-color="#ffcf00"/>
+      <stop offset="51.851852%" stop-color="#ffcf00"/>
+      <stop offset="51.851852%" stop-color="#67cf30"/>
+      <stop offset="76.851852%" stop-color="#67cf30"/>
+      <stop offset="76.851852%" stop-color="#0098ff"/>
+      <stop offset="1" stop-color="#0098ff"/>
+    </linearGradient>
+  </defs>
+  <rect width="216" height="1" fill="url(#stripe)"/>
 </svg>

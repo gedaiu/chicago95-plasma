@@ -1472,7 +1472,15 @@ def test_the_look_paints_gtk_drawn_title_bars_in_its_active_and_inactive_colours
     caption = tmp_path / "gtk-classic-caption/close-disabled.svg"
     assert all(caption.as_uri() in sheet for sheet in (gtk3, gtk4))
     assert f'viewBox="0 0 {round(16 * dpi / 96)} {svg_height}"' in caption.read_text()
-    assert all(f"background-size: 16px {image_height}px;" in sheet for sheet in (gtk3, gtk4))
+    assert f"background-size: 16px {image_height}px;" in gtk4
+    if dpi == 120:
+        # The 2× GTK 3 image carries transparent padding under the native face.
+        backing = caption.with_name("close-disabled@2x.svg")
+        assert f'-gtk-scaled(url("{caption.as_uri()}"), url("{backing.as_uri()}"))' in gtk3
+        assert 'width="32" height="30" viewBox="0 0 20 18.75"' in backing.read_text()
+        assert "background-size: 16px auto;" in gtk3
+    else:
+        assert f"background-size: 16px {image_height}px;" in gtk3
 
     assert (
         gtk3.count("Chicago95 title bars BEGIN"),

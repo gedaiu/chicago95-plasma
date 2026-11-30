@@ -61,7 +61,7 @@ def test_classic_dialog_popups_and_start_menu_use_the_look_font(qt_app, tmp_path
 import os, runpy, sys
 from pathlib import Path
 import chicago95ui
-from PySide6.QtGui import QFontInfo
+from PySide6.QtGui import QFontDatabase, QFontInfo
 from PySide6.QtWidgets import QLabel, QMenu
 app = chicago95ui.make_app("Control Panel")
 for widget in (QLabel("System Properties"), QMenu("File")):
@@ -73,8 +73,16 @@ if sys.argv[2] in ("1995", "1998"):
     window = panel["ControlPanel"](settings_path=settings)
     menus = window.findChildren(QMenu)
     assert menus and all(QFontInfo(menu.font()).family() == sys.argv[1] for menu in menus)
-runpy.run_path("bin/chicago95-startmenu")["apply_classic_menu_look"](app)
+start_menu = runpy.run_path("bin/chicago95-startmenu")
+start_menu["apply_classic_menu_look"](app)
 assert QFontInfo(QMenu("Programs").font()).family() == sys.argv[1]
+if sys.argv[2] == "2001":
+    families = ("Chicago95 Windows XP MS Sans Serif", "Chicago95 Windows 98", "Chicago95 Windows 95")
+    root_family = next((family for family in families if QFontDatabase.hasFamily(family)), "Tahoma")
+    root = start_menu["RetroMenu"](banner=True)
+    assert QFontInfo(root.font()).family() == root_family
+    submenu = start_menu["RetroMenu"]("Programs", root)
+    assert QFontInfo(submenu.font()).family() == "Tahoma"
 """
     env = {
         **os.environ,

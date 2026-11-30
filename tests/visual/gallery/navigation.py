@@ -21,7 +21,7 @@ def gtk_menu(Gtk, modern):
     return bar
 
 
-def gtk_views(Gtk, kind, modern):
+def gtk_views(Gtk, kind, modern, *, win95=False):
     if kind == "toolbar":
         toolbar = Gtk.Box() if modern else Gtk.Toolbar()
         if modern:
@@ -39,17 +39,36 @@ def gtk_views(Gtk, kind, modern):
             button.set_sensitive(text != "Next")
         return toolbar
     if kind == "status-bar":
-        container = Gtk.Box()
+        if not win95:
+            container = Gtk.Box()
+            for text in ("Ready", "1 item"):
+                primary = text == "Ready"
+                if modern:
+                    label = Gtk.Label(label=text, xalign=0)
+                    label.add_css_class("statusbar")
+                    container.append(label)
+                else:
+                    label = Gtk.Statusbar()
+                    label.push(0, text)
+                    container.pack_start(label, primary, True, 0)
+                label.set_hexpand(primary)
+            return container
+        container = Gtk.Box(spacing=2)
         for text in ("Ready", "1 item"):
+            first_part = text == "Ready"
+            label = Gtk.Statusbar()
+            label.push(0, text)
             if modern:
-                label = Gtk.Label(label=text, xalign=0)
-                label.add_css_class("statusbar")
+                if first_part:
+                    label.set_size_request(330, -1)
+                label.set_hexpand(not first_part)
                 container.append(label)
             else:
-                label = Gtk.Statusbar()
-                label.push(0, text)
-                container.pack_start(label, text == "Ready", True, 0)
-            label.set_hexpand(text == "Ready")
+                pane = Gtk.Box()
+                pane.pack_start(label, True, True, 0)
+                if first_part:
+                    pane.set_size_request(330, -1)
+                container.pack_start(pane, not first_part, True, 0)
         return container
     if not modern:
         if kind == "tree":
@@ -116,7 +135,7 @@ def gtk_views(Gtk, kind, modern):
     return table
 
 
-def qt_views(W, window, kind):
+def qt_views(W, window, kind, *, win95=False):
     if kind == "toolbar":
         bar = W.QToolBar(window)
         for text in ("Back", "Next", "Open"):
@@ -125,8 +144,15 @@ def qt_views(W, window, kind):
     if kind == "status-bar":
         bar = W.QStatusBar(window)
         bar.setSizeGripEnabled(False)
-        bar.addWidget(W.QLabel("Ready"), 1)
-        bar.addPermanentWidget(W.QLabel("1 item"))
+        if not win95:
+            bar.addWidget(W.QLabel("Ready"), 1)
+            bar.addPermanentWidget(W.QLabel("1 item"))
+            return bar
+        primary = W.QLabel("Ready")
+        # QStatusBar draws two pixels beyond the child on each side of the pane.
+        primary.setFixedWidth(326)
+        bar.addWidget(primary)
+        bar.addPermanentWidget(W.QLabel("1 item"), 1)
         return bar
     view = W.QTreeWidget(window)
     if kind == "tree":

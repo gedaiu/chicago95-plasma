@@ -316,7 +316,7 @@ class RetroMenuStyle(chicago95ui.ClassicStyle):
 
     underline_shortcuts = True  # 2000 hides the shortcut letters' underlines until Alt is pressed
     look = "1995"
-    xp_menu_strike = False
+    xp_menu_font = None
     native_font = False
 
     def styleHint(self, hint, option=None, widget=None, returnData=None):
@@ -359,7 +359,7 @@ class RetroMenuStyle(chicago95ui.ClassicStyle):
                 result.setHeight(max(ROOT_ICON + 2, height))
                 style = style_of(widget)
                 margin = style["native_extra_width"] if self.native_font else style.get("extra_width", 20)
-                if self.xp_menu_strike:
+                if self.xp_menu_font is not None:
                     margin += 7
                 result.setWidth(result.width() + round(margin * UI_SCALE))
             else:
@@ -423,7 +423,7 @@ class RetroMenuStyle(chicago95ui.ClassicStyle):
                 # Qt positions the native faces two pixels below Explorer's root-menu baseline.
                 drop = round((style["text_drop"] - (2 if self.native_font else 0)) * UI_SCALE)
                 gap = style["text_gap"] + (1 if self.native_font and self.look == "2001" else 0)
-                if self.xp_menu_strike:
+                if self.xp_menu_font is not None:
                     gap -= 2
                 option.rect = option.rect.adjusted(ITEM_LEFT_PAD + round(gap * UI_SCALE), drop, 0, drop)
             else:
@@ -470,6 +470,9 @@ class RetroMenu(QMenu):
         super().__init__(title, parent)
         self.banner = banner_settings() if banner else None  # also answers "is this the root menu?"
         self.banner_pixmap = original_banner(self.banner) if banner else QPixmap()
+        style = self.style()
+        if banner and isinstance(style, RetroMenuStyle) and style.xp_menu_font is not None:
+            self.setFont(style.xp_menu_font)
         if parent is not None and parent.property("lunaStartMenuCascade"):
             self.setProperty("lunaStartMenuCascade", True)
         self.setContentsMargins(
@@ -1144,13 +1147,16 @@ def apply_classic_menu_look(app):
         # The 96-DPI Classic root menu uses the 8-point MS Sans Serif bitmap strike.
         for family in ("Chicago95 Windows XP MS Sans Serif", "Chicago95 Windows 98", "Chicago95 Windows 95"):
             if QFontDatabase.hasFamily(family):
-                style.xp_menu_strike = True
-                menu_font = QFont(family)
-                menu_font.setPixelSize(11)
-                menu_font.setHintingPreference(QFont.PreferNoHinting)
+                font = QFont(family)
+                font.setPixelSize(11)
+                font.setHintingPreference(QFont.PreferNoHinting)
+                font.setStyleStrategy(QFont.NoAntialias)
+                style.xp_menu_font = font
                 break
     menu_font.setStyleStrategy(QFont.NoAntialias)
-    style.native_font = menu_font.family() not in (chicago95ui.UI_FONT_FAMILY, "Noto Sans")
+    style.native_font = style.xp_menu_font is not None or menu_font.family() not in (
+        chicago95ui.UI_FONT_FAMILY, "Noto Sans"
+    )
     app.setFont(menu_font)
 
 
