@@ -598,6 +598,15 @@ def exact(expected, actual, directory, mask=None, *, assert_match=True):
     )
 
 
+def compare_gallery_frame(native, actual, scale, part, directory, *, assert_match=True):
+    exact(
+        gallery.frame_crop(native, scale, part),
+        gallery.frame_crop(actual, scale, part),
+        directory / part,
+        assert_match=assert_match,
+    )
+
+
 def gallery_pair(theme, installed, visual_output, *, views=False):
     folder, metadata = THEMES[theme]
     reference = folder / "widget-gallery"
@@ -612,14 +621,18 @@ def gallery_pair(theme, installed, visual_output, *, views=False):
             native[state] = gallery.GalleryFrame(image.convert("RGB"), tuple(geometry["client"]), geometry["controls"])
     session = installed(metadata["look"], scale, screen=(820, 580))
     frames = gallery.capture(session, scale, views=views)
-    # A run filtered to individual controls still produces fresh whole-window images.
-    # Publish both so the review app shows the same render at either level.
+    # Keep whole windows and frame crops current when a run selects individual controls.
     for (renderer, state), frame in frames.items():
         exact(
             native[state].image, frame.image,
             visual_output / theme / "widget-gallery" / renderer / state,
             assert_match=False,
         )
+        if state in ("active", "inactive"):
+            decoration = "kwin" if renderer == "qt" else renderer
+            directory = visual_output / theme / "window-frame" / decoration / state
+            for part in gallery.FRAME_PARTS:
+                compare_gallery_frame(native[state], frame, scale, part, directory, assert_match=False)
     return theme, scale, native, frames
 
 
@@ -670,10 +683,9 @@ def test_widget_gallery_navigation(navigation_gallery, control, renderer, visual
 @pytest.mark.parametrize("part", gallery.FRAME_PARTS)
 def test_window_frame_matches_windows(widget_gallery, part, state, renderer, visual_output):
     theme, scale, native, frames = widget_gallery
-    expected = gallery.frame_crop(native[state], scale, part)
     source = "qt" if renderer == "kwin" else renderer
-    actual = gallery.frame_crop(frames[source, state], scale, part)
-    exact(expected, actual, visual_output / theme / "window-frame" / renderer / state / part)
+    directory = visual_output / theme / "window-frame" / renderer / state
+    compare_gallery_frame(native[state], frames[source, state], scale, part, directory)
 
 
 @pytest.fixture(scope="module")

@@ -1007,6 +1007,9 @@ apply_decoration() {
   local artwork renderer package plugins theme reapply=0
   artwork=$(decoration_theme)
   theme="__aurorae__svg__$artwork"
+  if [ "$SETUP_DECORATION" = classic ] && [ "$SETUP_LOOK" = 1995 ]; then
+    kconf "$HOME/.local/share/aurorae/themes/$artwork/${artwork}rc" Layout TitleEdgeBottom 1
+  fi
   renderer=$(qtpaths6 --locate-file GenericDataLocation kwin/aurorae/aurorae.qml 2>/dev/null) || renderer=
   if [ "$SETUP_DECORATION" = aero ]; then
     apply_aero_glass

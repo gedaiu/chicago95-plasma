@@ -38,7 +38,11 @@ class GalleryFrame:
         return self.image.crop((left, top, left + w, top + h))
 
 
-INTERACTIONS = {"button/hover": "button/rest", "entry/selected": "entry/text"}
+INTERACTIONS = {
+    "button/hover": "button/rest",
+    "button/pressed-interaction": "button/pressed",
+    "entry/selected": "entry/text",
+}
 
 
 def pixels(value, scale):

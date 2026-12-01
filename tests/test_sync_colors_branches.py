@@ -9,7 +9,7 @@ from conftest import REPO
 
 DEFAULT_STAMP = (
     "--active #000080 --inactive #808080 --inactive-text #c0c0c0 --face #c0c0c0 --light #dfdfdf "
-    "--shadow #808080 --dark #000000 --gradient-margins 0,0"
+    "--shadow #808080 --dark #000000 --gradient-margins 0,0 --title-bottom-gap 1"
 )
 
 

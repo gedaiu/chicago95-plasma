@@ -39,6 +39,8 @@ parser.add_argument("--face", default="#C0C0C0")
 parser.add_argument("--light", default="#DFDFDF", help="the outer light line (the face itself on 2000)")
 parser.add_argument("--shadow", default="#808080")
 parser.add_argument("--dark", default="#000000", help="the outer shadow line (#404040 on 2000)")
+parser.add_argument("--title-bottom-gap", type=int, choices=(0, 1), default=0,
+                    help="gap below the normal title band in pixels")
 parser.add_argument(
     "--gradient-margins",
     default="0,0",
@@ -57,7 +59,7 @@ RAISED_4 = [(LIGHT, DARK), (HILIGHT, SHADOW), (FACE, FACE), (FACE, FACE)]
 ACTIVE_TITLE, INACTIVE_TITLE = args.active.split(","), args.inactive.split(",")
 TITLE_FILL = "TITLE-FILL"
 BORDER, TITLE_H = 4, 18
-TOP_H = BORDER + TITLE_H
+TOP_H = BORDER + TITLE_H + args.title_bottom_gap
 # A button is 16 wide and 16 tall, like the window icon beside it, with the 14px face drawn 1px down.
 BTN_W, BTN_H, FACE_H = 16, 16, 14
 FRAME = 64
@@ -90,7 +92,7 @@ def frame_pieces(prefix, title_colors, x0):
 
     def color(px, py):
         def interior(ix, iy):
-            return TITLE_FILL if BORDER <= iy < TOP_H else FACE
+            return TITLE_FILL if BORDER <= iy < BORDER + TITLE_H else FACE
 
         return ring_color(px, py, FRAME, RAISED_4, interior)
 
@@ -226,7 +228,7 @@ HaloInactive=false
 [Layout]
 TitleHeight={TITLE_H - 1}
 TitleEdgeTop={BORDER + 1}
-TitleEdgeBottom=0
+TitleEdgeBottom={args.title_bottom_gap}
 TitleEdgeLeft={BORDER + 2}
 TitleEdgeRight={BORDER + 2}
 TitleEdgeTopMaximized=0

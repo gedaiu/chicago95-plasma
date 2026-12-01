@@ -117,7 +117,12 @@ def win95_gtk3_controls_css(assets):
     status_frame = group.replace(":not(statusbar)", "statusbar")
     text_view = ":not(scrolledwindow) > textview"
     arrow = "combobox > box > button > box > arrow"
-    rules = [f"""button.text-button.toggle:checked:not(.flat):not(:disabled) {{
+    rules = [f"""headerbar.chicago95-caption .title {{
+  padding: 0;
+  font-size: 11px;
+  font-weight: bold;
+}}
+button.text-button.toggle:checked:not(.flat):not(:disabled) {{
   background-image: url("{toggle_fill.as_uri()}");
   background-size: 2px 2px;
   background-repeat: repeat;

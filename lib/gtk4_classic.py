@@ -28,6 +28,15 @@ def win95_gtk4_controls_css(assets):
     group = "frame:not(.view):not(.border-inset):not(.border-outset):not(.border-ridge)"
     list_box = "list:not(.navigation-sidebar):not(.boxed-list):not(.boxed-list-separate)"
     return f"""
+headerbar.chicago95-caption,
+window:backdrop headerbar.chicago95-caption {{
+  min-height: 18px;
+  border-bottom: 1px solid @bg_color;
+}}
+headerbar.chicago95-caption .title {{
+  padding: 0;
+  font-size: 11px;
+}}
 button.text-button.default:not(.flat):not(:active):not(:checked) {{
   border-color: @border_dark;
   border-image: none;

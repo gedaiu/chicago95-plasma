@@ -119,6 +119,8 @@ def main():
 
         sync_installed(scheme, bevel)
     arguments = decoration_arguments(scheme, bevel)
+    if decoration == "classic" and settings["style"] == "1995":
+        arguments += ["--title-bottom-gap", "1"]
     styles = [] if (decoration, plasma_style) == ("classic", "classic") else [decoration, plasma_style]
     dpi = settings["captionDpi"]
     caption_dpi = [dpi] if decoration == "luna" else []

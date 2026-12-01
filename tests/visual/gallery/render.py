@@ -33,18 +33,44 @@ def gtk_gallery(version):
     win95 = os.environ.get("GALLERY_LOOK") == "1995"
     window = Gtk.Window(title="Controls")
     header = Gtk.HeaderBar()
+    if win95:
+        caption = Gtk.Box(spacing=2)
+        icon = (
+            Path(__file__).resolve().parents[3]
+            / "plasmoids/org.chicago95.start/contents/images/logo-flag-16.png"
+        )
+        image = Gtk.Image.new_from_file(str(icon))
+        label = Gtk.Label(label=window.get_title())
+        if modern:
+            header.add_css_class("chicago95-caption")
+            header.set_title_widget(Gtk.Box())
+            label.add_css_class("title")
+            caption.append(image)
+            caption.append(label)
+        else:
+            header.get_style_context().add_class("chicago95-caption")
+            header.set_custom_title(Gtk.Box())
+            label.get_style_context().add_class("title")
+            caption.pack_start(image, False, False, 0)
+            caption.pack_start(label, False, False, 0)
+        header.pack_start(caption)
+        # Keep the bitmap-derived caption glyphs on the device grid.
+        label.get_pango_context().set_round_glyph_positions(True)
     if modern:
-        header.set_title_widget(Gtk.Label(label="Controls"))
+        if not win95:
+            header.set_title_widget(Gtk.Label(label="Controls"))
         header.set_show_title_buttons(True)
     else:
-        header.set_title("Controls")
+        # GTK 3 copies this title to the window even with a custom title widget.
+        header.set_title(window.get_title())
         if os.environ.get("GALLERY_GTK3_BUFFER") == "1":
             header.set_has_subtitle(False)
         header.set_show_close_button(True)
     window.set_titlebar(header)
     canvas = Gtk.Fixed()
     if views:
-        box = Gtk.Box(orientation=Gtk.Orientation.VERTICAL)
+        # Win95 keeps a one-pixel strip between the 18-pixel menu bar and the client.
+        box = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=1 if win95 else 0)
         menu = gtk_menu(Gtk, modern)
         if modern:
             box.append(menu)
@@ -55,6 +81,8 @@ def gtk_gallery(version):
         (window.set_child if modern else window.add)(box)
     else:
         (window.set_child if modern else window.add)(canvas)
+        if win95 and modern:
+            window.set_default_size(*layout["client"])
     canvas.set_size_request(*layout["client"])
     marker = Gtk.DrawingArea()
     marker.set_size_request(5, 5)
@@ -198,6 +226,10 @@ def gtk_gallery(version):
         entry.grab_focus()
         entry.select_region(0, -1)
         assert entry.get_selection_bounds() == (0, len("Sample"))
+        if modern:
+            # The click that establishes the Wayland selection clears GTK 4's
+            # previous active flags. Restore the demo's independently pressed button.
+            widgets["button/pressed"].set_state_flags(Gtk.StateFlags.ACTIVE, False)
         Path(f"gallery-gtk{version}-selected").touch()
         return False
 
@@ -222,7 +254,8 @@ def qt_gallery():
     if views:
         box = W.QVBoxLayout(root)
         box.setContentsMargins(0, 0, 0, 0)
-        box.setSpacing(0)
+        # Match the one-pixel Win95 strip between the menu bar and the client.
+        box.setSpacing(1 if win95 else 0)
         menu = W.QMenuBar(root)
         menu.setNativeMenuBar(False)
         for title in ("&File", "&Edit", "&View", "&Help"):
