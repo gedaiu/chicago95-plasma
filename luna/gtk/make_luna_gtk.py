@@ -799,19 +799,24 @@ def window_frame_css(gtk3, dpi):
     width = 3 if dpi == 120 else 4
     active = dict(
         border="none", border_radius="6px 6px 0 0", padding=f"0 {width}px {width}px",
-        margin="0", background_color=FACE, background_image="none",
+        margin="0",
         box_shadow=band_shadow(
             None, palette.PALETTE["border_bottom"][::-1], palette.PALETTE["border_left"],
             palette.PALETTE["border_bottom"][::-1],
         ),
     )
-    return block(frame, **active) + block(
+    if gtk3:
+        active.update(background_color=FACE, background_image="none")
+    rules = block(frame, **active) + block(
         f"{frame}:backdrop",
         box_shadow=band_shadow(
             None, aurorae_stops.INACTIVE_BORDER_BOTTOM[::-1], aurorae_stops.INACTIVE_BORDER_LEFT,
             aurorae_stops.INACTIVE_BORDER_BOTTOM[::-1],
         ),
     )
+    if gtk3 and dpi == 120:
+        rules += block(f"{restored_csd(False)} headerbar.titlebar", padding="0 4px 1px")
+    return rules
 
 
 def titlebar_block(active, inactive, caption, assets=Path("../caption"), *, gtk3=False, dpi=96):
