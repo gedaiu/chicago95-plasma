@@ -123,6 +123,8 @@ def main():
         arguments += ["--title-bottom-gap", "1"]
     styles = [] if (decoration, plasma_style) == ("classic", "classic") else [decoration, plasma_style]
     dpi = settings["captionDpi"]
+    if decoration == "classic" and dpi == "120":
+        arguments += ["--dpi", dpi]
     caption_dpi = [dpi] if decoration == "luna" else []
     stamp = " ".join([*styles, *arguments, *caption_dpi])
     # kdeglobals is rewritten for any setting; only a title colour change is worth a redraw.

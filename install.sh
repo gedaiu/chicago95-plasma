@@ -14,6 +14,7 @@
 #   Options (asked interactively, or given as flags):
 #     --screen=2560x1440@1.5  --panel=28  --explorer=thunar|dolphin  --saver=maze
 #     --idle=5  --cursor=48  --clippy=yes|no  --quick-launch=yes|no|auto  --task-grouping=always|full|never|auto  --font="MS W98 UI"  --font-scope=everywhere|desktop|none
+#     --font-smoothing=yes|no  opt in to smoother theme text
 #     --start-text=Start  --start-logo=flag|penguin|/path/to/image  --banner-text=Chicago95
 #     --look=1995|1998|2000|2001|luna|aero|"active;inactive;banner background;banner text"  (colours: #RRGGBB, a,b = gradient)
 #     --decoration=classic|luna|aero  --widget-style=classic|luna|aero  --taskbar-style=classic|luna|aero  (each overrides the look's choice)
@@ -59,6 +60,8 @@ for arg in "$@"; do
   --task-grouping=*) OPT_TASK_GROUPING="${arg#*=}" ;;
   --font=*) OPT_FONT="${arg#*=}" ;;
   --font-scope=*) OPT_FONT_SCOPE="${arg#*=}" ;;
+  --font-smoothing=yes | --font-smoothing=no) OPT_FONT_SMOOTHING="${arg#*=}" ;;
+  --font-smoothing=*) echo "Expected --font-smoothing=yes or no" >&2; exit 2 ;;
   --start-text=*) OPT_START_TEXT="${arg#*=}" ;;
   --start-logo=*) OPT_START_LOGO="${arg#*=}" ;;
   --banner-text=*) OPT_BANNER_TEXT="${arg#*=}" ;;
@@ -534,6 +537,7 @@ while IFS='=' read -r name value; do
   clippy) SETUP_CLIPPY_AUTOSTART=$value ;;
   quicklaunch) SETUP_QUICK_LAUNCH=$value ;;
   grouping) SETUP_TASK_GROUPING=$value ;;
+  smoothing) SETUP_FONT_SMOOTHING=$([ "$value" = yes ] && echo yes || echo no) ;;
   font) SETUP_FONT=$value ;;
   esac
 done < <(ui_pick_options \
@@ -545,6 +549,7 @@ done < <(ui_pick_options \
   "clippy|Office Assistant at login (yes/no)|${OPT_CLIPPY:-${SETUP_CLIPPY_AUTOSTART:-yes}}" \
   "quicklaunch|Quick Launch on the taskbar (yes/no/auto: from the 1998 look on)|${OPT_QUICK_LAUNCH:-${SETUP_QUICK_LAUNCH:-auto}}" \
   "grouping|Group similar taskbar buttons (always/full/never/auto: Windows 7's always)|${OPT_TASK_GROUPING:-${SETUP_TASK_GROUPING:-auto}}" \
+  "smoothing|Smooth theme text (yes/no)|${OPT_FONT_SMOOTHING:-${SETUP_FONT_SMOOTHING:-no}}" \
   "font|UI font family|${OPT_FONT:-${SETUP_FONT:-MS W98 UI}}")
 SETUP_FONT_SCOPE=${OPT_FONT_SCOPE:-${SETUP_FONT_SCOPE:-everywhere}}
 [ -n "${OPT_FONT_SCOPE:-}" ] || choose_font_scope
@@ -641,6 +646,7 @@ TO_COPY=$(
     fix_font_spaces
     for component in $COMPONENTS; do declare -F "step_$component" >/dev/null && "step_$component"; done
     step_fonts
+    step_font_smoothing
   } >/dev/null 2>&1
   echo "$COPIED"
 )
@@ -658,6 +664,7 @@ for component in $COMPONENTS; do
   esac
 done
 step_fonts
+step_font_smoothing
 ui_status "All files are copied. Press ENTER for Next."
 ui_next
 ui_step_done 2

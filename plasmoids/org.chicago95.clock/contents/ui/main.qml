@@ -85,7 +85,7 @@ PlasmoidItem {
         font.pixelSize: 11
         color: Kirigami.Theme.textColor
         renderType: Text.NativeRendering
-        antialiasing: false
+        antialiasing: Plasmoid.configuration.smoothText
     }
     Binding {
         target: clockText

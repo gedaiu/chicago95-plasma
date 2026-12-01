@@ -28,7 +28,10 @@ const focus = windows.find(w => w.caption === 'Gallery focus');
 if (gallery && focus) {
     const size = gallery.frameGeometry;
     focus.frameGeometry = {x: 620, y: 440, width: 120, height: 90};
-    gallery.frameGeometry = {x: 20, y: 16, width: size.width, height: size.height};
+    // At 125% a classic Qt frame spans the native pixel height when its
+    // output origin starts a quarter pixel into the decoration's logical grid.
+    const top = '$renderer' === 'qt' && '$GALLERY_GTK3_BUFFER' === '1' && '$GALLERY_SCALE' === '1.25' ? 17 : 16;
+    gallery.frameGeometry = {x: 20, y: top, width: size.width, height: size.height};
     workspace.activeWindow = '$state' === 'inactive' ? focus : gallery;
 }
 EOF
@@ -39,9 +42,11 @@ EOF
             cat >"probe.js" <<EOF
 const w = workspace.windowList().find(w => w.caption === 'Controls');
 if (w && w.active === ('$state' !== 'inactive') && w.frameGeometry.x === 20) {
-    // GTK 3 reports its classic painted frame in the surface's shadow insets.
-    const b = '$renderer' === 'gtk3' && '$GALLERY_GTK3_BUFFER' === '1' ? w.bufferGeometry : w.frameGeometry;
-    console.warn('gallery-bounds ' + JSON.stringify(['$renderer','$state',b.x,b.y,b.width,b.height,w.noBorder]));
+    const surface = w.bufferGeometry;
+    // GTK 3 paints decoration outside Wayland's client geometry.
+    const b = '$renderer' === 'gtk3' ? surface : w.frameGeometry;
+    console.warn('gallery-bounds ' + JSON.stringify(['$renderer','$state',
+        b.x,b.y,b.width,b.height,w.noBorder,surface.x,surface.y]));
 }
 EOF
             kwin_script "$WORK/probe.js" "probe-$renderer-$state-$attempt"

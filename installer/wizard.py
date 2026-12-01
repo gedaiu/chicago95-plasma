@@ -355,7 +355,7 @@ class SetupWizard(QWizard):
         self.full = QRadioButton("Customize all")
         self.light.setChecked(True)
         for button, description in (
-            (self.light, "Choose icons, taskbar height, pointer size, Start text and sounds."),
+            (self.light, "Choose icons, taskbar height, text smoothing, pointer size, Start text and sounds."),
             (self.full, "Edit every setting, from window frames to login screens."),
         ):
             choices.addWidget(button)

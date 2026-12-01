@@ -21,23 +21,23 @@ def gtk_menu(Gtk, modern):
     return bar
 
 
-def gtk_views(Gtk, kind, modern, *, win95=False):
+def gtk_views(Gtk, kind, modern, *, classic=False):
     if kind == "toolbar":
         toolbar = Gtk.Box() if modern else Gtk.Toolbar()
         if modern:
             toolbar.add_css_class("toolbar")
-            if win95:
+            if classic:
                 toolbar.add_css_class("flat")
                 toolbar.set_overflow(Gtk.Overflow.HIDDEN)
         else:
-            toolbar.set_style(Gtk.ToolbarStyle.BOTH if win95 else Gtk.ToolbarStyle.TEXT)
-            if win95:
+            toolbar.set_style(Gtk.ToolbarStyle.BOTH if classic else Gtk.ToolbarStyle.TEXT)
+            if classic:
                 toolbar.set_icon_size(Gtk.IconSize.SMALL_TOOLBAR)
         for text in ("Back", "Next", "Open"):
             if modern:
                 button = Gtk.Button(label=text)
                 button.add_css_class("flat")
-                if win95:
+                if classic:
                     # A flat Win32 toolbar keeps the image lane even on a text-only action.
                     contents = Gtk.Box(orientation=Gtk.Orientation.VERTICAL)
                     icon = Gtk.Image()
@@ -49,7 +49,7 @@ def gtk_views(Gtk, kind, modern, *, win95=False):
                 toolbar.append(button)
             else:
                 button = Gtk.ToolButton(label=text)
-                if win95:
+                if classic:
                     # I_IMAGENONE reserves the toolbar's 16px image row without drawing an icon.
                     icon = Gtk.Image()
                     icon.set_size_request(16, 16)
@@ -57,7 +57,7 @@ def gtk_views(Gtk, kind, modern, *, win95=False):
                     button.set_homogeneous(False)
                 toolbar.insert(button, -1)
             button.set_sensitive(text != "Next")
-        if not modern and win95:
+        if not modern and classic:
             # Win32's CCS_NORESIZE keeps this toolbar shorter than its contents.
             viewport = Gtk.ScrolledWindow()
             viewport.set_policy(Gtk.PolicyType.EXTERNAL, Gtk.PolicyType.EXTERNAL)
@@ -65,32 +65,28 @@ def gtk_views(Gtk, kind, modern, *, win95=False):
             return viewport
         return toolbar
     if kind == "status-bar":
-        if not win95:
-            container = Gtk.Box()
-            for text in ("Ready", "1 item"):
-                primary = text == "Ready"
-                if modern:
-                    label = Gtk.Label(label=text, xalign=0)
-                    label.add_css_class("statusbar")
-                    container.append(label)
-                else:
-                    label = Gtk.Statusbar()
-                    label.push(0, text)
-                    container.pack_start(label, primary, True, 0)
-                label.set_hexpand(primary)
-            return container
-        container = Gtk.Box(spacing=2)
+        container = Gtk.Box(spacing=2 if classic else 0)
+        if not classic:
+            if modern:
+                container.add_css_class("statusbar")
+            else:
+                container.get_style_context().add_class("statusbar")
         for text in ("Ready", "1 item"):
             first_part = text == "Ready"
             label = Gtk.Statusbar()
             label.push(0, text)
+            # The Win32 gallery sets a 330-DIP first pane with SB_SETPARTS.
             if modern:
+                if not classic:
+                    label.add_css_class("status-pane")
                 if first_part:
                     label.set_size_request(330, -1)
                 label.set_hexpand(not first_part)
                 container.append(label)
             else:
                 pane = Gtk.Box()
+                if not classic:
+                    pane.get_style_context().add_class("status-pane")
                 pane.pack_start(label, True, True, 0)
                 if first_part:
                     pane.set_size_request(330, -1)
@@ -103,7 +99,7 @@ def gtk_views(Gtk, kind, modern, *, win95=False):
             model.append(parent, ["Document"])
             tree = Gtk.TreeView(model=model)
             tree.set_headers_visible(False)
-            if win95:
+            if classic:
                 from gtk_tree import classic_gtk3_tree
 
                 classic_gtk3_tree(tree, 0)
@@ -111,13 +107,13 @@ def gtk_views(Gtk, kind, modern, *, win95=False):
                 tree.append_column(Gtk.TreeViewColumn("", Gtk.CellRendererText(), text=0))
             tree.expand_all()
             tree.get_selection().select_path(Gtk.TreePath.new_from_string("0:0"))
-            return gtk_data_view(Gtk, tree) if win95 else tree
+            return gtk_data_view(Gtk, tree) if classic else tree
         model = Gtk.ListStore(str, str)
         model.append(["Document", "File"])
         table = Gtk.TreeView(model=model)
         for index, label in enumerate(("Name", "Type")):
             renderer = Gtk.CellRendererText()
-            if win95:
+            if classic:
                 # The report view uses tight text rows and leading insets for each column.
                 renderer.set_padding(1 if index == 0 else 3, 0)
                 renderer.set_alignment(0.0, 0.0)
@@ -125,7 +121,7 @@ def gtk_views(Gtk, kind, modern, *, win95=False):
             column.set_sizing(Gtk.TreeViewColumnSizing.FIXED)
             column.set_fixed_width(120)
             table.append_column(column)
-        if win95:
+        if classic:
             # The report's unused header area occupies the width after the last data column.
             filler = Gtk.TreeViewColumn("")
             filler.set_expand(True)
@@ -186,10 +182,10 @@ def gtk_data_view(Gtk, view):
     return frame
 
 
-def qt_views(W, window, kind, *, win95=False):
+def qt_views(W, window, kind, *, classic=False):
     if kind == "toolbar":
         bar = W.QToolBar(window)
-        if win95:
+        if classic:
             from PySide6.QtCore import QSize, Qt
             from PySide6.QtGui import QIcon, QPixmap
 
@@ -200,13 +196,13 @@ def qt_views(W, window, kind, *, win95=False):
             image.fill(Qt.transparent)
             icon = QIcon(image)
         for text in ("Back", "Next", "Open"):
-            action = bar.addAction(icon, text) if win95 else bar.addAction(text)
+            action = bar.addAction(icon, text) if classic else bar.addAction(text)
             action.setEnabled(text != "Next")
         return bar
     if kind == "status-bar":
         bar = W.QStatusBar(window)
         bar.setSizeGripEnabled(False)
-        if not win95:
+        if not classic:
             bar.addWidget(W.QLabel("Ready"), 1)
             bar.addPermanentWidget(W.QLabel("1 item"))
             return bar

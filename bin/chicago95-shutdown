@@ -906,7 +906,7 @@ class ShutDownDialog(chicago95ui.ClassicDialog):
             font = luna_font()
             if large_fonts:
                 font.setFamilies(["Tahoma", "Liberation Sans", "Noto Sans"])
-                font.setStyleStrategy(QFont.NoAntialias)
+                chicago95ui.font_rendering(font, QFont.NoAntialias)
             body.setFont(font)
         banner_type = XPShutdownBanner if xp else BrandBanner
         banner = banner_type(self.look, body)

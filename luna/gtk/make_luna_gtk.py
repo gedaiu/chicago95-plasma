@@ -21,6 +21,7 @@ HERE = Path(__file__).resolve().parent
 LUNA_ROOT = HERE.parent
 sys.path.insert(0, str(LUNA_ROOT.parent / "lib"))
 from gtk_geometry import css_pixels, gtk3_caption_gaps  # noqa: E402
+from gtk_header import restored_csd  # noqa: E402
 
 THEME_NAME = "Chicago95Luna"
 FONT_FAMILY = 'Tahoma, "Wine Tahoma", "DejaVu Sans Condensed", sans-serif'
@@ -151,6 +152,28 @@ def stepper_svg(direction, disabled=False):
 def stepper_image(direction, disabled=False):
     suffix = "-disabled" if disabled else ""
     return f'url("assets/stepper-{direction}{suffix}.svg")'
+
+
+COMBO_ARROW_STATES = {
+    "rest": ("blue-button", "#B6C7EF", stops.ARROW),
+    "hover": ("blue-button-hover", "#FFC73C", stops.ARROW),
+    "pressed": ("blue-button-pressed", "#A4B8E5", stops.ARROW_PRESSED),
+    "disabled": ("disabled-face", "#E1DED5", "#CAC8BB"),
+}
+
+
+def combo_arrow_svg(gradient, border, ink):
+    stops_markup = "".join(
+        f'<stop offset="{offset:g}" stop-color="{colour}"/>' for offset, colour in GRADIENTS[gradient]
+    )
+    return (
+        '<svg xmlns="http://www.w3.org/2000/svg" width="17" height="17" viewBox="0 0 17 17">\n'
+        '  <defs><linearGradient id="face" x2="0" y2="1">'
+        f'{stops_markup}</linearGradient></defs>\n'
+        f'  <rect x="1" y="0.5" width="15" height="16" rx="1" fill="url(#face)" stroke="{border}"/>\n'
+        f'  <path d="M5 6.7 8.5 10 12 6.7" fill="none" stroke="{ink}" stroke-width="1.8"/>\n'
+        '</svg>\n'
+    )
 
 
 def data_uri(svg):
@@ -771,11 +794,32 @@ def caption_controls(assets, *, gtk3=False, dpi=96):
     return "\n".join(rules)
 
 
+def window_frame_css(gtk3, dpi):
+    frame = restored_csd(gtk3)
+    width = 3 if dpi == 120 else 4
+    active = dict(
+        border="none", border_radius="6px 6px 0 0", padding=f"0 {width}px {width}px",
+        margin="0", background_color=FACE, background_image="none",
+        box_shadow=band_shadow(
+            None, palette.PALETTE["border_bottom"][::-1], palette.PALETTE["border_left"],
+            palette.PALETTE["border_bottom"][::-1],
+        ),
+    )
+    return block(frame, **active) + block(
+        f"{frame}:backdrop",
+        box_shadow=band_shadow(
+            None, aurorae_stops.INACTIVE_BORDER_BOTTOM[::-1], aurorae_stops.INACTIVE_BORDER_LEFT,
+            aurorae_stops.INACTIVE_BORDER_BOTTOM[::-1],
+        ),
+    )
+
+
 def titlebar_block(active, inactive, caption, assets=Path("../caption"), *, gtk3=False, dpi=96):
     return (
         titlebar_state("", active, aurorae_stops.SIDE_OVERLAY, "#FFFFFF")
         + titlebar_state(":backdrop", inactive, aurorae_stops.INACTIVE_SIDE_OVERLAY, caption)
         + caption_controls(assets, gtk3=gtk3, dpi=dpi)
+        + window_frame_css(gtk3, dpi)
     )
 
 
@@ -788,6 +832,30 @@ def widget_rules():
             background_color=FACE,
             background_image="none",
             color="#000000",
+        ),
+        block(
+            ".statusbar, statusbar > box, statusbar > frame",
+            background_color=FACE,
+            background_image="linear-gradient(to bottom, #6D6A5E, #B8B4A6 6%, #D6D1C0 10%, #ECE9D8 15%, "
+            "#ECE9D8 66%, #E8E2D3 80%, #DCD6C1 95%, #DCDDC9)",
+        ),
+        # Compensate for the legacy GtkStatusbar's built-in widget margins.
+        block(
+            "statusbar > frame",
+            margin="-6px -10px",
+            border="none",
+            border_radius="0",
+            box_shadow="none",
+        ),
+        block("statusbar > frame > box", margin="-1px -2px -3px"),
+        block("statusbar > box", padding="1px 2px 0"),
+        block(
+            ".statusbar statusbar, .statusbar statusbar > box, .statusbar statusbar > frame",
+            background="transparent",
+        ),
+        block(
+            ".statusbar > .status-pane:not(:last-child)",
+            background_image="linear-gradient(to left, white 0.8px, #C4C1AA 0.8px, #C4C1AA 1.6px, transparent 1.6px)",
         ),
         block(
             "button",
@@ -1238,7 +1306,8 @@ def scrollbar_backend_rules(version):
 def input_backend_rules(version):
     # Committed themes use relative asset paths and remain relocatable.
     root = HERE / THEME_NAME
-    rules = inputs.input_css(root, version, luna=True).replace((root / f"gtk-{version}").as_uri() + "/", "")
+    rules = inputs.input_css(root, version, luna=True)
+    rules = rules.replace((root / f"gtk-{version}").as_uri() + "/", "").replace(root.as_uri() + "/", "../")
     if version == "3.0":
         # Keep the checkbox's 13px face and adjust its placement in the GTK 3 row.
         rules += block("checkbutton > check", margin_top="2px")
@@ -1288,6 +1357,10 @@ def write_theme(out):
     captions = out / "caption"
     write_caption_faces(captions, False)
     write_caption_faces(captions / "large", True)
+    combo_assets = out / "combo"
+    combo_assets.mkdir(parents=True, exist_ok=True)
+    for state, appearance in COMBO_ARROW_STATES.items():
+        (combo_assets / f"arrow-{state}.svg").write_text(combo_arrow_svg(*appearance))
     radio_assets = out / "radio-120dpi"
     radio_assets.mkdir(parents=True, exist_ok=True)
     marks = kvantum.marks

@@ -156,6 +156,34 @@ window, dialog, .background, toolbar, statusbar, menubar, actionbar, paned > sep
   color: #000000;
 }
 
+.statusbar, statusbar > box, statusbar > frame {
+  background-color: #ECE9D8;
+  background-image: linear-gradient(to bottom, #6D6A5E, #B8B4A6 6%, #D6D1C0 10%, #ECE9D8 15%, #ECE9D8 66%, #E8E2D3 80%, #DCD6C1 95%, #DCDDC9);
+}
+
+statusbar > frame {
+  margin: -6px -10px;
+  border: none;
+  border-radius: 0;
+  box-shadow: none;
+}
+
+statusbar > frame > box {
+  margin: -1px -2px -3px;
+}
+
+statusbar > box {
+  padding: 1px 2px 0;
+}
+
+.statusbar statusbar, .statusbar statusbar > box, .statusbar statusbar > frame {
+  background: transparent;
+}
+
+.statusbar > .status-pane:not(:last-child) {
+  background-image: linear-gradient(to left, white 0.8px, #C4C1AA 0.8px, #C4C1AA 1.6px, transparent 1.6px);
+}
+
 button {
   min-height: 21px;
   padding: 0 10px;
@@ -244,9 +272,6 @@ entry:disabled, spinbutton:disabled {
   border-color: #C9C7BA;
   background-color: #ECE9D8;
   color: #A1A192;
-}
-entry.chicago95-read-only:not(:disabled) {
-  background-color: #ECE9D8;
 }
 
 selection, entry selection, text selection, .view:selected, row:selected, treeview.view:selected, menuitem:hover, modelbutton:hover, iconview:selected, calendar:selected {
@@ -1274,6 +1299,10 @@ scrollbar.vertical:disabled trough {
   background-image: url("assets/stepper-up-disabled.svg"), url("assets/stepper-down-disabled.svg"), linear-gradient(to right, #EEEDE5 0%, #F4F3EE 50%, #FEFEFB 100%);
 }
 
+entry.chicago95-read-only:not(:disabled) {
+  background-color: #ECE9D8;
+  background-image: none;
+}
 /* Shared native dropdown/spin-box geometry; GTK retains its native button arrangement. */
 combobox, dropdown { padding: 0; margin: 0; border: none; background: transparent; }
 combobox button.combo, combobox button, dropdown > button.toggle, spinbutton:not(.vertical) {
@@ -1323,12 +1352,32 @@ combobox:disabled arrow, combobox:disabled > box > button > box > arrow:disabled
 dropdown:disabled arrow { background-image: url("assets/stepper-down-disabled.svg"); }
 spinbutton:not(.vertical):disabled button.up { background-image: url("assets/stepper-up-disabled.svg"); }
 spinbutton:not(.vertical):disabled button.down { background-image: url("assets/stepper-down-disabled.svg"); }
+combobox > box > button.combo:only-child, dropdown > button.toggle {
+  padding: 0 1px;
+}
+combobox:disabled > box > button.combo:only-child, dropdown:disabled > button.toggle {
+  border-color: #C9C7BA;
+}
 combobox:hover button, dropdown:hover > button.toggle, spinbutton:not(.vertical):hover {
   border-color: #E59700;
 }
 combobox:active button, dropdown:active > button.toggle, spinbutton:not(.vertical):active {
   border-color: #6F8DDB;
 }
+dropdown > button.toggle > box > stack > row label {
+  margin-top: -1px;
+  margin-bottom: 1px;
+}
+combobox > box > button.combo:only-child > box > arrow,
+dropdown > button.toggle > box > arrow { background-image: url("../combo/arrow-rest.svg"); }
+combobox > box > button.combo:only-child:hover > box > arrow,
+dropdown > button.toggle:hover > box > arrow { background-image: url("../combo/arrow-hover.svg"); }
+combobox > box > button.combo:only-child:active > box > arrow,
+dropdown > button.toggle:active > box > arrow,
+combobox > box > button.combo:only-child:checked > box > arrow,
+dropdown > button.toggle:checked > box > arrow { background-image: url("../combo/arrow-pressed.svg"); }
+combobox > box > button.combo:only-child:disabled > box > arrow,
+dropdown > button.toggle:disabled > box > arrow { background-image: url("../combo/arrow-disabled.svg"); }
 spinbutton > button > image { -gtk-icon-size: 0; min-width: 0; min-height: 0; opacity: 0; }
 combobox arrow, dropdown arrow { -gtk-icon-size: 0; }
 
@@ -1681,4 +1730,16 @@ window.maximized headerbar button.titlebutton.maximize:backdrop:disabled, window
   background-image: url("../caption/restore-deactivated-inactive.svg");
   background-color: transparent;
   box-shadow: none;
+}
+window.csd:not(.popup):not(.unified):not(.maximized):not(.fullscreen):not(.tiled):not(.tiled-top):not(.tiled-bottom):not(.tiled-left):not(.tiled-right) {
+  border: none;
+  border-radius: 6px 6px 0 0;
+  padding: 0 4px 4px;
+  margin: 0;
+  background-color: #ECE9D8;
+  background-image: none;
+  box-shadow: inset 0 -4px #0048F1, inset 4px 0 #0855DD, inset -4px 0 #0048F1, inset 0 -3px #003DDD, inset 3px 0 #166AEE, inset -3px 0 #003DDD, inset 0 -2px #001EA0, inset 2px 0 #0831D9, inset -2px 0 #001EA0, inset 0 -1px #00138C, inset 1px 0 #0019CF, inset -1px 0 #00138C;
+}
+window.csd:not(.popup):not(.unified):not(.maximized):not(.fullscreen):not(.tiled):not(.tiled-top):not(.tiled-bottom):not(.tiled-left):not(.tiled-right):backdrop {
+  box-shadow: inset 0 -4px #7586DC, inset 4px 0 #758CDC, inset -4px 0 #7586DC, inset 0 -3px #7587DD, inset 3px 0 #758CDD, inset -3px 0 #7587DD, inset 0 -2px #6D74CD, inset 2px 0 #7480DC, inset -2px 0 #6D74CD, inset 0 -1px #4F53BC, inset 1px 0 #5B68CD, inset -1px 0 #4F53BC;
 }

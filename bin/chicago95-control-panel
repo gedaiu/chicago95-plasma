@@ -164,6 +164,7 @@ COMPONENTS_BY_KEY = {
     "ICONS": ("look",),
     "FONT": ("look",),
     "FONT_SCOPE": ("look",),
+    "FONT_SMOOTHING": ("look", "taskbar"),
     **{
         event.key: ("animations",)
         for event in chicago95animations.read_animations(chicago95animations.table_path()).events
@@ -3954,7 +3955,7 @@ class ClassicAppletDelegate(QStyledItemDelegate):
             painter.setTransform(inverse, True)
             font = chicago95ui.device_grid_font(item.font, scale)
             if self.xp_luna:
-                font.setStyleStrategy(QFont.NoAntialias)
+                chicago95ui.font_rendering(font, QFont.NoAntialias)
                 font.setHintingPreference(QFont.PreferFullHinting)
                 font.setKerning(False)
             caption_gap = 6 if xp else 3
@@ -4201,7 +4202,7 @@ class PropertiesPage(QWidget):
         if self.luna_display:
             font = chicago95ui.ui_font()
             font.setFamilies(["Tahoma", "Liberation Sans", "Noto Sans"])
-            font.setStyleStrategy(QFont.NoAntialias)
+            chicago95ui.font_rendering(font, QFont.NoAntialias)
             self.setFont(font)
         elif aero_taskbar:
             font = chicago95ui.ui_font()
@@ -4881,6 +4882,8 @@ def fonts_tab(settings, actions):
         [("Everywhere", "everywhere"), ("On the desktop only", "desktop"), ("Leave my fonts alone", "none")],
         default="everywhere",
     )
+    smoothing = tab.flag("FONT_SMOOTHING", "Smooth theme text")
+    smoothing.setToolTip("Use grayscale antialiasing. Reopen applications to refresh their font rendering.")
     return tab
 
 
@@ -6576,7 +6579,7 @@ class ExplorerSidebar(QWidget):
         if not win2000:
             font = QFont("Verdana")
             font.setPixelSize(10)
-            font.setStyleStrategy(QFont.NoAntialias)
+            chicago95ui.font_rendering(font, QFont.NoAntialias)
             font.setHintingPreference(QFont.PreferFullHinting)
             font.setKerning(False)
             self.setFont(font)
@@ -7571,7 +7574,7 @@ class ControlPanel(QMainWindow):
         category_font.setFamilies(["Tahoma", "Wine Tahoma", "Liberation Sans", "DejaVu Sans"])
         category_font.setPixelSize(11 if self.xp_luna else 12)
         category_font.setBold(self.xp_luna)
-        category_font.setStyleStrategy(QFont.NoAntialias)
+        chicago95ui.font_rendering(category_font, QFont.NoAntialias)
         layout = QVBoxLayout(page)
         layout.setContentsMargins(18, 19 if self.xp_luna else 17, 16, 16)
         layout.setSpacing(8)

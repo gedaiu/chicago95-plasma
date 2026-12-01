@@ -11,6 +11,7 @@ Item {
     id: tip
 
     property string title
+    property bool smoothText: false
     property var windowId
     property int previewSize: 0
     property string look: "1995"
@@ -63,7 +64,7 @@ Item {
         font.pixelSize: 11
         color: "#000000"
         renderType: Text.NativeRendering
-        antialiasing: false
+        antialiasing: tip.smoothText
     }
     Item {
         id: preview

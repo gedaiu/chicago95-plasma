@@ -612,6 +612,12 @@ PlasmoidItem {
                         when: Plasmoid.configuration.taskbarStyle === "classic"
                         value: Plasmoid.configuration.referenceDpi
                     }
+                    Binding {
+                        target: face.item
+                        property: "smoothText"
+                        when: Plasmoid.configuration.taskbarStyle !== "aero"
+                        value: Plasmoid.configuration.smoothText
+                    }
                     // The pointer resting on the button: the window's title in the classic flat tooltip and, with a
                     // preview size chosen in the Control Panel, a live picture of the window above it (TaskToolTip.qml).
                     // The drag area sits inside the tooltip area, as the Quick Launch cell's does: a hover-enabled
@@ -660,6 +666,12 @@ PlasmoidItem {
                                 property: "look"
                                 when: Plasmoid.configuration.taskbarStyle === "classic" && tip.item !== null
                                 value: Plasmoid.configuration.look
+                            }
+                            Binding {
+                                target: tip.item
+                                property: "smoothText"
+                                when: Plasmoid.configuration.taskbarStyle === "classic"
+                                value: Plasmoid.configuration.smoothText
                             }
                             Binding {
                                 target: tip.item

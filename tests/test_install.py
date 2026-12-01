@@ -460,6 +460,26 @@ def test_task_button_width_flag_is_saved_with_the_other_choices(tmp_path):
     assert read_saved_settings(tmp_path)["TASK_BUTTON_WIDTH"] == "220"
 
 
+def test_font_smoothing_choice_is_saved_and_can_be_turned_off(tmp_path):
+    profile = tmp_path / ".config/fontconfig/conf.d/63-chicago95-font-smoothing.conf"
+    enabled = run_setup(tmp_path, "--components=sounds", "--font-smoothing=yes")
+    assert enabled.returncode == 0, enabled.stdout + enabled.stderr
+    assert read_saved_settings(tmp_path)["FONT_SMOOTHING"] == "yes"
+    assert profile.read_bytes() == (REPO / "config/fontconfig" / profile.name).read_bytes()
+
+    disabled = run_setup(tmp_path, "--components=sounds", "--font-smoothing=no")
+    assert disabled.returncode == 0, disabled.stdout + disabled.stderr
+    assert read_saved_settings(tmp_path)["FONT_SMOOTHING"] == "no"
+    assert not profile.exists()
+
+
+@pytest.mark.parametrize(("choice", "value"), (("yes", "true"), ("no", "false")))
+def test_font_smoothing_is_written_to_the_running_taskbar(tmp_path, choice, value):
+    written = taskbar_script_written(tmp_path, f"SETUP_FONT_SMOOTHING={choice}")
+
+    assert f"widget.writeConfig('smoothText', {value});" in written
+
+
 def test_panel_layout_for_a_new_taskbar_uses_the_chosen_task_button_width(tmp_path):
     layout = run_bash_with_steps(
         tmp_path, f"SETUP_TASK_BUTTON_WIDTH=220 PANEL_HEIGHT=28 panel_layout_script {REPO}/plasmoids/panel-layout.js"
@@ -2171,27 +2191,41 @@ def test_classic_tab_override_is_removed_when_switching_to_luna(tmp_path):
     assert "chicago95-scrollbars.css" not in css.read_text()
 
 
-def test_progress_override_is_shared_idempotent_and_removed_for_luna(tmp_path):
+def gtk3_theme_sheet(home, theme="Chicago95"):
+    sheet = home / f".themes/{theme}/gtk-3.0/gtk.css"
+    sheet.parent.mkdir(parents=True)
+    sheet.write_text("/* stock theme */\n")
+    return sheet
+
+
+def test_progress_override_is_shared_and_leaves_gtk3_user_styles_at_user_priority(tmp_path):
+    gtk3 = gtk3_theme_sheet(tmp_path)
+    gtk3_user = tmp_path / ".config/gtk-3.0/gtk.css"
+    gtk3_user.parent.mkdir(parents=True)
+    personal = "/* personal GTK rules */\n"
+    gtk3_user.write_text(
+        personal + "/* Chicago95 progress BEGIN */\nentry { background: white; }\n/* Chicago95 progress END */\n"
+    )
     run_bash_with_steps(tmp_path, "import_gtk_progress Chicago95; import_gtk_progress Chicago95")
     source = (REPO / "config/gtk-progress-classic.css").read_text()
-    for version in ("3.0", "4.0"):
-        css = tmp_path / f".config/gtk-{version}/gtk.css"
+    gtk4 = tmp_path / ".config/gtk-4.0/gtk.css"
+    for css in (gtk3, gtk4):
         assert css.read_text().count("/* Chicago95 progress BEGIN */") == 1
         assert source in css.read_text()
         assert (REPO / "config/gtk-frames-classic.css").read_text() in css.read_text()
         assert "Shared native dropdown/spin-box geometry" in css.read_text()
         assert "Classic trackbars" in css.read_text()
+    assert gtk3_user.read_text() == personal
     run_bash_with_steps(tmp_path, "import_gtk_progress Chicago95Luna")
-    for version in ("3.0", "4.0"):
-        assert "progressbar" not in (tmp_path / f".config/gtk-{version}/gtk.css").read_text()
-        assert "frame > label" not in (tmp_path / f".config/gtk-{version}/gtk.css").read_text()
-        assert "spinbutton" not in (tmp_path / f".config/gtk-{version}/gtk.css").read_text()
+    assert gtk3_user.read_text() == personal
+    for selector in ("progressbar", "frame > label", "spinbutton"):
+        assert selector not in gtk4.read_text()
 
 
 def test_win98_thunar_menu_installs_its_grip_and_switches_with_the_look(tmp_path):
+    sheet = gtk3_theme_sheet(tmp_path)
     apply = "import_gtk_progress Chicago95"
     run_bash_with_steps(tmp_path, f"SETUP_LOOK=1998; {apply}; {apply}")
-    sheet = tmp_path / ".config/gtk-3.0/gtk.css"
     grip = sheet.with_name("win98-rebar.svg")
     assert grip.read_bytes() == (REPO / "config" / grip.name).read_bytes()
     assert sheet.read_text().count(f'url("{grip.name}")') == 1
@@ -2203,23 +2237,25 @@ def test_win98_thunar_menu_installs_its_grip_and_switches_with_the_look(tmp_path
 
 @pytest.mark.parametrize(("look", "style"), (("2000", "Chicago95"), ("2001", "Chicago95"), ("luna", "Chicago95Luna")))
 def test_thunar_tahoma_menu_follows_the_style_and_dpi(tmp_path, look, style):
+    sheet = gtk3_theme_sheet(tmp_path, style)
     apply = f"SETUP_LOOK={look} SETUP_DPI=120 import_gtk_progress {style}"
     run_bash_with_steps(tmp_path, f"{apply}; {apply}")
     config = tmp_path / ".config"
     rule = config / "fontconfig/conf.d/62-chicago95-thunar-tahoma.conf"
     assert rule.read_bytes() == (REPO / "config/fontconfig" / rule.name).read_bytes()
     marker = "Windows 2000 and XP use Tahoma for Explorer"
-    assert (config / "gtk-3.0/gtk.css").read_text().count(marker) == 1
+    assert sheet.read_text().count(marker) == 1
     assert marker not in (config / "gtk-4.0/gtk.css").read_text()
     run_bash_with_steps(tmp_path, f"SETUP_LOOK={look} SETUP_DPI=96 import_gtk_progress {style}")
     assert not rule.exists()
-    assert marker not in (config / "gtk-3.0/gtk.css").read_text()
+    assert marker not in sheet.read_text()
 
 
 def test_luna_radio_uses_120dpi_assets_in_both_gtk_versions(tmp_path):
+    gtk3 = gtk3_theme_sheet(tmp_path, "Chicago95Luna")
     run_bash_with_steps(tmp_path, "SETUP_DPI=120; import_gtk_progress Chicago95Luna; import_gtk_progress Chicago95Luna")
     art = (tmp_path / ".themes/Chicago95Luna/radio-120dpi/face-normal.svg").as_uri()
-    sheets = [tmp_path / f".config/gtk-{version}/gtk.css" for version in ("3.0", "4.0")]
+    sheets = [gtk3, tmp_path / ".config/gtk-4.0/gtk.css"]
     for sheet in sheets:
         css = sheet.read_text()
         assert css.count("/* Chicago95 progress BEGIN */") == 1

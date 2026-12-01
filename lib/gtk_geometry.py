@@ -2,8 +2,14 @@
 
 from math import ceil
 
+if __package__:
+    from .classic_theme import PROGRESS_SEGMENTS
+else:
+    from classic_theme import PROGRESS_SEGMENTS
+
 BASE_DPI = 96
 GTK3_HEADER_SPACING = 6
+GTK3_RESIZE_BORDER_120 = 2
 GTK3_ADJACENT_CAPTION = "headerbar.titlebar button.titlebutton + button.titlebutton"
 
 # GTK 3 falls back to 150×80 length minima when the trough CSS sets a zero
@@ -37,3 +43,40 @@ def gtk3_caption_gaps(gap, *, close_gap=None, trailing_margin=0):
         for direction, side in (("ltr", "left"), ("rtl", "right"))
         for suffix, value in gaps
     )
+
+
+def gtk_progress_120_css(*, gtk3=False):
+    """Keep the repeat period on the device grid at 125% output scale."""
+    chunk, gap = PROGRESS_SEGMENTS[120]
+    fill, period = css_pixels(chunk, 120), css_pixels(chunk + gap, 120)
+    rules = []
+    axes = [("horizontal", "right", "left top"), ("horizontal:dir(rtl)", "left", "right top")]
+    # GTK 3's tiled vertical fill gives cleaner edges at fractional scale.
+    if not gtk3:
+        axes.append(("vertical", "top", "left bottom"))
+    for selector, direction, position in axes:
+        rules.append(f"""
+progressbar.{selector} > trough > progress:not(.pulse) {{
+  background-image: repeating-linear-gradient(to {direction},
+    @selected_bg_color 0, @selected_bg_color {fill:g}px, transparent {fill:g}px, transparent {period:g}px);
+  background-size: 100% 100%;
+  background-position: {position};
+}}
+""")
+    if gtk3:
+        # The integer backing grid places the horizontal fill one logical
+        # pixel further in than the bevel. Compensate on the fill's axis.
+        rules.append("""
+progressbar.horizontal > trough > progress:not(.pulse) { margin-left: -1px; margin-right: 1px; }
+progressbar.horizontal:dir(rtl) > trough > progress:not(.pulse) { margin-left: 1px; margin-right: -1px; }
+""")
+    else:
+        # GSK snaps the cross-axis allocation at 125%. Reserve the nearest
+        # logical size for the 19-device-pixel fill, inside the existing bevel.
+        rules.append("""
+progressbar.horizontal > trough,
+progressbar.horizontal > trough > progress { min-height: 15px; }
+progressbar.vertical > trough,
+progressbar.vertical > trough > progress { min-width: 15px; }
+""")
+    return "".join(rules)

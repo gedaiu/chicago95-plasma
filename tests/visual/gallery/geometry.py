@@ -1,0 +1,54 @@
+"""Translate gallery allocations onto the output pixel grid."""
+
+import math
+from itertools import product
+
+
+def pixels(value, scale):
+    return math.floor(value * scale + 0.5)
+
+
+def device_bounds(rect, scale, origin):
+    x, y, width, height = rect
+    x0, y0 = origin
+    left, top = pixels(x0 + x, scale), pixels(y0 + y, scale)
+    right = pixels(x0 + x + width, scale)
+    bottom = pixels(y0 + y + height, scale)
+    return left - pixels(x0, scale), top - pixels(y0, scale), right - left, bottom - top
+
+
+def match_device_width(x, width, scale, origin):
+    """Keep the Windows span where GTK 3 can place an integer allocation."""
+    expected_width = pixels(x + width, scale) - pixels(x, scale)
+    for candidate in (x, x - 1, x + 1, x - 2, x + 2):
+        left = pixels(origin + candidate, scale)
+        right = pixels(origin + candidate + width, scale)
+        if right - left == expected_width:
+            return candidate
+    return x
+
+
+def fit_axis(start, extent, expected_start, expected_extent, origin, scale, *, minimum=1, fixed_start=False):
+    """Choose the closest logical allocation that paints the native pixel span."""
+    logical_extent = expected_extent / scale
+    widths = {math.floor(logical_extent), math.ceil(logical_extent)}
+    origin_pixel = pixels(origin, scale)
+    positions = (start,) if fixed_start else range(start - 2, start + 3)
+    candidates = []
+    for leading, size in product(positions, widths):
+        painted_start = pixels(origin + leading, scale)
+        painted_end = pixels(origin + leading + size, scale)
+        if size >= max(1, minimum) and painted_end - painted_start == expected_extent:
+            displacement = abs(painted_start - origin_pixel - expected_start)
+            candidates.append((displacement, abs(leading - start), abs(size - extent), leading, size))
+    if candidates:
+        return min(candidates)[-2:]
+    return start, extent
+
+
+def fit_control(rect, expected, origin, scale, minimum=(1, 1)):
+    x, y, width, height = rect
+    left, top, target_width, target_height = expected
+    x, width = fit_axis(x, width, left, target_width, origin[0], scale, minimum=minimum[0])
+    y, height = fit_axis(y, height, top, target_height, origin[1], scale, minimum=minimum[1])
+    return x, y, width, height

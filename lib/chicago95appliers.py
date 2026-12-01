@@ -559,7 +559,8 @@ def switcher_settings(setup):
         ".pragma library\n"
         f"var previewSize = {preview_size(choices)};\n"
         f"var look = {js_string(choices['START_MENU_STYLE'])};\n"
-        f"var face = {js_string(face_hex(choices))};\n",
+        f"var face = {js_string(face_hex(choices))};\n"
+        f"var smoothText = {str(choices['FONT_SMOOTHING'] == 'yes').lower()};\n",
     )
     setup.show_copy(
         f"(Alt+Tab: previews {preview_size(choices)}, look {choices['START_MENU_STYLE']})", ui / "settings.js"
@@ -714,6 +715,8 @@ def taskbar_script(setup):
                 widget.writeConfig('look', {look});
                 widget.writeConfig('taskbarStyle', {style});
                 widget.writeConfig('bevel', {bevel});
+                if (applet !== 'org.chicago95.trayframe')
+                    widget.writeConfig('smoothText', {str(choices["FONT_SMOOTHING"] == "yes").lower()});
             }}));
         {launchers_script}
     }})"""

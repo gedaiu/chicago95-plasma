@@ -8,13 +8,54 @@ from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "aurorae"))
 sys.path.insert(0, str(Path(__file__).resolve().parents[2] / "lib"))
 from gtk_geometry import css_pixels, gtk3_caption_gaps  # noqa: E402
-from make_aero_aurorae import AURORAE_STATES, BUTTON_FACES, button_state, caption_rim, palette  # noqa: E402
+from gtk_header import restored_csd, rule  # noqa: E402
+from make_aero_aurorae import AURORAE_STATES, BUTTON_FACES, button_state, caption_rim, palette, rounded_path  # noqa: E402
 
 FACE_HEIGHT = palette.BUTTON_HEIGHT
 GTK4_CAPTION_TOP = 4
 NATIVE_CAPTION_DPI = 144
 MAXIMIZED_CAPTION_TOP = css_pixels(-1, NATIVE_CAPTION_DPI)
 GTK4_144_DPI_OFFSETS = {"minimize": css_pixels(2, NATIVE_CAPTION_DPI), "maximize": css_pixels(1, NATIVE_CAPTION_DPI)}
+
+
+def border_sample_width(dpi):
+    return 11 if dpi == NATIVE_CAPTION_DPI else palette.BORDER
+
+
+def frame_slice_svg(state, dpi):
+    width = border_sample_width(dpi)
+    size = 2 * width + 1
+    radius = round(palette.BOTTOM_RADIUS * width / palette.BORDER)
+
+    def contour(inset):
+        rounded = max(radius - inset, 0)
+        return rounded_path((inset, inset, size - inset, size - inset), (0, 0, rounded, rounded))
+
+    opacity = {"active": 32, "inactive": 9}[state]
+    glass = palette.GLASS[state][0]
+    rings = [(0, width, glass, opacity)]
+    for inset, role in ((0, "outer"), (1, "highlight"), (width - 2, "client_light"), (width - 1, "client_dark")):
+        rings.append((inset, inset + 1, *palette.FRAME_LINES[role][state]))
+    paths = "".join(
+        f'<path d="{contour(outer)}{contour(inner)}" fill="{colour}" '
+        f'fill-opacity="{alpha / 255:.4f}" fill-rule="evenodd"/>'
+        for outer, inner, colour, alpha in rings
+    )
+    return f'<svg xmlns="http://www.w3.org/2000/svg" width="{size}" height="{size}">{paths}</svg>\n'
+
+
+def frame_css(directory, gtk4, dpi):
+    frame = restored_csd(not gtk4)
+    sample = border_sample_width(dpi)
+    width = css_pixels(sample, dpi) if dpi == NATIVE_CAPTION_DPI else palette.BORDER
+    assets = directory if gtk4 else directory.parent
+    return rule(
+        frame,
+        margin="0", padding="0", border_radius="0", box_shadow="none",
+        border_style="solid", border_color="transparent", border_width=f"0 {width:.6g}px {width:.6g}px",
+        background_clip="padding-box",
+        border_image=f'url("{assets / "frame-active.svg"}") {sample} stretch',
+    ) + rule(f"{frame}:backdrop", border_image_source=f'url("{assets / "frame-inactive.svg"}")')
 
 
 def caption_widths(gtk4, dpi):
@@ -228,7 +269,7 @@ window.maximized:not(.nautilus-window) headerbar button.titlebutton.maximize {{
                 f"background-image: {graphic}; "
                 f"background-size: {width}px {FACE_HEIGHT}px; }}"
             )
-    return "\n".join(rules)
+    return "\n".join(rules) + "\n" + frame_css(directory, gtk4, dpi)
 
 
 if __name__ == "__main__":
@@ -237,6 +278,8 @@ if __name__ == "__main__":
         dpi = int(sys.argv[3]) if len(sys.argv) > 3 else 96
         write_caption_faces(directory, gtk4=True, dpi=dpi)
         write_caption_faces(directory / "gtk3", dpi=dpi)
+        for state in ("active", "inactive"):
+            (directory / f"frame-{state}.svg").write_text(frame_slice_svg(state, dpi))
     else:
         directory = Path(sys.argv[1])
         dpi = int(sys.argv[2]) if len(sys.argv) > 2 else 96

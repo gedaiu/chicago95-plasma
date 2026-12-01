@@ -236,6 +236,18 @@ def test_active_task_label_is_bold(ours, look):
         assert abs(ink_per_column(mine, left, right) - ink_per_column(original, left, right)) < 1.0, (left, pressed)
 
 
+def test_windows_2000_task_labels_have_smoothed_edges_at_150_percent(desktops):
+    screen = desktops("2000", setup_scale=1.5, scale=1.5, launchers=0, tray_icons=0, font_smoothing="yes")
+    bar = bottom_rows(screen, 44)
+    icons = squares(bar, 0, bar.width)
+    assert len(icons) == 2
+    for _, _, icon_right, _ in icons:
+        # Sample only the label, away from the bevel and the active button's light checkerboard.
+        label = bar.crop((icon_right + 1, 15, icon_right + 145, 35))
+        edge_shades = [color for _, color in label.getcolors(label.width * label.height) if 8 < max(color) < 192]
+        assert len(edge_shades) > 10
+
+
 @pytest.mark.parametrize("look", SESSION_LOOKS)
 def test_tray_box_has_the_originals_edges(ours, look):
     original, mine = taskbar(look), ours(look)

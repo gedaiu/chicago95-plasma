@@ -43,11 +43,12 @@ def rendering(tmp_path, pixel_size):
     }
 
 
-def fontconfig_environment(tmp_path, rule=RULE):
+def fontconfig_environment(tmp_path, rule=RULE, *extra_rules):
     config = tmp_path / "fonts.conf"
+    rules = "".join(f"  <include>{path}</include>\n" for path in (rule, *extra_rules))
     config.write_text(
         f'<?xml version="1.0"?>\n<!DOCTYPE fontconfig SYSTEM "urn:fontconfig:fonts.dtd">\n<fontconfig>\n'
-        f'  <include ignore_missing="yes">/etc/fonts/fonts.conf</include>\n  <include>{rule}</include>\n</fontconfig>\n'
+        f'  <include ignore_missing="yes">/etc/fonts/fonts.conf</include>\n{rules}</fontconfig>\n'
     )
     return {
         "PATH": "/usr/bin:/bin",
@@ -56,6 +57,26 @@ def fontconfig_environment(tmp_path, rule=RULE):
         "FONTCONFIG_FILE": str(config),
         "XDG_CONFIG_HOME": str(tmp_path / "config"),
     }  # the user's fonts, not their fontconfig rules
+
+
+def test_smoothing_can_override_native_xp_tahoma_without_affecting_other_fonts(tmp_path):
+    native = REPO / "config/fontconfig/62-chicago95-xp-ui-font.conf"
+    smoothing = REPO / "config/fontconfig/63-chicago95-font-smoothing.conf"
+
+    def match(family, environment):
+        return subprocess.check_output(
+            ["fc-match", "-f", "%{family[0]}|%{antialias}|%{rgba}", f"{family}:pixelsize=11"],
+            env=environment, text=True,
+        )
+
+    environment = fontconfig_environment(tmp_path, native)
+    if not match("Tahoma", environment).startswith("Tahoma|"):
+        pytest.skip("Requires the imported Tahoma font")
+    assert match("Tahoma", environment) == "Tahoma|False|5"
+    unrelated = match("DejaVu Sans", environment)
+    environment = fontconfig_environment(tmp_path, native, smoothing)
+    assert match("Tahoma", environment) == "Tahoma|True|5"
+    assert match("DejaVu Sans", environment) == unrelated
 
 
 def test_thunar_monochrome_hinting_only_applies_to_small_tahoma(tmp_path):

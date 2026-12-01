@@ -73,11 +73,15 @@ def test_native_gtk_controls_match_the_window_palette(qt_app, tmp_path, look):
 
 
 def test_installed_theme_keeps_a_pristine_copy_for_scheme_changes(tmp_path):
-    from gtk_palette import sync_installed
+    from gtk_palette import control_rules, replace_control_rules, sync_installed
     from PySide6.QtGui import QColor
 
     installed = tmp_path / ".themes/Chicago95"
     installed.mkdir(parents=True)
+    sheet = installed / "gtk-3.0/gtk.css"
+    sheet.parent.mkdir()
+    controls = "entry { background: white; }\n"
+    sheet.write_text(replace_control_rules("@define-color bg_color #c0c0c0;\n", controls))
     image = Image.new("RGBA", (1, 1), (192, 192, 192, 255))
     image.save(installed / "face.png")
     scheme = {key: QColor(value) for key, value in WARM.items()}
@@ -86,6 +90,10 @@ def test_installed_theme_keeps_a_pristine_copy_for_scheme_changes(tmp_path):
     scheme["face"] = QColor("#b0c8d0")
     sync_installed(scheme, "2000", home=tmp_path)
     assert Image.open(installed / "face.png").getpixel((0, 0)) == (176, 200, 208, 255)
+    css = sheet.read_text()
+    assert "@define-color bg_color #b0c8d0;" in css
+    assert control_rules(css) == controls
+    assert css.count(controls) == 1
     original = tmp_path / ".local/share/chicago95/gtk-original/face.png"
     assert Image.open(original).getpixel((0, 0)) == (192, 192, 192, 255)
 

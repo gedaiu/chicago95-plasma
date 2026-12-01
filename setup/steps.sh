@@ -339,7 +339,7 @@ drop_static_busy_frames() { # the busy cursors open on a flat black/white frame 
 }
 
 import_gtk_progress() {
-  local version target radio_assets="" input_assets=""
+  local version target theme_sheet radio_assets="" input_assets=""
   [ "${SETUP_DRY_RUN:-0}" = 1 ] && return 0
   if [ "$1" = Chicago95 ] && [ "${SETUP_DPI:-96}" = 120 ] && [[ "${SETUP_LOOK:-}" =~ ^(1998|2000|2001)$ ]]; then
     radio_assets="$STATE_DIR/gtk-classic-radio"
@@ -362,46 +362,60 @@ import_gtk_progress() {
   elif cmp -s "$REPO/config/fontconfig/$thunar_rule" "$fontconfig_dir/$thunar_rule"; then
     run rm -f "$fontconfig_dir/$thunar_rule"
   fi
-  if [ "$1" = Chicago95 ] && [[ "${SETUP_LOOK:-}" =~ ^(1998|2000)$ ]]; then
-    put_file "$REPO/config/win98-rebar.svg" "$HOME/.config/gtk-3.0/win98-rebar.svg"
+  if [ "$1" = Chicago95 ] && [[ "${SETUP_LOOK:-}" =~ ^(1998|2000)$ ]] && [ -f ~/.themes/Chicago95/gtk-3.0/gtk.css ]; then
+    put_file "$REPO/config/win98-rebar.svg" "$HOME/.themes/Chicago95/gtk-3.0/win98-rebar.svg"
   fi
   for version in 3.0 4.0; do
     target=~/.config/gtk-$version/gtk.css
+    theme_sheet="$HOME/.themes/$1/gtk-$version/gtk.css"
     backup "$target"
+    if [ "$version" = "3.0" ]; then
+      backup "$theme_sheet"
+    fi
     mkdir -p "$(dirname "$target")"
     python3 - "$target" "$REPO/config/gtk-progress-classic.css" "$1" "$version" \
-      "$radio_assets" "${SETUP_LOOK:-}" "${SETUP_DPI:-96}" "$thunar_tahoma" "$input_assets" <<'PYPROGRESS'
-import re
+      "$radio_assets" "${SETUP_LOOK:-}" "${SETUP_DPI:-96}" "$thunar_tahoma" "$input_assets" \
+      "$(face_hex)" "${SETUP_BEVEL:-1995}" "$theme_sheet" <<'PYPROGRESS'
 import sys
 from pathlib import Path
 from string import Template
 
 target, source = map(Path, sys.argv[1:3])
 sys.path.insert(0, str(source.parent.parent / "lib"))
-from gtk_inputs import classic_checkbox_css, classic_gtk3_buttons, classic_radio_css, input_css, win95_gtk3_controls_css
+from classic_theme import CLASSIC_LOOKS
+from gtk_inputs import (
+    classic_checkbox_css, classic_gtk3_buttons, classic_gtk3_controls_css,
+    classic_radio_css, input_css,
+)
 from gtk_sliders import slider_css
 from gtk_header import without_gtk4_properties
-from gtk_geometry import GTK3_PROGRESS_LENGTHS
-from gtk4_classic import win95_gtk4_controls_css
-begin, end = "/* Chicago95 progress BEGIN */", "/* Chicago95 progress END */"
+from gtk_geometry import GTK3_PROGRESS_LENGTHS, gtk_progress_120_css
+from gtk4_classic import classic_gtk4_controls_css
+from gtk_palette import replace_control_rules
 text = target.read_text() if target.exists() else ""
-text = re.sub(re.escape(begin) + r".*?" + re.escape(end) + r"\n?", "", text, flags=re.S)
 block = ""
 if sys.argv[3] == "Chicago95Aero":
     toolbar = "gtk-toolbar-icons-gtk3.css" if sys.argv[4] == "3.0" else "gtk-toolbar-icons.css"
     text = text.replace(source.with_name(toolbar).read_text(), "")
 if sys.argv[3] == "Chicago95":
+    from PySide6.QtGui import QColor
+    from chicago95ui import bevel_colors
+
+    look, dpi, assets = sys.argv[6], int(sys.argv[7]), Path(sys.argv[9])
+    face = sys.argv[10]
+    colours = {"face": face, **{role: color.name() for role, color in bevel_colors(QColor(face), sys.argv[11]).items()}}
     block = (source.read_text() + source.with_name("gtk-frames-classic.css").read_text()
              + input_css(Path.home() / ".themes/Chicago95", sys.argv[4])
-             + slider_css(sys.argv[4], sys.argv[6], assets=Path(sys.argv[9])))
+             + slider_css(sys.argv[4], look, assets=assets, colours=colours, dpi=dpi))
     if sys.argv[5]:
         block += classic_radio_css(Path(sys.argv[5]), sys.argv[6], gtk3=sys.argv[4] == "3.0")
-    if sys.argv[4] == "3.0" or sys.argv[6] == "1995":
-        block += classic_checkbox_css(Path(sys.argv[9]), sys.argv[6], dpi=int(sys.argv[7]))
+    if sys.argv[4] == "3.0" or look in CLASSIC_LOOKS:
+        block += classic_checkbox_css(assets, look, dpi=dpi, colours=colours, gtk3=sys.argv[4] == "3.0")
     if sys.argv[4] == "3.0":  # GTK 3 warns on every start about properties only GTK 4 knows
-        block += classic_gtk3_buttons()
-        if sys.argv[6] == "1995":
-            block += win95_gtk3_controls_css(Path(sys.argv[9]))
+        block += classic_gtk3_buttons(dpi=dpi)
+        if look in CLASSIC_LOOKS:
+            block += classic_gtk3_controls_css(assets, dpi=dpi, colours=colours)
+        if look == "1995":
             block += classic_radio_css(Path(sys.argv[9]), sys.argv[6], gtk3=True)
             block += source.with_name("gtk-thunar-win95.css").read_text()
         elif sys.argv[6] == "1998":
@@ -411,9 +425,12 @@ if sys.argv[3] == "Chicago95":
             if sys.argv[6] == "2000":
                 block += source.with_name("gtk-thunar-win2000.css").read_text()
         block = without_gtk4_properties(block)
-    elif sys.argv[6] == "1995":
-        block += win95_gtk4_controls_css(Path(sys.argv[9]))
-        block += classic_radio_css(Path(sys.argv[9]), sys.argv[6])
+    elif look in CLASSIC_LOOKS:
+        block += classic_gtk4_controls_css(assets, look=look, dpi=dpi, colours=colours)
+        if look == "1995":
+            block += classic_radio_css(assets, look)
+    if look in CLASSIC_LOOKS and dpi == 120:
+        block += gtk_progress_120_css(gtk3=sys.argv[4] == "3.0")
 elif sys.argv[3] == "Chicago95Luna" and sys.argv[7] == "120":
     theme = Path.home() / ".themes/Chicago95Luna"
     rules = source.parent.parent / "luna/gtk/Chicago95Luna/radio-120dpi.css"
@@ -429,10 +446,19 @@ if sys.argv[4] == "3.0" and sys.argv[8]:
     block += rules.substitute(leading=leading, left=left, right=right, size=size, top=top, bottom=-top)
 if sys.argv[4] == "3.0" and sys.argv[3] in ("Chicago95", "Chicago95Luna", "Chicago95Aero"):
     block += GTK3_PROGRESS_LENGTHS
-if block:
-    text = text.rstrip() + "\n" + begin + "\n" + block + end + "\n"
-target.write_text(text)
+if sys.argv[4] == "3.0":
+    # Application-provided GTK 3 palettes (for example GIMP's dark mode)
+    # must be able to override these colors at application priority.
+    sheet = Path(sys.argv[12])
+    if sheet.is_file():
+        sheet.write_text(replace_control_rules(sheet.read_text(), block))
+    target.write_text(replace_control_rules(text, ""))
+else:
+    target.write_text(replace_control_rules(text, block))
 PYPROGRESS
+    if [ "$version" = "3.0" ] && [ -f "$theme_sheet" ]; then
+      record "$theme_sheet"
+    fi
     record "$target"
   done
 }
@@ -1007,8 +1033,11 @@ apply_decoration() {
   local artwork renderer package plugins theme reapply=0
   artwork=$(decoration_theme)
   theme="__aurorae__svg__$artwork"
-  if [ "$SETUP_DECORATION" = classic ] && [ "$SETUP_LOOK" = 1995 ]; then
-    kconf "$HOME/.local/share/aurorae/themes/$artwork/${artwork}rc" Layout TitleEdgeBottom 1
+  if [ "$SETUP_DECORATION" = classic ]; then
+    local layout="$HOME/.local/share/aurorae/themes/$artwork/${artwork}rc" edge border=4
+    [ "$SETUP_LOOK" != 1995 ] || kconf "$layout" Layout TitleEdgeBottom 1
+    [ "${SETUP_DPI:-96}" != 120 ] || border=3
+    for edge in Left Right Bottom; do kconf "$layout" Layout "Border$edge" "$border"; done
   fi
   renderer=$(qtpaths6 --locate-file GenericDataLocation kwin/aurorae/aurorae.qml 2>/dev/null) || renderer=
   if [ "$SETUP_DECORATION" = aero ]; then
@@ -1039,7 +1068,7 @@ apply_decoration() {
     fi
   fi
   case "$theme" in
-  org.chicago95.aero | org.chicago95.luna)
+  org.chicago95.aero | org.chicago95.luna | org.chicago95.classic)
     if [ "$(kreadconfig6 --file kwinrc --group org.kde.kdecoration2 --key theme)" = "$theme" ]; then
       reapply=1
     fi
@@ -2135,6 +2164,10 @@ panel_layout_script() { # panel_layout_script <layout file>   the layout with th
   local width hiding hours edits=(-e "s/^panel.height = 28;/panel.height = $PANEL_HEIGHT;/" -e "s/^const look = \"1995\";/const look = \"$SETUP_START_MENU_STYLE\";/" -e "s/^const taskbarStyle = \"classic\";/const taskbarStyle = \"$SETUP_TASKBAR_STYLE\";/" -e "s/^const bevel = \"1995\";/const bevel = \"${SETUP_BEVEL:-1995}\";/")
   width=$(only_digits "${SETUP_TASK_BUTTON_WIDTH:-}")
   edits+=(-e "s/^tasks.writeConfig(\"referenceDpi\", 96);/tasks.writeConfig(\"referenceDpi\", ${SETUP_DPI:-96});/")
+  if [ "${SETUP_FONT_SMOOTHING:-no}" = yes ]; then
+    edits+=(-e '/^tasks.writeConfig("referenceDpi"/a tasks.writeConfig("smoothText", true);'
+      -e '/^clock.writeConfig("look"/a clock.writeConfig("smoothText", true);')
+  fi
   [ -n "$width" ] && edits+=(-e "/^tasks.writeConfig(\"look\", look);/a tasks.writeConfig(\"maxButtonWidth\", $width);")
   if [ -n "${SETUP_LAUNCHERS+x}" ]; then
     edits+=(-e "/^tasks.writeConfig(\"look\", look);/a tasks.writeConfig(\"launchers\", $(js_list "$SETUP_LAUNCHERS"));")
@@ -2234,7 +2267,25 @@ APP_FONT_KEYS=(font menuFont toolBarFont smallestReadableFont)
 
 PIXEL_FONT_RULE=~/.config/fontconfig/conf.d/60-chicago95-pixel-font.conf
 
-# Tahoma is smoothed text: the pixel font's no-smoothing rule would spoil it.
+install_xp_native_font_rule() {
+  local rule="${XDG_CONFIG_HOME:-$HOME/.config}/fontconfig/conf.d/62-chicago95-xp-ui-font.conf"
+  if [[ "${SETUP_FONT_SCOPE:-everywhere}" == everywhere && "$SETUP_WIDGET_STYLE:${SETUP_START_MENU_STYLE:-}" =~ ^(luna:|classic:2001$) ]]; then
+    put_file "$REPO/config/fontconfig/${rule##*/}" "$rule"
+  elif installed_by_setup "$rule"; then
+    run rm -f "$rule"
+  fi
+}
+
+step_font_smoothing() {
+  local rule="${XDG_CONFIG_HOME:-$HOME/.config}/fontconfig/conf.d/63-chicago95-font-smoothing.conf"
+  if [ "${SETUP_FONT_SMOOTHING:-no}" = yes ]; then
+    put_file "$REPO/config/fontconfig/${rule##*/}" "$rule"
+  elif installed_by_setup "$rule"; then
+    run rm -f "$rule"
+  fi
+}
+
+# Luna uses its own fontconfig rules for Tahoma.
 apply_luna_gtk_font() {
   set_gtk_font "Tahoma 8"
   backup "$PIXEL_FONT_RULE"
@@ -2291,6 +2342,7 @@ install_pixel_font_rule() {
 }
 
 step_fonts() { # SETUP_FONT_SCOPE: everywhere (all programs), desktop (title bars only) or none
+  install_xp_native_font_rule
   wants_luna && {
     step_luna_fonts
     return
@@ -2448,6 +2500,8 @@ applier_fonts() {
   fix_font_spaces
   step_fonts
 }
+
+applier_font_smoothing() { step_font_smoothing; }
 
 applier_live_blur() { ensure_live_blur; }
 

@@ -10,6 +10,23 @@ from pathlib import Path
 from PySide6.QtCore import QBuffer, QIODevice
 from PySide6.QtGui import QImage
 
+CONTROL_RULES_BEGIN = "/* Chicago95 progress BEGIN */"
+CONTROL_RULES_END = "/* Chicago95 progress END */"
+CONTROL_RULES = re.compile(rf"{re.escape(CONTROL_RULES_BEGIN)}\n(.*?){re.escape(CONTROL_RULES_END)}\n?", re.S)
+
+
+def control_rules(css):
+    match = CONTROL_RULES.search(css)
+    return match[1] if match else ""
+
+
+def replace_control_rules(css, rules):
+    css = CONTROL_RULES.sub("", css)
+    if not rules:
+        return css
+    prefix = f"{css.rstrip()}\n" if css.strip() else ""
+    return f"{prefix}{CONTROL_RULES_BEGIN}\n{rules.rstrip()}\n{CONTROL_RULES_END}\n"
+
 
 def scheme_colours(scheme, bevel):
     from chicago95ui import bevel_colors
@@ -62,7 +79,12 @@ def prepare_theme(source, output, colours):
         target = output / path.relative_to(source)
         data = path.read_bytes()
         if path.suffix == ".css":
-            data = palette_css(data.decode(), colours).encode()
+            css = palette_css(data.decode(), colours)
+            if target == output / "gtk-3.0/gtk.css":
+                # The installed sheet includes the current look and DPI rules.
+                active = control_rules(target.read_text()) if target.is_file() else ""
+                css = replace_control_rules(css, active)
+            data = css.encode()
         elif path.suffix == ".png":
             image = QImage(str(path)).convertToFormat(QImage.Format_RGBA8888)
             if image.isNull():

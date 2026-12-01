@@ -3,26 +3,31 @@
 import re
 from pathlib import Path
 
+if __package__:
+    from .classic_theme import DEFAULT_BEVEL
+else:
+    from classic_theme import DEFAULT_BEVEL
 
-def classic_top_tab_face(assets):
-    """Write the two-pixel Win95 tab bevel with stretchable straight edges."""
+
+def classic_top_tab_face(assets, colours=DEFAULT_BEVEL):
+    """Write the two-pixel classic tab bevel with stretchable straight edges."""
     assets.mkdir(parents=True, exist_ok=True)
     image = assets.resolve() / "notebook-top.svg"
     image.write_text(
         '<svg xmlns="http://www.w3.org/2000/svg" width="9" height="7" viewBox="0 0 9 7"'
         ' shape-rendering="crispEdges">\n'
         '  <path fill="#ffffff" d="M2 0h5v1H2z M1 1h1v1H1z M0 2h1v4H0z"/>\n'
-        '  <path fill="#dfdfdf" d="M2 1h5v1H2z M1 2h1v4H1z"/>\n'
-        '  <path fill="#808080" d="M7 2h1v4H7z"/>\n'
-        '  <path fill="#000000" d="M7 1h1v1H7z M8 2h1v4H8z"/>\n'
+        f'  <path fill="{colours["light"]}" d="M2 1h5v1H2z M1 2h1v4H1z"/>\n'
+        f'  <path fill="{colours["shadow"]}" d="M7 2h1v4H7z"/>\n'
+        f'  <path fill="{colours["dark"]}" d="M7 1h1v1H7z M8 2h1v4H8z"/>\n'
         '</svg>\n'
     )
     return image
 
 
-def win95_gtk4_notebook_css():
+def classic_gtk4_notebook_css(*, dpi=96):
     """Lay out the raised top tabs and page edge on the Classic pixel grid."""
-    return """
+    css = """
 notebook > header.top,
 notebook.frame > header.top {
   margin: 0;
@@ -79,6 +84,16 @@ notebook > header.top + stack:not(:only-child) {
   box-shadow: inset 1px 0 @border_light, inset -1px -1px @border_shade;
 }
 """
+
+    if dpi == 120:
+        # Keep the header and its overlap compact at 125% output scale.
+        css += """
+notebook > header.top > tabs > tab,
+notebook > header.top > tabs > tab:hover,
+notebook > header.top > tabs > tab:checked { min-height: 14px; padding: 0 3px; }
+notebook > header.top > tabs > tab:checked { padding: 0 5px 3px; }
+"""
+    return css
 
 
 def notebook_css(theme):

@@ -557,7 +557,7 @@ class RunBehaviour:
             font.setPixelSize(11)
             native_tahoma = QFontDatabase.hasFamily(family)
             if native_tahoma or self.luna_hidpi:
-                font.setStyleStrategy(QFont.NoAntialias)
+                chicago95ui.font_rendering(font, QFont.NoAntialias)
             if native_tahoma and self.layout_scale == 1:
                 font.setHintingPreference(QFont.PreferFullHinting)
                 font.setKerning(False)
@@ -643,7 +643,7 @@ class RunBehaviour:
                 font = view.font()
                 font.setFamilies(["Tahoma", "Liberation Sans", "Selawik", "Noto Sans"])
                 font.setPixelSize(11)
-                font.setStyleStrategy(QFont.NoAntialias if self.win98_hidpi else QFont.NoSubpixelAntialias)
+                chicago95ui.font_rendering(font, QFont.NoAntialias if self.win98_hidpi else QFont.NoSubpixelAntialias)
                 view.setFont(font)
             view.setTextElideMode(Qt.ElideNone)
             view.setVerticalScrollBarPolicy(Qt.ScrollBarAlwaysOn)

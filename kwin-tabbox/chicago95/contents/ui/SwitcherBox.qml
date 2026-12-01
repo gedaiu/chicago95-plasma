@@ -14,6 +14,7 @@ Item {
     property int currentIndex: 0
     property int previewSize: 0
     property string look: "1995"
+    property bool smoothText: false
     property color face: "#C0C0C0"
     property int widest: 1200   // the box never grows wider than this (the screen's nine tenths)
 
@@ -216,7 +217,7 @@ Item {
                 color: "#000000"
                 elide: Text.ElideRight
                 renderType: Text.NativeRendering
-                antialiasing: false
+                antialiasing: box.smoothText
             }
         }
     }

@@ -33,6 +33,7 @@ KWin.TabBoxSwitcher {
             previewSize: Settings.previewSize
             look: Settings.look
             face: Settings.face
+            smoothText: Settings.smoothText ?? false
             widest: Math.floor(tabBox.screenGeometry.width * 0.9)
             onActivated: index => tabBox.model.activate(index)
         }

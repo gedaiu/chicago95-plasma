@@ -10,6 +10,7 @@ Item {
     property bool pressed
     property string bevel: "1995"
     property color textColor: "#ffffff"
+    property bool smoothText: false
 
     readonly property int buttonHeight: 25
     readonly property int labelLeft: 29
@@ -48,8 +49,8 @@ Item {
             font.pixelSize: 11
             color: task.textColor
             elide: Text.ElideRight
-            renderType: Text.QtRendering
-            antialiasing: true
+            renderType: Text.NativeRendering
+            antialiasing: task.smoothText
         }
     }
 }

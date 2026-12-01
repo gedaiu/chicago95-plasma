@@ -16,6 +16,7 @@ import pytest
 from aurorae_model import Window
 from conftest import REPO, load_script
 from gallery import comparison as gallery
+from gallery.geometry import match_device_width
 from original_pixels import compare
 from PIL import Image, ImageChops, ImageColor, ImageFilter
 from plasma_session import (
@@ -121,7 +122,7 @@ def installed():
             components = (*components, "background")
         return install(
             look, folder, screen=screen, launchers=launchers, setup_scale=setup_scale, components=components,
-            settings=(*background, *settings),
+            settings=(*background, *settings), font_smoothing="no",
         )
 
     yield prepare
@@ -598,6 +599,33 @@ def exact(expected, actual, directory, mask=None, *, assert_match=True):
     )
 
 
+def test_fractional_gallery_bounds_use_the_surface_origin():
+    # The GTK 4 canvas begins at (23, 38). At 125% its Y origin lands halfway
+    # through a device pixel, while the combo's leading edge lands on a pixel.
+    # Rounding the combo relative to an already-snapped canvas drops one row.
+    rect = (10, 114, 136, 19)
+    assert gallery.device_bounds(rect, 1.25, (23, 38)) == (12, 142, 170, 24)
+    assert gallery.device_bounds(rect, 1, (23, 38)) == rect
+
+
+@pytest.mark.parametrize(("x", "width", "native_width"), ((102, 83, 103), (167, 86, 107)))
+def test_gtk3_button_placement_uses_the_native_pixel_width(x, width, native_width):
+    for origin in range(4, 8):
+        adjusted = match_device_width(x, width, 1.25, origin)
+        assert abs(adjusted - x) <= 2
+        assert gallery.device_bounds((adjusted, 0, width, 24), 1.25, (origin, 0))[2:] == (native_width, 30)
+
+
+def test_gtk4_frame_crop_keeps_the_painted_outer_row():
+    screenshot = Image.new("RGB", (20, 12))
+    bounds = (3, 1, 17, 9)
+    assert gallery.painted_bottom(screenshot, bounds) == 9
+    screenshot.paste((21, 21, 21), (3, 9, 17, 10))
+    assert gallery.painted_bottom(screenshot, bounds) == 10
+    screenshot.paste((20, 20, 20), (3, 10, 17, 11))
+    assert gallery.painted_bottom(screenshot, bounds) == 9
+
+
 def compare_gallery_frame(native, actual, scale, part, directory, *, assert_match=True):
     exact(
         gallery.frame_crop(native, scale, part),
@@ -616,13 +644,20 @@ def gallery_pair(theme, installed, visual_output, *, views=False):
         assert geometry["composition_enabled"], "Aero frame comparisons require a composited Windows reference"
     scale = geometry["dpi"] / 96
     native = {}
+    native_rgb565 = metadata.get("widget_gallery_rgb565", False)
     for state in (("views",) if views else ("active", "inactive", "interaction")):
         with Image.open(reference / f"{state}.png") as image:
-            native[state] = gallery.GalleryFrame(image.convert("RGB"), tuple(geometry["client"]), geometry["controls"])
+            image = image.convert("RGB")
+            if native_rgb565:
+                # The guest's screenshot already contains the expanded 5:6:5 channel values.
+                assert ImageChops.difference(image, rgb565(image)).getbbox() is None
+            native[state] = gallery.GalleryFrame(image, tuple(geometry["client"]), geometry["controls"])
     session = installed(metadata["look"], scale, screen=(820, 580))
-    frames = gallery.capture(session, scale, views=views)
+    frames = gallery.capture(session, scale, views=views, native_geometry=geometry)
     # Keep whole windows and frame crops current when a run selects individual controls.
     for (renderer, state), frame in frames.items():
+        if native_rgb565:
+            frame.image = rgb565(frame.image)
         exact(
             native[state].image, frame.image,
             visual_output / theme / "widget-gallery" / renderer / state,
@@ -676,6 +711,24 @@ def test_widget_gallery_navigation(navigation_gallery, control, renderer, visual
     else:
         output = visual_output / theme / "widget-controls" / renderer / control
         exact(native.control(control), actual.control(control), output)
+
+
+@pytest.mark.parametrize("navigation_gallery", ("win98", "win2k", "winxp-classic"), indirect=True)
+def test_classic_gtk4_toggle_face_matches_windows_at_120_dpi(navigation_gallery):
+    theme, scale, native, frames = navigation_gallery
+    assert scale == 1.25
+    expected = native["views"].control("button/toggled")
+    actual = frames["gtk4", "views"].control("button/toggled")
+    assert actual.size == expected.size
+    if theme == "win98":
+        # The face and both side strokes match between the horizontal edges.
+        box = (0, 1, expected.width, expected.height - 2)
+        assert ImageChops.difference(actual.crop(box), expected.crop(box)).getbbox() is None
+    else:
+        # Compare both checkerboard areas beside the caption.
+        for left, right in ((7, 30), (80, 99)):
+            box = (left, 5, right, 25)
+            assert ImageChops.difference(actual.crop(box), expected.crop(box)).getbbox() is None
 
 
 @pytest.mark.parametrize("renderer", ("gtk3", "gtk4", "kwin"))
@@ -1630,6 +1683,17 @@ def populated_taskbar_pair(desktop_scenes, theme):
 def assert_taskbar_region(desktop_scenes, theme, bounds):
     expected, actual = populated_taskbar_pair(desktop_scenes, theme)
     np.testing.assert_array_equal(np.asarray(actual.crop(bounds)), np.asarray(expected.crop(bounds)))
+
+
+def test_luna_taskbar_label_uses_the_native_white_ink(desktop_scenes):
+    expected, actual = populated_taskbar_pair(desktop_scenes, "winxp")
+
+    def ink(image):
+        label = np.asarray(image.crop((157, 12, 270, 24)))
+        # The blue button face is below the light end of both these channels.
+        return set(map(tuple, label[(label[..., 0] > 120) & (label[..., 1] > 120)]))
+
+    assert ink(expected) == ink(actual) == {(255, 255, 255)}
 
 
 @pytest.mark.parametrize(("left", "top", "size"), [

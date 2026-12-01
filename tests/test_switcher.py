@@ -12,7 +12,7 @@ from PySide6.QtQml import QQmlComponent
 from PySide6.QtQuick import QQuickView
 from PySide6.QtTest import QTest
 from reference import qimage_to_pil
-from test_install import dry_run_log, kwriteconfig
+from test_install import dry_run_log, kwriteconfig, run_setup
 
 UI = REPO / "kwin-tabbox/chicago95/contents/ui"
 ICON, THUMBNAIL = (0, 200, 0), (64, 128, 192)
@@ -234,16 +234,18 @@ def test_the_preview_size_is_one_of_the_offered_sizes_or_off(tmp_path, saved, si
     assert run_bash_with_steps(tmp_path, f"{saved} preview_size") == [size]
 
 
-def test_the_switcher_settings_carry_the_2000_face_as_hex(tmp_path):
-    run_bash_with_steps(
-        tmp_path,
-        f"SETUP_DRY_RUN=0 SETUP_START_MENU_STYLE=2000 SETUP_FACE=212,208,200 SETUP_PREVIEW_SIZE=160;"
-        f" write_switcher_settings {tmp_path}",
+def test_the_switcher_settings_carry_the_2000_face_and_text_smoothing(tmp_path):
+    settings = tmp_path / "choices.conf"
+    settings.write_text("PREVIEW_SIZE=160\n")
+    result = run_setup(
+        tmp_path, "--components=switcher", "--look=2000", "--font-smoothing=yes", f"--settings={settings}"
     )
 
-    assert (
-        tmp_path / "settings.js"
-    ).read_text() == '.pragma library\nvar previewSize = 160;\nvar look = "2000";\nvar face = "#D4D0C8";\n'
+    assert result.returncode == 0, result.stdout + result.stderr
+    installed = tmp_path / ".local/share/kwin/tabbox/chicago95/contents/ui/settings.js"
+    assert installed.read_text() == (
+        '.pragma library\nvar previewSize = 160;\nvar look = "2000";\nvar face = "#D4D0C8";\nvar smoothText = true;\n'
+    )
 
 
 def test_aero_switcher_has_glass_header_and_live_previews(qt_app, imports):

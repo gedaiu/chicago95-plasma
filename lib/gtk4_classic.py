@@ -1,30 +1,57 @@
 """GTK 4 widget details measured on Windows 95."""
 
 if __package__:
+    from .classic_theme import DEFAULT_BEVEL
     from .gtk_inputs import (
         CLASSIC_SUNKEN_EDGES,
+        classic_button_bevel_band,
         classic_combo_arrow_assets,
+        classic_stacked_spin_css,
+        classic_toggle_button_fill,
         classic_toggle_fill_asset,
-        win95_stacked_spin_css,
     )
-    from .gtk_notebooks import win95_gtk4_notebook_css
-    from .gtk_scrollbars import win95_gtk4_scrollbar_css
+    from .gtk_notebooks import classic_gtk4_notebook_css
+    from .gtk_scrollbars import classic_gtk4_scrollbar_css
     from .gtk_tree import win95_gtk4_tree_css
 else:
+    from classic_theme import DEFAULT_BEVEL
     from gtk_inputs import (
         CLASSIC_SUNKEN_EDGES,
+        classic_button_bevel_band,
         classic_combo_arrow_assets,
+        classic_stacked_spin_css,
+        classic_toggle_button_fill,
         classic_toggle_fill_asset,
-        win95_stacked_spin_css,
     )
-    from gtk_notebooks import win95_gtk4_notebook_css
-    from gtk_scrollbars import win95_gtk4_scrollbar_css
+    from gtk_notebooks import classic_gtk4_notebook_css
+    from gtk_scrollbars import classic_gtk4_scrollbar_css
     from gtk_tree import win95_gtk4_tree_css
 
 
-def win95_gtk4_controls_css(assets):
-    combo_arrow, combo_disabled = classic_combo_arrow_assets(assets)
+def classic_gtk4_controls_css(assets, *, look, dpi=96, colours=DEFAULT_BEVEL):
+    combo_padding = 1 if dpi == 120 else 2
+    combo_arrow, combo_disabled = classic_combo_arrow_assets(assets, colours)
     toggle_fill = classic_toggle_fill_asset(assets)
+    toggle_bevel, toggle_edges = (), ""
+    if dpi == 120:
+        # Draw continuous color bands so the checkerboard cannot sit between
+        # the outer and inner strokes. The trailing edges own the bottom corners.
+        trailing = "@border_bright 0.6px, @border_light 0.6px, @border_light 1.4px, transparent 1.4px"
+        toggle_bevel = (
+            f"linear-gradient(to top, {trailing})",
+            f"linear-gradient(to left, {trailing})",
+            "linear-gradient(to right, @border_dark 1.2px, @border_shade 1.2px, "
+            "@border_shade 2px, transparent 2px)",
+            classic_button_bevel_band("bottom", "shade", 1, 1.8),
+        )
+        toggle_edges = (
+            "  border-left-color: transparent;\n"
+            "  border-bottom-color: transparent;\n"
+            "  border-right-color: transparent;\n"
+            "  box-shadow: none;\n"
+        )
+    # Keep the Windows 98 bitmap font's vertical strokes off the rounding boundary.
+    toggle_caption = "  transform: translateX(0.2px);\n" if look == "1998" and dpi == 120 else ""
     group = "frame:not(.view):not(.border-inset):not(.border-outset):not(.border-ridge)"
     list_box = "list:not(.navigation-sidebar):not(.boxed-list):not(.boxed-list-separate)"
     return f"""
@@ -38,7 +65,7 @@ headerbar.chicago95-caption .title {{
   font-size: 11px;
 }}
 button.text-button.default:not(.flat):not(:active):not(:checked) {{
-  border-color: @border_dark;
+  border-color: #000000;
   border-image: none;
   box-shadow: inset 2px 0 @border_light, inset 0 2px @border_light,
               inset -2px 0 @border_shade, inset 0 -2px @border_shade,
@@ -55,15 +82,12 @@ button.text-button:not(.flat):not(.toggle):active > label {{
 }}
 button.text-button.toggle:not(.flat):checked {{
   background-color: @button_bg_color;
-  background-image: url("{toggle_fill.as_uri()}");
-  background-size: 2px 2px;
   background-origin: border-box;
-  background-position: left top;
-  background-repeat: repeat;
-}}
+{classic_toggle_button_fill(assets, toggle_fill, dpi, bevel=toggle_bevel)}
+{toggle_edges}}}
 button.text-button.toggle:not(.flat):checked > label {{
   text-shadow: none;
-}}
+{toggle_caption}}}
 box.toolbar.flat:not(.osd) {{
   padding: 0;
   border: 0;
@@ -101,6 +125,7 @@ box.chicago95-stacked-spin > spinbutton > text {{
 }}
 dropdown > button.toggle {{
   min-height: 17px;
+  padding: {combo_padding}px 2px;
   box-shadow: {CLASSIC_SUNKEN_EDGES};
 }}
 dropdown arrow {{
@@ -224,8 +249,8 @@ columnview > listview > row > cell > label {{ padding: 0; }}
 progressbar.horizontal > trough {{ padding-right: 3px; }}
 progressbar.horizontal:dir(rtl) > trough {{ padding-left: 3px; padding-right: 2px; }}
 """ + (
-        win95_gtk4_notebook_css()
-        + win95_gtk4_scrollbar_css(assets, toggle_fill)
+        classic_gtk4_notebook_css(dpi=dpi)
+        + classic_gtk4_scrollbar_css(assets, toggle_fill, dpi=dpi, colours=colours)
         + win95_gtk4_tree_css(assets)
-        + win95_stacked_spin_css(assets)
+        + classic_stacked_spin_css(assets)
     )

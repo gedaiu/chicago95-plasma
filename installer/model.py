@@ -85,7 +85,7 @@ OS_NAMES = dict(
         strict=True,
     )
 )
-LIGHT_FIELDS = ("icons", "panel", "cursor", "start-text", "sounds")
+LIGHT_FIELDS = ("icons", "panel", "font-smoothing", "cursor", "start-text", "sounds")
 STYLES = "classic luna aero"
 SOUNDS = ["Chicago95", *(p.name for p in sorted((ROOT / "data/sound-themes").iterdir()) if p.is_dir()), "Windows7"]
 SAVERS = sorted(p.stem for p in (ROOT / "data/screensaver-previews").glob("*.png"))
@@ -112,6 +112,7 @@ FIELDS = {
     "wobbly": menu("Window drag effect", "no yes blurred"),
     "font": Field("Interface font family", "Sans Serif"),
     "font-scope": menu("Use interface font on", "everywhere desktop none"),
+    "font-smoothing": menu("Smooth theme text", "no yes"),
     "start-text": Field("Start button text", "Start"),
     "start-logo": picture("Start button logo", ["flag", "xp", "penguin"]),
     "banner-text": Field("Start menu banner", "Chicago95"),

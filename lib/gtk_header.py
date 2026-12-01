@@ -445,13 +445,19 @@ PATH_BUTTON = ".nautilus-pathbar .nautilus-path-button"
 WHOLE_SCREEN = ("maximized", "fullscreen", "tiled", "tiled-top", "tiled-bottom", "tiled-left", "tiled-right")
 
 
-def frame_css(face, light, shadow, dark):
+def restored_csd(gtk3):
+    """The node that paints the frame, leaving popups and edge-to-edge windows alone."""
+    selector = "window.csd:not(.popup):not(.unified)" + "".join(f":not(.{state})" for state in WHOLE_SCREEN)
+    return selector + " > decoration" if gtk3 else selector
+
+
+def frame_css(face, light, shadow, dark, *, dpi=96):
     """A self-drawn window's 4px raised frame, the window decoration's rings: the light and dark outer line, white and
     shadow inside it, then the face. A window filling the screen or tiled to an edge has none, like 9x's maximized
     ones. The transparent outer shadow keeps GTK's resize area around the frame."""
     return rule(
         "window.csd, window.csd:backdrop",
-        padding="3px",
+        padding="2px 2px 2.5px" if dpi == 120 else "3px",
         border="1px solid",
         border_color=f"{light} {dark} {dark} {light}",
         border_radius="0",
@@ -479,27 +485,31 @@ def unified_frame_css(face, light, shadow, dark):
     )
 
 
-def gtk3_frame_css(face, light, shadow, dark):
-    # GTK 3 reserves decoration border and padding outside Wayland's window
-    # geometry. Paint the bevel inside that surface with no drop shadow.
-    normal = "window.csd:not(.popup):not(.unified)" + "".join(f":not(.{state})" for state in WHOLE_SCREEN)
-    return (
-        rule(
-            f"{normal} > decoration",
-            margin="0",
-            padding="4px",
-            border="none",
-            border_image="none",
-            border_radius="0",
-            background_color=face,
-            background_image="none",
-            background_clip="border-box",
-            box_shadow=(
-                f"inset 2px 0 #FFFFFF, inset 0 2px #FFFFFF, inset -2px 0 {shadow}, inset 0 -2px {shadow}, "
-                f"inset 1px 0 {light}, inset 0 1px {light}, inset -1px 0 {dark}, inset 0 -1px {dark}"
-            ),
-        )
-        + rule(f"{normal} headerbar.titlebar", min_height=f"{TITLE_H}px", border_bottom=f"1px solid {face}")
+def gtk3_frame_css(face, light, shadow, dark, *, dpi=96):
+    # GTK 3 reserves decoration border and padding outside Wayland's client.
+    # At 120 DPI the existing 5px inset keeps the caption on its backing grid.
+    # The outer 2px remain available for resizing but are transparent.
+    normal = restored_csd(False)
+    fractional = dpi == 120
+    decoration = rule(
+        f"{normal} > decoration",
+        margin="0",
+        padding="3px" if fractional else "4px",
+        border=f"{gtk_geometry.GTK3_RESIZE_BORDER_120}px solid transparent" if fractional else "none",
+        border_image="none",
+        border_radius="0",
+        background_color=face,
+        background_image="none",
+        background_clip="padding-box" if fractional else "border-box",
+        box_shadow=(
+            f"inset 2px 0 #FFFFFF, inset 0 2px #FFFFFF, inset -2px 0 {shadow}, inset 0 -2px {shadow}, "
+            f"inset 1px 0 {light}, inset 0 1px {light}, inset -1px 0 {dark}, inset 0 -1px {dark}"
+        ),
+    )
+    return decoration + rule(
+        f"{normal} headerbar.titlebar",
+        min_height=f"{TITLE_H + int(fractional)}px",
+        border_bottom=f"1px solid {face}",
     )
 
 
@@ -592,13 +602,12 @@ def main():
         + list_view_css()
     )
     if args.gtk == "4.0":
-        sys.stdout.write(sheet + frame_css(args.face, args.light, args.shadow, args.dark))
+        sys.stdout.write(sheet + frame_css(args.face, args.light, args.shadow, args.dark, dpi=args.dpi))
     else:
-        # At fractional DPI the decoration inset also sets the caption
-        # buttons' position on GTK 3's integer backing grid.
         sys.stdout.write(
             without_gtk4_properties(sheet)
-            + (gtk3_frame_css(args.face, args.light, args.shadow, args.dark) if args.dpi == 96 else "")
+            + (gtk3_frame_css(args.face, args.light, args.shadow, args.dark, dpi=args.dpi)
+               if args.dpi in (96, 120) else "")
             + unified_frame_css(args.face, args.light, args.shadow, args.dark)
         )
 

@@ -577,10 +577,11 @@ class RetroMenu(QMenu):
             banner_font.setPixelSize(round(size * UI_SCALE))
             banner_font.setStretch(stretch)
             # 1995/1998 lettering is pixel-sharp; 2000's has soft grey edges (banner_smooth).
-            banner_font.setStyleStrategy(
+            chicago95ui.font_rendering(
+                banner_font,
                 QFont.StyleStrategy(QFont.PreferAntialias | QFont.NoSubpixelAntialias)
                 if style.get("banner_smooth")
-                else QFont.NoAntialias
+                else QFont.NoAntialias,
             )  # grey edges, no colour fringes
             banner_font.setBold(bold)
             spacing = style.get("banner_spacing" if bold else "banner_number_spacing")
@@ -1150,10 +1151,10 @@ def apply_classic_menu_look(app):
                 font = QFont(family)
                 font.setPixelSize(11)
                 font.setHintingPreference(QFont.PreferNoHinting)
-                font.setStyleStrategy(QFont.NoAntialias)
+                chicago95ui.font_rendering(font, QFont.NoAntialias)
                 style.xp_menu_font = font
                 break
-    menu_font.setStyleStrategy(QFont.NoAntialias)
+    chicago95ui.font_rendering(menu_font, QFont.NoAntialias)
     style.native_font = style.xp_menu_font is not None or menu_font.family() not in (
         chicago95ui.UI_FONT_FAMILY, "Noto Sans"
     )

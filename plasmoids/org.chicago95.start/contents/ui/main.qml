@@ -126,6 +126,12 @@ PlasmoidItem {
     }
     Binding {
         target: button.item
+        property: "smoothText"
+        when: Plasmoid.configuration.taskbarStyle === "classic"
+        value: Plasmoid.configuration.smoothText
+    }
+    Binding {
+        target: button.item
         property: "face"
         value: Kirigami.Theme.backgroundColor
     }

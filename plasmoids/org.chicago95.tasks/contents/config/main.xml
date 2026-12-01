@@ -27,6 +27,9 @@
     <entry name="referenceDpi" type="Int">
       <default>96</default>
     </entry>
+    <entry name="smoothText" type="Bool">
+      <default>false</default>
+    </entry>
     <entry name="quickLaunch" type="String">
       <label>Quick Launch: "yes", "no", or "auto" for the look's own (from the 1998 look on)</label>
       <default>auto</default>

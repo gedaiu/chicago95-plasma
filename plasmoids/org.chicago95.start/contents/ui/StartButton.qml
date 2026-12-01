@@ -9,6 +9,7 @@ import QtQuick.Shapes
 Item {
     id: button
     property string text
+    property bool smoothText: false
     property url logoSource
     property bool hovered: false
     property bool held
@@ -203,7 +204,7 @@ Item {
                 color: button.textColor
                 // A pixel font: drawn without smoothing, like the original's text.
                 renderType: Text.NativeRendering
-                antialiasing: false
+                antialiasing: button.smoothText
             }
         }
     }

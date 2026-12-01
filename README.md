@@ -216,6 +216,8 @@ screen or as flags:
 | `--font="MS W98 UI"`                 | MS W98 UI                       | UI font family, applied if installed                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                   |
 | `--font-scope=everywhere`            | everywhere                      | Where the UI font goes: `everywhere` (all programs, also web pages that ask for the system font), `desktop` (window title bars only) or `none`; Setup asks when the flag is missing. The Start menu, notifications, Clippy, Shut Down and the login screen always use it                                                                                                                                                                                                                                                               |
 
+Use `--font-smoothing=yes` to opt in to grayscale text smoothing, or change **Smooth theme text** in **Control Panel → Fonts**. The default uses the rendering settings of the selected look.
+
 ### Control Panel
 
 ![The Control Panel](docs/control-panel.png)

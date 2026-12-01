@@ -1,13 +1,15 @@
 """Crop registered client controls and independently measured frame edges from real screenshots."""
 
 import json
-import math
 from dataclasses import dataclass
 from pathlib import Path
 
+from classic_theme import CLASSIC_LOOKS
+from gtk_geometry import GTK3_RESIZE_BORDER_120
 from PIL import Image
 from plasma_session import COMMON, run_session
 
+from .geometry import device_bounds, pixels
 from .registration import client_origin
 
 HERE = Path(__file__).parent
@@ -45,14 +47,29 @@ INTERACTIONS = {
 }
 
 
-def pixels(value, scale):
-    return math.floor(value * scale + 0.5)
+def painted_bottom(screenshot, bounds):
+    """Include the outer bevel row when GTK paints past KWin's rounded edge."""
+    left, _, right, bottom = bounds
+    if left < 3 or bottom + 1 >= screenshot.height:
+        return bottom
+    first = left + (right - left) // 4
+    last = right - (right - left) // 4
+    matte = screenshot.getpixel((left - 3, bottom))
+    if screenshot.getpixel((left - 3, bottom + 1)) != matte:
+        return bottom
+    outer = screenshot.crop((first, bottom, last, bottom + 1))
+    below = screenshot.crop((first, bottom + 1, last, bottom + 2))
+    if all(pixel != matte for pixel in outer.get_flattened_data()) and set(below.get_flattened_data()) == {matte}:
+        return bottom + 1
+    return bottom
 
 
-def capture(session, scale, *, views=False):
+def capture(session, scale, *, views=False, native_geometry=None):
     work = session.work
+    classic = session.look in CLASSIC_LOOKS
     script = work / "gallery.sh"
     script.write_text(COMMON.format() + (HERE / "capture.sh").read_text())
+    (work / "gallery-native.json").write_text(json.dumps(native_geometry or {}))
     log = work / ("kwin-gallery.log" if scale == 1 else "kwin-scaled-gallery.log")
     for old in work.glob("gallery-*.png"):
         old.unlink()
@@ -67,7 +84,7 @@ def capture(session, scale, *, views=False):
             "GALLERY_LOOK": session.look,
             "GALLERY_SCALE": str(scale),
             "GALLERY_PAGE": "views" if views else "controls",
-            "GALLERY_GTK3_BUFFER": "1" if scale == 1 and session.look in ("1995", "1998", "2000", "2001") else "0",
+            "GALLERY_GTK3_BUFFER": "1" if classic else "0",
         },
         session.screen,
         scale=scale,
@@ -75,8 +92,8 @@ def capture(session, scale, *, views=False):
     measurements = {}
     for line in log.read_text(errors="replace").splitlines():
         if "gallery-bounds " in line:
-            renderer, state, x, y, w, h, borderless = json.loads(line.split("gallery-bounds ", 1)[1])
-            measurements[renderer, state] = (x, y, w, h, borderless)
+            renderer, state, *bounds = json.loads(line.split("gallery-bounds ", 1)[1])
+            measurements[renderer, state] = bounds
     frames = {}
     for renderer in RENDERERS:
         for state in ("views",) if views else ("active", "inactive", "interaction"):
@@ -87,22 +104,46 @@ def capture(session, scale, *, views=False):
                     f"Missing {png.name}\n{app_log.read_text() if app_log.exists() else ''}\n"
                     + log.read_text(errors="replace")[-2000:]
                 )
-            x, y, w, h, borderless = measurements[renderer, state]
+            x, y, w, h, borderless, surface_x, surface_y = measurements[renderer, state]
             if renderer == "qt":
                 assert not borderless, "Expected a KWin server-side decoration on the Qt client"
-            with Image.open(png) as screenshot:
+            if classic and scale == 1.25 and renderer == "gtk3":
+                # Exclude the invisible resizing area around the GTK 3 decoration.
+                inset = GTK3_RESIZE_BORDER_120
+                x, y, w, h = x + inset, y + inset, w - 2 * inset, h - 2 * inset
+            with Image.open(png) as image:
+                screenshot = image.convert("RGB")
                 if session.look == "aero":
-                    assert screenshot.convert("RGB").getpixel((screenshot.width - 2, 2)) == (0, 0, 0), png
+                    assert screenshot.getpixel((screenshot.width - 2, 2)) == (0, 0, 0), png
                 box = [pixels(n, scale) for n in (x, y, x + w, y + h)]
-                frame = screenshot.convert("RGB").crop(box)
+                if classic and scale == 1.25 and renderer == "gtk3":
+                    # The 2-DIP resize strip spans 2.5 pixels. Use the leading
+                    # pixel on the frame side of that boundary and drop the
+                    # corresponding transparent pixel on the trailing side.
+                    box[0] -= 1
+                    box[2] -= 1
+                if classic and scale == 1.25 and renderer == "gtk4":
+                    box[3] = painted_bottom(screenshot, box)
+                frame = screenshot.crop(box)
             left, top = client_origin(frame, scale)
             geometry = json.loads((work / f"gallery-{renderer}-client.json").read_text())
+            # Qt snaps to its window's backing store, including the menu's height.
+            logical_x, logical_y = geometry["origin"] if renderer == "qt" else (0, 0)
+            if scale != 1 and renderer.startswith("gtk"):
+                # The compositor scales the GTK surface as a whole. Round control edges
+                # on that surface's device grid, including its fractional client phase.
+                offset_x, offset_y = geometry["origin"]
+                logical_x, logical_y = surface_x + offset_x, surface_y + offset_y
+                position = (pixels(logical_x, scale) - box[0], pixels(logical_y, scale) - box[1])
+                if classic:
+                    assert abs(position[0] - left) <= 1 and abs(position[1] - top) <= 1, (position, (left, top))
+                    left, top = position
+
+            origin = (logical_x, logical_y)
             cw, ch = geometry["size"]
-            boxes = {}
-            for key, (x, y, width, height) in geometry["controls"].items():
-                x1, y1, x2, y2 = (pixels(n, scale) for n in (x, y, x + width, y + height))
-                boxes[key] = [x1, y1, x2 - x1, y2 - y1]
-            frames[renderer, state] = GalleryFrame(frame, (left, top, pixels(cw, scale), pixels(ch, scale)), boxes)
+            _, _, width, height = device_bounds((0, 0, cw, ch), scale, origin)
+            boxes = {key: device_bounds(rect, scale, origin) for key, rect in geometry["controls"].items()}
+            frames[renderer, state] = GalleryFrame(frame, (left, top, width, height), boxes)
     return frames
 
 

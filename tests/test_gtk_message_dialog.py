@@ -9,7 +9,7 @@ import sys
 from shlex import join, quote
 
 import pytest
-from conftest import REPO, run_bash_with_steps
+from conftest import REPO, run_bash_with_steps, run_bash_with_steps_result
 from plasma_session import run_session
 
 PROBE = """
@@ -67,15 +67,70 @@ print("\\n".join(errors))
 
 
 def test_the_classic_block_in_the_gtk3_sheet_names_no_gtk4_only_property(tmp_path):
+    sheet = tmp_path / ".themes/Chicago95/gtk-3.0/gtk.css"
+    sheet.parent.mkdir(parents=True)
+    sheet.touch()
     run_bash_with_steps(tmp_path, "SETUP_LOG=/dev/null; import_gtk_progress Chicago95")
+    assert "Chicago95 progress BEGIN" in sheet.read_text()
     errors = subprocess.run(
-        [sys.executable, "-c", CSS_ERRORS, str(tmp_path / ".config/gtk-3.0/gtk.css")],
+        [sys.executable, "-c", CSS_ERRORS, str(sheet)],
         capture_output=True,
         text=True,
         timeout=30,
         check=True,
     ).stdout.split("\n")
     assert [error for error in errors if "not a valid property name" in error] == []
+
+
+APPLICATION_PALETTE = """
+import json
+import cairo
+import gi
+gi.require_version("Gtk", "3.0")
+gi.require_version("Gdk", "3.0")
+from gi.repository import Gdk, Gtk
+
+entry = Gtk.Entry()
+entry.set_name("app-entry")
+widget = entry.get_style_context()
+def background():
+    surface = cairo.ImageSurface(cairo.FORMAT_ARGB32, 32, 16)
+    Gtk.render_background(widget, cairo.Context(surface), 0, 0, 32, 16)
+    return list(surface.get_data()[8 * surface.get_stride() + 16 * 4:][:3])
+
+default_background = background()
+application = Gtk.CssProvider()
+application.load_from_data(b"entry#app-entry { background: #2a2a2a; color: #dcdcdc; }")
+Gtk.StyleContext.add_provider_for_screen(Gdk.Screen.get_default(), application, Gtk.STYLE_PROVIDER_PRIORITY_APPLICATION)
+print(json.dumps([default_background, background(), widget.get_color(Gtk.StateFlags.NORMAL).red]))
+"""
+
+
+def test_dark_gtk3_application_can_override_the_installed_classic_entry_colors(tmp_path):
+    if not (os.environ.get("WAYLAND_DISPLAY") or os.environ.get("DISPLAY")):
+        pytest.skip("GTK needs a display")
+    theme = tmp_path / ".themes/Chicago95/gtk-3.0"
+    theme.mkdir(parents=True)
+    (theme / "gtk.css").write_text("entry { color: black; background: white; }\n")
+    result = run_bash_with_steps_result(tmp_path, "SETUP_LOG=/dev/null; import_gtk_progress Chicago95")
+    assert result.returncode == 0, result.stderr
+    render = subprocess.run(
+        [sys.executable, "-c", APPLICATION_PALETTE],
+        capture_output=True,
+        text=True,
+        check=True,
+        timeout=30,
+        env={
+            **os.environ,
+            "HOME": str(tmp_path),
+            "XDG_CONFIG_HOME": str(tmp_path / ".config"),
+            "GTK_THEME": "Chicago95",
+        },
+    )
+    default, application, foreground = json.loads(render.stdout)
+    assert default == [255] * 3
+    assert application == [42] * 3
+    assert foreground == pytest.approx(220 / 255)
 
 
 def test_the_title_bar_block_in_the_gtk3_sheet_names_no_gtk4_only_property(tmp_path):

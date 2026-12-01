@@ -8,8 +8,9 @@ function metrics(borderSize, buttonSize, aeroScale = 0) {
     const [minimum, maximum] = limits[borderSize] ?? limits[3]
     for (const edge of ["Left", "Right", "Bottom"]) {
         const key = "border" + edge
+        const minimumEdge = borderSize === 3 && theme.followsScheme ? Math.min(minimum, theme[key]) : minimum
         theme[key] = borderSize === 1 && edge !== "Bottom" ? 0
-            : Math.min(maximum, Math.max(minimum, theme[key]))
+            : Math.min(maximum, Math.max(minimumEdge, theme[key]))
         theme[key + "Maximized"] = 0
     }
     theme.horizontalAlignment = Qt.AlignLeft

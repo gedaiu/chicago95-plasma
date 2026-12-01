@@ -16,6 +16,7 @@ Item {
     property string look: "1995"
     property color textColor: Kirigami.Theme.textColor
     property int referenceDpi: 96
+    property bool smoothText: false
     readonly property bool win9x120: referenceDpi === 120 && (look === "1995" || look === "1998")
     readonly property real pixelScale: Window.window?.devicePixelRatio ?? Screen.devicePixelRatio
     readonly property bool ntClassic: look === "2000" || look === "2001"
@@ -125,9 +126,8 @@ Item {
                 : Font.PreferDefaultHinting
             color: task.textColor
             elide: Text.ElideRight
-            // A pixel font: drawn without smoothing, like the original's text.
             renderType: Text.NativeRendering
-            antialiasing: false
+            antialiasing: task.smoothText
         }
     }
 }

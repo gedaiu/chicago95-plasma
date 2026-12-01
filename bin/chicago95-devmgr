@@ -1049,7 +1049,7 @@ class DeviceManagerWindow(QWidget):
             if luna_native_menu:
                 font = menus.font()
                 font.setPixelSize(11)
-                font.setStyleStrategy(QFont.NoAntialias)
+                chicago95ui.font_rendering(font, QFont.NoAntialias)
                 font.setHintingPreference(QFont.PreferFullHinting)
                 font.setKerning(False)
                 menus.setFont(font)
@@ -1079,7 +1079,7 @@ class DeviceManagerWindow(QWidget):
             menus.setFixedWidth(80)
             font = chicago95ui.ui_font(11, look="2000")
             if scale == 1.25:
-                font.setStyleStrategy(QFont.NoAntialias)
+                chicago95ui.font_rendering(font, QFont.NoAntialias)
             menus.setFont(font)
             menus.setStyleSheet(menus.styleSheet() + "QMenuBar::item { padding: 4px 7px 2px 6px; }")
             toolbar.setStyleSheet(

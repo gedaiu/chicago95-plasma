@@ -5,10 +5,14 @@ import os
 import sys
 from pathlib import Path
 
+from geometry import fit_axis, fit_control, match_device_width
 from navigation import gtk_menu, gtk_views, qt_views
 
 views = "--views" in sys.argv
 layout = json.loads(Path(__file__).with_name("views.json" if views else "controls.json").read_text())
+native_path = Path("gallery-native.json")
+native = json.loads(native_path.read_text()) if native_path.is_file() else {}
+scale = float(os.environ.get("GALLERY_SCALE", "1"))
 
 
 def control_rect(key, rect):
@@ -27,13 +31,14 @@ def gtk_gallery(version):
     from gi.repository import GLib, Gtk
 
     sys.path.insert(0, str(Path.home() / ".local/lib/chicago95"))
+    from classic_theme import CLASSIC_LOOKS
     from gtk_inputs import bind_read_only_entry, stacked_spin_button
 
     modern = version == 4
-    win95 = os.environ.get("GALLERY_LOOK") == "1995"
+    classic = os.environ.get("GALLERY_LOOK") in CLASSIC_LOOKS
     window = Gtk.Window(title="Controls")
     header = Gtk.HeaderBar()
-    if win95:
+    if classic:
         caption = Gtk.Box(spacing=2)
         icon = (
             Path(__file__).resolve().parents[3]
@@ -57,31 +62,42 @@ def gtk_gallery(version):
         # Keep the bitmap-derived caption glyphs on the device grid.
         label.get_pango_context().set_round_glyph_positions(True)
     if modern:
-        if not win95:
+        if not classic:
             header.set_title_widget(Gtk.Label(label="Controls"))
         header.set_show_title_buttons(True)
     else:
         # GTK 3 copies this title to the window even with a custom title widget.
         header.set_title(window.get_title())
-        if os.environ.get("GALLERY_GTK3_BUFFER") == "1":
+        if classic and scale == 1:
             header.set_has_subtitle(False)
         header.set_show_close_button(True)
     window.set_titlebar(header)
     canvas = Gtk.Fixed()
+    content = canvas
+    if modern and not classic:
+        # A Win32 child can exceed the requested client area without resizing
+        # its parent. GtkFixed instead propagates every child's minimum size.
+        viewport = Gtk.Viewport()
+        viewport.set_scroll_to_focus(False)
+        viewport.set_child(canvas)
+        content = Gtk.ScrolledWindow()
+        content.set_policy(Gtk.PolicyType.EXTERNAL, Gtk.PolicyType.EXTERNAL)
+        content.set_child(viewport)
+        content.set_size_request(*layout["client"])
     if views:
         # Win95 keeps a one-pixel strip between the 18-pixel menu bar and the client.
-        box = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=1 if win95 else 0)
+        box = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=1 if classic else 0)
         menu = gtk_menu(Gtk, modern)
         if modern:
             box.append(menu)
-            box.append(canvas)
+            box.append(content)
         else:
             box.pack_start(menu, False, True, 0)
             box.pack_start(canvas, True, True, 0)
         (window.set_child if modern else window.add)(box)
     else:
-        (window.set_child if modern else window.add)(canvas)
-        if win95 and modern:
+        (window.set_child if modern else window.add)(content)
+        if classic and modern:
             window.set_default_size(*layout["client"])
     canvas.set_size_request(*layout["client"])
     marker = Gtk.DrawingArea()
@@ -105,7 +121,7 @@ def gtk_gallery(version):
             widgets[key] = menu
             continue
         if kind in ("toolbar", "status-bar", "tree", "table"):
-            widget = gtk_views(Gtk, kind, modern, win95=win95)
+            widget = gtk_views(Gtk, kind, modern, classic=classic)
         elif kind == "button":
             widget = Gtk.ToggleButton(label="Button") if state == "toggled" else Gtk.Button(label="Button")
             if state == "toggled":
@@ -118,7 +134,7 @@ def gtk_gallery(version):
             widget.set_width_chars(1)
             widget.set_text("" if state == "empty" else "Sample")
             widget.set_editable(state != "read-only")
-            if modern and win95 and state == "password":
+            if modern and classic and state == "password":
                 # GTK 4 lets the application choose the password mask.
                 widget.set_invisible_char("*")
             widget.set_visibility(state != "password")
@@ -148,7 +164,7 @@ def gtk_gallery(version):
             widget = Gtk.SpinButton.new_with_range(0, 100, 1)
             widget.set_width_chars(1)
             widget.set_value(42)
-            if win95:
+            if classic:
                 widget = stacked_spin_button(widget)
         elif kind == "progress":
             widget = Gtk.ProgressBar()
@@ -170,7 +186,7 @@ def gtk_gallery(version):
                 widget.append_page(Gtk.Box(), Gtk.Label(label=title))
         elif kind == "list":
             widget = Gtk.ListBox()
-            if not modern and win95:
+            if not modern and classic:
                 widget.get_style_context().add_class(Gtk.STYLE_CLASS_VIEW)
             row = Gtk.ListBoxRow()
             label = Gtk.Label(label="Selected", xalign=0)
@@ -200,10 +216,57 @@ def gtk_gallery(version):
     (window.present if modern else window.show_all)()
     if views:
         widgets["tabs/second"].set_current_page(1)
-        if win95:
-            # The Windows 95 reference keeps menu access keys visible at rest.
+        if classic:
+            # The classic gallery keeps menu access keys visible at rest.
             window.set_mnemonics_visible(True)
     canvas.grab_focus()
+
+    def client_offset():
+        if modern:
+            ok, bounds = canvas.compute_bounds(window)
+            assert ok
+            x, y = window.get_surface_transform()
+            return x + bounds.get_x(), y + bounds.get_y()
+        return canvas.translate_coordinates(window, 0, 0)
+
+    def align_controls():
+        origin = client_offset()
+        targets = native.get("controls", {})
+        for key, widget in widgets.items():
+            if key == "menu-bar/rest":
+                continue
+            x, y, width, height = control_rect(key, layout["controls"][key])
+            if key in targets:
+                # Set real GTK allocations on the same pixel grid as the native
+                # controls. Natural minimum sizes still have to fit in the theme.
+                widget.set_size_request(-1, -1)
+                if modern:
+                    minimum = tuple(widget.measure(axis, -1)[0] for axis in (Gtk.Orientation.HORIZONTAL,
+                                                                           Gtk.Orientation.VERTICAL))
+                else:
+                    minimum = widget.get_preferred_width()[0], widget.get_preferred_height()[0]
+                x, y, width, height = fit_control((x, y, width, height), targets[key], origin, scale, minimum)
+                widget.set_size_request(width, height)
+                canvas.move(widget, x, y)
+            elif not modern and classic and scale == 1.25 and key.startswith("button/"):
+                canvas.move(widget, match_device_width(x, width, scale, origin[0]), y)
+        return False
+
+    if scale != 1:
+        if views and native:
+            def fit_menu():
+                origin_y = client_offset()[1] - menu.get_allocated_height() - box.get_spacing()
+                target_height = native["controls"]["menu-bar/rest"][3]
+                old_height = menu.get_allocated_height()
+                _, height = fit_axis(0, old_height, 0, target_height, origin_y, scale, fixed_start=True)
+                if height != old_height:
+                    menu.set_size_request(-1, height)
+                GLib.timeout_add(70, align_controls)
+                return False
+
+            GLib.idle_add(fit_menu)
+        else:
+            GLib.idle_add(align_controls)
 
     def record_client():
         boxes = {}
@@ -215,8 +278,11 @@ def gtk_gallery(version):
             else:
                 x, y = widget.translate_coordinates(canvas, 0, 0)
                 boxes[key] = [x, y, widget.get_allocated_width(), widget.get_allocated_height()]
-        size = [canvas.get_allocated_width(), canvas.get_allocated_height()]
-        Path(f"gallery-gtk{version}-client.json").write_text(json.dumps({"size": size, "controls": boxes}))
+        size = [content.get_allocated_width(), content.get_allocated_height()]
+        origin = client_offset()
+        Path(f"gallery-gtk{version}-client.json").write_text(
+            json.dumps({"size": size, "origin": origin, "controls": boxes})
+        )
         return False
 
     def select_text():
@@ -242,9 +308,11 @@ def qt_gallery():
     from PySide6 import QtWidgets as W
     from PySide6.QtCore import QPoint, Qt, QTimer
 
-    win95 = os.environ.get("GALLERY_LOOK") == "1995"
     sys.path.insert(0, str(Path.home() / ".local/lib/chicago95"))
     import chicago95ui
+    from classic_theme import CLASSIC_LOOKS
+
+    classic = os.environ.get("GALLERY_LOOK") in CLASSIC_LOOKS
 
     app = W.QApplication([])
     chicago95ui.apply_style(app)
@@ -255,11 +323,15 @@ def qt_gallery():
         box = W.QVBoxLayout(root)
         box.setContentsMargins(0, 0, 0, 0)
         # Match the one-pixel Win95 strip between the menu bar and the client.
-        box.setSpacing(1 if win95 else 0)
+        box.setSpacing(1 if classic else 0)
         menu = W.QMenuBar(root)
         menu.setNativeMenuBar(False)
         for title in ("&File", "&Edit", "&View", "&Help"):
             menu.addMenu(title).addAction("Item")
+        if native and scale != 1:
+            target_height = native["controls"]["menu-bar/rest"][3]
+            _, height = fit_axis(0, menu.sizeHint().height(), 0, target_height, 0, scale, fixed_start=True)
+            menu.setFixedHeight(height)
         box.addWidget(menu)
         window = W.QWidget(root)
         window.setFixedSize(*layout["client"])
@@ -279,7 +351,7 @@ def qt_gallery():
             widgets[key] = menu
             continue
         if kind in ("toolbar", "status-bar", "tree", "table"):
-            widget = qt_views(W, window, kind, win95=win95)
+            widget = qt_views(W, window, kind, classic=classic)
         elif kind == "button":
             widget = W.QPushButton("Button", window)
             widget.setDefault(state == "default")
@@ -315,7 +387,7 @@ def qt_gallery():
             widget.setValue({"empty": 0, "half": 50, "vertical": 50, "full": 100}[state])
         elif kind in ("slider", "scrollbar"):
             widget = (W.QSlider if kind == "slider" else W.QScrollBar)(orientation, window)
-            if win95 and kind == "slider" and state == "vertical":
+            if classic and kind == "slider" and state == "vertical":
                 # The sampled Win32 trackbar's values increase downward.
                 widget.setInvertedAppearance(True)
             widget.setRange(0, 100 if kind == "slider" else 80)
@@ -346,13 +418,29 @@ def qt_gallery():
     window.setFocus()
     root.show()
 
+    if native and scale != 1:
+        origin = window.mapTo(root, QPoint(0, 0))
+        for key, widget in widgets.items():
+            if key != "menu-bar/rest":
+                widget.setGeometry(*fit_control(
+                    control_rect(key, layout["controls"][key]),
+                    native["controls"][key],
+                    (origin.x(), origin.y()),
+                    scale,
+                ))
+
     def record_client():
         boxes = {}
         for key, widget in widgets.items():
             pos = window.mapFromGlobal(widget.mapToGlobal(QPoint(0, 0)))
             boxes[key] = [pos.x(), pos.y(), widget.width(), widget.height()]
+        origin = window.mapTo(root, QPoint(0, 0))
         Path("gallery-qt-client.json").write_text(
-            json.dumps({"size": [window.width(), window.height()], "controls": boxes})
+            json.dumps({
+                "size": [window.width(), window.height()],
+                "origin": [origin.x(), origin.y()],
+                "controls": boxes,
+            })
         )
 
     def select_text():
