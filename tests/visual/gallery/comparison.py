@@ -67,6 +67,7 @@ def painted_bottom(screenshot, bounds):
 def capture(session, scale, *, views=False, native_geometry=None):
     work = session.work
     classic = session.look in CLASSIC_LOOKS
+    luna = session.look == "luna"
     script = work / "gallery.sh"
     script.write_text(COMMON.format() + (HERE / "capture.sh").read_text())
     (work / "gallery-native.json").write_text(json.dumps(native_geometry or {}))
@@ -122,11 +123,12 @@ def capture(session, scale, *, views=False, native_geometry=None):
                     # corresponding transparent pixel on the trailing side.
                     box[0] -= 1
                     box[2] -= 1
-                if classic and scale == 1.25 and renderer == "gtk4":
+                if (classic or luna) and scale == 1.25 and renderer == "gtk4":
                     box[3] = painted_bottom(screenshot, box)
                 frame = screenshot.crop(box)
             left, top = client_origin(frame, scale)
-            geometry = json.loads((work / f"gallery-{renderer}-client.json").read_text())
+            sample = f"{renderer}-{state}" if luna and renderer.startswith("gtk") else renderer
+            geometry = json.loads((work / f"gallery-{sample}-client.json").read_text())
             # Qt snaps to its window's backing store, including the menu's height.
             logical_x, logical_y = geometry["origin"] if renderer == "qt" else (0, 0)
             if scale != 1 and renderer.startswith("gtk"):
@@ -135,7 +137,7 @@ def capture(session, scale, *, views=False, native_geometry=None):
                 offset_x, offset_y = geometry["origin"]
                 logical_x, logical_y = surface_x + offset_x, surface_y + offset_y
                 position = (pixels(logical_x, scale) - box[0], pixels(logical_y, scale) - box[1])
-                if classic:
+                if classic or luna:
                     assert abs(position[0] - left) <= 1 and abs(position[1] - top) <= 1, (position, (left, top))
                     left, top = position
 

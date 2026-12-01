@@ -244,20 +244,24 @@ gdbus call --session --dest org.kde.KWin --object-path /Effects --method org.fre
 """
 )
 
-WINDOW_STATE = """
-cat >"$WORK/window-state.js" <<'SCRIPT'
+WINDOW_STATE_JS = """
 const places = {places};
 for (const window of workspace.windowList()) {{
     if (places[window.caption]) {{
         const box = window.frameGeometry;
         console.warn("c95-window " + JSON.stringify({{
-            phase: "{phase}",
+            phase: {phase},
             title: window.caption, closeable: window.closeable, maximizable: window.maximizable,
             minimized: window.minimized,
             bounds: [box.x, box.y, box.x + box.width, box.y + box.height]
         }}));
     }}
 }}
+"""
+
+WINDOW_STATE = """
+cat >"$WORK/window-state.js" <<'SCRIPT'
+{script}
 SCRIPT
 kwin_script "$WORK/window-state.js" window-state-{phase}
 """
@@ -547,7 +551,7 @@ DESKTOP_LEAVINGS = ("screen.png", "screen-shot-*.png", "effects.txt", "pointer.l
 
 def show(
     installed, windows=None, windows_first=False, tray_icons=None, pointer_steps=(), scale=1, window_state=False,
-    active_window=None,
+    active_window=None, window_state_snapshots=False,
 ):
     """Runs the desktop's session, as after logging in again, from the home Setup left; returns the screenshot.
     windows replaces the look's own windows (an empty list: none, for the desktop behind them); windows_first
@@ -555,6 +559,7 @@ def show(
     the test's icons in the tray, beside the original's; pointer_steps (see eis_pointer.py) drive the pointer
     before the screenshot, to open a context menu (see MENU_OPENERS) and hover one of its rows.
     window_state records frame bounds and caption capabilities before and after the pointer steps.
+    window_state_snapshots also records them immediately before each named pointer screenshot.
     active_window overrides the default foreground title; "" leaves the desktop focused.
     The screenshot's info holds KWin's loaded effects, its log, and Setup's own session's screenshot
     ("setup_screen": the taskbar right after Setup restarted Plasma, before anyone touched it)."""
@@ -573,17 +578,33 @@ def show(
         shown = [title for title, _toolkit, place, *_program in windows if place != "minimized"]
         content = {**content, "windows": list(windows), "active": shown[0] if shown else ""}  # minimized: not active
     places = {title: place for title, _toolkit, place, *_program in content["windows"]}
+    places_json = json.dumps(places)
+    window_states = work / "snapshot-window-states"
+    if window_states.exists():
+        shutil.rmtree(window_states)
+    if window_state_snapshots:
+        window_states.mkdir()
+        for step in pointer_steps:
+            if step.startswith("snapshot:"):
+                name = step.removeprefix("snapshot:")
+                script = WINDOW_STATE_JS.format(places=places_json, phase=json.dumps(name))
+                (window_states / f"{name}.js").write_text(script)
     window_script = window_commands(work, home / ".local/share/applications", content["windows"])
+
+    def window_state_script(phase):
+        script = WINDOW_STATE_JS.format(places=places_json, phase=json.dumps(phase))
+        return WINDOW_STATE.format(script=script, phase=phase)
+
     (work / "desktop.sh").write_text(
         DESKTOP.format(
             icon=TEST_ICON,
             tray=content["tray"] if tray_icons is None else tray_icons,
             windows_before_plasma=window_script if windows_first else "",
             windows_after_plasma="" if windows_first else window_script,
-            places=json.dumps(places),
+            places=places_json,
             active=json.dumps(content["active"] if active_window is None else active_window),
-            window_state_before=WINDOW_STATE.format(places=json.dumps(places), phase="before") if window_state else "",
-            window_state_after=WINDOW_STATE.format(places=json.dumps(places), phase="after") if window_state else "",
+            window_state_before=window_state_script("before") if window_state else "",
+            window_state_after=window_state_script("after") if window_state else "",
             pointer_command=(
                 f'python3 "$WORK/eis_pointer.py" {" ".join(quote(step) for step in pointer_steps)} '
                 '>"$WORK/pointer.log" 2>&1 || exit $?; sleep 1'

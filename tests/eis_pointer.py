@@ -13,6 +13,7 @@ import subprocess
 import sys
 import time
 from contextlib import ExitStack, contextmanager
+from pathlib import Path
 from select import select
 
 import dbus
@@ -67,14 +68,27 @@ def emit(context, device, action):
     LIBEI.ei_dispatch(context)
 
 
+def record_window_state(work, snapshot):
+    path = work / "snapshot-window-states" / f"{snapshot}.js"
+    if path.is_file():
+        bus = dbus.SessionBus()
+        scripting = bus.get_object("org.kde.KWin", "/Scripting")
+        script_id = scripting.loadScript(
+            str(path), snapshot, dbus_interface="org.kde.kwin.Scripting", signature="ss",
+        )
+        script = bus.get_object("org.kde.KWin", f"/Scripting/Script{script_id}")
+        script.run(dbus_interface="org.kde.kwin.Script")
+
+
 def run_step(context, device, step):
     verb, _, argument = step.partition(":")
     if verb == "wait":
         time.sleep(float(argument))
         return
     if verb == "snapshot":
-        output = os.path.join(os.environ["WORK"], argument + ".png")
-        subprocess.run(["spectacle", "-b", "-n", "-f", "-o", output], check=True, timeout=15)
+        work = Path(os.environ["WORK"])
+        record_window_state(work, argument)
+        subprocess.run(["spectacle", "-b", "-n", "-f", "-o", work / f"{argument}.png"], check=True, timeout=15)
         return
     if verb == "capture-drag":
         # Keep dragging throughout Spectacle startup and capture a moving compositor frame.

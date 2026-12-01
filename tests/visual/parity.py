@@ -229,6 +229,7 @@ def live_kwin(installed, visual_output):
             scale=scale,
             pointer_steps=steps,
             window_state=True,
+            window_state_snapshots=look == "luna" and scale == 1.25,
         )
         records = [
             json.loads(line.split("c95-window ", 1)[1])
@@ -251,7 +252,8 @@ def live_kwin(installed, visual_output):
         output = visual_output / theme / "caption" / "kwin" / "disabled"
         output.mkdir(parents=True, exist_ok=True)
         shutil.copyfile(session.work / "caption-disabled.png", output / "screen.png")
-        return session.work, disabled["bounds"]
+        bounds = {(record["phase"], record["title"]): record["bounds"] for record in records}
+        return session.work, disabled["bounds"], bounds
 
     return capture
 
@@ -334,7 +336,7 @@ def kwin_face(capture, theme, look, scale, state, index):
     def pixel(position):
         return math.floor(position * scale + 0.5)
 
-    directory, disabled = capture
+    directory, disabled, bounds = capture
     suffix = f"-{index}" if state in ("hover", "pressed", "cancelled") or state.startswith("disabled-") else ""
     path = directory / f"caption-{state}{suffix}.png"
     assert path.is_file(), f"Missing nested KWin capture {path.name}"
@@ -347,6 +349,15 @@ def kwin_face(capture, theme, look, scale, state, index):
     if state == "restore":
         left, top = 0, 0
         model = kwin_maximized_window(theme, look, round(screen.width / scale), round(screen.height / scale), aero_scale)
+    elif decoration == "org.chicago95.luna" and scale == 1.25:
+        # KWin can snap the resized frame to a different width during a click.
+        title = (
+            DISABLED_TITLE if state.startswith("disabled")
+            else PRESS_TITLES[index] if state in ("pressed", "cancelled")
+            else PRESS_TITLES[0]
+        )
+        left, top, right, bottom = bounds[path.stem, title]
+        model = kwin_window(theme, look, right - left, bottom - top)
     elif state.startswith("disabled"):
         left, top, right, bottom = disabled
         model = kwin_window(theme, look, round(right - left), round(bottom - top), aero_scale)
@@ -741,6 +752,17 @@ def test_window_frame_matches_windows(widget_gallery, part, state, renderer, vis
     compare_gallery_frame(native[state], frames[source, state], scale, part, directory)
 
 
+@pytest.mark.parametrize("widget_gallery", ("winxp",), indirect=True)
+@pytest.mark.parametrize("state", ("active", "inactive"))
+def test_luna_kwin_frame_matches_native_extents_at_120_dpi(widget_gallery, state):
+    _, scale, native, frames = widget_gallery
+    assert scale == 1.25
+    expected = native[state]
+    actual = frames["qt", state]
+    assert actual.image.size == expected.image.size
+    assert actual.client == expected.client
+
+
 @pytest.fixture(scope="module")
 def svg_themes(qt_app, tmp_path_factory):
     return build_caption_themes(tmp_path_factory)
@@ -778,7 +800,8 @@ def test_caption_matches_windows_pixels(theme, renderer, state, index, svg_theme
 @pytest.mark.parametrize("theme", THEMES)
 def test_kwin_releasing_outside_the_caption_button_cancels_the_action(theme, svg_themes, live_kwin, visual_output):
     _, metadata = THEMES[theme]
-    live_kwin(theme, svg_themes[metadata["look"]])
+    _, _, measured = live_kwin(theme, svg_themes[metadata["look"]])
+    scale = metadata["caption_scale"]
     source = visual_output / theme / "caption" / "kwin" / "cancelled" / "window-state.json"
     records = json.loads(source.read_text())
     initial_windows = {record["title"]: record for record in records if record["phase"] == "before"}
@@ -789,9 +812,17 @@ def test_kwin_releasing_outside_the_caption_button_cancels_the_action(theme, svg
         record = final_windows[title]
         assert record["minimized"] is False, record
         if button == "maximize":
-            assert record["bounds"] == pytest.approx(
-                initial_windows[title]["bounds"], abs=1 / metadata["caption_scale"]
-            ), record
+            before = initial_windows[title]["bounds"]
+            after = record["bounds"]
+            if ("caption-pressed-1", title) in measured:
+                # The click can move an edge to the adjacent device pixel before the press settles.
+                assert all(
+                    abs(gallery.pixels(start, scale) - gallery.pixels(end, scale)) <= 1
+                    for start, end in zip(before, after, strict=True)
+                ), record
+                assert measured["caption-pressed-1", title] == measured["caption-cancelled-1", title] == after
+            else:
+                assert after == pytest.approx(before, abs=1 / scale), record
 
 
 @pytest.mark.parametrize("state", ("rest", "hover", "pressed", "disabled"))

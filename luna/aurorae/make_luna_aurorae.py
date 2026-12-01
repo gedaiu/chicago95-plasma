@@ -20,6 +20,7 @@ Fitted geometry:
 
 import argparse
 import itertools
+import math
 import sys
 from pathlib import Path
 
@@ -46,6 +47,7 @@ from luna_geometry import (  # noqa: E402
 from palette import PALETTE  # noqa: E402
 
 BORDER, TITLE_H, TOP_H = 4, 26, 30
+BORDER_120 = 4 / 1.25
 CORNER_STAIR = [(0, 5), (1, 5), (1, 3), (2, 3), (2, 2), (3, 2), (3, 1), (5, 1), (5, 0)]
 CORNER_W, EDGE_LEN, EDGE_LEN_BOTTOM = 28, 16, 4
 FRAME_W, FRAME_H = 2 * CORNER_W + 16, TOP_H + EDGE_LEN + EDGE_LEN_BOTTOM
@@ -148,11 +150,11 @@ def side_overlay_gradient(overlay_id, overlay, direction):
     return box_gradient(overlay_id, fractions, direction, DIGITS)
 
 
-def frame_definitions(prefix, style):
-    border_bottom = row_stops(EDGE_LEN_BOTTOM, list(enumerate(style.border_bottom)))
+def frame_definitions(prefix, style, title, title_rows):
+    border_bottom = row_stops(BORDER, list(enumerate(style.border_bottom)))
     return "".join(
         [
-            box_gradient(gradient_id(prefix, "t"), row_stops(TOP_H, style.title), "down", DIGITS),
+            box_gradient(gradient_id(prefix, "t"), row_stops(title_rows, title), "down", DIGITS),
             side_overlay_gradient(gradient_id(prefix, "ol"), style.side_overlay["left"], "right"),
             side_overlay_gradient(gradient_id(prefix, "or"), style.side_overlay["right"], "left"),
             box_gradient(
@@ -174,41 +176,41 @@ def corner_piece(prefix, x0, right):
     return piece(f"{prefix}top{side}", elements)
 
 
-def side_piece(prefix, x0, right):
+def side_piece(prefix, x0, right, edge):
     side = "right" if right else "left"
     corner_x = x0 + FRAME_W - CORNER_W if right else x0
-    border_x = corner_x + CORNER_W - BORDER if right else corner_x
-    border = box_path(border_x, TOP_H, BORDER, EDGE_LEN, url(gradient_id(prefix, "b" + side[0])))
+    border_x = corner_x + CORNER_W - edge if right else corner_x
+    border = box_path(border_x, TOP_H, edge, EDGE_LEN, url(gradient_id(prefix, "b" + side[0])))
     return piece(f"{prefix}{side}", [border], bounds=(corner_x, TOP_H, CORNER_W, EDGE_LEN))
 
 
-def bottom_corner_piece(prefix, x0, right):
+def bottom_corner_piece(prefix, x0, right, edge):
     side = "right" if right else "left"
     corner_x = x0 + FRAME_W - CORNER_W if right else x0
     bottom_y = TOP_H + EDGE_LEN
-    outer, inner = (corner_x + CORNER_W, corner_x + CORNER_W - BORDER) if right else (corner_x, corner_x + BORDER)
-    mitre_path = f"M{outer},{bottom_y} H{inner} L{outer},{bottom_y + EDGE_LEN_BOTTOM} Z"
+    outer, inner = (corner_x + CORNER_W, corner_x + CORNER_W - edge) if right else (corner_x, corner_x + edge)
+    mitre_path = f"M{outer},{bottom_y} H{number(inner)} L{outer},{number(bottom_y + edge)} Z"
     elements = [
-        box_path(corner_x, bottom_y, CORNER_W, EDGE_LEN_BOTTOM, url(gradient_id(prefix, "bb"))),
+        box_path(corner_x, bottom_y, CORNER_W, edge, url(gradient_id(prefix, "bb"))),
         f'<path d="{mitre_path}" fill="{url(gradient_id(prefix, "b" + side[0]))}"/>',
     ]
     return piece(f"{prefix}bottom{side}", elements)
 
 
-def frame_pieces(prefix, x0):
+def frame_pieces(prefix, x0, edge):
     middle, bottom_y = x0 + CORNER_W, TOP_H + EDGE_LEN
     top = box_path(middle, 0, 16, TOP_H, url(gradient_id(prefix, "t")))
-    bottom = box_path(middle, bottom_y, 16, EDGE_LEN_BOTTOM, url(gradient_id(prefix, "bb")))
+    bottom = box_path(middle, bottom_y, 16, edge, url(gradient_id(prefix, "bb")))
     return "\n".join(
         [
             corner_piece(prefix, x0, right=False),
             piece(f"{prefix}top", [top]),
             corner_piece(prefix, x0, right=True),
-            side_piece(prefix, x0, right=False),
-            side_piece(prefix, x0, right=True),
-            bottom_corner_piece(prefix, x0, right=False),
+            side_piece(prefix, x0, False, edge),
+            side_piece(prefix, x0, True, edge),
+            bottom_corner_piece(prefix, x0, False, edge),
             piece(f"{prefix}bottom", [bottom]),
-            bottom_corner_piece(prefix, x0, right=True),
+            bottom_corner_piece(prefix, x0, True, edge),
             piece(f"{prefix}center", [], bounds=(middle, TOP_H, 16, EDGE_LEN)),
             stretch_hint(prefix, x0),
         ]
@@ -234,7 +236,7 @@ def maximized_pieces(prefix, x0):
     return "\n".join(pieces)
 
 
-def mask_pieces(x0):
+def mask_pieces(x0, edge):
     """The window's shape: opaque black where the frame is drawn, the same stairs at the top corners."""
     middle, right_x, bottom_y = x0 + CORNER_W, x0 + FRAME_W - CORNER_W, TOP_H + EDGE_LEN
     areas = {
@@ -243,9 +245,9 @@ def mask_pieces(x0):
         "mask-topright": Box(right_x, 0, CORNER_W, TOP_H),
         "mask-left": Box(x0, TOP_H, CORNER_W, EDGE_LEN),
         "mask-right": Box(right_x, TOP_H, CORNER_W, EDGE_LEN),
-        "mask-bottomleft": Box(x0, bottom_y, CORNER_W, EDGE_LEN_BOTTOM),
-        "mask-bottom": Box(middle, bottom_y, 16, EDGE_LEN_BOTTOM),
-        "mask-bottomright": Box(right_x, bottom_y, CORNER_W, EDGE_LEN_BOTTOM),
+        "mask-bottomleft": Box(x0, bottom_y, CORNER_W, edge),
+        "mask-bottom": Box(middle, bottom_y, 16, edge),
+        "mask-bottomright": Box(right_x, bottom_y, CORNER_W, edge),
         "mask-center": Box(middle, TOP_H, 16, EDGE_LEN),
     }
     stairs = {"mask-topleft": (areas["mask-topleft"].x, False), "mask-topright": (areas["mask-topright"].x, True)}
@@ -255,15 +257,19 @@ def mask_pieces(x0):
     )
 
 
-def decoration_svg():
+def decoration_svg(at_120_dpi=False):
+    edge = BORDER_120 if at_120_dpi else BORDER
+    title_rows = math.ceil(TOP_H * 1.25) if at_120_dpi else TOP_H
+    active_title = stops.TITLE_120["active"] if at_120_dpi else ACTIVE.title
+    inactive_title = stops.TITLE_120["inactive"] if at_120_dpi else INACTIVE.title
     step = FRAME_W + GAP
     max_step = MAX_W + GAP
     max_x = 2 * step
     maximized_inactive_title = rescaled_to_maximized(stops.TITLE["inactive"])
     definitions = "".join(
         [
-            frame_definitions("decoration-", ACTIVE),
-            frame_definitions("decoration-inactive-", INACTIVE),
+            frame_definitions("decoration-", ACTIVE, active_title, title_rows),
+            frame_definitions("decoration-inactive-", INACTIVE, inactive_title, title_rows),
             gradient(gradient_id("decoration-maximized-", "t"), stops.TITLE["maximized"], 0, MAX_ROWS, DIGITS),
             gradient(gradient_id("decoration-maximized-inactive-", "t"), maximized_inactive_title, 0, MAX_ROWS, DIGITS),
         ]
@@ -271,11 +277,11 @@ def decoration_svg():
     body = "\n".join(
         [
             f"<defs>{definitions}</defs>",
-            frame_pieces("decoration-", 0),
-            frame_pieces("decoration-inactive-", step),
+            frame_pieces("decoration-", 0, edge),
+            frame_pieces("decoration-inactive-", step, edge),
             maximized_pieces("decoration-maximized-", max_x),
             maximized_pieces("decoration-maximized-inactive-", max_x + max_step),
-            mask_pieces(max_x + 2 * max_step),
+            mask_pieces(max_x + 2 * max_step, edge),
         ]
     )
     return linked_svg(max_x + 2 * max_step + FRAME_W, FRAME_H, body)
@@ -581,6 +587,7 @@ METADATA = """{
 def write_theme(out, dpi=96):
     out.mkdir(parents=True, exist_ok=True)
     (out / "decoration.svg").write_text(decoration_svg())
+    (out / "decoration-120.svg").write_text(decoration_svg(at_120_dpi=True))
     for kind in (*DPI_CAPTION_KINDS, "help", "alldesktops", "keepabove", "keepbelow", "shade"):
         large = kind in DPI_CAPTION_KINDS and dpi >= LARGE_CAPTION_DPI
         (out / f"{kind}.svg").write_text(button_svg(kind, large))

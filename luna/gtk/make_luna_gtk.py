@@ -67,17 +67,26 @@ def vertical(name):
     )
 
 
-OFFSETS = ("0 {}px", "0 -{}px", "{}px 0", "-{}px 0")
+OFFSETS = ("0 {:g}px", "0 -{:g}px", "{:g}px 0", "-{:g}px 0")
 
 
-def band_shadow(top, bottom, left, right):
-    """Inset one pixel bands, each side's colours given from the outer edge in. GTK paints the last shadow on top, so
+def band_shadow(top, bottom, left, right, *, band_width=1, bottom_band_width=None):
+    """Inset bands, each side's colours given from the outer edge in. GTK paints the last shadow on top, so
     the deepest band comes first and every shallower one covers all but its innermost pixel. A side given as None
     gets no bands."""
-    sides = [(colours, offset) for colours, offset in zip((top, bottom, left, right), OFFSETS, strict=True) if colours]
-    depth = min(len(colours) for colours, _ in sides)
+    if bottom_band_width is None:
+        bottom_band_width = band_width
+    widths = (band_width, bottom_band_width, band_width, band_width)
+    sides = [
+        (colours, offset, width)
+        for colours, offset, width in zip((top, bottom, left, right), OFFSETS, widths, strict=True)
+        if colours
+    ]
+    depth = min(len(colours) for colours, _, _ in sides)
     return ", ".join(
-        f"inset {offset.format(band)} {colours[band - 1]}" for band in range(depth, 0, -1) for colours, offset in sides
+        f"inset {offset.format(band * width)} {colours[band - 1]}"
+        for band in range(depth, 0, -1)
+        for colours, offset, width in sides
     )
 
 
@@ -796,13 +805,22 @@ def caption_controls(assets, *, gtk3=False, dpi=96):
 
 def window_frame_css(gtk3, dpi):
     frame = restored_csd(gtk3)
-    width = 3 if dpi == 120 else 4
+    width = 4
+    if dpi == 120:
+        width = 3 if gtk3 else css_pixels(4, dpi)
+    # GTK 4's fractional bottom inset draws a partial fifth row at 120 DPI.
+    bottom = 3 if dpi == 120 else width
+    # Keep every color band inside the allocated frame at 120 DPI.
+    band_width = width / len(palette.PALETTE["border_left"])
+    bottom_band_width = bottom / len(palette.PALETTE["border_bottom"])
     active = dict(
-        border="none", border_radius="6px 6px 0 0", padding=f"0 {width}px {width}px",
+        border="none", border_radius="6px 6px 0 0", padding=f"0 {width:g}px {bottom:g}px",
         margin="0",
         box_shadow=band_shadow(
             None, palette.PALETTE["border_bottom"][::-1], palette.PALETTE["border_left"],
             palette.PALETTE["border_bottom"][::-1],
+            band_width=band_width,
+            bottom_band_width=bottom_band_width,
         ),
     )
     if gtk3:
@@ -812,10 +830,13 @@ def window_frame_css(gtk3, dpi):
         box_shadow=band_shadow(
             None, aurorae_stops.INACTIVE_BORDER_BOTTOM[::-1], aurorae_stops.INACTIVE_BORDER_LEFT,
             aurorae_stops.INACTIVE_BORDER_BOTTOM[::-1],
+            band_width=band_width,
+            bottom_band_width=bottom_band_width,
         ),
     )
-    if gtk3 and dpi == 120:
-        rules += block(f"{restored_csd(False)} headerbar.titlebar", padding="0 4px 1px")
+    if dpi == 120:
+        title_padding = "0 4px 1px" if gtk3 else "1px 4px 2px"
+        rules += block(f"{restored_csd(False)} headerbar.titlebar", padding=title_padding)
     return rules
 
 
@@ -841,7 +862,7 @@ def widget_rules():
         block(
             ".statusbar, statusbar > box, statusbar > frame",
             background_color=FACE,
-            background_image="linear-gradient(to bottom, #6D6A5E, #B8B4A6 6%, #D6D1C0 10%, #ECE9D8 15%, "
+            background_image="linear-gradient(to bottom, #807C70, #B8B4A6 6%, #D6D1C0 10%, #ECE9D8 15%, "
             "#ECE9D8 66%, #E8E2D3 80%, #DCD6C1 95%, #DCDDC9)",
         ),
         # Compensate for the legacy GtkStatusbar's built-in widget margins.

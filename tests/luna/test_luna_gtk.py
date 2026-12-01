@@ -77,6 +77,17 @@ def test_committed_theme_equals_generator_output(tmp_path):
     } == {path.relative_to(COMMITTED).as_posix(): path.read_bytes() for path in COMMITTED.rglob("*") if path.is_file()}
 
 
+@pytest.mark.parametrize("gtk3", (True, False))
+def test_120dpi_window_frame_bands_fit_inside_the_allocated_padding(gtk3):
+    css = generator.window_frame_css(gtk3, 120)
+    side, bottom = map(float, re.search(r"padding: 0 ([0-9.]+)px ([0-9.]+)px;", css).groups())
+
+    for shadow in re.findall(r"box-shadow: ([^;]+);", css):
+        bands = re.findall(r"inset (?:-?([0-9.]+)px 0|0 -?([0-9.]+)px) #", shadow)
+        assert max(float(horizontal) for horizontal, _ in bands if horizontal) == side
+        assert max(float(vertical) for _, vertical in bands if vertical) == bottom
+
+
 @pytest.mark.parametrize("version", ["3.0", "4.0"])
 def test_css_has_a_rule_for_every_key_selector(version):
     text = css(version)

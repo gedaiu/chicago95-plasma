@@ -285,6 +285,14 @@ def gtk_gallery(version):
         )
         return False
 
+    geometry_request = Path(f"gallery-gtk{version}-record")
+
+    def record_requested_client():
+        if geometry_request.exists():
+            record_client()
+            geometry_request.unlink()
+        return True
+
     def select_text():
         if not Path(f"gallery-gtk{version}-select").exists():
             return True
@@ -300,6 +308,8 @@ def gtk_gallery(version):
         return False
 
     GLib.timeout_add(300, record_client)
+    if os.environ.get("GALLERY_LOOK") == "luna":
+        GLib.timeout_add(50, record_requested_client)
     GLib.timeout_add(100, select_text)
     GLib.MainLoop().run()
 

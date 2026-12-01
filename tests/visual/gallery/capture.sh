@@ -17,7 +17,7 @@ for renderer in gtk3 gtk4 qt; do
     else
         unset GTK_THEME
     fi
-    rm -f "gallery-$renderer-select" "gallery-$renderer-selected" "gallery-$renderer-client.json"
+    rm -f "gallery-$renderer-select" "gallery-$renderer-selected" "gallery-$renderer-client.json" "gallery-$renderer-record"
     python3 "$REPO/tests/visual/gallery/render.py" "$renderer" "${options[@]}" >"gallery-$renderer.log" 2>&1 &
     child=$!
     for state in "${states[@]}"; do
@@ -70,6 +70,18 @@ EOF
             python3 "$WORK/eis_pointer.py" "move:$point"
         fi
         sleep .8
+        if [[ "$renderer" == gtk* && "$GALLERY_LOOK" == luna ]]; then
+            # Menu allocation and focus can finish after the startup report.
+            request="gallery-$renderer-record"
+            touch "$request"
+            for attempt in $(seq 1 20); do
+                [ -e "$request" ] || break
+                kill -0 "$child"
+                sleep .1
+            done
+            [ ! -e "$request" ]
+            cp "gallery-$renderer-client.json" "gallery-$renderer-$state-client.json"
+        fi
         spectacle -b -n -f -o "$WORK/gallery-$renderer-$state.png"
     done
     kill "$child"

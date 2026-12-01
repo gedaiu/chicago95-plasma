@@ -158,7 +158,7 @@ window, dialog, .background, toolbar, statusbar, menubar, actionbar, paned > sep
 
 .statusbar, statusbar > box, statusbar > frame {
   background-color: #ECE9D8;
-  background-image: linear-gradient(to bottom, #6D6A5E, #B8B4A6 6%, #D6D1C0 10%, #ECE9D8 15%, #ECE9D8 66%, #E8E2D3 80%, #DCD6C1 95%, #DCDDC9);
+  background-image: linear-gradient(to bottom, #807C70, #B8B4A6 6%, #D6D1C0 10%, #ECE9D8 15%, #ECE9D8 66%, #E8E2D3 80%, #DCD6C1 95%, #DCDDC9);
 }
 
 statusbar > frame {

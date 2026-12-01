@@ -13,7 +13,20 @@ SystemAurorae {
     readonly property var buttonGroups: children.filter(item =>
         item.animate !== undefined && item.buttons !== undefined)
     readonly property var auroraeTheme: {
-        const theme = Theme.metrics(decorationSettings.borderSize, decoration.readConfig("ButtonSize", 1));
+        const borderSize = decorationSettings.borderSize;
+        const theme = Theme.metrics(borderSize, decoration.readConfig("ButtonSize", 1));
+        if (theme.alignCaptionPixels && outputScale === 1.25) {
+            // Three logical pixels paint the four-pixel XP sizing frame at 120 DPI.
+            if (borderSize === 3) {
+                theme.borderLeft = 3;
+                theme.borderRight = 3;
+                theme.borderBottom = 3;
+                theme.decorationPath = theme.decorationPath.replace(/\.svg$/, "-120.svg");
+            }
+            // The restored native title band is 36 device pixels high.
+            if (theme.buttonSizeFactor === 1)
+                theme.borderTop -= 1;
+        }
         if (theme.followsScheme && !decoration.client.active)
             theme.inactiveTextColor = scheme.fontColor;
         return theme;
