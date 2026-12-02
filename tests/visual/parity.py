@@ -675,6 +675,13 @@ def test_fractional_gallery_bounds_use_the_surface_origin():
     assert gallery.device_bounds(rect, 1, (23, 38)) == rect
 
 
+def test_gallery_device_span_is_stable_at_fractional_half_pixel_origins():
+    # KWin reports an integer physical origin divided by output scale. The
+    # two ends of a 132-DIP bar therefore must be exactly 198 pixels apart.
+    for origin in (389 / 3, -905 / 3, 1 / 3):
+        assert gallery.device_bounds((0, 0, 132, 18), 1.5, (origin, 0))[2:] == (198, 27)
+
+
 @pytest.mark.parametrize(("x", "width", "native_width"), ((102, 83, 103), (167, 86, 107)))
 def test_gtk3_button_placement_uses_the_native_pixel_width(x, width, native_width):
     for origin in range(4, 8):

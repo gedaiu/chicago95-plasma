@@ -2261,8 +2261,13 @@ def test_aero_progress_uses_native_144dpi_geometry_in_both_gtk_versions(tmp_path
         assert css.count("/* Chicago95 progress BEGIN */") == 1
         assert "progressbar.horizontal trough, progressbar.horizontal progress { min-height: 16px; }" in css
         assert "#00d328 24%" in css
+        assert "scrollbar-144dpi/arrow-left.svg" in css
+        assert ("-GtkScrollbar-has-backward-stepper: true" in css) == (sheet == gtk3)
+    assets = tmp_path / ".themes/Chicago95Aero/scrollbar-144dpi"
+    assert len(list(assets.glob("*.svg"))) == 8
     run_bash_with_steps(tmp_path, "SETUP_DPI=96; import_gtk_progress Chicago95Aero")
     assert all("#00d328 24%" not in sheet.read_text() for sheet in sheets)
+    assert all("scrollbar-144dpi" not in sheet.read_text() for sheet in sheets)
 
 
 def test_luna_radio_uses_120dpi_assets_in_both_gtk_versions(tmp_path):

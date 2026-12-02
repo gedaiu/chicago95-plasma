@@ -411,3 +411,45 @@ def test_classic_trackbar_120dpi_uses_shared_thumb_geometry(tmp_path):
     assert "min-height: 22px" in gtk4
     assert "padding: 7px 4px 6px 0" in gtk4
     assert "slider-vertical%402.svg" in gtk3
+
+
+@pytest.mark.parametrize("horizontal", [True, False])
+@pytest.mark.parametrize("inverted", [True, False])
+@pytest.mark.parametrize("add_page", [True, False])
+def test_classic_page_press_only_repaints_its_device_track(qt_app, horizontal, inverted, add_page):
+    from chicago95ui import ClassicStyle
+    from PySide6.QtCore import Qt
+    from PySide6.QtWidgets import QStyle, QStyleOptionSlider
+
+    style = ClassicStyle("Windows")
+    style.look = "1998"
+    option = QStyleOptionSlider()
+    option.rect = QRect(0, 0, 132, 18) if horizontal else QRect(0, 0, 18, 132)
+    option.orientation = Qt.Horizontal if horizontal else Qt.Vertical
+    option.upsideDown = inverted
+    option.direction = Qt.LeftToRight
+    option.minimum, option.maximum, option.pageStep, option.sliderPosition = 0, 100, 25, 40
+    option.subControls = QStyle.SC_All
+    option.state = QStyle.State_Enabled
+
+    def capture():
+        image = QImage(165, 23, QImage.Format_RGB32) if horizontal else QImage(23, 165, QImage.Format_RGB32)
+        image.setDevicePixelRatio(1.25)
+        painter = QPainter(image)
+        style.drawComplexControl(QStyle.CC_ScrollBar, option, painter)
+        painter.end()
+        return image
+
+    idle = capture()
+    option.state |= QStyle.State_Sunken
+    option.activeSubControls = QStyle.SC_ScrollBarAddPage if add_page else QStyle.SC_ScrollBarSubPage
+    pressed = capture()
+    # The 125px track has a 25px thumb, positioned 40px into its 100px travel.
+    thumb_start = 80 if inverted else 60
+    low, high = (thumb_start + 25, 145) if add_page != inverted else (20, thumb_start)
+    for y in range(idle.height()):
+        for x in range(idle.width()):
+            expected = idle.pixelColor(x, y)
+            if low <= (x if horizontal else y) < high:
+                expected = option.palette.shadow().color() if (x + y) % 2 else option.palette.dark().color()
+            assert pressed.pixelColor(x, y) == expected, (x, y)

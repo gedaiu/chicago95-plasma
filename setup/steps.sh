@@ -446,6 +446,8 @@ elif sys.argv[3] == "Chicago95Luna" and sys.argv[7] == "120":
 if sys.argv[3] == "Chicago95Aero" and sys.argv[7] == "144":
     from aero_progress import aero_progress_css
     block += aero_progress_css(gtk3=sys.argv[4] == "3.0")
+    from aero_scrollbar import aero_scrollbar_css
+    block += aero_scrollbar_css(Path.home() / ".themes/Chicago95Aero/scrollbar-144dpi", gtk3=sys.argv[4] == "3.0")
 if sys.argv[4] == "4.0":
     block += gtk4_modern_indicator_alignment(sys.argv[3], int(sys.argv[7]))
     block += gtk4_etched_separator_css(sys.argv[3], int(sys.argv[7]))

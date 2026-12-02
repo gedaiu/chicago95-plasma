@@ -364,7 +364,15 @@ Qt paints the vector frame and variable-width determinate fill on the snapped
 device rectangle. Horizontal end caps use separate fixed-width vector
 shading gradients; GTK4 adjusts only the full fill inset to preserve the
 empty trough. The animated native highlight on partial progress remains
-a separate visual difference.
+a separate visual difference. Aero scrollbars use a scale-aware track and
+vector direction glyphs at 144 DPI. GTK3 retains functional steppers; GTK4
+reserves the end-cap regions for decorative arrows because its range no
+longer exposes stepper widgets. Qt uses the same logical sub-control
+geometry for painting, dragging and hit testing, including reversed ranges. The
+interaction regression test clicks both arrows and the page region, then
+drags the thumb in both orientations and all combinations of layout direction
+and inverted appearance. The gallery rounds exact half-device-pixel boundaries
+consistently even when KWin reports a repeating fractional surface origin.
 GTK 3 uses an integer-density backing store at fractional DPI. At 120 DPI
 a half backing pixel represents 0.3125 native artwork pixels. Setup aligns
 the complete Classic checkbox geometry before rasterization; the GTK 4

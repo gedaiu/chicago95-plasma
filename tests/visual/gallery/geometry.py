@@ -5,7 +5,14 @@ from itertools import product
 
 
 def pixels(value, scale):
-    return math.floor(value * scale + 0.5)
+    shifted = value * scale + 0.5
+    # A surface origin obtained by division by the output scale may be a
+    # repeating binary fraction. Treat numerical noise at an exact rounding
+    # boundary as a tie, consistently for both ends of the same allocation.
+    boundary = round(shifted)
+    if math.isclose(shifted, boundary, rel_tol=0, abs_tol=1e-9):
+        return boundary
+    return math.floor(shifted)
 
 
 def device_bounds(rect, scale, origin):

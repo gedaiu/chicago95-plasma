@@ -65,6 +65,27 @@ def classic_scrollbar_checker_120(assets, *, gtk3=False, disabled=False):
     return checker
 
 
+def _classic_stepper_face(assets, direction, disabled, colours):
+    """Combine the bevel and arrow in one native-sized, scalable end cap."""
+    w, h = SCROLLBAR_STEPPER_120, SCROLLBAR_CROSS_120
+    if direction in ("up", "down"):
+        w, h = h, w
+    points = " ".join(f"{x},{y}" for x, y in arrow_points_120(direction))
+    face = assets.resolve() / f"scrollbar-{direction}-face{'-disabled' if disabled else ''}-120.svg"
+    highlight = f'<polygon points="{points}" transform="translate(1 1)" fill="white"/>' if disabled else ""
+    face.write_text(
+        f'<svg xmlns="http://www.w3.org/2000/svg" width="{w}" height="{h}" viewBox="0 0 {w} {h}"'
+        ' shape-rendering="crispEdges">'
+        f'<rect width="{w}" height="{h}" fill="{colours["dark"]}"/>'
+        f'<rect width="{w-1}" height="{h-1}" fill="{colours["light"]}"/>'
+        f'<rect x="1" y="1" width="{w-2}" height="{h-2}" fill="{colours["shadow"]}"/>'
+        f'<rect x="1" y="1" width="{w-3}" height="{h-3}" fill="white"/>'
+        f'<rect x="2" y="2" width="{w-4}" height="{h-4}" fill="{colours["face"]}"/>'
+        f'{highlight}<polygon points="{points}" fill="{colours["shadow"] if disabled else "black"}"/></svg>\n'
+    )
+    return face
+
+
 def classic_gtk4_scrollbar_css(assets, checker, *, dpi=96, colours=DEFAULT_BEVEL):
     """Use the Classic track and end-cap geometry around GTK 4's native range."""
     rules = []
@@ -122,6 +143,22 @@ def classic_gtk4_scrollbar_css(assets, checker, *, dpi=96, colours=DEFAULT_BEVEL
   background-size: {sizes}, {tile_size};
   background-repeat: {", ".join(["no-repeat"] * len(images))}, repeat;
   background-origin: border-box;
+}}""")
+
+            if dpi == 120:
+                caps = [f'url("{_classic_stepper_face(assets, arrow, disabled, colours).as_uri()}")'
+                        for arrow in arrows]
+                # Standalone controls use the full system cross-axis extent.
+                # Paint each end in one pass so neighboring bevels share edges.
+                lead = position
+                along, across = position.split() if horizontal else reversed(position.split())
+                end = (f"calc(100% + {along}) {across}" if horizontal
+                       else f"{across} calc(100% + {along})")
+                rules.append(f""":not(scrolledwindow) > scrollbar.{axis}{state} > range > trough {{
+  background-image: {", ".join(caps)}, url("{checker.as_uri()}");
+  background-position: {lead}, {end}, {position};
+  background-size: {glyph}, {glyph}, {tile_size};
+  background-repeat: no-repeat, no-repeat, repeat;
 }}""")
 
     thin = css_pixels(1, dpi)

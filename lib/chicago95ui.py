@@ -1074,6 +1074,89 @@ def paint_etched_separator(painter, rect, shade, highlight):
 class AeroDeviceStyle(QProxyStyle):
     """Keep the active style's controls, but paint etched lines on the device grid."""
 
+    def pixelMetric(self, metric, option=None, widget=None):
+        if widget is not None and abs(widget.devicePixelRatioF() - 1.5) < .001:
+            if metric == QStyle.PM_ScrollBarExtent:
+                return 18
+            if metric == QStyle.PM_ScrollBarSliderMin:
+                return 16
+        return super().pixelMetric(metric, option, widget)
+
+    @staticmethod
+    def native_scrollbar_geometry(widget):
+        return widget is not None and abs(widget.devicePixelRatioF() - 1.5) < .001
+
+    def subControlRect(self, control, option, part, widget=None):
+        if control != QStyle.CC_ScrollBar or not self.native_scrollbar_geometry(widget):
+            return super().subControlRect(control, option, part, widget)
+        from aero_scrollbar import scrollbar_parts
+
+        horizontal = option.orientation == Qt.Horizontal
+        length, cross = (option.rect.width(), option.rect.height()) if horizontal else (option.rect.height(), option.rect.width())
+        inverted = option.upsideDown != (horizontal and option.direction == Qt.RightToLeft)
+        parts = scrollbar_parts(length, cross, option.minimum, option.maximum, option.pageStep,
+                                option.sliderPosition, inverted)
+        names = {QStyle.SC_ScrollBarSubLine: "sub_line", QStyle.SC_ScrollBarAddLine: "add_line",
+                 QStyle.SC_ScrollBarSubPage: "sub_page", QStyle.SC_ScrollBarAddPage: "add_page",
+                 QStyle.SC_ScrollBarSlider: "slider", QStyle.SC_ScrollBarGroove: "groove"}
+        if part not in names:
+            return super().subControlRect(control, option, part, widget)
+        start, span = parts[names[part]]
+        rect = QRect(start, 0, span, cross) if horizontal else QRect(0, start, cross, span)
+        return rect.translated(option.rect.topLeft())
+
+    def hitTestComplexControl(self, control, option, position, widget=None):
+        if control == QStyle.CC_ScrollBar and self.native_scrollbar_geometry(widget):
+            for part in (QStyle.SC_ScrollBarSubLine, QStyle.SC_ScrollBarAddLine, QStyle.SC_ScrollBarSlider,
+                         QStyle.SC_ScrollBarSubPage, QStyle.SC_ScrollBarAddPage):
+                if self.subControlRect(control, option, part, widget).contains(position):
+                    return part
+            return QStyle.SC_None
+        return super().hitTestComplexControl(control, option, position, widget)
+
+    def drawComplexControl(self, control, option, painter, widget=None):
+        if control != QStyle.CC_ScrollBar or abs(painter.deviceTransform().m11() - 1.5) > .001:
+            return super().drawComplexControl(control, option, painter, widget)
+        from aero_scrollbar import arrow_svg, thumb_svg, track_svg
+        from PySide6.QtSvg import QSvgRenderer
+
+        horizontal = option.orientation == Qt.Horizontal
+        enabled = bool(option.state & QStyle.State_Enabled) and option.maximum > option.minimum
+        # Paint the same regions used by subControlRect and hit testing.
+        rect = option.rect
+        if rect.isEmpty():
+            return
+        QSvgRenderer(track_svg(rect.width(), rect.height(), horizontal).encode()).render(painter, QRectF(rect))
+        if enabled and option.state & QStyle.State_Sunken:
+            for page in (QStyle.SC_ScrollBarSubPage, QStyle.SC_ScrollBarAddPage):
+                if option.activeSubControls & page:
+                    painter.fillRect(self.subControlRect(control, option, page, widget), QColor("#d8d8d8"))
+        reverse = option.upsideDown != (horizontal and option.direction == Qt.RightToLeft)
+        directions = ("left", "right") if horizontal else ("up", "down")
+        if reverse:
+            directions = directions[::-1]
+        for part, direction in zip((QStyle.SC_ScrollBarSubLine, QStyle.SC_ScrollBarAddLine), directions, strict=True):
+            if not option.subControls & part:
+                continue
+            area = self.subControlRect(control, option, part, widget)
+            if enabled and option.activeSubControls & part and option.state & QStyle.State_MouseOver:
+                painter.fillRect(area, QColor("#b8d5eb" if option.state & QStyle.State_Sunken else "#dcebf6"))
+            size = min(12, area.width(), area.height())
+            if size <= 0:
+                continue
+            glyph = QRectF(0, 0, size, size)
+            glyph.moveCenter(QRectF(area).center())
+            QSvgRenderer(arrow_svg(direction, not enabled).encode()).render(painter, glyph)
+        if enabled and option.subControls & QStyle.SC_ScrollBarSlider:
+            area = self.subControlRect(control, option, QStyle.SC_ScrollBarSlider, widget)
+            face = QRectF(area)
+            face.adjust(0, .67, 0, -.67) if horizontal else face.adjust(.67, 0, -.67, 0)
+            state = "normal"
+            if option.activeSubControls & QStyle.SC_ScrollBarSlider and option.state & QStyle.State_MouseOver:
+                state = "pressed" if option.state & QStyle.State_Sunken else "hover"
+            if face.width() >= 4 and face.height() >= 4:
+                QSvgRenderer(thumb_svg(face.width(), face.height(), horizontal, state).encode()).render(painter, face)
+
     def drawControl(self, element, option, painter, widget=None):
         if (element == QStyle.CE_ProgressBar and option.maximum > option.minimum
                 and abs(painter.deviceTransform().m11() - 1.5) < .001):
@@ -2041,10 +2124,6 @@ class ClassicStyle(QProxyStyle):
         if transform.m11() != 1.25 or transform.m22() != 1.25:
             return False
         pressed = option.activeSubControls if option.state & QStyle.State_Sunken else QStyle.SC_None
-        # Qt handles the page-region feedback; keep its event semantics and
-        # only replace the physical geometry of the line buttons and thumb.
-        if pressed & (QStyle.SC_ScrollBarSubPage | QStyle.SC_ScrollBarAddPage):
-            return False
         enabled = bool(option.state & QStyle.State_Enabled) and option.maximum > option.minimum
         if option.subControls != QStyle.SC_All:
             return False
@@ -2081,6 +2160,16 @@ class ClassicStyle(QProxyStyle):
             backward = option.upsideDown != (horizontal and option.direction == Qt.RightToLeft)
             offset = floor(travel + 0.5)
             start = stepper + (track - offset - thumb if backward else offset)
+            if pressed & (QStyle.SC_ScrollBarSubPage | QStyle.SC_ScrollBarAddPage):
+                # Apply the pressed checker to the page up to the painted thumb.
+                # Keep the checker phase relative to the origin of the control.
+                leading_page = QStyle.SC_ScrollBarAddPage if backward else QStyle.SC_ScrollBarSubPage
+                low, high = (stepper, start) if pressed & leading_page else (start + thumb, length - stepper)
+                region = QRect(low, 0, high - low, cross) if horizontal else QRect(0, low, cross, high - low)
+                tile.fill(palette.dark().color())
+                for x, y in CHECKER_HIGHLIGHT_PIXELS:
+                    tile.setPixelColor(x, y, palette.shadow().color())
+                art.fillRect(region, QBrush(QPixmap.fromImage(tile)))
             panels.insert(1, (start, thumb, QStyle.SC_ScrollBarSlider))
         for position, extent, part in panels:
             rect = QRect(position, 0, extent, cross) if horizontal else QRect(0, position, cross, extent)

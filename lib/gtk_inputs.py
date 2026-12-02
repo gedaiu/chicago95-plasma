@@ -436,6 +436,7 @@ def classic_gtk3_scrollbar_css(assets, checker, *, dpi=96):
     tile = "8px" if dpi == 120 else "2px"
     if dpi == 120:
         checker = classic_scrollbar_checker_120(assets, gtk3=True)
+    thin, thick = css_pixels(1, dpi), css_pixels(2, dpi)
     horizontal_thickness = 19 if dpi == 120 else 18
     rules = [
         f"""scrollbar > contents > trough {{
@@ -453,10 +454,10 @@ scrollbar > contents > button.down {{
   border-radius: 0;
   background-color: @scrollbar_bg_color;
   box-shadow:
-    inset 2px 0 @border_bright, inset 0 2px @border_bright,
-    inset -2px 0 @border_shade, inset 0 -2px @border_shade,
-    inset 1px 0 @border_light, inset 0 1px @border_light,
-    inset -1px 0 @border_dark, inset 0 -1px @border_dark;
+    inset {thick:g}px 0 @border_bright, inset 0 {thick:g}px @border_bright,
+    inset {-thick:g}px 0 @border_shade, inset 0 {-thick:g}px @border_shade,
+    inset {thin:g}px 0 @border_light, inset 0 {thin:g}px @border_light,
+    inset {-thin:g}px 0 @border_dark, inset 0 {-thin:g}px @border_dark;
 }}
 scrollbar > contents > trough > slider {{
   min-width: 12px;
@@ -475,8 +476,8 @@ scrollbar.vertical:not(.left):not(.right) > contents > trough > slider {{ min-wi
 scrollbar > contents > button.up:active,
 scrollbar > contents > button.down:active {{
   background-position: calc(50% + 1px) calc(50% + 1px);
-  box-shadow: inset 1px 0 @border_shade, inset 0 1px @border_shade,
-              inset -1px 0 @border_shade, inset 0 -1px @border_shade;
+  box-shadow: inset {thin:g}px 0 @border_shade, inset 0 {thin:g}px @border_shade,
+              inset {-thin:g}px 0 @border_shade, inset 0 {-thin:g}px @border_shade;
 }}
 """
     ]
