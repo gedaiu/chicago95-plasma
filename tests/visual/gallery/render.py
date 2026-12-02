@@ -35,7 +35,8 @@ def gtk_gallery(version):
     from gtk_inputs import bind_read_only_entry, stacked_spin_button
 
     modern = version == 4
-    classic = os.environ.get("GALLERY_LOOK") in CLASSIC_LOOKS
+    look = os.environ.get("GALLERY_LOOK")
+    classic = look in CLASSIC_LOOKS
     window = Gtk.Window(title="Controls")
     header = Gtk.HeaderBar()
     if classic:
@@ -85,8 +86,8 @@ def gtk_gallery(version):
         content.set_child(viewport)
         content.set_size_request(*layout["client"])
     if views:
-        # Win95 keeps a one-pixel strip between the 18-pixel menu bar and the client.
-        box = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=1 if classic else 0)
+        # Classic and Luna leave a strip between the menu bar and the canvas.
+        box = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=int(classic or look == "luna"))
         menu = gtk_menu(Gtk, modern)
         if modern:
             box.append(menu)
@@ -322,7 +323,8 @@ def qt_gallery():
     import chicago95ui
     from classic_theme import CLASSIC_LOOKS
 
-    classic = os.environ.get("GALLERY_LOOK") in CLASSIC_LOOKS
+    look = os.environ.get("GALLERY_LOOK")
+    classic = look in CLASSIC_LOOKS
 
     app = W.QApplication([])
     chicago95ui.apply_style(app)
@@ -332,8 +334,7 @@ def qt_gallery():
     if views:
         box = W.QVBoxLayout(root)
         box.setContentsMargins(0, 0, 0, 0)
-        # Match the one-pixel Win95 strip between the menu bar and the client.
-        box.setSpacing(1 if classic else 0)
+        box.setSpacing(int(classic or look == "luna"))
         menu = W.QMenuBar(root)
         menu.setNativeMenuBar(False)
         for title in ("&File", "&Edit", "&View", "&Help"):

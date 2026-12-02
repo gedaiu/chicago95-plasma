@@ -38,7 +38,7 @@ label{display:grid;gap:.25rem}input,select{min-width:0}figcaption{font-weight:65
 .gallery{margin-top:1rem;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:.9rem}
 .gallery figure:last-child{grid-column:1/-1}
 #geometry-gallery figure:last-child{grid-column:auto}
-#geometry-gallery img{display:block;max-width:100%;height:auto;image-rendering:pixelated}
+#geometry-gallery img{display:block;max-width:none;height:auto;image-rendering:pixelated}
 #capture-detail[data-geometry=true] .editable{display:none}
 .canvas-wrap{background:#0b131b;border:1px solid var(--line);border-radius:.4rem;padding:.55rem;overflow:auto;max-height:55vh}
 canvas{image-rendering:pixelated;max-width:100%;margin:auto;touch-action:none;cursor:crosshair;display:block}
@@ -57,25 +57,112 @@ figcaption .legend{font-weight:400;font-size:.88rem;margin-left:.7rem}.remaining
 .annotation-list li{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:.5rem;margin:.3rem 0}
 .annotation-list button{text-align:left;white-space:pre-wrap;overflow-wrap:anywhere}
 .annotation-list button[aria-pressed=true]{outline:2px solid var(--accent)}
+.mode-tabs{display:flex;gap:.5rem;margin-top:1rem}
+.matrix-tools{position:sticky;top:0;z-index:2;background:var(--surface);border:1px solid var(--line);border-radius:.65rem;padding:.8rem;display:grid;gap:.55rem}
+.matrix-tools h2{font-size:1.1rem;overflow-wrap:anywhere}
+.matrix-tools select{max-width:100%}
+.matrix-review{display:flex;flex-wrap:wrap;align-items:end;gap:.5rem}
+.matrix-review label{flex:1;min-width:12rem}
+.matrix-review input{width:100%}
+.matrix-scroll{overflow:auto;margin-top:.8rem;border:1px solid var(--line);border-radius:.4rem}
+.matrix{border-collapse:separate;border-spacing:0;min-width:100%;table-layout:fixed}
+.matrix th,.matrix td{border-bottom:1px solid var(--line);border-right:1px solid var(--line);padding:.55rem;text-align:left;vertical-align:top}
+.matrix thead th,.matrix tbody th{background:var(--surface);position:sticky;z-index:1}
+.matrix thead th{top:0}.matrix tbody th{left:0;min-width:9rem;font-size:.86rem}
+.matrix thead th:first-child{width:9rem}
+.matrix td{min-width:15rem;max-width:27rem}
+.matrix-cell-head{display:flex;align-items:center;gap:.35rem;justify-content:space-between;margin-bottom:.4rem}
+.matrix-cell-head button{font-size:.8rem}
+.matrix-compact .matrix-cell-images{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:.25rem}
+.matrix-compact[data-images]:not([data-images=all]) .matrix-cell-images{grid-template-columns:1fr}
+.matrix-preview{padding:.25rem;background:#0b131b;border-radius:.3rem;margin:.35rem 0}
+.matrix-compact .matrix-preview{margin:0;min-width:0}
+.matrix-preview figcaption{font-size:.72rem;font-weight:500;color:var(--muted)}
+.matrix-image{overflow:auto;max-height:28rem;min-width:0}
+.matrix-image canvas,.matrix-image img{display:block;image-rendering:pixelated;max-width:none;cursor:default;margin:0}
+.matrix-status{font-size:.82rem;color:var(--fail);font-variant-numeric:tabular-nums}
+.matrix-status[data-clear=true]{color:var(--accept)}
+.matrix-note{font-size:.78rem;color:var(--muted);overflow-wrap:anywhere}
+.matrix-empty{color:var(--muted);font-size:.85rem}
+#matrix-error{color:var(--fail)}
+#matrix-selection{font-size:.8rem;color:var(--muted)}
+main:has(#matrix-detail:not([hidden])){max-width:none;padding:1rem}
+main:has(#matrix-detail:not([hidden])) h1{font-size:1.65rem}
+main:has(#matrix-detail:not([hidden])) header p{font-size:.85rem;margin-top:.2rem}
+main:has(#matrix-detail:not([hidden])) .mode-tabs{margin-top:.65rem}
+main:has(#matrix-detail:not([hidden])) .layout{gap:.65rem;margin-top:.65rem;grid-template-columns:minmax(13rem,17rem) minmax(0,1fr)}
+.matrix-tools{font-size:.88rem;gap:.35rem;padding:.65rem}
+.matrix-tools p:empty{display:none}
+.matrix-tools input,.matrix-tools button,.matrix-tools select{padding:.32rem .5rem}
 @media(max-width:57rem){.layout{grid-template-columns:1fr}.captures{position:static;max-height:19rem}}
+@media(max-width:57rem){main:has(#matrix-detail:not([hidden])) .layout{grid-template-columns:1fr}}
 @media(max-width:42rem){.gallery{grid-template-columns:1fr}.tools{position:static}}
+
+.issue-mark{position:absolute;border:2px solid #ffb55b;box-sizing:border-box;pointer-events:none;z-index:2}
+.issue-mark[data-status="needs-verification"]{border-color:#70baff}
+.issue-mark[data-status="fixed"]{border-color:#35b596}
+.matrix-image-content{position:relative;display:inline-block;line-height:0;vertical-align:top}
+.annotating .matrix-image-content,.annotating .matrix-image-content canvas,.annotating .matrix-image-content img{cursor:crosshair;touch-action:none}
+dialog{color:var(--text);background:#202c3b;border:1px solid #63758b;border-radius:8px;padding:1.2rem;max-width:min(90vw,1000px);max-height:85vh;overflow:auto}
+dialog::backdrop{background:#0009}
+dialog label{display:block;margin:.6rem 0}
+dialog textarea{width:100%;min-height:5rem}
+.issue-card{border:1px solid #526173;border-radius:6px;padding:1rem;margin:.7rem 0}
+.issue-card p{white-space:pre-wrap}
+.issue-target{display:flex;align-items:center;gap:.5rem;flex-wrap:wrap;margin:.3rem 0}
+.history-images{display:flex;flex-wrap:wrap;gap:1rem}
+.history-images figure{max-width:100%;overflow:auto;margin:0}
+.history-images img,.history-images canvas{image-rendering:pixelated;max-width:100%;height:auto}
+.layout:has(#issues-detail:not([hidden])){grid-template-columns:1fr}
+.layout:has(#issues-detail:not([hidden])) nav{display:none}
+.matrix-missing{background:#3e3021;color:#ffd6a0;font-weight:600;text-align:center}
 </style>
 </head>
 <body>
 <main>
 <header>
 <h1>Visual tolerance editor</h1>
-<p class="muted">Paint over differences with the pencil. The eraser restores exact matching.</p>
+<p class="muted">Compare related components across themes and toolkits, or open a capture to review individual pixels.</p>
 </header>
+<div class="mode-tabs" role="group" aria-label="Comparison mode">
+<button id="family-mode" type="button" aria-pressed="true">Component families</button>
+<button id="issues-mode" type="button" aria-pressed="false">Issue queue</button>
+<button id="individual-mode" type="button" aria-pressed="false">Individual captures</button>
+</div>
 <div class="layout">
 <nav class="captures" aria-label="Capture list">
-<label>Find a capture<input id="search" type="search" placeholder="Theme, surface, or backdrop"></label>
-<label>Show<select id="capture-filter"><option value="failed">Failed only</option><option value="all">All captures</option></select></label>
+<label>Find a component<input id="search" type="search" placeholder="Theme, surface, or backdrop"></label>
+<label>Show<select id="capture-filter"><option value="failed">Failed only</option><option value="missing">Missing captures</option><option value="attention" selected>Failed or missing</option><option value="all">All captures</option></select></label>
 <div id="capture-list"></div>
 </nav>
+<div id="matrix-detail">
+<section class="matrix-tools" aria-label="Component comparison">
+<h2 id="matrix-title">Component families</h2>
+<div class="row">
+<label>Themes<select id="matrix-themes"><option value="classic">Classic themes</option><option value="all" selected>All themes</option><option value="win95">Windows 95</option><option value="win98">Windows 98</option><option value="win2k">Windows 2000</option><option value="winxp-classic">XP Classic</option><option value="winxp">XP Luna</option><option value="win7">Windows 7</option></select></label>
+<label>Renderer<select id="matrix-renderer"><option value="all">All renderers</option></select></label>
+<label>Sort families<select id="matrix-sort"><option value="name">Component name</option><option value="failures">Most failing variants</option><option value="pixels">Most remaining pixels</option></select></label>
+<label>Images<select id="matrix-images"><option value="all">All three</option><option value="reference">Reference</option><option value="rendered">Render</option><option value="difference">Difference</option></select></label>
+<label>Zoom<select id="matrix-zoom"><option value="fit">Fit</option><option value="1" selected>100% (1:1)</option><option value="2">200%</option><option value="4">400%</option><option value="8">800%</option></select></label>
+</div>
+<div class="matrix-review">
+<button id="matrix-select-all" type="button">Select reviewable variants</button>
+<button id="matrix-clear" type="button">Clear selection</button>
+<label>Feedback<input id="matrix-comment" maxlength="10000" placeholder="Shared feedback (optional)"></label>
+<button id="matrix-approve" type="button" class="primary" disabled>Approve selected</button>
+<button id="matrix-reject" type="button" disabled>Reject selected</button>
+</div>
+<div class="row"><button id="new-issue" type="button">New shared issue</button><button id="matrix-annotate" type="button" aria-pressed="false">Annotate images</button><span class="muted">Click a pixel or drag a rectangle on any preview. At 100%, images display at native pixel dimensions.</span></div>
+<p id="matrix-selection" role="status"></p>
+<p id="matrix-error" role="status"></p>
+<p class="muted"><span id="matrix-save-status" role="status"></span> <button id="matrix-retry" type="button" hidden>Retry save</button></p>
+</section>
+<div class="matrix-scroll" id="matrix-scroll"><div id="matrix-content"></div></div>
+</div>
+<div id="issues-detail" hidden><section class="tools"><h2>Issue queue</h2><div class="row"><label>Status<select id="issue-filter"><option value="unresolved">Unresolved</option><option value="all">All issues</option><option value="open">Open</option><option value="needs-verification">Needs verification</option><option value="fixed">Fixed</option></select></label><label>Category<select id="issue-category-filter"><option value="">All categories</option></select></label><label>Sort<select id="issue-sort"><option value="priority">Needs verification first</option><option value="oldest">Oldest first</option><option value="affected">Most variants</option></select></label></div><p id="issue-count"></p><div id="issue-list"></div></section></div>
 <div id="capture-detail" hidden>
 <section class="tools" aria-label="Drawing tools">
-<h2 id="active-capture"></h2>
+<h2 id="active-capture"></h2><div class="row"><button id="capture-issue" type="button">Track issue</button><button id="capture-history" type="button">History</button></div>
 <div class="row editable">
 <div class="tool-buttons" role="group" aria-label="Drawing tool">
 <button id="pencil" type="button" aria-pressed="true">Pencil</button>
@@ -86,7 +173,7 @@ figcaption .legend{font-weight:400;font-size:.88rem;margin-left:.7rem}.remaining
 </div>
 <label>Brush size<select id="brush"><option value="1">1 px</option><option value="3">3 px</option><option value="5">5 px</option><option value="9">9 px</option></select></label>
 <label>RGB limit<input id="limit" type="number" min="1" max="255" step="1" value="255" aria-describedby="limit-help"></label>
-<label>Zoom<select id="zoom"><option value="fit">Fit</option><option value="1">100%</option><option value="2">200%</option><option value="4">400%</option><option value="8">800%</option></select></label>
+<label>Zoom<select id="zoom"><option value="fit">Fit</option><option value="1" selected>100% (1:1)</option><option value="2">200%</option><option value="4">400%</option><option value="8">800%</option></select></label>
 <a class="review-link" href="#review-form">Review capture</a>
 </div>
 <p id="limit-help" class="muted editable">The pencil marks only differing pixels. Use 255 to ignore them or set a lower RGB limit.</p>
@@ -138,10 +225,13 @@ figcaption .legend{font-weight:400;font-size:.88rem;margin-left:.7rem}.remaining
 <p id="error" role="status"></p>
 </div>
 </div>
+<dialog id="issue-dialog"><form id="issue-form"><h2>Track visual issue</h2><p id="issue-anchor"></p><label>Category<select id="issue-category" required></select></label><label>Apply to<select id="issue-scope"><option value="capture">This capture</option><option value="selected">Selected variants</option><option value="family">Entire component family</option></select></label><p id="issue-target-count"></p><label>What should change?<textarea id="issue-text" maxlength="10000" required></textarea></label><p id="issue-error" role="status"></p><div class="row"><button class="primary" type="submit">Save issue and before images</button><button id="issue-cancel" type="button">Cancel</button></div></form></dialog>
+<dialog id="history-dialog"><h2>Before / after</h2><p id="history-case"></p><label>Before revision<select id="history-revision"></select></label><div id="history-images" class="history-images"></div><button id="history-close" type="button">Close</button></dialog>
 </main>
 <script>
 let captures = /* CAPTURES */;
 const server = /* SERVER */;
+const expected = /* EXPECTED */;
 const elements = Object.fromEntries([...document.querySelectorAll("[id]")].map(el => [el.id, el]));
 const canvases = [elements.reference, elements.rendered, elements.difference];
 const viewports = canvases.map(canvas => canvas.parentElement);
@@ -169,11 +259,13 @@ function saveStatus(message, saved = false) {
     const status = elements["save-status"];
     status.textContent = message;
     status.dataset.saved = saved;
+    elements["matrix-save-status"].textContent = message;
 }
 async function flushSaves() {
     if (saving) return;
     saving = true;
     elements.retry.hidden = true;
+    elements["matrix-retry"].hidden = true;
     saveStatus("Saving…");
     try {
         for (const [id, entry] of pending) {
@@ -196,6 +288,7 @@ async function flushSaves() {
     } catch (error) {
         saveStatus(error.message);
         elements.retry.hidden = false;
+        elements["matrix-retry"].hidden = false;
     } finally {
         saving = false;
     }
@@ -219,6 +312,7 @@ function captureLabels(id) {
 }
 function announceCount(id, count) {
     if (count !== undefined) counts.set(id, count);
+    matrixStatus(id);
     const row = caseRows.get(id);
     if (!row) return;
     const remaining = counts.get(id);
@@ -257,6 +351,7 @@ function choose(id) {
     }
     const url = new URL(location.href);
     url.searchParams.set("case", id);
+    url.searchParams.delete("family");
     try { history.replaceState(null, "", url); } catch {}
     openCapture(id).catch(error => notice(error.message));
 }
@@ -280,11 +375,16 @@ function syncCaptureVisibility(id) {
     if (caseRows.has(id) === capturePassed(id)) fillChoices(elements.search.value);
 }
 function fillChoices(query = "") {
+    if (editorMode === "issues") { renderIssueQueue(); return; }
+    if (editorMode === "family") {
+        fillFamilies(query);
+        return;
+    }
     if (!query) {
         for (const node of elements["capture-list"].querySelectorAll("details[open]")) expanded.add(node.dataset.group);
     }
     const terms = query.toLowerCase().trim().split(/\s+/);
-    const failedOnly = elements["capture-filter"].value === "failed";
+    const failedOnly = ["failed", "attention"].includes(elements["capture-filter"].value);
     const groups = new Map();
     const sidebar = elements["capture-list"];
     sidebar.replaceChildren();
@@ -333,7 +433,7 @@ function fillChoices(query = "") {
 elements["capture-filter"].onchange = () => {
     try { localStorage.setItem(drafts + "-filter", elements["capture-filter"].value); } catch {}
     fillChoices(elements.search.value);
-    if (!key && caseRows.size) choose(caseRows.keys().next().value);
+    if (editorMode === "individual" && !key && caseRows.size) choose(caseRows.keys().next().value);
 };
 function updateStats() {
     const {remaining, exact, painted, undo} = picture;
@@ -369,7 +469,7 @@ function annotations() {
 }
 function discardEmptyEntry() {
     const entry = policy.cases[key];
-    if (!entry.regions.length && !entry.review && !entry.annotations?.length) delete policy.cases[key];
+    if (!entry.regions.length && !entry.review && !entry.annotations?.length && !entry.review_history?.length) delete policy.cases[key];
 }
 function rectangleBetween(a, b) {
     return {x:Math.min(a.x,b.x), y:Math.min(a.y,b.y), width:Math.abs(a.x-b.x)+1, height:Math.abs(a.y-b.y)+1};
@@ -567,6 +667,7 @@ reviewForm.onsubmit = event => {
     const entry = policy.cases[key] ??= {size:[w,h], regions:[]};
     if (review.status === "pending" && !review.comment) delete entry.review;
     else entry.review = review;
+    rememberRejection(entry, key, review.status);
     if (approvedPixels) entry.approved_pixels = approvedPixels;
     else delete entry.approved_pixels;
     picture.approved = picture.maxima.map(delta => approved && delta > 0);
@@ -586,7 +687,7 @@ function resizeView() {
         Math.max(w, w * Math.min(8, 480 / h)));
     for (const canvas of canvases) {
         canvas.style.maxWidth = zoom === "fit" ? "100%" : "none";
-        canvas.style.width = (w === 1 ? 48 : zoom === "fit" ? fittedWidth : w * Number(zoom)) + "px";
+        canvas.style.width = (zoom === "fit" ? (w === 1 ? 48 : fittedWidth) : w * Number(zoom)) + "px";
         canvas.style.height = zoom === "fit" ? (w === 1 ? Math.min(600, h * 5) + "px" : "auto") : h * Number(zoom) + "px";
     }
 }
@@ -699,7 +800,7 @@ async function loadSavedCounts() {
         announceCount(id, remaining);
         if (wasPassing !== capturePassed(id)) visibilityChanged = true;
     }
-    if (visibilityChanged && elements["capture-filter"].value === "failed") fillChoices(elements.search.value);
+    if (editorMode === "family" || (visibilityChanged && elements["capture-filter"].value === "failed")) fillChoices(elements.search.value);
 }
 function position(event, canvas) {
     const rect = canvas.getBoundingClientRect();
@@ -904,6 +1005,7 @@ for (const name of tools) {
 }
 elements.search.oninput = () => fillChoices(elements.search.value);
 elements.retry.onclick = flushSaves;
+elements["matrix-retry"].onclick = flushSaves;
 elements.zoom.onchange = resizeView;
 window.addEventListener("resize", resizeView);
 elements.export.onclick = () => {
@@ -945,6 +1047,7 @@ elements.file.onchange = async () => {
                     entry.approved_pixels = policy.cases[id].approved_pixels;
                 }
                 if (!entry.annotations && policy.cases[id]?.annotations) entry.annotations = policy.cases[id].annotations;
+                if (!entry.review_history && policy.cases[id]?.review_history) entry.review_history = policy.cases[id].review_history;
                 policy.cases[id] = entry;
                 counts.delete(id);
                 announceCount(id);
@@ -980,8 +1083,649 @@ function validReview(review) {
         typeof review.comment === "string" && review.comment.length <= 10000;
 }
 const requested = new URLSearchParams(location.search).get("case");
+// Component-family view
+/* MATRIX START */
+// Component families use the capture path as their schema. The theme and the
+// renderer are the two matrix axes; every remaining path segment identifies
+// the component and state, including any specialized comparison suffix.
+const matrixRenderers = ["svg", "kwin", "gtk3", "gtk4", "qt", "plasma", "plymouth", "wayland", "qt-quick"];
+const classicThemes = ["win95", "win98", "win2k", "winxp-classic"];
+function familyCoordinates(id) {
+    const [theme, topic, ...parts] = id.split("/");
+    const index = parts.findIndex(part => matrixRenderers.includes(part));
+    const renderer = index < 0 ? "capture" : parts[index];
+    const leaf = parts.filter((_, offset) => offset !== index);
+    return {theme, renderer, topic, family:[topic, ...leaf].join("/")};
+}
+function componentFamilies(ids, themeFilter = "all", rendererFilter = "all") {
+    const families = new Map();
+    for (const id of ids) {
+        const item = familyCoordinates(id);
+        if (themeFilter !== "all" && (themeFilter === "classic" ? !classicThemes.includes(item.theme) : item.theme !== themeFilter)) continue;
+        if (rendererFilter !== "all" && item.renderer !== rendererFilter) continue;
+        if (!families.has(item.family)) families.set(item.family, []);
+        families.get(item.family).push({...item, id});
+    }
+    return families;
+}
+function familyLabel(id) {
+    return id.split("/").map(title).join(" · ");
+}
+let editorMode = new URLSearchParams(location.search).has("case") ? "individual" : "family";
+let selectedFamily = new URLSearchParams(location.search).get("family") ?? "";
+let matrixSignature = "", matrixGeneration = 0, matrixBusy = false;
+const matrixSelected = new Set(), matrixCells = new Map();
+let matrixItems = [], matrixMissing = 0;
+const matrixScrollPositions = new WeakMap();
+function setupMatrix() {
+    for (const renderer of [...matrixRenderers, "capture"]) {
+        elements["matrix-renderer"].add(new Option(title(renderer), renderer));
+    }
+    elements["family-mode"].onclick = () => switchEditorMode("family");
+    elements["individual-mode"].onclick = () => switchEditorMode("individual");
+    for (const name of ["matrix-themes", "matrix-renderer", "matrix-sort"]) {
+        elements[name].onchange = () => fillChoices(elements.search.value);
+    }
+    elements["matrix-images"].onchange = updateMatrixDisplay;
+    elements["matrix-zoom"].onchange = updateMatrixDisplay;
+    window.addEventListener("resize", () => { if (editorMode === "family") updateMatrixDisplay(); });
+    elements["matrix-select-all"].onclick = () => {
+        for (const [id, cell] of matrixCells) if (cell.checkbox && !cell.checkbox.disabled) matrixSelected.add(id);
+        updateMatrixSelection();
+    };
+    elements["matrix-clear"].onclick = () => { matrixSelected.clear(); updateMatrixSelection(); };
+    elements["matrix-approve"].onclick = () => reviewFamily("approved");
+    elements["matrix-reject"].onclick = () => reviewFamily("rejected");
+    updateMode();
+}
+function updateMode() {
+    const family = editorMode === "family";
+    elements["family-mode"].setAttribute("aria-pressed", family);
+    elements["individual-mode"].setAttribute("aria-pressed", editorMode === "individual");
+    elements["issues-mode"].setAttribute("aria-pressed", editorMode === "issues");
+    elements["issues-detail"].hidden = editorMode !== "issues";
+    elements["capture-filter"].querySelector('option[value="missing"]').disabled = !family;
+    elements["matrix-detail"].hidden = !family;
+    elements["capture-detail"].hidden = editorMode !== "individual" || !key;
+    elements.search.placeholder = family ? "Component, theme, renderer, feedback" : "Theme, surface, or backdrop";
+}
+function switchEditorMode(mode, capture = "") {
+    if (matrixBusy) return;
+    if (mode !== "individual" && annotationBox && elements["annotation-text"].value.trim()) {
+        notice("Save or cancel the annotation before switching views.");
+        return;
+    }
+    if (mode === "family" && key) selectedFamily = familyCoordinates(key).family;
+    editorMode = mode;
+    updateMode();
+    const url = new URL(location.href);
+    if (mode === "issues") { renderIssueQueue(); return; }
+    if (mode === "individual" && elements["capture-filter"].value === "missing") elements["capture-filter"].value = "attention";
+    if (mode === "family") {
+        url.searchParams.delete("case");
+        if (selectedFamily) url.searchParams.set("family", selectedFamily);
+        try { history.replaceState(null, "", url); } catch {}
+        fillChoices(elements.search.value);
+    } else {
+        const next = capture || key || preferredCapture();
+        if (next) choose(next);
+        fillChoices(elements.search.value);
+    }
+}
+function matrixRemaining(id) {
+    return counts.get(id) ?? (capturePassed(id) ? 0 : captures[id].changed);
+}
+function familySummary(items) {
+    const available = items.filter(item => captures[item.id]);
+    return {failed:available.filter(item => !capturePassed(item.id)).length,
+        missing:items.length-available.length,
+        pixels:available.reduce((total, item) => total + matrixRemaining(item.id), 0),
+        mismatches:available.filter(item => captures[item.id].renderedSize).length};
+}
+function fillFamilies(query) {
+    const families = componentFamilies([...new Set([...ids, ...expected, ...Object.keys(policy.cases)])], elements["matrix-themes"].value, elements["matrix-renderer"].value);
+    const terms = query.toLowerCase().trim().split(/\s+/);
+    const matching = [...families].map(([id, items]) => ({id, items, ...familySummary(items)})).filter(family => {
+        const label = familyLabel(family.id).toLowerCase();
+        return family.items.some(({id}) => {
+            const entry = policy.cases[id];
+            const text = [label, id, ...captureLabels(id), entry?.review?.status, entry?.review?.comment,
+                ...(entry?.annotations ?? []).map(note => note.text)].join(" ").toLowerCase();
+            return terms.every(term => text.includes(term));
+        });
+    });
+    const filter = elements["capture-filter"].value;
+    const visible = matching.filter(family => filter === "all" || (filter === "missing" ? family.missing :
+        filter === "failed" ? family.failed : family.failed || family.missing));
+    const order = elements["matrix-sort"].value;
+    visible.sort((a, b) => (order === "failures" ? b.failed - a.failed : order === "pixels" ? b.pixels - a.pixels : 0)
+        || a.id.localeCompare(b.id));
+    const sidebar = elements["capture-list"];
+    const opened = new Set([...sidebar.querySelectorAll("details[open]")].map(node => node.dataset.group));
+    if (!matching.some(item => item.id === selectedFamily) || (filter === "missing" && !visible.some(item => item.id === selectedFamily))) selectedFamily = visible[0]?.id ?? "";
+    const grouped = new Map();
+    caseRows.clear();
+    sidebar.replaceChildren();
+    const overview = document.createElement("p");
+    overview.className = "muted";
+    overview.textContent = `${number.format(visible.length)} families · ${number.format(visible.reduce((sum, item) => sum + item.items.length, 0))} variants · ${number.format(visible.reduce((sum, item) => sum + item.missing, 0))} missing`;
+    sidebar.append(overview);
+    for (const family of visible) {
+        const topic = family.id.split("/")[0];
+        let parent = sidebar;
+        if (order === "name") {
+            if (!grouped.has(topic)) grouped.set(topic, group(sidebar, title(topic), "family/" + topic,
+                !!query || opened.has("family/" + topic) || selectedFamily.startsWith(topic + "/")));
+            parent = grouped.get(topic);
+            if (family.id === selectedFamily) parent.open = true;
+        }
+        const button = document.createElement("button");
+        button.className = "case";
+        button.type = "button";
+        button.setAttribute("aria-current", family.id === selectedFamily);
+        const name = document.createElement("span");
+        name.textContent = order === "name" ? family.id.split("/").slice(1).map(title).join(" / ") || title(topic) :
+            familyLabel(family.id);
+        const badge = document.createElement("span");
+        badge.className = "case-count";
+        badge.dataset.clear = !family.failed && !family.missing;
+        badge.textContent = `${family.failed} fail · ${family.missing} missing`;
+        badge.title = `${number.format(family.pixels)} remaining pixel differences · ${family.mismatches} size mismatches`;
+        button.append(name, badge);
+        button.onclick = () => {
+            if (matrixBusy) return;
+            selectedFamily = family.id;
+            const url = new URL(location.href);
+            url.searchParams.set("family", selectedFamily);
+            try { history.replaceState(null, "", url); } catch {}
+            fillChoices(elements.search.value);
+        };
+        parent.append(button);
+    }
+    const selected = matching.find(item => item.id === selectedFamily);
+    renderFamily(selected?.items ?? []);
+}
+function matrixStatus(id) {
+    const cell = matrixCells.get(id);
+    if (!cell) return;
+    const capture = captures[id];
+    if (!capture) return;
+    const remaining = matrixRemaining(id);
+    cell.status.dataset.clear = capturePassed(id);
+    cell.status.textContent = capture.renderedSize ? `${capture.size.join("×")} → ${capture.renderedSize.join("×")}` :
+        `${number.format(remaining)} ${remaining === 1 ? "difference" : "differences"} left`;
+    const entry = policy.cases[id];
+    cell.note.textContent = [entry?.review?.status && title(entry.review.status), entry?.review?.comment,
+        entry?.annotations?.length ? `${entry.annotations.length} notes` : "", issueCount(id), cell.warning].filter(Boolean).join(" · ");
+}
+function updateMatrixSelection() {
+    for (const [id, cell] of matrixCells) if (cell.checkbox) {
+        cell.checkbox.checked = matrixSelected.has(id);
+        cell.checkbox.disabled = matrixBusy || !cell.ready;
+    }
+    const selected = [...matrixSelected].filter(id => matrixCells.get(id)?.ready);
+    const mismatches = selected.filter(id => captures[id].renderedSize).length;
+    elements["matrix-approve"].disabled = matrixBusy || !selected.length || !!mismatches;
+    elements["matrix-reject"].disabled = matrixBusy || !selected.length;
+    elements["matrix-select-all"].disabled = matrixBusy || !matrixItems.length;
+    elements["new-issue"].disabled = !matrixItems.length;
+    elements["matrix-clear"].disabled = matrixBusy;
+    for (const id of ["matrix-comment", "matrix-themes", "matrix-renderer", "matrix-sort", "family-mode",
+        "individual-mode", "search", "capture-filter"]) elements[id].disabled = matrixBusy;
+    elements["matrix-selection"].textContent = `${selected.length} selected · ${matrixItems.length} available · ${matrixMissing} missing · ` +
+        (mismatches ? "Size mismatches can be rejected." : "Approvals accept the displayed pixels for each capture.");
+}
+function matrixPreview(cell, part, image) {
+    const figure = document.createElement("figure");
+    figure.className = "matrix-preview";
+    figure.dataset.part = part;
+    const caption = document.createElement("figcaption");
+    caption.textContent = part === "reference" ? "Windows" : part === "rendered" ? "Render" : "Difference";
+    const viewport = document.createElement("div");
+    viewport.className = "matrix-image";
+    const wrapper = document.createElement("div");
+    wrapper.className = "matrix-image-content";
+    wrapper.append(image);
+    viewport.append(wrapper);
+    bindIssuePreview(wrapper, cell.id, part, image);
+    figure.append(caption, viewport);
+    cell.content.append(figure);
+    viewport.onscroll = () => {
+        const {scrollLeft:left, scrollTop:top} = viewport;
+        const synced = matrixScrollPositions.get(viewport);
+        matrixScrollPositions.delete(viewport);
+        if (synced?.left === left && synced?.top === top) return;
+        for (const peer of elements["matrix-content"].querySelectorAll(".matrix-image")) {
+            if (peer === viewport || peer.offsetParent === null) continue;
+            if (peer.scrollLeft !== left) peer.scrollLeft = left;
+            if (peer.scrollTop !== top) peer.scrollTop = top;
+            matrixScrollPositions.set(peer, {left:peer.scrollLeft, top:peer.scrollTop});
+        }
+    };
+}
+function updateMatrixDisplay() {
+    const visible = elements["matrix-images"].value;
+    const zoom = elements["matrix-zoom"].value;
+    const dimensions = matrixItems.flatMap(({id}) => [captures[id].size, captures[id].renderedSize].filter(Boolean));
+    const maxWidth = Math.max(1,...dimensions.map(size => size[0]));
+    const maxHeight = Math.max(1,...dimensions.map(size => size[1]));
+    const compact = maxWidth <= 128 && maxHeight <= 128;
+    const content = elements["matrix-content"];
+    content.classList.toggle("matrix-compact", compact);
+    content.dataset.images = visible;
+    const cells = [...matrixCells.values()].map(cell => cell.content.clientWidth).filter(width => width > 0);
+    const availableWidth = cells.length ? Math.min(...cells) : 240;
+    const previewWidth = compact && visible === "all" ? (availableWidth - 32) / 3 : availableWidth - 12;
+    const fittedRatio = Math.min(compact ? 4 : 8, Math.max(1,previewWidth) / maxWidth, 320 / maxHeight);
+    for (const figure of elements["matrix-content"].querySelectorAll(".matrix-preview")) {
+        figure.hidden = visible !== "all" && visible !== figure.dataset.part;
+        const image = figure.querySelector("canvas,img");
+        const w = image instanceof HTMLCanvasElement ? image.width : image.naturalWidth;
+        const h = image instanceof HTMLCanvasElement ? image.height : image.naturalHeight;
+        if (!w || !h) continue;
+        const ratio = zoom === "fit" ? fittedRatio : Number(zoom);
+        image.style.width = Math.max(1, w * ratio) + "px";
+        image.style.height = Math.max(1, h * ratio) + "px";
+    }
+}
+function renderFamily(items) {
+    const signature = JSON.stringify([selectedFamily, items.map(({id}) => [id, captures[id]?.revision ?? "missing"])]);
+    if (signature === matrixSignature) {
+        for (const {id} of items) matrixStatus(id);
+        return;
+    }
+    matrixSignature = signature;
+    const generation = ++matrixGeneration;
+    matrixSelected.clear();
+    matrixCells.clear();
+    matrixItems = items.filter(({id}) => captures[id]);
+    matrixMissing = items.length - matrixItems.length;
+    elements["matrix-comment"].value = "";
+    elements["matrix-error"].textContent = "";
+    elements["matrix-title"].textContent = selectedFamily ? familyLabel(selectedFamily) : "Component families";
+    const content = elements["matrix-content"];
+    content.replaceChildren();
+    if (!items.length) {
+        content.textContent = "No matching component families.";
+        updateMatrixSelection();
+        return;
+    }
+    const table = document.createElement("table");
+    table.className = "matrix";
+    const columns = [...new Set(items.map(item => item.renderer))].sort((a,b) => matrixRenderers.indexOf(a) - matrixRenderers.indexOf(b));
+    const rows = [...new Set(items.map(item => item.theme))].sort((a,b) => themeOrder.indexOf(a) - themeOrder.indexOf(b));
+    const head = table.createTHead().insertRow();
+    for (const name of ["Theme", ...columns.map(title)]) {
+        const th = document.createElement("th"); th.scope = "col"; th.textContent = name; head.append(th);
+    }
+    const body = table.createTBody();
+    for (const theme of rows) {
+        const row = body.insertRow();
+        const th = document.createElement("th"); th.scope = "row"; th.textContent = themes[theme] ?? theme; row.append(th);
+        for (const renderer of columns) {
+            const cell = row.insertCell();
+            const variants = items.filter(item => item.theme === theme && item.renderer === renderer);
+            if (!variants.length) { cell.className = "matrix-empty"; cell.textContent = "Not scheduled"; }
+            for (const {id} of variants) {
+                if (!captures[id]) {
+                    cell.className = "matrix-missing";
+                    const missing = document.createElement("p");
+                    missing.textContent = "Missing capture";
+                    missing.title = id;
+                    cell.append(missing);
+                    continue;
+                }
+                const info = {id, content:document.createElement("div"), status:document.createElement("p"), note:document.createElement("p"), ready:false};
+                info.content.className = "matrix-cell-images";
+                const top = document.createElement("div"); top.className = "matrix-cell-head";
+                info.checkbox = document.createElement("input"); info.checkbox.type = "checkbox";
+                info.checkbox.setAttribute("aria-label", "Select " + captureLabels(id).join(" · "));
+                info.checkbox.disabled = true;
+                info.checkbox.onchange = () => {
+                    if (info.checkbox.checked) matrixSelected.add(id); else matrixSelected.delete(id);
+                    updateMatrixSelection();
+                };
+                top.append(info.checkbox);
+                const open = document.createElement("button"); open.type = "button"; open.textContent = "Open editor";
+                open.onclick = () => switchEditorMode("individual", id);
+                top.append(open);
+                const history = document.createElement("button");
+                history.type = "button"; history.textContent = "History";
+                history.onclick = () => openHistory(id);
+                top.append(history);
+                info.status.className = "matrix-status"; info.note.className = "matrix-note";
+                cell.append(top, info.status, info.note, info.content);
+                info.content.textContent = "Loading images…";
+                matrixCells.set(id, info);
+                matrixStatus(id);
+            }
+        }
+    }
+    content.append(table);
+    updateMatrixSelection();
+    // Load at most three captures concurrently. The matrix stays bounded to a
+    // single component family instead of decoding all 1,500 comparisons.
+    const remaining = matrixItems.map(item => item.id);
+    const worker = async () => {
+        while (remaining.length && generation === matrixGeneration) {
+            const id = remaining.shift();
+            const info = matrixCells.get(id);
+            try { await loadMatrixCell(id, info, generation); }
+            catch (error) { if (generation === matrixGeneration) info.content.textContent = error.message; }
+        }
+    };
+    void Promise.all([worker(), worker(), worker()]).then(() => {
+        if (generation === matrixGeneration && editorMode === "family") fillFamilies(elements.search.value);
+    });
+}
+async function loadMatrixCell(id, info, generation) {
+    const capture = captures[id];
+    if (capture.renderedSize) {
+        const images = ["reference", "rendered"].map(part => {
+            const image = new Image(); image.src = imageUrl(id, part); return image;
+        });
+        await Promise.all(images.map(image => image.decode()));
+        if (generation !== matrixGeneration) return;
+        info.content.replaceChildren();
+        matrixPreview(info, "reference", images[0]); matrixPreview(info, "rendered", images[1]);
+        info.content.append(document.createTextNode("Size mismatch · open editor to inspect."));
+        info.revision = capture.revision;
+        info.ready = !policy.cases[id] || String(policy.cases[id].size) === String(capture.size);
+    } else {
+        const decoded = await decodeCapture(id);
+        const {width:w, height:h, maxima} = decoded;
+        let approved = new Uint8Array(maxima.length);
+        const tolerance = new Uint8Array(maxima.length);
+        try {
+            applyMask(id, decoded, tolerance);
+            approved = await approvedMask(policy.cases[id], decoded);
+        } catch (error) {
+            info.warning = error.message;
+            tolerance.fill(0);
+            approved.fill(0);
+        }
+        if (generation !== matrixGeneration || captures[id]?.revision !== capture.revision) return;
+        info.content.replaceChildren();
+        const canvasFor = value => {
+            const canvas = document.createElement("canvas"); canvas.width = w; canvas.height = h;
+            canvas.getContext("2d").putImageData(value, 0, 0); return canvas;
+        };
+        matrixPreview(info, "reference", canvasFor(decoded.reference));
+        matrixPreview(info, "rendered", canvasFor(decoded.rendered));
+        const diff = new ImageData(w,h);
+        let failures = 0;
+        for (let i = 0; i < maxima.length; i++) {
+            const fail = maxima[i] > tolerance[i] && !approved[i];
+            const accepted = !fail && maxima[i] > 0;
+            failures += Number(fail);
+            diff.data.set(fail ? [Math.min(255,75+8*maxima[i]),44,83,255] : accepted ? [52,181,150,255] : [18,29,41,255], i*4);
+        }
+        matrixPreview(info, "difference", canvasFor(diff));
+        info.ready = !info.warning;
+        info.revision = capture.revision;
+        counts.set(id, failures);
+        matrixStatus(id);
+    }
+    if (generation === matrixGeneration) { updateMatrixDisplay(); updateMatrixSelection(); }
+}
+async function reviewFamily(status) {
+    if (matrixBusy) return;
+    const selected = [...matrixSelected].filter(id => matrixCells.get(id)?.ready);
+    if (!selected.length) return;
+    const comment = elements["matrix-comment"].value.trim();
+    matrixBusy = true;
+    updateMatrixSelection();
+    elements["matrix-error"].textContent = "";
+    try {
+        // Prepare every review against the exact capture revision displayed in
+        // its cell before changing policy. A stale preview aborts the batch.
+        const prepared = [];
+        for (const id of selected) {
+            if (captures[id]?.revision !== matrixCells.get(id).revision) throw Error("A newer capture is available. Reload the family.");
+            if (reviewDrafts.has(id)) throw Error("Save the individual review before applying a family review.");
+            if (captures[id].renderedSize) {
+                if (status !== "rejected") throw Error("Size mismatches may only be rejected.");
+                const entry = structuredClone(policy.cases[id] ?? {size:captures[id].size, regions:[]});
+                entry.review = {status, comment:comment || entry.review?.comment || ""};
+                rememberRejection(entry, id, status);
+                delete entry.approved_pixels;
+                prepared.push([id, entry, captures[id].changed]);
+                continue;
+            }
+            const decoded = await decodeCapture(id);
+            if (captures[id]?.revision !== matrixCells.get(id).revision) throw Error("A newer capture is available. Reload the family.");
+            const entry = structuredClone(policy.cases[id] ?? {size:[decoded.width, decoded.height], regions:[]});
+            entry.review = {status, comment:comment || entry.review?.comment || ""};
+                rememberRejection(entry, id, status);
+            if (status === "approved") entry.approved_pixels = makeApproval(decoded);
+            else delete entry.approved_pixels;
+            const tolerance = new Uint8Array(decoded.maxima.length);
+            applyMask(id, decoded, tolerance);
+            const failures = status === "approved" ? 0 : decoded.maxima.reduce((sum, value, i) => sum + Number(value > tolerance[i]), 0);
+            prepared.push([id, entry, failures]);
+        }
+        for (const [id, entry, failures] of prepared) {
+            policy.cases[id] = entry;
+            counts.set(id, failures);
+            save(id);
+        }
+        // The existing conflict-aware per-case save queue remains the sole
+        // writer, preserving annotations, masks, and individual reviews.
+        matrixSelected.clear();
+        elements["matrix-comment"].value = "";
+        matrixSignature = "";
+        fillFamilies(elements.search.value);
+        elements["matrix-selection"].textContent = `${prepared.length} reviews ${server ? "queued for saving" : "saved"}.`;
+    } catch (error) {
+        elements["matrix-error"].textContent = error.message;
+    } finally {
+        matrixBusy = false;
+        updateMatrixSelection();
+    }
+}
+/* MATRIX END */
+const issueCategories = ["blur","alignment","size","color","typography","missing-element","incorrect-shape","other"];
+const issueStatuses = ["open","needs-verification","fixed"];
+let issueAnchor, issueBusy = false, historyCase;
+const issues = () => policy.issues ??= {};
+const issueCount = id => {
+    const count = Object.values(issues()).filter(issue => issue.status !== "fixed" && issue.targets.some(t => t.case === id)).length;
+    return count ? count + " unresolved issues" : "";
+};
+function rememberRejection(entry, id, status) {
+    if (server && status === "rejected") entry.review_history = [...new Set([...(entry.review_history ?? []), captures[id].revision])];
+}
+function scaledBox(box, source, target) {
+    const x = Math.floor(box.x * target[0] / source[0]);
+    const y = Math.floor(box.y * target[1] / source[1]);
+    return {x,y,width:Math.ceil((box.x+box.width)*target[0]/source[0])-x,
+        height:Math.ceil((box.y+box.height)*target[1]/source[1])-y};
+}
+function issueTargets() {
+    const {id, source, size, box} = issueAnchor;
+    const scope = elements["issue-scope"].value;
+    const candidates = scope === "family" ? (componentFamilies(ids).get(familyCoordinates(id).family) ?? []).map(v=>v.id) :
+        scope === "selected" ? [...new Set([id,...matrixSelected])] : [id];
+    return candidates.filter(candidate=>captures[candidate]).map(candidate=>{
+        const capture = captures[candidate];
+        const part = source === "difference" && capture.renderedSize ? "reference" : source;
+        const dimensions = part === "rendered" ? capture.renderedSize ?? capture.size : capture.size;
+        return {case:candidate,source:part,size:dimensions,revision:capture.revision,
+            ...(box ? {box:scaledBox(box,size,dimensions)} : {})};
+    });
+}
+function updateIssueTargets() {
+    elements["issue-target-count"].textContent = issueTargets().length + " variants · regions scale to each image's dimensions.";
+}
+function openIssue(id, source="rendered", box=null, legacy="", comment="") {
+    if (!captures[id]) return;
+    const capture = captures[id];
+    issueAnchor = {id,source,box,legacy,size:source==="rendered" ? capture.renderedSize ?? capture.size : capture.size};
+    elements["issue-anchor"].textContent = captureLabels(id).join(" · ") + (box ? ` · (${box.x}, ${box.y}) · ${box.width} × ${box.height} pixels` : "");
+    elements["issue-text"].value = comment;
+    elements["issue-category"].value = "other";
+    elements["issue-scope"].value = matrixSelected.size > 1 && editorMode==="family" ? "selected" : "capture";
+    elements["issue-scope"].options[1].disabled = editorMode !== "family" || !matrixSelected.size;
+    elements["issue-error"].textContent = "";
+    updateIssueTargets();
+    elements["issue-dialog"].showModal();
+}
+async function persistIssue(id, issue) {
+    const previous = issues()[id] ?? null;
+    if (server) {
+        const response = await fetch("/api/issues",{method:"PUT",headers:{"Content-Type":"application/json"},body:JSON.stringify({id,issue,previous})});
+        const result = await response.json();
+        if (!response.ok) throw Error(result.error ?? "Could not save issue");
+    }
+    issues()[id] = issue;
+    if (!server) save();
+}
+function redrawIssueMarks(wrapper, id, source) {
+    wrapper.querySelectorAll(".issue-mark").forEach(mark=>mark.remove());
+    for (const issue of Object.values(issues())) {
+        const target = issue.targets.find(t=>t.case===id && t.source===source && t.box);
+        if (!target) continue;
+        const {x,y,width,height} = target.box, [w,h] = target.size;
+        const mark = document.createElement("span"); mark.className="issue-mark"; mark.dataset.status=issue.status;
+        Object.assign(mark.style,{left:x/w*100+"%",top:y/h*100+"%",width:width/w*100+"%",height:height/h*100+"%"});
+        mark.title=issue.text; wrapper.append(mark);
+    }
+}
+function bindIssuePreview(wrapper,id,source,image) {
+    wrapper.dataset.issueCase=id; wrapper.dataset.issueSource=source;
+    redrawIssueMarks(wrapper,id,source);
+    let start, drag;
+    const point = event=>{
+        const r = image.getBoundingClientRect();
+        const w=image.width && image instanceof HTMLCanvasElement ? image.width : image.naturalWidth;
+        const h=image.height && image instanceof HTMLCanvasElement ? image.height : image.naturalHeight;
+        return {x:Math.max(0,Math.min(w-1,Math.floor((event.clientX-r.left)*w/r.width))),
+            y:Math.max(0,Math.min(h-1,Math.floor((event.clientY-r.top)*h/r.height)))};
+    };
+    wrapper.onpointerdown=event=>{
+        if (elements["matrix-annotate"].getAttribute("aria-pressed")!=="true" || event.button!==0) return;
+        event.preventDefault(); start=point(event); wrapper.setPointerCapture(event.pointerId);
+        drag=document.createElement("span"); drag.className="issue-mark"; wrapper.append(drag);
+    };
+    wrapper.onpointermove=event=>{
+        if (!start) return;
+        const box=rectangleBetween(start,point(event));
+        const capture=captures[id], [w,h]=source==="rendered"?capture.renderedSize??capture.size:capture.size;
+        Object.assign(drag.style,{left:box.x/w*100+"%",top:box.y/h*100+"%",width:box.width/w*100+"%",height:box.height/h*100+"%"});
+    };
+    wrapper.onpointerup=event=>{
+        if (!start) return;
+        const box=rectangleBetween(start,point(event)); start=null; drag.remove(); openIssue(id,source,box);
+    };
+    wrapper.onpointercancel=()=>{start=null;drag?.remove();};
+}
+function refreshIssueUI() {
+    for (const wrapper of document.querySelectorAll("[data-issue-case]")) redrawIssueMarks(wrapper,wrapper.dataset.issueCase,wrapper.dataset.issueSource);
+    for (const id of matrixCells.keys()) matrixStatus(id);
+    elements["issues-mode"].textContent="Issue queue ("+Object.values(issues()).filter(i=>i.status!=="fixed").length+")";
+    if (editorMode==="issues") renderIssueQueue();
+}
+function issueButton(label, action) {
+    const button=document.createElement("button"); button.type="button";button.textContent=label;button.onclick=action;return button;
+}
+function showIssueFamily(id) {
+    if (!captures[id]) return;
+    key=""; selectedFamily=familyCoordinates(id).family;
+    elements.search.value=""; elements["matrix-themes"].value="all";elements["matrix-renderer"].value="all";
+    elements["capture-filter"].value="all"; switchEditorMode("family");
+}
+function renderIssueQueue() {
+    const filter=elements["issue-filter"].value, category=elements["issue-category-filter"].value;
+    const entries=Object.entries(issues()).filter(([,i])=>(filter==="all" || (filter==="unresolved"?i.status!=="fixed":i.status===filter))&&(!category||i.category===category));
+    const order=elements["issue-sort"].value;
+    entries.sort(([,a],[,b])=> (order==="affected"?b.targets.length-a.targets.length:order==="priority"?Number(b.status==="needs-verification")-Number(a.status==="needs-verification"):0)||String(a.created).localeCompare(String(b.created)));
+    const list=elements["issue-list"];list.replaceChildren();elements["issue-count"].textContent=entries.length+" tracked issues";
+    for (const [id,issue] of entries) {
+        const card=document.createElement("article");card.className="issue-card";
+        const heading=document.createElement("h3");heading.textContent=title(issue.category)+" · "+title(issue.status)+" · "+issue.targets.length+" variants";
+        const comment=document.createElement("p");comment.textContent=issue.text;card.append(heading,comment);
+        for (const target of issue.targets) {
+            const row=document.createElement("div");row.className="issue-target";
+            const label=document.createElement("span");label.textContent=captureLabels(target.case).join(" · ")+(target.box?` · ${target.box.x},${target.box.y} · ${target.box.width}×${target.box.height}`:"")+(captures[target.case]?.revision!==target.revision?" · newer capture":"");
+            row.append(label,issueButton("Matrix",()=>showIssueFamily(target.case)),issueButton("Before / after",()=>openHistory(target.case,target.revision)));card.append(row);
+        }
+        const status=document.createElement("select");for(const value of issueStatuses)status.add(new Option(title(value),value));status.value=issue.status;
+        const resolution=document.createElement("textarea");resolution.placeholder="Resolution / verification notes";resolution.value=issue.resolution??"";resolution.maxLength=10000;
+        const message=document.createElement("p");
+        const saveButton=issueButton("Save status",async()=>{
+            issueBusy=true;saveButton.disabled=true;
+            try{await persistIssue(id,{...issue,status:status.value,resolution:resolution.value,updated:new Date().toISOString()});refreshIssueUI();}
+            catch(error){message.textContent=error.message;}finally{issueBusy=false;saveButton.disabled=false;}
+        });
+        card.append(status,resolution,saveButton,message);list.append(card);
+    }
+    if (filter==="unresolved" || filter==="all" || filter==="open") {
+        const adopted=new Set(Object.values(issues()).map(i=>i.legacy));
+        const legacy=document.createElement("details");const summary=document.createElement("summary");legacy.append(summary);let count=0;
+        for (const [id,entry] of Object.entries(policy.cases)) {
+            if (!captures[id]) continue;
+            const notes=[...(entry.review?.status==="rejected"?[{text:entry.review.comment||"Rejected capture",tag:"review"}]:[]),
+                ...(entry.annotations??[]).map((note,index)=>({...note,tag:"annotation-"+index}))];
+            for (const note of notes) {
+                const tag=id+"/"+note.tag;if(adopted.has(tag))continue;
+                const row=document.createElement("p");row.textContent=captureLabels(id).join(" · ")+" — "+note.text+" ";
+                row.append(issueButton("Track issue",()=>openIssue(id,"rendered",note.width?{x:note.x,y:note.y,width:note.width,height:note.height}:null,tag,note.text)));legacy.append(row);count++;
+            }
+        }
+        summary.textContent=count+" existing review notes (track individually to preserve current before image)";
+        if(count)list.append(legacy);
+    }
+}
+function historyRevisions(id) {
+    return [...new Set([...(policy.cases[id]?.review_history??[]),...Object.values(issues()).flatMap(i=>i.targets.filter(t=>t.case===id).map(t=>t.revision))])].reverse();
+}
+function openHistory(id, selected) {
+    historyCase=id;elements["history-case"].textContent=captureLabels(id).join(" · ");
+    const select=elements["history-revision"];select.replaceChildren();
+    for(const rev of historyRevisions(id)) select.add(new Option(new Date(Number(rev)/1e6).toLocaleString()+" · "+rev,rev));
+    if(selected)select.value=selected;
+    elements["history-dialog"].showModal();void renderHistory();
+}
+async function renderHistory() {
+    const id=historyCase, rev=elements["history-revision"].value, target=elements["history-images"];target.replaceChildren();
+    if(!server||!rev){target.textContent="No archived before image. History starts with the next saved rejection or issue on the local server.";return;}
+    const add=(label,image)=>{const figure=document.createElement("figure"),caption=document.createElement("figcaption");caption.textContent=label;figure.append(caption,image);target.append(figure);};
+    for(const [part,label] of [["reference","Original reference"],["rendered","Before (saved render)"]]){
+        const image=new Image();image.src="/api/history?"+new URLSearchParams({case:id,revision:rev,part});image.alt=label+" unavailable";add(label,image);
+    }
+    try{
+        if(!captures[id])return;
+        const image=captures[id].renderedSize?new Image():document.createElement("canvas");
+        if(captures[id].renderedSize)image.src=imageUrl(id,"rendered");
+        else{const decoded=await decodeCapture(id);image.width=decoded.width;image.height=decoded.height;image.getContext("2d").putImageData(decoded.rendered,0,0);}
+        if(historyCase===id&&elements["history-revision"].value===rev)add("After (latest render)",image);
+    }catch(error){target.append(document.createTextNode(error.message));}
+}
+function setupIssues(){
+    for(const category of issueCategories){elements["issue-category"].add(new Option(title(category),category));elements["issue-category-filter"].add(new Option(title(category),category));}
+    elements["issues-mode"].onclick=()=>switchEditorMode("issues");
+    elements["new-issue"].onclick=()=>openIssue([...matrixSelected][0]??matrixItems[0]?.id);
+    elements["capture-issue"].onclick=()=>openIssue(key);
+    elements["capture-history"].onclick=()=>openHistory(key);
+    elements["matrix-annotate"].onclick=()=>{const button=elements["matrix-annotate"],active=button.getAttribute("aria-pressed")!=="true";button.setAttribute("aria-pressed",active);elements["matrix-content"].classList.toggle("annotating",active);};
+    elements["issue-scope"].onchange=updateIssueTargets;
+    elements["issue-cancel"].onclick=()=>{if(!issueBusy)elements["issue-dialog"].close();};
+    elements["issue-dialog"].oncancel=event=>{if(issueBusy)event.preventDefault();};
+    elements["issue-form"].onsubmit=async event=>{
+        event.preventDefault();if(issueBusy||!elements["issue-text"].value.trim())return;
+        const issue={text:elements["issue-text"].value.trim(),category:elements["issue-category"].value,status:"open",scope:elements["issue-scope"].value,targets:issueTargets(),created:new Date().toISOString(),legacy:issueAnchor.legacy};
+        issueBusy=true;
+        try{await persistIssue(crypto.randomUUID(),issue);elements["issue-dialog"].close();refreshIssueUI();}
+        catch(error){elements["issue-error"].textContent=error.message;}finally{issueBusy=false;}
+    };
+    for(const id of ["issue-filter","issue-category-filter","issue-sort"])elements[id].onchange=renderIssueQueue;
+    elements["history-close"].onclick=()=>elements["history-dialog"].close();
+    elements["history-revision"].onchange=renderHistory;
+}
+
 function hasUnsavedEdits() {
-    return pending.size || stroke || boxDrag || reviewDrafts.size || elements["annotation-text"].value.trim();
+    return issueBusy || elements["issue-dialog"].open || pending.size || stroke || boxDrag || reviewDrafts.size || elements["annotation-text"].value.trim() ||
+        matrixBusy || (editorMode === "family" && elements["matrix-comment"].value.trim());
 }
 function preferredCapture() {
     if (!key && captures[requested]) return requested;
@@ -1001,7 +1745,11 @@ async function refreshCaptures() {
     captures = latest.captures;
     ids = sortedIds();
     revision = latest.revision;
-    if (captures[key] && activeChanged) {
+    if (editorMode !== "individual") {
+        // An individual editor is loaded on demand when its cell is opened.
+        if (activeChanged) picture = null;
+        if (!captures[key]) key = "";
+    } else if (captures[key] && activeChanged) {
         choose(key);
     } else if (!captures[key]) {
         key = "";
@@ -1026,8 +1774,11 @@ async function followRuns() {
     }
 }
 async function initialize() {
+    setupMatrix();
+    setupIssues();
     try {
-        if (localStorage.getItem(drafts + "-filter") === "all") elements["capture-filter"].value = "all";
+        const filter = localStorage.getItem(drafts + "-filter");
+        if (["all", "failed", "missing", "attention"].includes(filter) && !(filter === "missing" && editorMode === "individual")) elements["capture-filter"].value = filter;
     } catch {}
     if (server) {
         elements.export.hidden = true;
@@ -1039,6 +1790,7 @@ async function initialize() {
     } else {
         try { const saved = localStorage.getItem(drafts); if (saved) policy = JSON.parse(saved); } catch {}
     }
+    refreshIssueUI();
     addEventListener("beforeunload", event => {
         if (!hasUnsavedEdits()) return;
         event.preventDefault();
@@ -1049,7 +1801,7 @@ async function initialize() {
         return;
     }
     const next = preferredCapture();
-    if (next) choose(next);
+    if (next && editorMode === "individual") choose(next);
     fillChoices();
     await recountLocalEntries();
     fillChoices(elements.search.value);

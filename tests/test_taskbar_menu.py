@@ -22,6 +22,7 @@ def menu_entries():
 def test_the_menu_lists_the_originals_entries_in_their_order():
     assert menu_entries() == [
         "Quick Launch",
+        "Add Show Desktop to Quick Launch",
         "-",
         "Cascade Windows",
         "Tile Windows Horizontally",

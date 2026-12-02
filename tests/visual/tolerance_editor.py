@@ -5,6 +5,7 @@ import base64
 import hashlib
 import json
 import os
+import re
 import shutil
 import sys
 from fcntl import LOCK_EX, LOCK_SH, flock
@@ -16,6 +17,7 @@ from threading import Lock
 from urllib.parse import parse_qs, urlsplit
 
 import numpy as np
+from coverage_inventory import expected_captures
 from PIL import Image
 from report import RETIRED_CASES
 
@@ -185,6 +187,9 @@ def valid_entry(entry, size):
             approval_image(entry["approved_pixels"], size)
         except ValueError:
             return False
+    history = entry.get("review_history", [])
+    if not isinstance(history, list) or not all(valid_revision(v) for v in history):
+        return False
     annotations = entry.get("annotations", [])
     if not isinstance(annotations, list) or any(
         not valid_box(note, size) or not isinstance(note.get("text"), str)
@@ -193,6 +198,68 @@ def valid_entry(entry, size):
     ):
         return False
     return True
+
+
+ISSUE_CATEGORIES = {"blur", "alignment", "size", "color", "typography", "missing-element", "incorrect-shape", "other"}
+ISSUE_STATUSES = {"open", "needs-verification", "fixed"}
+
+
+def valid_revision(value):
+    return isinstance(value, str) and bool(re.fullmatch(r"[0-9]{1,24}", value))
+
+
+def valid_issue(issue):
+    if not isinstance(issue, dict):
+        return False
+    if (issue.get("category") not in tuple(ISSUE_CATEGORIES) or issue.get("status") not in tuple(ISSUE_STATUSES)
+            or issue.get("scope") not in ("capture", "selected", "family")
+            or not isinstance(issue.get("text"), str) or not 0 < len(issue["text"].strip()) <= 10000
+            or not isinstance(issue.get("resolution", ""), str) or len(issue.get("resolution", "")) > 10000):
+        return False
+    targets = issue.get("targets")
+    if not isinstance(targets, list) or not 0 < len(targets) <= 2000:
+        return False
+    seen = set()
+    for target in targets:
+        if not isinstance(target, dict):
+            return False
+        case, size = target.get("case"), target.get("size")
+        if (not isinstance(case, str) or case in seen or not valid_revision(target.get("revision"))
+                or not isinstance(size, list) or len(size) != 2
+                or any(type(v) is not int or v <= 0 for v in size)
+                or target.get("source") not in ("reference", "rendered", "difference")
+                or ("box" in target and not valid_box(target["box"], size))):
+            return False
+        seen.add(case)
+    return issue["scope"] != "capture" or len(targets) == 1
+
+
+def history_directory(policy_path, case, revision):
+    if not valid_revision(revision):
+        raise ValueError("Invalid capture revision")
+    return policy_path.parent / "review-history" / hashlib.sha256(case.encode()).hexdigest() / revision
+
+
+def archive_capture(policy_path, key, case, revision):
+    """Preserve the original pixels before a review is saved, never overwrite them."""
+    directory = history_directory(policy_path, key, revision)
+    if (directory / "metadata.json").exists():
+        return
+    if not case or case["revision"] != revision or str(case["metrics"].stat().st_mtime_ns) != revision:
+        raise ValueError("Capture changed; reload before saving feedback")
+    directory.mkdir(parents=True, exist_ok=True)
+    if "renderedSize" in case:
+        for part in ("reference", "rendered"):
+            shutil.copyfile(case["files"][part], directory / f"{part}.png")
+    else:
+        with Image.open(BytesIO(panel_bytes(case["files"]))) as panel:
+            w, h = case["size"]
+            for index, part in enumerate(("reference", "rendered", "difference")):
+                panel.crop((index*w, 0, (index+1)*w, h)).save(directory / f"{part}.png")
+    write_policy(directory / "metadata.json", {
+        "case": key, "revision": revision, "size": case["size"],
+        "renderedSize": case.get("renderedSize", case["size"]),
+    })
 
 
 def write_policy(path, policy):
@@ -210,7 +277,9 @@ def write_policy(path, policy):
 def render_page(captures, *, server):
     template = Path(__file__).with_suffix(".html").read_text()
     page = template.replace("/* CAPTURES */", json.dumps(captures).replace("<", "\\u003c"))
-    return page.replace("/* SERVER */", json.dumps(server))
+    return page.replace("/* SERVER */", json.dumps(server)).replace(
+        "/* EXPECTED */", json.dumps(sorted(expected_captures() - set(RETIRED_CASES))),
+    )
 
 
 def serve(directories, policy_path, port):
@@ -311,6 +380,20 @@ def serve(directories, policy_path, port):
                         self.send_error(404)
                         return
                 self.respond(200, "image/png", image)
+            elif url.path == "/api/history":
+                args = parse_qs(url.query)
+                try:
+                    directory = history_directory(policy_path, args["case"][0], args["revision"][0])
+                    part = args.get("part", ["rendered"])[0]
+                    if part not in ("reference", "rendered", "difference", "metadata"):
+                        raise ValueError("Invalid image part")
+                    if not (directory / "metadata.json").is_file():
+                        raise FileNotFoundError
+                    name = "metadata.json" if part == "metadata" else f"{part}.png"
+                    self.respond(200, "application/json" if part == "metadata" else "image/png",
+                                 (directory / name).read_bytes())
+                except (ValueError, KeyError, OSError):
+                    self.send_error(404)
             elif url.path == "/api/policy":
                 try:
                     policy = load_policy(policy_path)
@@ -322,7 +405,7 @@ def serve(directories, policy_path, port):
                 self.send_error(404)
 
         def do_PUT(self):
-            if self.path != "/api/policy":
+            if self.path not in ("/api/policy", "/api/issues"):
                 self.send_error(404)
                 return
             if self.headers.get("Origin") != origin or self.headers.get_content_type() != "application/json":
@@ -333,12 +416,19 @@ def serve(directories, policy_path, port):
                 if not 0 < length <= 8_000_000:
                     raise ValueError("Invalid policy request size")
                 request = json.loads(self.rfile.read(length))
+                if self.path == "/api/issues":
+                    self.save_issue(request)
+                    return
                 key, entry, previous = (request[field] for field in ("case", "entry", "previous"))
                 case = captures.get(key)
-                if case is None or "renderedSize" in case:
+                if case is None:
                     raise ValueError("Invalid capture")
                 if entry is not None and not valid_entry(entry, case["size"]):
                     raise ValueError("Invalid capture, painted pixels, or review")
+                if "renderedSize" in case and entry is not None and (
+                    entry.get("review", {}).get("status") != "rejected" or "approved_pixels" in entry
+                ):
+                    raise ValueError("Size mismatches may only be rejected")
             except (ValueError, KeyError, TypeError) as error:
                 self.json_response(400, {"error": str(error)})
                 return
@@ -355,12 +445,44 @@ def serve(directories, policy_path, port):
                         if entry is None:
                             del policy["cases"][key]
                         else:
+                            with lock_path.open("a") as lock:
+                                flock(lock, LOCK_SH)
+                                for rev in entry.get("review_history", []):
+                                    archive_capture(policy_path, key, case, rev)
                             policy["cases"][key] = entry
                         write_policy(policy_path, policy)
             except (OSError, ValueError) as error:
                 self.json_response(500, {"error": str(error)})
             else:
                 self.json_response(200, {"saved": True})
+
+        def save_issue(self, request):
+            issue_id, issue, previous = (request[k] for k in ("id", "issue", "previous"))
+            if (not isinstance(issue_id, str) or not re.fullmatch(r"[a-zA-Z0-9-]{1,80}", issue_id)
+                    or not valid_issue(issue)):
+                raise ValueError("Invalid issue")
+            with writes:
+                policy = load_policy(policy_path)
+                issues = policy.setdefault("issues", {})
+                saved = issues.get(issue_id)
+                if saved != previous and saved != issue:
+                    self.json_response(409, {"error": "Issue changed in another tab; reload."})
+                    return
+                if saved and saved["targets"] != issue["targets"]:
+                    raise ValueError("Original issue targets cannot be changed")
+                if not saved:
+                    with lock_path.open("a") as lock:
+                        flock(lock, LOCK_SH)
+                        for target in issue["targets"]:
+                            case = captures.get(target["case"])
+                            size = case and (case.get("renderedSize", case["size"])
+                                             if target["source"] == "rendered" else case["size"])
+                            if size != target["size"]:
+                                raise ValueError("Capture size changed; reload.")
+                            archive_capture(policy_path, target["case"], case, target["revision"])
+                issues[issue_id] = issue
+                write_policy(policy_path, policy)
+            self.json_response(200, {"saved": True})
 
     with ThreadingHTTPServer(("127.0.0.1", port), EditorHandler) as server:
         print(f"{origin}/ · saves to {policy_path}", flush=True)

@@ -131,6 +131,13 @@ PlasmoidItem {
             onTriggered: Plasmoid.configuration.quickLaunch = quickLaunchAction.checked ? "yes" : "no"
         },
         PlasmaCore.Action {
+            readonly property string desktopFile: "chicago95-showdesktop.desktop"
+            readonly property bool pinned: Array.from(tasksModel.launcherList).some(url => String(url).split(/[/:]/).pop() === desktopFile)
+            text: i18n("Add Show Desktop to Quick Launch")
+            visible: root.completed && root.showQuickLaunch && !root.pagesButtons && !pinned
+            onTriggered: tasksModel.requestAddLauncher("applications:" + desktopFile)
+        },
+        PlasmaCore.Action {
             isSeparator: true
         },
         PlasmaCore.Action {

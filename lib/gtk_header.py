@@ -80,6 +80,10 @@ def gtk3_classic_caption_120(kind, colours, pressed, disabled):
     """Fit the classic face to GTK 3's 2× backing grid at 120 DPI."""
     face, _light, shadow, dark = colours
     is_9x = dark == "#000000"
+    default_9x = is_9x and (face.upper(), shadow.upper()) == ("#C0C0C0", "#808080")
+    sharpen_raised = default_9x and kind in ("minimize", "maximize") and not pressed and not disabled
+    sharpen_maximize = default_9x and kind == "maximize" and not pressed
+    sharpen_pressed = default_9x and kind == "maximize" and pressed and not disabled
     # One backing pixel spans 0.625 units on the Windows device grid. Keep the
     # artwork at native size and align its straight edges before Cairo snaps them.
     x = -0.4375 if kind == "minimize" else -0.25
@@ -90,20 +94,46 @@ def gtk3_classic_caption_120(kind, colours, pressed, disabled):
     left = -0.625 if kind == "minimize" else 0
     bottom = 18 + max(0, y) if kind == "restore" else 18
     bevel_x = -0.25 if is_9x else x
-    inner_x = 1 + bevel_x
+    inner_x = 1.25 if sharpen_maximize or sharpen_pressed else 1 + bevel_x
     inner_y = 1 + y
     rim = (
         f'<path d="M{left:g} 0H20V{inner_y:g}H{inner_x:g}V{bottom:g}H{left:g}z"'
         f' fill="{dark if pressed else HILIGHT}"/>'
     )
-    if pressed:
+    if sharpen_maximize:
+        # Compensate for the two backing samples KWin blends across each bevel.
+        # Keep the white highlight and the flat face distinct on the output grid.
+        rim += (
+            '<rect x="1.25" y="1.25" width="0.625" height="16.125" fill="#AEAEAE"/>'
+            '<path d="M18.75 1.25H20V18H18.75Z" fill="#808080"/>'
+            '<path d="M1.25 17.375H1.875V18H1.25Z" fill="#535353"/>'
+            '<path d="M1.875 17.375H18.75V18H1.875Z" fill="#797979"/>'
+        )
+    elif sharpen_raised:
+        rim += (
+            '<path d="M18.75 1.25H20V18H18.75Z" fill="#808080"/>'
+            '<path d="M0.75 17.375H18.75V18H0.75Z" fill="#797979"/>'
+        )
+    elif sharpen_pressed:
+        # Give the pressed black edge and inset shadow separate backing samples.
+        rim += (
+            '<path d="M1.875 1.25H18.75V2.5H1.875Z" fill="#808080"/>'
+            '<path d="M1.25 1.25H1.875V17.375H1.25Z" fill="#A4A4A4"/>'
+            '<path d="M1.875 2.5H18.75V3.125H1.875Z" fill="#C7C7C7"/>'
+            '<path d="M1.25 17.375H1.875V18H1.25Z" fill="#FFFFFF"/>'
+        )
+    elif pressed:
         inset_top = 2.15 if is_9x else 2 + y
         inset_bottom = 18 if is_9x and kind != "close" else 17
         bevel = f"M{inner_x:g} {inner_y:g}H{19 + bevel_x:g}V{inset_top:g}H{2 + bevel_x:g}V{inset_bottom}H{inner_x:g}z"
+        rim += f'<path d="{bevel}" fill="{shadow}"/>'
     else:
         lower_edge = 16.75 if is_9x else 17 + y
+        if is_9x and kind in ("minimize", "maximize") and not disabled:
+            # Keep the shadow out of the flat strip above the bottom bevel.
+            lower_edge += 0.625
         bevel = f"M{19 + bevel_x:g} {inner_y:g}H20V{bottom:g}H{inner_x:g}V{lower_edge:g}H{19 + bevel_x:g}z"
-    rim += f'<path d="{bevel}" fill="{shadow}"/>'
+        rim += f'<path d="{bevel}" fill="{shadow}"/>'
     if is_9x and kind == "close":
         # The X is offset within its bevel on the original 9x face.
         x, y = (-0.25, 0.375) if pressed else (-0.375, 0.2)
@@ -120,6 +150,36 @@ def gtk3_classic_caption_120(kind, colours, pressed, disabled):
         )
     else:
         glyph = caption_glyph_120(kind, "#000000", int(pressed))
+    if sharpen_raised:
+        # A dark lower stroke and a light strip beneath it cancel the halo
+        # when KWin samples the edge across the two backing rows.
+        start, end = (4, 15) if kind == "maximize" else (5, 13)
+        glyph += (
+            f'<path d="M{start} 14.75H{end}V15.375H{start}Z" fill="#2D2D2D"/>'
+            f'<path d="M{start} 15.375H{end}V16H{start}Z" fill="#FFFFFF"/>'
+        )
+    if sharpen_pressed:
+        # Compensate where the backing samples straddle the dark outline.
+        # The strokes remain a single rectangular outline on the output grid.
+        glyph += (
+            '<path d="M5.875 7.25H6.5V14.75H5.875Z M15.875 5H16.5V16H15.875Z" fill="#000000"/>'
+            '<path d="M6.5 7.25H7.125V14.75H6.5Z" fill="#F8F8F8"/>'
+            '<path d="M16.5 5H17.125V16H16.5Z" fill="#FDFDFD"/>'
+            '<path d="M5 4.125H16V4.75H5Z M7.125 7.25H15V7.875H7.125Z'
+            ' M7.125 14.125H15V14.75H7.125Z" fill="#D6D6D6"/>'
+        )
+    if sharpen_maximize and disabled:
+        # Preserve the white relief and its shadow through the output filter.
+        glyph += (
+            '<path d="M5.875 7.25H6.5V14.125H5.875Z M15.875 5H16.5V16H15.875Z" fill="#FFFFFF"/>'
+            '<path d="M6.5 7.25H7.125V7.875H6.5Z" fill="#A4A4A4"/>'
+            '<path d="M6.5 7.875H7.125V14.125H6.5Z" fill="#ADADAD"/>'
+            '<path d="M16.5 5H17.125V16H16.5Z" fill="#ACACAC"/>'
+            '<path d="M4 14.125H5V14.75H4Z" fill="#797979"/>'
+            '<path d="M5 14.125H15V14.75H5Z" fill="#727272"/>'
+            '<path d="M15.25 4.125H15.875V4.75H15.25Z" fill="#B8B8B8"/>'
+            '<path d="M7.125 7.25H14V7.875H7.125Z" fill="#B9B9B9"/>'
+        )
     body = (
         '<g shape-rendering="crispEdges">'
         f'<rect width="20" height="{bottom:g}" fill="{face}"/>'

@@ -1,6 +1,9 @@
 import json
+import shutil
+import subprocess
 from base64 import b64decode, b64encode
 from io import BytesIO
+from pathlib import Path
 
 import numpy as np
 import pytest
@@ -23,6 +26,44 @@ def test_retired_win95_gtk4_navigation_is_omitted_from_old_captures(tmp_path):
             compare(native, rendered, directory / "comparison.png", record_metrics=True)
     assert set(collect([tmp_path])) == {caption}
     assert [key.parent.as_posix() for _, _, key, _ in measurements(tmp_path)] == [caption]
+
+
+@pytest.mark.parametrize("server", (False, True))
+def test_family_editor_is_embedded_in_server_and_standalone_exports(server):
+    from tolerance_editor import render_page
+
+    page = render_page({}, server=server)
+    assert 'id="family-mode"' in page and 'id="matrix-content"' in page
+    assert "function componentFamilies(" in page
+    assert "/* MATRIX */" not in page
+
+
+@pytest.mark.skipif(not shutil.which("node"), reason="Node is needed to exercise the browser's family grouping")
+def test_family_grouping_preserves_components_states_and_renderer_filters():
+    page = Path(__file__).with_name("tolerance_editor.html").read_text()
+    logic = page.split("/* MATRIX START */", 1)[1].split("/* MATRIX END */", 1)[0]
+    script = """
+import assert from "node:assert/strict";
+import { runInNewContext } from "node:vm";
+const context = { location: { search: "" }, URLSearchParams };
+runInNewContext(JSON.parse(process.argv[1]), context);
+const grouped = (ids, ...filters) =>
+    JSON.parse(JSON.stringify([...context.componentFamilies(ids, ...filters)].map(
+        ([key, variants]) => [key, variants.map(variant => variant.id)])));
+const ids = ["win95/caption/gtk3/hover/maximize", "win98/caption/gtk4/hover/maximize",
+    "winxp/caption/kwin/hover/maximize", "win95/caption/gtk3/pressed/maximize",
+    "win2k/caption/kwin/hover/maximize/rasterization"];
+const all = new Map(grouped(ids));
+assert.deepEqual(all.get("caption/hover/maximize"), ids.slice(0,3));
+assert.deepEqual(all.get("caption/pressed/maximize"), [ids[3]]);
+assert.deepEqual(all.get("caption/hover/maximize/rasterization"), [ids[4]]);
+assert.deepEqual(new Map(grouped(ids, "classic")).get("caption/hover/maximize"), ids.slice(0,2));
+assert.deepEqual(new Map(grouped(ids, "all", "gtk4")).get("caption/hover/maximize"), [ids[1]]);
+assert.deepEqual(JSON.parse(JSON.stringify(context.familyCoordinates("win95/boot/first-frame"))), {
+    theme: "win95", renderer: "capture", topic: "boot", family: "boot/first-frame"
+});
+"""
+    subprocess.run(["node", "--input-type=module", "-e", script, json.dumps(logic)], check=True)
 
 
 def test_editor_includes_exact_matches(tmp_path):
@@ -220,3 +261,69 @@ def test_sidebar_count_applies_regions_and_approval_only_inside_compared_pixels(
     approved.putpixel((0, 0), (1, 0, 0))
     entry["approved_pixels"] = encode(approved)
     assert remaining_count(case, entry) == 2
+
+
+def test_issue_archive_preserves_before_pixels_and_validates_target(tmp_path):
+    from tolerance_editor import archive_capture, history_directory, valid_issue
+
+    key = "win95/caption/gtk3/hover"
+    directory = tmp_path / "visual" / key
+    directory.mkdir(parents=True)
+    reference = Image.new("RGB", (3, 2), "white")
+    first = Image.new("RGB", (3, 2), "red")
+    with pytest.raises(pytest.fail.Exception):
+        compare(reference, first, directory / "comparison.png", record_metrics=True)
+    case = collect([tmp_path], embed=False)[key]
+    revision = case["revision"]
+    policy = tmp_path / "policy.json"
+    issue = {"category": "blur", "status": "open", "scope": "capture", "text": "Soft edge",
+             "targets": [{"case": key, "revision": revision, "source": "rendered", "size": [3, 2],
+                          "box": {"x": 1, "y": 0, "width": 2, "height": 2}}]}
+    assert valid_issue(issue)
+    archive_capture(policy, key, case, revision)
+    saved = history_directory(policy, key, revision)
+    assert Image.open(saved / "rendered.png").tobytes() == first.tobytes()
+    with pytest.raises(pytest.fail.Exception):
+        compare(reference, Image.new("RGB", (3, 2), "blue"), directory / "comparison.png", record_metrics=True)
+    archive_capture(policy, key, collect([tmp_path], embed=False)[key], revision)
+    assert Image.open(saved / "rendered.png").tobytes() == first.tobytes()
+    issue["status"] = "needs-verification"
+    assert valid_issue(issue)
+    issue["targets"][0]["box"]["width"] = 3
+    assert not valid_issue(issue)
+    with pytest.raises(ValueError):
+        history_directory(policy, key, "../../bad")
+
+
+def test_expected_capture_inventory_includes_missing_renderer_and_theme_variants():
+    from coverage_inventory import expected_captures
+
+    expected = expected_captures()
+    themes = {"win95", "win98", "win2k", "winxp-classic", "winxp", "win7"}
+    assert {case.split("/")[0] for case in expected} == themes
+    for theme in themes:
+        for renderer in ("kwin", "svg", "gtk3", "gtk4"):
+            assert f"{theme}/caption/{renderer}/hover/maximize" in expected
+        assert f"{theme}/window-frame/kwin/active/title-bar" in expected
+        assert f"{theme}/control-panel/qt" in expected
+        assert f"{theme}/boot/plymouth/frame" in expected
+        assert any(case.startswith(f"{theme}/lock-screen/qt/") for case in expected)
+        assert f"{theme}/caption/gtk3/cancelled/close" not in expected
+        assert f"{theme}/widget-controls/kwin/entry/text" not in expected
+
+
+@pytest.mark.skipif(not shutil.which("node"), reason="Node is needed to exercise coverage accounting")
+def test_missing_capture_is_not_counted_as_passed_or_failed():
+    page = Path(__file__).with_name("tolerance_editor.html").read_text()
+    logic = page.split("/* MATRIX START */", 1)[1].split("/* MATRIX END */", 1)[0]
+    script = """
+import assert from "node:assert/strict";
+import { runInNewContext } from "node:vm";
+const captures = {pass:{changed:0},fail:{changed:3}};
+const context = {location:{search:""}, URLSearchParams,captures,counts:new Map(),
+    capturePassed:id=>id==="pass"};
+runInNewContext(JSON.parse(process.argv[1]),context);
+const summary = context.familySummary([{id:"pass"},{id:"fail"},{id:"missing"}]);
+assert.deepEqual(JSON.parse(JSON.stringify(summary)),{failed:1,missing:1,pixels:3,mismatches:0});
+"""
+    subprocess.run(["node", "--input-type=module", "-e", script, json.dumps(logic)], check=True)

@@ -472,6 +472,53 @@ def test_classic_gtk3_close_and_restore_face_edges(theme, state, live_gtk):
             np.testing.assert_array_equal(np.asarray(actual.crop(strip)), np.asarray(expected.crop(strip)))
 
 
+@pytest.mark.parametrize("theme", ("win95", "win98"))
+@pytest.mark.parametrize("state", ("rest", "hover"))
+def test_9x_gtk3_maximize_renders_sharp_bevels_and_glyph(theme, state, live_gtk):
+    _, metadata = THEMES[theme]
+    look = metadata["look"]
+    directory = live_gtk(look, metadata["caption_scale"]) / "caption-gtk-3.0"
+    index = BUTTONS.index("maximize")
+    expected, _ = face_region(caption_reference(look), look, state, index)
+    actual = gtk_face(directory, state, index)
+    assert actual.size == expected.size
+    # The first two columns catch a blurred bevel in either direction. The
+    # lower-right pointer can cover the end of the bottom bevel.
+    for box in ((0, 0, 2, 17), (1, 16, 14, 18)):
+        np.testing.assert_array_equal(np.asarray(actual.crop(box)), np.asarray(expected.crop(box)))
+    stroke = (4, 14, 14, 15)
+    error = ImageChops.difference(actual.crop(stroke), expected.crop(stroke))
+    assert max(high for _, high in error.getextrema()) <= 5
+    below = (4, 15, 14, 16)
+    np.testing.assert_array_equal(np.asarray(actual.crop(below)), np.asarray(expected.crop(below)))
+
+
+@pytest.mark.parametrize("theme", ("win95", "win98"))
+def test_9x_gtk3_pressed_maximize_keeps_the_black_rim_and_inset_shadow(theme, live_gtk):
+    _, metadata = THEMES[theme]
+    look = metadata["look"]
+    directory = live_gtk(look, metadata["caption_scale"]) / "caption-gtk-3.0"
+    index = BUTTONS.index("maximize")
+    expected, _ = face_region(caption_reference(look), look, "pressed", index)
+    actual = gtk_face(directory, "pressed", index)
+    assert actual.size == expected.size
+    for box in ((0, 0, 1, 18), (1, 3, 2, 16), (2, 1, 19, 2), (5, 8, 6, 12), (15, 8, 16, 12)):
+        np.testing.assert_array_equal(np.asarray(actual.crop(box)), np.asarray(expected.crop(box)))
+
+
+@pytest.mark.parametrize("theme", ("win95", "win98"))
+def test_9x_gtk3_disabled_maximize_preserves_the_bevel_and_relief(theme, live_gtk):
+    _, metadata = THEMES[theme]
+    look = metadata["look"]
+    directory = live_gtk(look, metadata["caption_scale"]) / "caption-gtk-3.0"
+    index = BUTTONS.index("maximize")
+    expected, _ = face_region(caption_reference(look), look, "disabled", index)
+    actual = gtk_face(directory, "disabled", index)
+    assert actual.size == expected.size
+    for box in ((0, 0, 2, 18), (1, 16, 19, 18), (5, 15, 16, 16)):
+        np.testing.assert_array_equal(np.asarray(actual.crop(box)), np.asarray(expected.crop(box)))
+
+
 @pytest.mark.parametrize("theme", ("win2k", "winxp-classic"))
 @pytest.mark.parametrize("state", ("rest", "hover", "pressed", "disabled"))
 def test_nt_gtk3_maximize_glyph_has_native_top_bar(theme, state, live_gtk):
@@ -722,6 +769,16 @@ def test_widget_gallery_navigation(navigation_gallery, control, renderer, visual
     else:
         output = visual_output / theme / "widget-controls" / renderer / control
         exact(native.control(control), actual.control(control), output)
+
+
+@pytest.mark.parametrize("navigation_gallery", ("winxp",), indirect=True)
+@pytest.mark.parametrize("renderer", gallery.RENDERERS)
+def test_luna_navigation_gallery_keeps_the_native_menu_gap(navigation_gallery, renderer):
+    _, _, native_frames, frames = navigation_gallery
+    expected, actual = native_frames["views"], frames[renderer, "views"]
+    assert actual.image.size == expected.image.size
+    assert actual.client == expected.client
+    assert actual.controls["menu-bar/rest"] == tuple(expected.controls["menu-bar/rest"])
 
 
 @pytest.mark.parametrize("navigation_gallery", ("win98", "win2k", "winxp-classic"), indirect=True)
