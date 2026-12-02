@@ -1,20 +1,28 @@
 """GTK4 bevels use device-pixel geometry without changing 96-DPI controls."""
 
-from gtk4_classic import classic_gtk4_controls_css, device_bevel_shadow, fractional_control_bevel_css
+from gtk4_classic import classic_gtk4_controls_css
 
 
 def test_fractional_button_rings_use_physical_pixel_lengths(tmp_path):
     css = classic_gtk4_controls_css(tmp_path, look="1998", dpi=120)
     selector = "button.text-button:not(.flat):not(:active):not(:checked):not(.default)"
-    raised = css.split(selector + " {", 1)[1].split("}", 1)[0]
-    assert "inset 0.8px 0 @border_bright" in raised
-    assert "inset -1.6px 0 @border_shade" in raised
-    assert "border: none;" in raised and "padding: 3px;" in raised
-    assert "entry:not(.flat)" in css and "box.chicago95-stacked-spin" in css
-    assert fractional_control_bevel_css(96) == ""
-    assert fractional_control_bevel_css(120) in css
-    assert "inset 1px" in device_bevel_shadow(96, (("bright", "dark"),))
-
+    allocation, raised = (rule.split("}", 1)[0] for rule in css.split(selector + " {", 2)[1:])
+    pressed = css.split("button.text-button:active:not(.flat):not(:checked) {", 1)[1].split("}", 1)[0]
+    assert "linear-gradient(to left" in pressed and "linear-gradient(to top" in pressed
+    assert "box-shadow: inset 0 -0.4px @border_dark, 0 0.4px @border_dark;" in raised
+    assert "linear-gradient(to right" in raised and "linear-gradient(to bottom" in raised
+    assert "@border_light 1.2px, transparent 1.2px" in raised
+    assert "@border_shade calc(100% - 0.8px), @border_dark calc(100% - 0.8px)" in raised
+    assert "border: none;" in allocation and "padding: 3px;" in allocation
+    standard = classic_gtk4_controls_css(tmp_path, look="1998", dpi=96)
+    for selector, ring in (
+        ("entry:not(.flat)", "inset 0.8px 0 @border_dark"),
+        ("box.chicago95-stacked-spin", "inset -1.6px 0 @border_light"),
+        ("box.chicago95-stacked-spin > box > button:disabled", "inset -1.6px 0 @border_shade"),
+    ):
+        rule = css.rsplit(selector + " {", 1)[1].split("}", 1)[0]
+        assert ring in rule
+        assert ring not in standard
 
 
 def test_fractional_checkbox_and_radio_snap_the_fixed_indicator(tmp_path):

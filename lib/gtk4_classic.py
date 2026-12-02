@@ -2,7 +2,6 @@
 
 if __package__:
     from .classic_theme import DEFAULT_BEVEL
-    from .gtk_geometry import css_pixels
     from .gtk_inputs import (
         CLASSIC_SUNKEN_EDGES,
         classic_button_bevel_band,
@@ -11,13 +10,13 @@ if __package__:
         classic_stacked_spin_css,
         classic_toggle_button_fill,
         classic_toggle_fill_asset,
+        compiled_gtk_css,
     )
     from .gtk_notebooks import classic_gtk4_notebook_css
     from .gtk_scrollbars import classic_gtk4_scrollbar_css
     from .gtk_tree import win95_gtk4_tree_css
 else:
     from classic_theme import DEFAULT_BEVEL
-    from gtk_geometry import css_pixels
     from gtk_inputs import (
         CLASSIC_SUNKEN_EDGES,
         classic_button_bevel_band,
@@ -26,47 +25,11 @@ else:
         classic_stacked_spin_css,
         classic_toggle_button_fill,
         classic_toggle_fill_asset,
+        compiled_gtk_css,
     )
     from gtk_notebooks import classic_gtk4_notebook_css
     from gtk_scrollbars import classic_gtk4_scrollbar_css
     from gtk_tree import win95_gtk4_tree_css
-
-
-def device_bevel_shadow(dpi, rings):
-    """Paint each bevel ring with physical-pixel edge widths, not logical 1px shadows."""
-    shadows = []
-    for depth, (leading, trailing) in enumerate(rings, 1):
-        width = css_pixels(depth, dpi)
-        shadows.extend((
-            f"inset {width:g}px 0 @border_{leading}",
-            f"inset 0 {width:g}px @border_{leading}",
-            f"inset {-width:g}px 0 @border_{trailing}",
-            f"inset 0 {-width:g}px @border_{trailing}",
-        ))
-    return ", ".join(shadows)
-
-
-def fractional_control_bevel_css(dpi):
-    if dpi != 120:
-        return ""
-    raised = device_bevel_shadow(dpi, (("bright", "dark"), ("light", "shade")))
-    sunken_inner = device_bevel_shadow(dpi, (("dark", "light"),))
-    sunken = device_bevel_shadow(dpi, (("shade", "bright"), ("dark", "light")))
-    return f"""
-/* Entries retain their real outer border. Combo and stacked spin wells
-   paint both inset rings in device-pixel units. */
-entry:not(.flat) {{
-  box-shadow: {sunken_inner};
-}}
-dropdown > button.toggle,
-box.chicago95-stacked-spin {{
-  box-shadow: {sunken};
-}}
-box.chicago95-stacked-spin > box > button:not(:active),
-box.chicago95-stacked-spin > box > button:disabled {{
-  box-shadow: {raised};
-}}
-"""
 
 
 def classic_gtk4_entry_alignment(look, dpi):
@@ -293,6 +256,6 @@ progressbar.horizontal:dir(rtl) > trough {{ padding-left: 3px; padding-right: 2p
         + classic_gtk4_scrollbar_css(assets, toggle_fill, dpi=dpi, colours=colours)
         + win95_gtk4_tree_css(assets, dpi=dpi)
         + classic_stacked_spin_css(assets, dpi=dpi)
-        + fractional_control_bevel_css(dpi)
+        + (compiled_gtk_css("controls-gtk4-120") if dpi == 120 else "")
         + classic_gtk4_entry_alignment(look, dpi)
     )

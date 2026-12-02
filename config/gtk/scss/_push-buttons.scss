@@ -1,30 +1,11 @@
 @use "sass:list";
 @use "sass:string";
+@use "bevel";
 
 $gtk: 4 !default;
 $large: false !default;
 
-// GTK resolves these named colours from the user's palette.
-@function border-color($role) {
-  @return string.unquote("@border_#{$role}");
-}
-
-@function ring($width, $leading, $trailing) {
-  $light: border-color($leading);
-  $dark: border-color($trailing);
-  @return inset $width 0 $light, inset 0 $width $light, inset (-$width) 0 $dark, inset 0 (-$width) $dark;
-}
-
-@function band($direction, $role, $start, $end) {
-  $color: border-color($role);
-  @return linear-gradient(to $direction, transparent $start, $color $start, $color $end, transparent $end);
-}
-
-$raised: list.join(ring(2px, light, shade), ring(1px, bright, dark), comma);
-
-@if $gtk == 4 and $large {
-  $raised: list.join(ring(0.8px, bright, dark), ring(1.6px, light, shade), comma);
-}
+$raised: list.join(bevel.ring(2px, light, shade), bevel.ring(1px, bright, dark), comma);
 
 button.text-button {
   @if $gtk == 3 {
@@ -42,7 +23,7 @@ button.text-button {
       border: none;
       border-image: none;
       padding: 3px;
-      box-shadow: list.join(ring(2px, shade, light), ring(1px, dark, bright), comma);
+      box-shadow: list.join(bevel.ring(2px, shade, light), bevel.ring(1px, dark, bright), comma);
     }
 
     &:active:not(.flat) > label {
@@ -59,35 +40,54 @@ button.text-button {
         margin-top: 0;
         margin-bottom: 0;
       }
-
-      // Each stroke is one physical pixel on the 125% output. Trailing
-      // edges own the corners and must be painted first in the layer list.
-      &:active:not(.flat):not(:checked) {
-        box-shadow: none;
-        background-color: string.unquote("@button_bg_color");
-        background-image: band(left, bright, 0px, 0.8px), band(top, bright, 0px, 0.8px), band(right, dark, 0px, 0.8px),
-          band(bottom, dark, 0px, 0.8px), band(left, light, 0.8px, 1.6px), band(top, light, 0.8px, 1.6px),
-          band(right, shade, 0.8px, 1.6px), band(bottom, shade, 0.8px, 1.6px);
-        background-origin: border-box;
-        background-clip: border-box;
-      }
     }
   } @else {
     &:not(.flat):active,
     &.toggle:not(.flat):checked {
-      box-shadow: ring(1px, shade, light);
+      box-shadow: bevel.ring(1px, shade, light);
     }
 
     &:not(.flat):not(.toggle):active > label {
       padding: 2px 0 0 2px;
     }
+  }
 
-    @if $large {
-      &:not(.flat):not(:active):not(:checked):not(.default) {
-        border: none;
-        border-image: none;
-        padding: 3px;
-        box-shadow: $raised;
+  @if $large {
+    &:active:not(.flat):not(:checked),
+    &:not(.flat):not(:active):not(:checked):not(.default) {
+      border: none;
+      border-image: none;
+      padding: 3px;
+      box-shadow: none;
+      background-origin: border-box;
+      background-clip: border-box;
+    }
+
+    // Reverse the raised bevel on both axes when a momentary button is held.
+    &:active:not(.flat):not(:checked) {
+      background-color: string.unquote("@button_bg_color");
+      @if $gtk == 3 {
+        background-image: bevel.raised-axis(left, 1px, 1.8px, 1.8px, 1px),
+          bevel.raised-axis(top, 1px, 1.8px, 1.6px, 0.6px);
+      } @else {
+        box-shadow: bevel.outer-edges-120(bevel.border-color(dark), bevel.border-color(bright));
+        background-image: bevel.raised-axis(left, 0.4px, 1.2px, 1.6px, 0.8px),
+          bevel.raised-axis(top, 0.4px, 1.2px, 2px, 1.2px);
+      }
+    }
+
+    &:not(.flat):not(:active):not(:checked):not(.default) {
+      @if $gtk == 3 {
+        background-image: bevel.raised-axis(right, 1px, 1.9px, 1.8px, 1px),
+          bevel.raised-axis(bottom, 0.6px, 1.6px, 1.8px, 1px);
+      } @else {
+        // At 125% the bottom stroke straddles the logical box edge.
+        // Paint a half-device-pixel on each side to cover the last output row.
+        box-shadow:
+          inset 0 -0.4px bevel.border-color(dark),
+          0 0.4px bevel.border-color(dark);
+        background-image: bevel.raised-axis(right, 0.4px, 1.2px, 1.6px, 0.8px),
+          bevel.raised-axis(bottom, 1.2px, 2px, 1.2px, 0.4px);
       }
     }
   }
@@ -95,7 +95,37 @@ button.text-button {
   &.default:not(.flat):not(:active):not(:checked) {
     border-color: #000000;
     border-image: none;
-    @if $gtk == 4 {
+    @if $large {
+      // Share a stop between adjacent bevel bands, including the default outline.
+      border: 1px solid black;
+      padding: 2px;
+      box-shadow: none;
+      background-origin: border-box;
+      background-clip: border-box;
+      // GTK 3 samples an integer backing surface at 125%. GTK 4 samples
+      // the fractional grid directly. Keep each axis's measured stops here.
+      @if $gtk == 3 {
+        border-color: transparent;
+        background-image: bevel.raised-axis(right, 1.8px, 2.4px, 2.6px, 2px, $outline: 0.8px),
+          bevel.raised-axis(bottom, 1.4px, 2px, 2.6px, 2px, $outline: 0.4px);
+      } @else {
+        // Paint the black outline separately from the palette's inner dark edge.
+        // The trailing stop is half a device pixel on GTK 4's fractional grid.
+        border: none;
+        padding: 3px;
+        box-shadow: bevel.outer-edges-120(black, black);
+        background-image: bevel.raised-axis(
+            right,
+            1.6px,
+            2.4px,
+            2.4px,
+            1.6px,
+            $outline: 0.8px,
+            $trailing-outline: 0.4px
+          ),
+          bevel.raised-axis(bottom, 2px, 2.8px, 2px, 1.2px, $outline: 1px, $trailing-outline: 0.4px);
+      }
+    } @else if $gtk == 4 {
       box-shadow: $raised;
     }
   }

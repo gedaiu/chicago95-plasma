@@ -4,14 +4,33 @@ button.text-button:not(.flat):active, button.text-button.toggle:not(.flat):check
 button.text-button:not(.flat):not(.toggle):active > label {
   padding: 2px 0 0 2px;
 }
-button.text-button:not(.flat):not(:active):not(:checked):not(.default) {
+button.text-button:active:not(.flat):not(:checked), button.text-button:not(.flat):not(:active):not(:checked):not(.default) {
   border: none;
   border-image: none;
   padding: 3px;
-  box-shadow: inset 0.8px 0 @border_bright, inset 0 0.8px @border_bright, inset -0.8px 0 @border_dark, inset 0 -0.8px @border_dark, inset 1.6px 0 @border_light, inset 0 1.6px @border_light, inset -1.6px 0 @border_shade, inset 0 -1.6px @border_shade;
+  box-shadow: none;
+  background-origin: border-box;
+  background-clip: border-box;
+}
+button.text-button:active:not(.flat):not(:checked) {
+  background-color: @button_bg_color;
+  box-shadow: inset 0.4px 0 @border_dark, inset -0.4px 0 @border_bright, inset 0 -0.4px @border_bright;
+  background-image: linear-gradient(to left, @border_bright 0.4px, @border_light 0.4px, @border_light 1.2px, transparent 1.2px, transparent calc(100% - 1.6px), @border_shade calc(100% - 1.6px), @border_shade calc(100% - 0.8px), @border_dark calc(100% - 0.8px)), linear-gradient(to top, @border_bright 0.4px, @border_light 0.4px, @border_light 1.2px, transparent 1.2px, transparent calc(100% - 2px), @border_shade calc(100% - 2px), @border_shade calc(100% - 1.2px), @border_dark calc(100% - 1.2px));
+}
+button.text-button:not(.flat):not(:active):not(:checked):not(.default) {
+  box-shadow: inset 0 -0.4px @border_dark, 0 0.4px @border_dark;
+  background-image: linear-gradient(to right, @border_bright 0.4px, @border_light 0.4px, @border_light 1.2px, transparent 1.2px, transparent calc(100% - 1.6px), @border_shade calc(100% - 1.6px), @border_shade calc(100% - 0.8px), @border_dark calc(100% - 0.8px)), linear-gradient(to bottom, @border_bright 1.2px, @border_light 1.2px, @border_light 2px, transparent 2px, transparent calc(100% - 1.2px), @border_shade calc(100% - 1.2px), @border_shade calc(100% - 0.4px), @border_dark calc(100% - 0.4px));
 }
 button.text-button.default:not(.flat):not(:active):not(:checked) {
   border-color: #000000;
   border-image: none;
-  box-shadow: inset 0.8px 0 @border_bright, inset 0 0.8px @border_bright, inset -0.8px 0 @border_dark, inset 0 -0.8px @border_dark, inset 1.6px 0 @border_light, inset 0 1.6px @border_light, inset -1.6px 0 @border_shade, inset 0 -1.6px @border_shade;
+  border: 1px solid black;
+  padding: 2px;
+  box-shadow: none;
+  background-origin: border-box;
+  background-clip: border-box;
+  border: none;
+  padding: 3px;
+  box-shadow: inset 0.4px 0 black, inset -0.4px 0 black, inset 0 -0.4px black;
+  background-image: linear-gradient(to right, black 0.8px, @border_bright 0.8px, @border_bright 1.6px, @border_light 1.6px, @border_light 2.4px, transparent 2.4px, transparent calc(100% - 2.4px), @border_shade calc(100% - 2.4px), @border_shade calc(100% - 1.6px), @border_dark calc(100% - 1.6px), @border_dark calc(100% - 0.4px), black calc(100% - 0.4px)), linear-gradient(to bottom, black 1px, @border_bright 1px, @border_bright 2px, @border_light 2px, @border_light 2.8px, transparent 2.8px, transparent calc(100% - 2px), @border_shade calc(100% - 2px), @border_shade calc(100% - 1.2px), @border_dark calc(100% - 1.2px), @border_dark calc(100% - 0.4px), black calc(100% - 0.4px));
 }

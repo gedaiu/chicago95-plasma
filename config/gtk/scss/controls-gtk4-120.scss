@@ -1,0 +1,21 @@
+@use "sass:list";
+@use "bevel";
+
+// The entry already has an outer border. Combo and spin wells need both rings.
+entry:not(.flat) {
+  box-shadow: bevel.ring(bevel.$stroke-120, dark, light);
+}
+
+dropdown > button.toggle,
+box.chicago95-stacked-spin {
+  box-shadow: list.join(
+    bevel.ring(bevel.$stroke-120, shade, bright),
+    bevel.ring(2 * bevel.$stroke-120, dark, light),
+    comma
+  );
+}
+
+box.chicago95-stacked-spin > box > button:not(:active),
+box.chicago95-stacked-spin > box > button:disabled {
+  box-shadow: bevel.$raised-120;
+}

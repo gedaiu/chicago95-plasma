@@ -88,9 +88,13 @@ def classic_button_bevel_band(direction, role, start, end):
     )
 
 
+def compiled_gtk_css(sheet):
+    return (Path(__file__).resolve().parents[1] / "config/gtk/css" / f"{sheet}.css").read_text()
+
+
 def classic_push_buttons(gtk, dpi):
     suffix = "-120" if dpi == 120 else ""
-    return (Path(__file__).resolve().parents[1] / f"config/gtk/css/buttons-gtk{gtk}{suffix}.css").read_text()
+    return compiled_gtk_css(f"buttons-gtk{gtk}{suffix}")
 
 
 def classic_gtk3_controls_css(assets, *, dpi=96, colours=DEFAULT_BEVEL, look="1995"):

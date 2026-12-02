@@ -365,6 +365,14 @@ unsmoothed, as sharp as the originals' text. On a fractional scale such as
 font's rendering at its logical size and draws it at the screen's, so an
 unsmoothed 11px would come out jagged at 16.5.
 
+At 125% on Wayland, a GTK 3 app can draw sharp text into a 2× buffer and
+still appear softened on screen. In the 120-DPI Windows 98 comparison, the
+pressed button label has two colors in both the VM and GTK's buffer, then
+52 shades after composition. Setting `GDK_SCALE=1` for the app produced
+the same capture. KWin 6.8.3 uses linear filtering for shared-memory window
+buffers and exposes no per-window rule for that filter.
+[KWin texture implementation](https://github.com/KDE/kwin/blob/v6.8.3/src/scene/opengl/texture.cpp#L181-L196)
+
 X11 programs on a scaled screen get `Xft.dpi` and KDE's `forceFontDPI` at
 96 × scale (144 at 1.5x), with no `QT_SCALE_FACTOR` anywhere. Wine and Steam
 follow neither, so Setup also sets Wine's own DPI (`LogPixels` in the default
@@ -374,7 +382,7 @@ Screen resolution) for any other Wine prefix.
 
 ## Editing classic GTK buttons
 
-The classic GTK themes share `config/gtk/scss/_classic-caption.scss` for window buttons and `config/gtk/scss/_push-buttons.scss` for push buttons. The entry points select toolkit and DPI variants. Run `npm ci` once, then `npm run build:css` after edits. Commit the SCSS and the compiled CSS together. `make check-css` checks that they agree.
+The classic GTK themes share `config/gtk/scss/_classic-caption.scss` for window buttons and `config/gtk/scss/_push-buttons.scss` for push buttons. Push buttons, entries, combo boxes and spin buttons reuse the ring geometry in `_bevel.scss`. The entry points select toolkit and DPI variants. Run `npm ci` once, then `npm run build:css` after edits. Commit the SCSS and the compiled CSS together. `make check-css` checks that they agree.
 
 Setup reads the compiled sheet. SCSS defines the geometry and interaction states. Python selects the sheet for the toolkit and DPI and supplies the palette-specific SVGs. Installing a theme or changing it in Control Panel requires no Sass installation.
 
