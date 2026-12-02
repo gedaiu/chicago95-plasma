@@ -20,12 +20,14 @@ Every colour and size was sampled from the 1x originals in tests/references (x, 
 """
 
 from functools import lru_cache
+from math import floor
 
 from PySide6.QtCore import QPointF, QRect, QRectF, QSize, Qt
 from PySide6.QtGui import (
     QColor,
     QFont,
     QIcon,
+    QImage,
     QLinearGradient,
     QPainter,
     QPainterPath,
@@ -427,7 +429,35 @@ def paint_indicator_fill(painter, box, option):
     INDICATOR_FILLERS[indicator_state(option)](painter, box.adjusted(1, 1, -1, -1))
 
 
+@lru_cache(maxsize=12)
+def checkbox_120_image(state, selection):
+    from chicago95lunamarks import CHECKBOX_120_TICK, checkbox_120_svg
+
+    image = QImage(16, 16, QImage.Format_ARGB32_Premultiplied)
+    image.fill(Qt.transparent)
+    painter = QPainter(image)
+    QSvgRenderer(checkbox_120_svg(state, selection, include_mark=False).encode()).render(painter)
+    if selection == "on":
+        painter.setRenderHint(QPainter.Antialiasing, False)
+        painter.setPen(Qt.NoPen)
+        painter.setBrush(QColor(INDICATOR_MARK_DISABLED if state == "disabled" else INDICATOR_MARK))
+        painter.drawPolygon(QPolygonF([QPointF(x, y) for x, y in CHECKBOX_120_TICK]))
+    painter.end()
+    return image
+
+
 def paint_check_box(painter, option):
+    if abs(painter.device().devicePixelRatioF() - 1.25) < 0.001:
+        selection = (
+            "mixed" if option.state & QStyle.State_NoChange else "on" if option.state & QStyle.State_On else "off"
+        )
+        transform = painter.deviceTransform()
+        bounds = transform.mapRect(QRectF(option.rect))
+        left = floor(bounds.right() + .5) - 16 if option.direction == Qt.RightToLeft else floor(bounds.left() + .5)
+        top = floor(bounds.center().y() - 8 + 1 + bool(getattr(option, "text", "")))
+        rect = transform.inverted()[0].mapRect(QRectF(left, top, 16, 16))
+        painter.drawImage(rect, checkbox_120_image(indicator_state(option), selection))
+        return
     box = indicator_box(option.rect)
     border, mark = indicator_colours(option)
     painter.save()
@@ -920,6 +950,17 @@ class LunaStyle(QProxyStyle):
         painter_for(painter, option)
 
     def drawControl(self, element, option, painter, widget=None):
+        if element == QStyle.CE_CheckBoxLabel:
+            transform = painter.deviceTransform()
+            if abs(transform.m11() - 1.25) < 0.001 and abs(transform.m22() - 1.25) < 0.001:
+                # The native 120-DPI checkbox has a narrower label gap.
+                # Move only the text: its allocation remains the click target.
+                direction = 1 if option.direction == Qt.RightToLeft else -1
+                painter.save()
+                painter.translate(direction * 3 / transform.m11(), 0)
+                super().drawControl(element, option, painter, widget)
+                painter.restore()
+                return
         if element == QStyle.CE_MenuItem and widget is not None and widget.property("lunaStartMenuCascade"):
             return paint_menu_item(painter, option, start_menu=True)
         if element == QStyle.CE_ProgressBar:

@@ -1407,6 +1407,34 @@ def write_theme(out):
             f'<defs>{gradient}</defs><circle cx="8" cy="8" r="{marks.RADIO_RADIUS[16]:g}" fill="{fill}"/></svg>\n'
         )
     (out / "radio-120dpi.css").write_text("\n".join(radio_rules("radio-120dpi")))
+    checkbox_assets = out / "checkbox-120dpi"
+    checkbox_assets.mkdir(parents=True, exist_ok=True)
+    for gtk3 in (False, True):
+        rules = []
+        for selection, checked in (("off", ":not(:checked):not(:indeterminate)"),
+                                   ("on", ":checked:not(:indeterminate)"), ("mixed", ":indeterminate")):
+            for state, pseudo in (("normal", ":not(:hover):not(:active):not(:disabled)"),
+                                  ("hover", ":hover:not(:active):not(:disabled)"),
+                                  ("pressed", ":active:not(:disabled)"), ("disabled", ":disabled")):
+                suffix = "@2" if gtk3 else ""
+                name = f"{selection}-{state}{suffix}.svg"
+                (checkbox_assets / name).write_text(marks.checkbox_120_svg(state, selection, gtk3_2x=gtk3))
+                rules.append(block(
+                    "check" + checked + pseudo,
+                    background_image=f'url("checkbox-120dpi/{name}")',
+                    background_size="13px 13px" if gtk3 else "12.8px 12.8px",
+                    background_position="-0.25px -0.5px" if gtk3 else "left top",
+                    background_color="transparent", box_shadow="none",
+                ))
+                if gtk3:
+                    # The label sibling changes the check node's horizontal
+                    # backing phase; retain the original phase for that layout.
+                    rules.append(block(
+                        "checkbutton > check:nth-last-child(2)" + checked + pseudo,
+                        background_position="0px -0.5px",
+                    ))
+        suffix = "-gtk3" if gtk3 else ""
+        (out / f"checkbox-120dpi{suffix}.css").write_text("\n".join(rules))
     for version in VERSIONS:
         assets = out / f"gtk-{version}" / "assets"
         assets.mkdir(parents=True, exist_ok=True)

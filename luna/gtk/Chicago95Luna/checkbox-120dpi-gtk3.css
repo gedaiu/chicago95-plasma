@@ -1,0 +1,143 @@
+check:not(:checked):not(:indeterminate):not(:hover):not(:active):not(:disabled) {
+  background-image: url("checkbox-120dpi/off-normal@2.svg");
+  background-size: 13px 13px;
+  background-position: -0.25px -0.5px;
+  background-color: transparent;
+  box-shadow: none;
+}
+
+checkbutton > check:nth-last-child(2):not(:checked):not(:indeterminate):not(:hover):not(:active):not(:disabled) {
+  background-position: 0px -0.5px;
+}
+
+check:not(:checked):not(:indeterminate):hover:not(:active):not(:disabled) {
+  background-image: url("checkbox-120dpi/off-hover@2.svg");
+  background-size: 13px 13px;
+  background-position: -0.25px -0.5px;
+  background-color: transparent;
+  box-shadow: none;
+}
+
+checkbutton > check:nth-last-child(2):not(:checked):not(:indeterminate):hover:not(:active):not(:disabled) {
+  background-position: 0px -0.5px;
+}
+
+check:not(:checked):not(:indeterminate):active:not(:disabled) {
+  background-image: url("checkbox-120dpi/off-pressed@2.svg");
+  background-size: 13px 13px;
+  background-position: -0.25px -0.5px;
+  background-color: transparent;
+  box-shadow: none;
+}
+
+checkbutton > check:nth-last-child(2):not(:checked):not(:indeterminate):active:not(:disabled) {
+  background-position: 0px -0.5px;
+}
+
+check:not(:checked):not(:indeterminate):disabled {
+  background-image: url("checkbox-120dpi/off-disabled@2.svg");
+  background-size: 13px 13px;
+  background-position: -0.25px -0.5px;
+  background-color: transparent;
+  box-shadow: none;
+}
+
+checkbutton > check:nth-last-child(2):not(:checked):not(:indeterminate):disabled {
+  background-position: 0px -0.5px;
+}
+
+check:checked:not(:indeterminate):not(:hover):not(:active):not(:disabled) {
+  background-image: url("checkbox-120dpi/on-normal@2.svg");
+  background-size: 13px 13px;
+  background-position: -0.25px -0.5px;
+  background-color: transparent;
+  box-shadow: none;
+}
+
+checkbutton > check:nth-last-child(2):checked:not(:indeterminate):not(:hover):not(:active):not(:disabled) {
+  background-position: 0px -0.5px;
+}
+
+check:checked:not(:indeterminate):hover:not(:active):not(:disabled) {
+  background-image: url("checkbox-120dpi/on-hover@2.svg");
+  background-size: 13px 13px;
+  background-position: -0.25px -0.5px;
+  background-color: transparent;
+  box-shadow: none;
+}
+
+checkbutton > check:nth-last-child(2):checked:not(:indeterminate):hover:not(:active):not(:disabled) {
+  background-position: 0px -0.5px;
+}
+
+check:checked:not(:indeterminate):active:not(:disabled) {
+  background-image: url("checkbox-120dpi/on-pressed@2.svg");
+  background-size: 13px 13px;
+  background-position: -0.25px -0.5px;
+  background-color: transparent;
+  box-shadow: none;
+}
+
+checkbutton > check:nth-last-child(2):checked:not(:indeterminate):active:not(:disabled) {
+  background-position: 0px -0.5px;
+}
+
+check:checked:not(:indeterminate):disabled {
+  background-image: url("checkbox-120dpi/on-disabled@2.svg");
+  background-size: 13px 13px;
+  background-position: -0.25px -0.5px;
+  background-color: transparent;
+  box-shadow: none;
+}
+
+checkbutton > check:nth-last-child(2):checked:not(:indeterminate):disabled {
+  background-position: 0px -0.5px;
+}
+
+check:indeterminate:not(:hover):not(:active):not(:disabled) {
+  background-image: url("checkbox-120dpi/mixed-normal@2.svg");
+  background-size: 13px 13px;
+  background-position: -0.25px -0.5px;
+  background-color: transparent;
+  box-shadow: none;
+}
+
+checkbutton > check:nth-last-child(2):indeterminate:not(:hover):not(:active):not(:disabled) {
+  background-position: 0px -0.5px;
+}
+
+check:indeterminate:hover:not(:active):not(:disabled) {
+  background-image: url("checkbox-120dpi/mixed-hover@2.svg");
+  background-size: 13px 13px;
+  background-position: -0.25px -0.5px;
+  background-color: transparent;
+  box-shadow: none;
+}
+
+checkbutton > check:nth-last-child(2):indeterminate:hover:not(:active):not(:disabled) {
+  background-position: 0px -0.5px;
+}
+
+check:indeterminate:active:not(:disabled) {
+  background-image: url("checkbox-120dpi/mixed-pressed@2.svg");
+  background-size: 13px 13px;
+  background-position: -0.25px -0.5px;
+  background-color: transparent;
+  box-shadow: none;
+}
+
+checkbutton > check:nth-last-child(2):indeterminate:active:not(:disabled) {
+  background-position: 0px -0.5px;
+}
+
+check:indeterminate:disabled {
+  background-image: url("checkbox-120dpi/mixed-disabled@2.svg");
+  background-size: 13px 13px;
+  background-position: -0.25px -0.5px;
+  background-color: transparent;
+  box-shadow: none;
+}
+
+checkbutton > check:nth-last-child(2):indeterminate:disabled {
+  background-position: 0px -0.5px;
+}

@@ -110,3 +110,67 @@ def radio_face_svg(size, state, physical):
         f'<svg xmlns="http://www.w3.org/2000/svg" width="{physical}" height="{physical}" '
         f'viewBox="0 0 {size} {size}"><defs>{definitions}</defs>{shapes}</svg>\n'
     )
+
+
+CHECKBOX_120_TICK = ((3, 5.5), (6.5, 9), (13, 2.5), (13, 6.5), (6.5, 13), (3, 9.5))
+
+
+def checkbox_120_svg(state, selection, *, include_mark=True, gtk3_2x=False):
+    """A 16px Luna face, with continuous diagonal gradients and vector marks."""
+    disabled = state == "disabled"
+    border = "#cac8bb" if disabled else "#1c5180"
+    if disabled:
+        fill, definitions = "#ffffff", ""
+    else:
+        # Continuous diagonal ramps fitted to the native 120-DPI resource.
+        # The selected face has a slightly different midtone transition.
+        normal = (
+            ((.22, "#dcdcd7"), (.5, "#eeeeeb"), (.76, "#fdfdfd")) if selection == "off" else
+            ((.17, "#e0e0da"), (.455, "#f0efeb"), (.615, "#f8f7f6"), (.75, "#fefcfc"))
+        )
+        ramp = {
+            "normal": normal,
+            "pressed": ((.14, "#b0b0a7"), (.5, "#d7d5c8"), (.86, "#f1efdf")),
+            "hover": ((.14, "#fff0cf"), (.5, "#fdd889"), (.86, "#f8b330")),
+        }[state]
+        stops = "".join(f'<stop offset="{at:g}" stop-color="{colour}"/>' for at, colour in ramp)
+        definitions = (
+            '<linearGradient id="face" gradientUnits="userSpaceOnUse" x1=".5" y1=".5" x2="15.5" y2="15.5">'
+            f'{stops}</linearGradient>'
+        )
+        fill = "url(#face)"
+    shapes = (
+        f'<rect width="16" height="16" fill="{border}"/>'
+        f'<rect x="1" y="1" width="14" height="14" fill="{fill}"/>'
+    )
+    if state == "hover":
+        shapes += '<rect x="3" y="3" width="10" height="10" fill="#f4f4f2"/>'
+    ink = "#cac8bb" if disabled else "#21a121"
+    if selection == "on" and include_mark:
+        # Split at the shared elbow edge, without overlap. Rasterizing the
+        # concave contour as a single SVG polygon fills the elbow's narrow
+        # gap in librsvg; adjacent convex arms preserve the same geometry.
+        a, b, c, d, e, f = CHECKBOX_120_TICK
+        for arm in ((a, b, e, f), (b, c, d, e)):
+            points = " ".join(f"{x:g},{y:g}" for x, y in arm)
+            shapes += f'<polygon points="{points}" fill="{ink}" shape-rendering="crispEdges"/>'
+    elif selection == "mixed":
+        if state == "normal":
+            # The indeterminate mark is a pale green diagonal ramp, not an
+            # opaque dark-green tick or a flat square.
+            definitions += (
+                '<linearGradient id="mixed" gradientUnits="userSpaceOnUse" x1="3" y1="3" x2="13" y2="13">'
+                '<stop offset=".055" stop-color="#9ecd99"/><stop offset=".35" stop-color="#a0d19f"/>'
+                '<stop offset=".89" stop-color="#a1d8a5"/></linearGradient>'
+            )
+            shapes += '<rect x="3" y="3" width="10" height="10" fill="url(#mixed)"/>'
+        else:
+            mixed_ink = ink if disabled else "#4eb14f"
+            shapes += f'<rect x="3" y="3" width="10" height="10" fill="{mixed_ink}" opacity=".48"/>'
+    # GTK 3 uses a two-density integer backing store at 125%. A 13-logical-pixel
+    # allocation is 26 backing pixels and spans 16.25 device pixels.
+    physical, extent = (26, 16.25) if gtk3_2x else (16, 16)
+    return (
+        f'<svg xmlns="http://www.w3.org/2000/svg" width="{physical}" height="{physical}" '
+        f'viewBox="0 0 {extent:g} {extent:g}"><defs>{definitions}</defs>{shapes}</svg>\n'
+    )

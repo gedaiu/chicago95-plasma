@@ -45,7 +45,12 @@ def test_fractional_scrollbar_assets_use_native_device_dimensions(tmp_path):
 def test_modern_fixed_indicators_are_snapped_only_at_native_dpi():
     from gtk_geometry import gtk4_modern_indicator_alignment
 
-    assert "translate(-0.2px, 0.2px)" in gtk4_modern_indicator_alignment("Chicago95Luna", 120)
+    luna = gtk4_modern_indicator_alignment("Chicago95Luna", 120)
+    assert "translate(-0.2px, 0.2px)" in luna
+    assert "checkbutton > check { transform: translate(-0.4px, 0.6px); }" in luna
+    assert "checkbutton > check:nth-last-child(2) { transform: translate(0px, 0.8px); }" in luna
+    assert "checkbutton:dir(ltr) > check + label { transform: translate(-0.8px, 0.8px); }" in luna
+    assert "checkbutton:dir(rtl) > check + label { transform: translate(0.8px, 0.8px); }" in luna
     aero = gtk4_modern_indicator_alignment("Chicago95Aero", 144)
     assert "translate(0.333333px, 0.333333px)" in aero
     assert "translate(0px, 0.333333px)" in aero

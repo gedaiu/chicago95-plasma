@@ -152,6 +152,7 @@ from PySide6.QtWidgets import (
 )
 
 if __package__:
+    from .classic_input_geometry import classic_password_character, triangle_rows
     from .classic_scrollbar import (
         CHECKER_HIGHLIGHT_PIXELS,
         SCROLLBAR_CROSS_120,
@@ -169,6 +170,7 @@ if __package__:
     )
     from .gtk_inputs import classic_checkbox_svg, classic_radio_svg
 else:
+    from classic_input_geometry import classic_password_character, triangle_rows
     from classic_scrollbar import CHECKER_HIGHLIGHT_PIXELS, SCROLLBAR_CROSS_120, SCROLLBAR_STEPPER_120, arrow_points_120
     from classic_theme import CLASSIC_LOOKS, PROGRESS_SEGMENTS
     from classic_trackbar import (
@@ -1101,7 +1103,8 @@ class ClassicStyle(QProxyStyle):
 
         if radio:
             size, svg = classic_radio_svg(
-                look, disabled=disabled, checked=state == "on", colours=(face, shadow, dark, "#ffffff", "#000000")
+                look, disabled=disabled, checked=state == "on", colours=(face, shadow, dark, "#ffffff", "#000000"),
+                light=light,
             )
         else:
             size, svg = classic_checkbox_svg(
@@ -1132,7 +1135,12 @@ class ClassicStyle(QProxyStyle):
             left = floor(device_rect.right() + .5) - size - inset
         else:
             left = floor(device_rect.left() + .5) + inset
-        top = floor(device_rect.center().y() - size / 2 + 1)
+        # The 12-pixel Classic radio is centered on the device grid. XP
+        # Classic's larger 14-pixel face and the square wells keep their
+        # separate lower inset.
+        labelled_square = not radio and size == 13 and bool(getattr(option, "text", ""))
+        lower_inset = 0 if (radio and size == 12) or labelled_square else 1
+        top = floor(device_rect.center().y() - size / 2 + lower_inset)
         destination = QRectF(left, top, size, size)
         painter.drawImage(transform.inverted()[0].mapRect(destination), face)
 
@@ -1189,6 +1197,13 @@ class ClassicStyle(QProxyStyle):
             if scaled:
                 painter.restore()
             return
+        if (element == QStyle.PE_PanelLineEdit and self.at_classic_120_dpi(painter)
+                and option.lineWidth > 0):
+            rect = begin_device_pixel_paint(painter, option.rect)
+            editable = bool(option.state & QStyle.State_Enabled) and not option.state & QStyle.State_ReadOnly
+            self.paint_device_input_well(painter, rect, option.palette, editable)
+            painter.restore()
+            return
         if element == QStyle.PE_PanelLineEdit and option.state & QStyle.State_ReadOnly:
             field = QStyleOptionFrame(option)
             field.palette.setBrush(QPalette.Base, field.palette.window())
@@ -1243,6 +1258,9 @@ class ClassicStyle(QProxyStyle):
             # A field's sunken frame: shadow and black outside and inside at the top left, light grey and
             # white at the bottom right (Qt puts the button colour where the light grey goes).
             palette, rect = option.palette, option.rect
+            scaled = self.at_classic_120_dpi(painter)
+            if scaled:
+                rect = begin_device_pixel_paint(painter, rect)
             for depth, (top_left, bottom_right) in enumerate(
                 (
                     (palette.dark().color(), palette.light().color()),
@@ -1254,6 +1272,8 @@ class ClassicStyle(QProxyStyle):
                 painter.fillRect(inner.left(), inner.top(), 1, inner.height() - 1, top_left)
                 painter.fillRect(inner.left(), inner.bottom(), inner.width(), 1, bottom_right)
                 painter.fillRect(inner.right(), inner.top(), 1, inner.height(), bottom_right)
+            if scaled:
+                painter.restore()
             return
         if element in self.PRESSED_PANELS and option.state & QStyle.State_Sunken:
             rect = option.rect
@@ -1324,6 +1344,21 @@ class ClassicStyle(QProxyStyle):
                 painter, label, flags, option.palette, enabled, option.text, QPalette.ButtonText,
             )
             return
+        if element == QStyle.CE_CheckBoxLabel and self.at_classic_120_dpi(painter):
+            # The indicator occupies its native 13/16px well, not the
+            # toolkit's larger scaled label slot. Keep that slot clickable
+            # while aligning the label's painted baseline and leading inset.
+            x, y = {"1998": (-4, -1), "2000": (-4, -2), "2001": (-1, -2)}.get(self.look, (0, -1))
+            if painter.font().family().startswith("Chicago95 Windows 9"):
+                y = -1
+            if option.direction == Qt.RightToLeft:
+                x = -x
+            transform = painter.deviceTransform()
+            painter.save()
+            painter.translate(x / transform.m11(), y / transform.m22())
+            super().drawControl(element, option, painter, widget)
+            painter.restore()
+            return
         if self.look == "1995" and element == QStyle.CE_CheckBoxLabel:
             label = QStyleOptionButton(option)
             label.rect.translate(0, -1)
@@ -1353,6 +1388,8 @@ class ClassicStyle(QProxyStyle):
         if element == QStyle.CE_ComboBoxLabel:
             enabled = bool(option.state & QStyle.State_Enabled)
             offset = widget.property("classicLabelDeviceOffset") if enabled and widget is not None else None
+            if offset is None and self.at_classic_120_dpi(painter):
+                offset = QPointF(1 if option.direction == Qt.RightToLeft else -1, 0)
             if offset is None and widget is not None and widget.font().family() == "Chicago95 Windows 95":
                 offset = QPointF(-1, 0)
             if not enabled:
@@ -1386,10 +1423,11 @@ class ClassicStyle(QProxyStyle):
         if element == QStyle.CE_PushButtonLabel and option.text and option.icon.isNull():
             device_offset = widget.property("classicLabelDeviceOffset") if widget is not None else None
             if self.at_classic_120_dpi(painter) and device_offset is None:
-                if self.look != "1998":
+                if self.look != "1998" and not painter.font().family().startswith("Chicago95 Windows 9"):
                     self.draw_scaled_button_label(option, painter)
                     return
-                # Preserve the raster font strike and move its caption on the device grid.
+                # Preserve the imported raster font strike regardless of the
+                # surrounding Classic look and move it on the device grid.
                 device_offset = QPoint(-3, -3) if option.state & QStyle.State_On else QPoint(-1, -1)
             # Centred on the caption's ink, as the originals' captions are
             # (tests/test_control_panel_components_reference.py).
@@ -1783,7 +1821,101 @@ class ClassicStyle(QProxyStyle):
             QPalette.WindowText,
         )
 
+    @staticmethod
+    def paint_device_input_well(painter, rect, palette, enabled):
+        """Draw the two sunken rings as one-pixel device strokes."""
+        painter.fillRect(rect, palette.light())
+        outer = rect.adjusted(0, 0, -1, -1)
+        painter.fillRect(outer, palette.dark())
+        inner = rect.adjusted(1, 1, -1, -1)
+        painter.fillRect(inner, palette.midlight())
+        painter.fillRect(inner.adjusted(0, 0, -1, -1), palette.shadow())
+        painter.fillRect(rect.adjusted(2, 2, -2, -2), palette.base() if enabled else palette.window())
+
+    def draw_scaled_combo(self, option, painter):
+        """Keep a closed combo's well, bevel and arrow on the device grid."""
+        if not self.at_classic_120_dpi(painter) or option.editable or option.rect.width() < 24:
+            return False
+        from PySide6.QtWidgets import QStyleOptionComboBox
+
+        rect = begin_device_pixel_paint(painter, option.rect)
+        if rect.height() < 12:
+            painter.restore()
+            return False
+        enabled = bool(option.state & QStyle.State_Enabled)
+        pushed = enabled and bool(option.state & QStyle.State_Sunken)
+        palette = option.palette
+        self.paint_device_input_well(painter, rect, palette, enabled)
+        button = QStyle.visualRect(option.direction, rect, QRect(rect.width() - 22, 2, 20, rect.height() - 4))
+        if pushed:
+            painter.fillRect(button, palette.dark())
+            painter.fillRect(button.adjusted(1, 1, -1, -1), palette.button())
+        else:
+            self.paint_win95_raised_panel(painter, button, palette)
+        if enabled and option.state & QStyle.State_HasFocus:
+            focus = QRect(3, 3, rect.width() - 26, rect.height() - 6)
+            focus = QStyle.visualRect(option.direction, rect, focus)
+            device_option = QStyleOptionComboBox(option)
+            device_option.rect = rect
+            self.paint_drop_down_focus(device_option, painter, focus)
+        x = button.left() + (button.width() - 9) // 2 + int(pushed)
+        y = button.top() + (button.height() - 5 + 1) // 2 + int(pushed)
+        for row, inset, span in triangle_rows(9):
+            if not enabled:
+                painter.fillRect(x + inset + 1, y + row + 1, span, 1, palette.light())
+        for row, inset, span in triangle_rows(9):
+            painter.fillRect(x + inset, y + row, span, 1,
+                             palette.buttonText() if enabled else palette.dark())
+        painter.restore()
+        return True
+
+    def draw_scaled_spin_box(self, option, painter):
+        """Paint independently enabled step buttons using physical strokes."""
+        if not self.at_classic_120_dpi(painter) or option.rect.width() < 24:
+            return False
+        rect = begin_device_pixel_paint(painter, option.rect)
+        if rect.height() < 18:
+            painter.restore()
+            return False
+        palette = option.palette
+        enabled = bool(option.state & QStyle.State_Enabled)
+        self.paint_device_input_well(painter, rect, palette, enabled)
+        if option.buttonSymbols != QAbstractSpinBox.NoButtons:
+            buttons = QStyle.visualRect(option.direction, rect, rect.adjusted(rect.width() - 21, 2, -2, -2))
+            half = (buttons.height() + 1) // 2
+            for part, step, top, height, up in (
+                (QStyle.SC_SpinBoxUp, QAbstractSpinBox.StepUpEnabled, buttons.top(), half, True),
+                (QStyle.SC_SpinBoxDown, QAbstractSpinBox.StepDownEnabled,
+                 buttons.top() + half, buttons.height() - half, False),
+            ):
+                if not option.subControls & part:
+                    continue
+                button = QRect(buttons.left(), top, buttons.width(), height)
+                live = enabled and bool(option.stepEnabled & step)
+                pushed = live and bool(option.activeSubControls & part and option.state & QStyle.State_Sunken)
+                if pushed:
+                    painter.fillRect(button, palette.dark())
+                    painter.fillRect(button.adjusted(1, 1, -1, -1), palette.button())
+                else:
+                    self.paint_win95_raised_panel(painter, button, palette)
+                x = button.left() + (button.width() - 5) // 2 + int(pushed)
+                y = button.top() + (button.height() - 3) // 2 + int(pushed)
+                if option.buttonSymbols == QAbstractSpinBox.PlusMinus:
+                    runs = ((0, 2, 1), (1, 0, 5), (2, 2, 1)) if up else ((1, 0, 5),)
+                else:
+                    runs = triangle_rows(5, upward=up)
+                for row, offset, width in runs:
+                    if not live:
+                        painter.fillRect(x + offset + 1, y + row + 1, width, 1, palette.light())
+                for row, offset, width in runs:
+                    painter.fillRect(x + offset, y + row, width, 1,
+                                     palette.buttonText() if live else palette.dark())
+        painter.restore()
+        return True
+
     def draw_classic_spin_box(self, option, painter, widget):
+        if self.draw_scaled_spin_box(option, painter):
+            return
         white, shadow, black = QColor("#FFFFFF"), option.palette.dark().color(), QColor("#000000")
         face, light = option.palette.window().color(), option.palette.midlight().color()
         enabled = bool(option.state & QStyle.State_Enabled)
@@ -1836,6 +1968,8 @@ class ClassicStyle(QProxyStyle):
     def drawComplexControl(self, control, option, painter, widget=None):
         if control == QStyle.CC_ScrollBar and self.look in CLASSIC_LOOKS:
             self.draw_win95_scrollbar(option, painter, widget)
+            return
+        if control == QStyle.CC_ComboBox and self.draw_scaled_combo(option, painter):
             return
         if control == QStyle.CC_SpinBox:
             self.draw_classic_spin_box(option, painter, widget)
@@ -2243,19 +2377,28 @@ class ClassicStyle(QProxyStyle):
                     rect.translate(-leading, -1)
                 else:
                     rect.translate(leading * (1 if option.index.column() == 0 else 3), 0)
-        if (
-            element == QStyle.SE_LineEditContents
-            and isinstance(widget, QLineEdit)
-            and widget.font().family() == "Chicago95 Windows 95"
-        ):
-            masked = widget.echoMode() in (QLineEdit.Password, QLineEdit.PasswordEchoOnEdit)
+        if element == QStyle.SE_LineEditContents and isinstance(widget, QLineEdit):
             spin_editor = isinstance(widget.parentWidget(), QAbstractSpinBox)
-            rect.translate(-1, -3 if masked or spin_editor else -2)
+            if spin_editor and self.look in CLASSIC_LOOKS and window_scale(widget) == 1.25:
+                # Move only the editor's text contents, retaining the real
+                # field, caret, selection and button hit geometry.
+                leading = 1 if option.direction == Qt.RightToLeft else -1
+                rect.translate(leading, -3 if self.look in ("1995", "1998") else -4)
+            elif self.look in CLASSIC_LOOKS and window_scale(widget) == 1.25:
+                leading = 1 if option.direction == Qt.RightToLeft else -1
+                masked = widget.echoMode() in (QLineEdit.Password, QLineEdit.PasswordEchoOnEdit)
+                rect.translate(leading if self.look in ("1995", "1998") else 0,
+                               -4 if self.look == "1998" and masked else -3)
+            elif widget.font().family() == "Chicago95 Windows 95":
+                masked = widget.echoMode() in (QLineEdit.Password, QLineEdit.PasswordEchoOnEdit)
+                rect.translate(-1, -3 if masked or spin_editor else -2)
         return rect
 
     def styleHint(self, hint, option=None, widget=None, return_data=None):
-        if hint == QStyle.SH_LineEdit_PasswordCharacter and look_settings()["style"] == "1995":
-            return ord("*")
+        if hint == QStyle.SH_LineEdit_PasswordCharacter:
+            look = self.look or look_settings()["style"]
+            if look in CLASSIC_LOOKS:
+                return ord(classic_password_character(look))
         return super().styleHint(hint, option, widget, return_data)
 
 

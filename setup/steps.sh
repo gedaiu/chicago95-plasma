@@ -417,7 +417,7 @@ if sys.argv[3] == "Chicago95":
     if sys.argv[4] == "3.0":  # GTK 3 warns on every start about properties only GTK 4 knows
         block += classic_gtk3_buttons(dpi=dpi)
         if look in CLASSIC_LOOKS:
-            block += classic_gtk3_controls_css(assets, dpi=dpi, colours=colours)
+            block += classic_gtk3_controls_css(assets, dpi=dpi, colours=colours, look=look)
         if look == "1995":
             block += classic_radio_css(Path(sys.argv[9]), sys.argv[6], gtk3=True)
             block += source.with_name("gtk-thunar-win95.css").read_text()
@@ -436,8 +436,10 @@ if sys.argv[3] == "Chicago95":
         block += gtk_progress_120_css(gtk3=sys.argv[4] == "3.0")
 elif sys.argv[3] == "Chicago95Luna" and sys.argv[7] == "120":
     theme = Path.home() / ".themes/Chicago95Luna"
-    rules = source.parent.parent / "luna/gtk/Chicago95Luna/radio-120dpi.css"
-    block = rules.read_text().replace('url("radio-120dpi/', f'url("{theme.as_uri()}/radio-120dpi/')
+    for asset in ("radio-120dpi", "checkbox-120dpi"):
+        suffix = "-gtk3" if asset == "checkbox-120dpi" and sys.argv[4] == "3.0" else ""
+        rules = source.parent.parent / f"luna/gtk/Chicago95Luna/{asset}{suffix}.css"
+        block += rules.read_text().replace(f'url("{asset}/', f'url("{theme.as_uri()}/{asset}/')
 if sys.argv[4] == "4.0":
     block += gtk4_modern_indicator_alignment(sys.argv[3], int(sys.argv[7]))
     block += gtk4_etched_separator_css(sys.argv[3], int(sys.argv[7]))

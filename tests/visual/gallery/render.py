@@ -15,6 +15,18 @@ native = json.loads(native_path.read_text()) if native_path.is_file() else {}
 scale = float(os.environ.get("GALLERY_SCALE", "1"))
 
 
+def stock_control_font(look, scale):
+    """The Win32 fixture explicitly sends DEFAULT_GUI_FONT to its children.
+
+    At 120 DPI the 98, 2000 and XP native captures have the same MS Sans
+    Serif bitmap glyphs, including when the desktop default is Tahoma.
+    Use the imported equivalent, not the desktop's message font.
+    """
+    if scale == 1.25 and look in ("1998", "2000", "2001", "luna"):
+        return "Chicago95 Windows 98 120 DPI", 8.25
+    return None
+
+
 def control_rect(key, rect):
     x, y, width, height = rect
     # SS_ETCHEDHORZ reduces the requested span by its two end pixels.
@@ -31,6 +43,7 @@ def gtk_gallery(version):
     from gi.repository import GLib, Gtk
 
     sys.path.insert(0, str(Path.home() / ".local/lib/chicago95"))
+    from classic_input_geometry import classic_password_character
     from classic_theme import CLASSIC_LOOKS
     from gtk_inputs import bind_read_only_entry, stacked_spin_button
 
@@ -74,6 +87,22 @@ def gtk_gallery(version):
         header.set_show_close_button(True)
     window.set_titlebar(header)
     canvas = Gtk.Fixed()
+    font = stock_control_font(look, scale)
+    if font:
+        family, points = font
+        css = f'.gallery-stock-font, .gallery-stock-font * {{ font-family: "{family}"; font-size: {points}pt; }}'
+        provider = Gtk.CssProvider()
+        provider.load_from_data(css.encode())
+        if modern:
+            Gtk.StyleContext.add_provider_for_display(
+                window.get_display(), provider, Gtk.STYLE_PROVIDER_PRIORITY_USER + 1
+            )
+            canvas.add_css_class("gallery-stock-font")
+        else:
+            Gtk.StyleContext.add_provider_for_screen(
+                window.get_screen(), provider, Gtk.STYLE_PROVIDER_PRIORITY_USER + 1
+            )
+            canvas.get_style_context().add_class("gallery-stock-font")
     content = canvas
     if modern and not classic:
         # A Win32 child can exceed the requested client area without resizing
@@ -137,7 +166,7 @@ def gtk_gallery(version):
             widget.set_editable(state != "read-only")
             if modern and classic and state == "password":
                 # GTK 4 lets the application choose the password mask.
-                widget.set_invisible_char("*")
+                widget.set_invisible_char(classic_password_character(look, gtk=True))
             widget.set_visibility(state != "password")
         elif kind in ("checkbox", "radio"):
             if kind == "radio":
@@ -371,6 +400,11 @@ def qt_gallery():
         root.adjustSize()
     else:
         window.resize(*layout["client"])
+    font = stock_control_font(look, scale)
+    if font:
+        stock = chicago95ui.win9x_ui_font("1998", scale)
+        if stock is not None:
+            window.setFont(stock)
     marker = W.QWidget(window)
     marker.setGeometry(0, 0, 5, 5)
     marker.setStyleSheet("background-color: #ff00ff;")

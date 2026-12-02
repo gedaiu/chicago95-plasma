@@ -312,14 +312,28 @@ Setup keeps the CSS size at 16×14.4 logical pixels so the faces map to the outp
 The restored GTK 4 caption nodes translate by a quarter device pixel on both axes;
 maximized captions retain their separately calibrated position. This moves the whole
 SVG-backed node instead of clipping a shifted background. Classic checkbox and radio
-indicators use the same device-coordinate conversion. Bevel ring widths and scrollbar
+indicators use the same device-coordinate conversion. Labelled checkbox nodes have a
+separate backing phase from standalone indicators; their caption spacing is adjusted
+without changing the input target. Disabled radio faces retain the outer white bevel
+relief in the shared vector artwork. Bevel ring widths and scrollbar
 pattern tiles are authored in physical pixels so fractional scaling does not stretch
 one-pixel strokes. The gallery measures control bounds again after KWin places the
 window, using its actual surface origin rather than assuming a fixed pixel phase.
+The native gallery explicitly uses the Win32 stock GUI font for its controls.
+At 120 DPI Windows 98, 2000, XP Classic and XP Luna show identical stock
+bitmap glyphs; the Linux gallery requests that imported strike without changing
+the installed desktop or caption fonts. Full client and control comparisons
+still require the original dimensions and pixel values.
 For Luna at 120 DPI, Setup selects the larger SVG glyphs for both GTK and Aurorae. The live comparisons
 pass the reference scale to Setup so the comparison uses the artwork that would be installed at that DPI.
 The larger faces preserve the five-pixel edge regions from Luna's sizing margins, with shared vector paths
-and gradients filling the corners, edges, and centre.
+and gradients filling the corners, edges, and centre. The Luna 120-DPI checkbox variants use a shared
+16-device-pixel SVG face, with three- or four-stop diagonal gradients, a solid frame and
+two non-overlapping polygon arms for the tick. GTK 4 installs the 16px vector face; GTK 3
+uses the same geometry on a 26px integer backing buffer with the appropriate
+viewBox and placement. Qt caches the vector face at its native device size and
+draws the shared tick without antialiasing. This keeps the native 16-pixel outline sharp without
+shipping captured bitmap tiles.
 At 125%, GTK 4 places the Luna faces 29 device pixels apart and raises the artwork by a quarter pixel to
 reduce filtering along the horizontal edges. At 150%, GTK 4 loads the Aero faces at their native 144-DPI
 pixel dimensions.
@@ -336,7 +350,14 @@ geometry while retaining their own intrinsic sizes, including a separate backing
 phase for the disabled horizontal track. Qt and GTK share the checker cell
 and arrow geometry; Qt also paints disabled ranges and held arrow buttons
 directly on its physical grid, while GTK 4 aligns both checker axes for a
-disabled horizontal range. Real compositor screenshots still include any filtering
+disabled horizontal range. Classic input arrows now share a geometric
+triangle outline between Qt and GTK's SVG generator. At 120 DPI the Qt
+combo and stacked spin controls paint the complete field and button bevels
+on the device grid, while GTK uses renderer-specific arrow canvases. Qt entry wells paint
+their two rings on the device grid; GTK entry text insets are calibrated
+without resizing the control. Classic password masks share a look-specific
+character helper (GTK 4 applications choose the character themselves).
+Real compositor screenshots still include any filtering
 that remains on the output grid; the comparison tolerances do not change.
 GTK 4 uses output-pixel stroke widths for the modern etched separators
 without changing their control allocation. The same device-grid rules

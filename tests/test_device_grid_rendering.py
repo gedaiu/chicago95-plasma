@@ -203,3 +203,187 @@ def test_gtk4_disabled_scrollbar_snaps_both_checker_axes(tmp_path):
     assert ", -0.2px 0px;" in enabled
     assert ", 0.2px 0.4px;" in disabled
     assert "background-size:" in disabled and "8px 8px;" in disabled
+
+
+@pytest.mark.parametrize("width", [3, 5, 9])
+@pytest.mark.parametrize("upward", [False, True])
+def test_shared_triangle_svg_renders_the_same_device_rows_as_qt(width, upward):
+    from classic_input_geometry import triangle_path, triangle_rows
+    from PySide6.QtCore import QByteArray
+    from PySide6.QtSvg import QSvgRenderer
+
+    height = (width + 1) // 2
+    expected = QImage(width, height, QImage.Format_ARGB32)
+    expected.fill(QColor("white"))
+    painter = QPainter(expected)
+    for row, inset, span in triangle_rows(width, upward=upward):
+        painter.fillRect(inset, row, span, 1, QColor("black"))
+    painter.end()
+    actual = QImage(width, height, QImage.Format_ARGB32)
+    actual.fill(QColor("white"))
+    svg = (
+        f'<svg xmlns="http://www.w3.org/2000/svg" width="{width}" height="{height}">'
+        f'<path d="{triangle_path(width, upward=upward)}" fill="black"/></svg>'
+    )
+    painter = QPainter(actual)
+    QSvgRenderer(QByteArray(svg.encode())).render(painter)
+    painter.end()
+    assert actual == expected
+
+
+@pytest.mark.parametrize("gtk3", [False, True])
+def test_spin_arrow_uses_a_native_device_canvas(tmp_path, gtk3):
+    from xml.etree import ElementTree
+
+    from gtk_inputs import classic_stacked_spin_css
+
+    css = classic_stacked_spin_css(tmp_path, dpi=120, gtk3=gtk3)
+    suffix = "gtk3-120" if gtk3 else "gtk4-120"
+    asset = tmp_path / f"stacked-spin-up-disabled-{suffix}.svg"
+    root = ElementTree.parse(asset).getroot()
+    assert (root.get("width"), root.get("height")) == (("10", "8") if gtk3 else ("6", "4"))
+    assert asset.as_uri() in css
+    assert "background-size: 5px 4px" in css if gtk3 else "background-size: 4.8px 3.2px" in css
+    assert asset.as_uri() not in classic_stacked_spin_css(tmp_path, dpi=96, gtk3=gtk3)
+
+
+@pytest.mark.parametrize("rtl", [False, True])
+def test_fractional_combo_arrow_press_uses_one_device_pixel(qt_app, rtl):
+    from chicago95ui import ClassicStyle
+    from PySide6.QtCore import Qt
+    from PySide6.QtGui import QPalette
+    from PySide6.QtWidgets import QStyle, QStyleOptionComboBox
+
+    style = ClassicStyle("Windows")
+    style.look = "1998"
+    option = QStyleOptionComboBox()
+    option.rect = QRect(0, 0, 136, 19)
+    option.direction = Qt.RightToLeft if rtl else Qt.LeftToRight
+    option.subControls = QStyle.SC_All
+    option.palette.setColor(QPalette.ButtonText, QColor("#00a000"))
+
+    def capture(pressed):
+        option.state = QStyle.State_Enabled | (QStyle.State_Sunken if pressed else QStyle.State_None)
+        image = QImage(170, 24, QImage.Format_RGB32)
+        image.setDevicePixelRatio(1.25)
+        painter = QPainter(image)
+        assert style.draw_scaled_combo(option, painter)
+        painter.end()
+        return {
+            (x, y) for y in range(image.height()) for x in range(image.width())
+            if image.pixelColor(x, y) == QColor("#00a000")
+        }
+
+    normal = capture(False)
+    assert len(normal) == 25
+    assert capture(True) == {(x + 1, y + 1) for x, y in normal}
+
+
+@pytest.mark.parametrize("look", ["1995", "1998", "2000", "2001"])
+def test_classic_password_mask_follows_the_look(qt_app, look):
+    from chicago95ui import ClassicStyle
+    from PySide6.QtWidgets import QStyle
+
+    style = ClassicStyle("Windows")
+    style.look = look
+    mask = style.styleHint(QStyle.SH_LineEdit_PasswordCharacter)
+    from classic_input_geometry import classic_password_character
+
+    assert mask == ord(classic_password_character(look))
+    assert mask == (0x25CF if look == "2001" else ord("*"))
+
+
+@pytest.mark.parametrize("read_only,enabled", [(False, True), (True, True), (False, False)])
+def test_fractional_entry_well_keeps_crisp_rings_and_correct_fill(qt_app, read_only, enabled):
+    from chicago95ui import ClassicStyle
+    from PySide6.QtGui import QPalette
+    from PySide6.QtWidgets import QStyle, QStyleOptionFrame
+
+    style = ClassicStyle("Windows")
+    style.look = "1998"
+    option = QStyleOptionFrame()
+    option.rect = QRect(0, 0, 40, 19)
+    option.lineWidth = 2
+    option.state = (QStyle.State_Enabled if enabled else QStyle.State_None) | (
+        QStyle.State_ReadOnly if read_only else QStyle.State_None
+    )
+    for role, value in ((QPalette.Base, "white"), (QPalette.Window, "#c0c0c0"), (QPalette.Dark, "#808080"),
+                        (QPalette.Shadow, "black"), (QPalette.Light, "white"), (QPalette.Midlight, "#dfdfdf")):
+        option.palette.setColor(role, QColor(value))
+    image = QImage(50, 24, QImage.Format_RGB32)
+    image.setDevicePixelRatio(1.25)
+    painter = QPainter(image)
+    style.drawPrimitive(QStyle.PE_PanelLineEdit, option, painter)
+    painter.end()
+    assert image.pixelColor(0, 0) == QColor("#808080")
+    assert image.pixelColor(1, 1) == QColor("black")
+    assert image.pixelColor(48, 22) == QColor("#dfdfdf")
+    assert image.pixelColor(49, 23) == QColor("white")
+    assert image.pixelColor(20, 10) == QColor("white" if enabled and not read_only else "#c0c0c0")
+
+
+@pytest.mark.parametrize("look,x,y", [("1998", "-0.8", "-0.8"), ("2000", "1.6", "0.8"), ("2001", "1.6", "0.8")])
+def test_gtk4_entry_alignment_moves_only_the_text_node(look, x, y):
+    from gtk4_classic import classic_gtk4_entry_alignment
+
+    css = classic_gtk4_entry_alignment(look, 120)
+    assert f"entry:not(.flat) > text {{ transform: translate({x}px, {y}px); }}" in css
+    assert ":dir(rtl)" in css
+    assert "min-height" not in css and "padding" not in css
+    assert not classic_gtk4_entry_alignment(look, 96)
+
+
+@pytest.mark.parametrize("look,left,right", [("1998", 0, 4), ("2000", 2, 2), ("2001", 2, 2)])
+def test_gtk3_entry_alignment_preserves_total_horizontal_inset(tmp_path, look, left, right):
+    from gtk_inputs import classic_gtk3_controls_css
+
+    css = classic_gtk3_controls_css(tmp_path, dpi=120, look=look)
+    assert f"padding-left: {left}px; padding-right: {right}px;" in css
+    assert left + right == 4
+    assert ":not(spinbutton) > entry:not(.flat)" in css
+    assert ":not(spinbutton) > entry:not(.flat)" not in classic_gtk3_controls_css(tmp_path, dpi=96, look=look)
+
+
+@pytest.mark.parametrize("look,codepoint", [("1995", 42), ("1998", 42), ("2000", 42), ("2001", 8226)])
+def test_gtk3_password_mask_uses_the_shared_character(tmp_path, look, codepoint):
+    from gtk_inputs import classic_gtk3_controls_css
+
+    css = classic_gtk3_controls_css(tmp_path, look=look)
+    assert f"-GtkEntry-invisible-char: {codepoint};" in css
+
+
+@pytest.mark.parametrize("look,size", [("1998", 12), ("2000", 12), ("2001", 14)])
+def test_disabled_radio_preserves_white_outer_relief(look, size):
+    from gtk_inputs import classic_radio_svg
+    from PySide6.QtCore import QByteArray
+    from PySide6.QtSvg import QSvgRenderer
+
+    extent, svg = classic_radio_svg(look, disabled=True)
+    assert extent == size
+    image = QImage(extent, extent, QImage.Format_ARGB32)
+    image.fill(QColor("transparent"))
+    painter = QPainter(image)
+    QSvgRenderer(QByteArray(svg.encode())).render(painter)
+    painter.end()
+    assert image.pixelColor(size // 2, size - 1) == QColor("white")
+    assert image.pixelColor(size // 2, size // 2) == QColor("#c0c0c0" if look == "1998" else "#d4d0c8")
+
+
+@pytest.mark.parametrize("look,y", [("1998", "-0.6"), ("2000", "-0.6"), ("2001", "-0.2")])
+def test_labelled_gtk4_checkbox_has_independent_device_phase(tmp_path, look, y):
+    from gtk_inputs import classic_checkbox_css
+
+    css = classic_checkbox_css(tmp_path, look, dpi=120)
+    assert f"checkbutton:dir(ltr) > check:nth-last-child(2) {{ transform: translate(0.2px, {y}px);" in css
+    assert f"checkbutton:dir(rtl) > check:nth-last-child(2) {{ transform: translate(-0.2px, {y}px);" in css
+    assert "nth-last-child(2)" not in classic_checkbox_css(tmp_path, look, dpi=96)
+
+
+@pytest.mark.parametrize("look,inset", [("1998", 4), ("2000", 4), ("2001", 2)])
+def test_gtk3_checkbox_caption_redistributes_margins(tmp_path, look, inset):
+    from gtk_inputs import classic_checkbox_css
+
+    css = classic_checkbox_css(tmp_path, look, dpi=120, gtk3=True)
+    assert f"margin-left: -{inset}px; margin-right: {inset}px;" in css
+    assert f"margin-left: {inset}px; margin-right: -{inset}px;" in css
+    assert "margin-left: -" not in classic_checkbox_css(tmp_path, look, dpi=96, gtk3=True)

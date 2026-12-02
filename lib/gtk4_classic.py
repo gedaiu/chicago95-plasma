@@ -72,6 +72,21 @@ dropdown > button.toggle,
 box.chicago95-stacked-spin {{
   box-shadow: {sunken};
 }}
+box.chicago95-stacked-spin > box > button:not(:active),
+box.chicago95-stacked-spin > box > button:disabled {{
+  box-shadow: {raised};
+}}
+"""
+
+
+def classic_gtk4_entry_alignment(look, dpi):
+    """Align the text node, without moving the field or its caret allocation."""
+    if dpi != 120:
+        return ""
+    x, y = (-0.8, -0.8) if look in ("1995", "1998") else (1.6, 0.8)
+    return f"""
+entry:not(.flat) > text {{ transform: translate({x:g}px, {y:g}px); }}
+entry:not(.flat):dir(rtl) > text {{ transform: translate({-x:g}px, {y:g}px); }}
 """
 
 
@@ -299,6 +314,7 @@ progressbar.horizontal:dir(rtl) > trough {{ padding-left: 3px; padding-right: 2p
         classic_gtk4_notebook_css(dpi=dpi)
         + classic_gtk4_scrollbar_css(assets, toggle_fill, dpi=dpi, colours=colours)
         + win95_gtk4_tree_css(assets, dpi=dpi)
-        + classic_stacked_spin_css(assets)
+        + classic_stacked_spin_css(assets, dpi=dpi)
         + fractional_control_bevel_css(dpi)
+        + classic_gtk4_entry_alignment(look, dpi)
     )

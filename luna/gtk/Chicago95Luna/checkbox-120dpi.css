@@ -1,0 +1,95 @@
+check:not(:checked):not(:indeterminate):not(:hover):not(:active):not(:disabled) {
+  background-image: url("checkbox-120dpi/off-normal.svg");
+  background-size: 12.8px 12.8px;
+  background-position: left top;
+  background-color: transparent;
+  box-shadow: none;
+}
+
+check:not(:checked):not(:indeterminate):hover:not(:active):not(:disabled) {
+  background-image: url("checkbox-120dpi/off-hover.svg");
+  background-size: 12.8px 12.8px;
+  background-position: left top;
+  background-color: transparent;
+  box-shadow: none;
+}
+
+check:not(:checked):not(:indeterminate):active:not(:disabled) {
+  background-image: url("checkbox-120dpi/off-pressed.svg");
+  background-size: 12.8px 12.8px;
+  background-position: left top;
+  background-color: transparent;
+  box-shadow: none;
+}
+
+check:not(:checked):not(:indeterminate):disabled {
+  background-image: url("checkbox-120dpi/off-disabled.svg");
+  background-size: 12.8px 12.8px;
+  background-position: left top;
+  background-color: transparent;
+  box-shadow: none;
+}
+
+check:checked:not(:indeterminate):not(:hover):not(:active):not(:disabled) {
+  background-image: url("checkbox-120dpi/on-normal.svg");
+  background-size: 12.8px 12.8px;
+  background-position: left top;
+  background-color: transparent;
+  box-shadow: none;
+}
+
+check:checked:not(:indeterminate):hover:not(:active):not(:disabled) {
+  background-image: url("checkbox-120dpi/on-hover.svg");
+  background-size: 12.8px 12.8px;
+  background-position: left top;
+  background-color: transparent;
+  box-shadow: none;
+}
+
+check:checked:not(:indeterminate):active:not(:disabled) {
+  background-image: url("checkbox-120dpi/on-pressed.svg");
+  background-size: 12.8px 12.8px;
+  background-position: left top;
+  background-color: transparent;
+  box-shadow: none;
+}
+
+check:checked:not(:indeterminate):disabled {
+  background-image: url("checkbox-120dpi/on-disabled.svg");
+  background-size: 12.8px 12.8px;
+  background-position: left top;
+  background-color: transparent;
+  box-shadow: none;
+}
+
+check:indeterminate:not(:hover):not(:active):not(:disabled) {
+  background-image: url("checkbox-120dpi/mixed-normal.svg");
+  background-size: 12.8px 12.8px;
+  background-position: left top;
+  background-color: transparent;
+  box-shadow: none;
+}
+
+check:indeterminate:hover:not(:active):not(:disabled) {
+  background-image: url("checkbox-120dpi/mixed-hover.svg");
+  background-size: 12.8px 12.8px;
+  background-position: left top;
+  background-color: transparent;
+  box-shadow: none;
+}
+
+check:indeterminate:active:not(:disabled) {
+  background-image: url("checkbox-120dpi/mixed-pressed.svg");
+  background-size: 12.8px 12.8px;
+  background-position: left top;
+  background-color: transparent;
+  box-shadow: none;
+}
+
+check:indeterminate:disabled {
+  background-image: url("checkbox-120dpi/mixed-disabled.svg");
+  background-size: 12.8px 12.8px;
+  background-position: left top;
+  background-color: transparent;
+  box-shadow: none;
+}

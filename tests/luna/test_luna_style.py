@@ -1,4 +1,5 @@
 import importlib.util
+import json
 from pathlib import Path
 
 import pytest
@@ -16,7 +17,7 @@ from PySide6.QtWidgets import (
     QStyleOptionSpinBox,
     QTabWidget,
 )
-from reference import qimage_to_pil
+from reference import qimage_to_pil, rgb565
 
 from .luna_gallery import BUTTON_LEFT, BUTTON_ROW_TOP, BUTTON_SIZE, GALLERY_SIZE, luna_gallery, style_tree
 
@@ -280,6 +281,25 @@ def test_check_mark_matches_xp_dpi_resource(style, scale, side):
         assert np.array_equal(actual, expected)
     else:
         assert (actual & expected).sum() / (actual | expected).sum() > 0.90
+
+
+@pytest.mark.parametrize(("state", "selection", "control"), (
+    ("normal", "off", "off"),
+    ("normal", "on", "on"),
+    ("normal", "mixed", "mixed"),
+    ("disabled", "on", "disabled"),
+))
+def test_120dpi_checkbox_native_face_matches_xp(qt_app, state, selection, control):
+    folder = REFERENCES / "themes/winxp/widget-gallery"
+    geometry = json.loads((folder / "geometry.json").read_text())
+    left, top, _, _ = geometry["client"]
+    x, y, _, height = geometry["controls"][f"checkbox/{control}"]
+    # The reference face is 16 pixels, centered in the Win32 control.
+    y += (height - 16) // 2
+    with Image.open(folder / "active.png") as native:
+        expected = native.convert("RGB").crop((left + x, top + y, left + x + 16, top + y + 16))
+    actual = rgb565(qimage_to_pil(luna_style.checkbox_120_image(state, selection)))
+    assert actual.tobytes() == expected.tobytes()
 
 
 def test_spin_box_arrows_at_one_and_a_half_scale_are_whole_device_pixels_without_blended_edges(style):

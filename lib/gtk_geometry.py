@@ -34,7 +34,11 @@ def gtk4_modern_indicator_alignment(theme, dpi):
     """Snap fixed GTK4 indicator assets at the corresponding native reference scale."""
     if theme == "Chicago95Luna" and dpi == 120:
         offsets = (
-            ("checkbutton > check, checkbutton > radio", -0.25, 0.25),
+            ("checkbutton > radio", -0.25, 0.25),
+            ("checkbutton > check", -0.5, 0.75),
+            ("checkbutton > check:nth-last-child(2)", 0, 1),
+            ("checkbutton:dir(ltr) > check + label", -1, 1),
+            ("checkbutton:dir(rtl) > check + label", 1, 1),
         )
     elif theme == "Chicago95Aero" and dpi == 144:
         offsets = (

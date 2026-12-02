@@ -2256,15 +2256,18 @@ def test_luna_radio_uses_120dpi_assets_in_both_gtk_versions(tmp_path):
     gtk3 = gtk3_theme_sheet(tmp_path, "Chicago95Luna")
     run_bash_with_steps(tmp_path, "SETUP_DPI=120; import_gtk_progress Chicago95Luna; import_gtk_progress Chicago95Luna")
     art = (tmp_path / ".themes/Chicago95Luna/radio-120dpi/face-normal.svg").as_uri()
+    assets = tmp_path / ".themes/Chicago95Luna/checkbox-120dpi"
     sheets = [gtk3, tmp_path / ".config/gtk-4.0/gtk.css"]
-    for sheet in sheets:
+    for sheet, name in zip(sheets, ("on-normal@2.svg", "on-normal.svg"), strict=True):
         css = sheet.read_text()
         assert css.count("/* Chicago95 progress BEGIN */") == 1
         assert f'url("{art}")' in css
+        assert f'url("{assets.as_uri()}/{name}")' in css
         assert "background-size: 12.8px 12.8px" in css
 
     run_bash_with_steps(tmp_path, "SETUP_DPI=96; import_gtk_progress Chicago95Luna")
     assert all("radio-120dpi" not in sheet.read_text() for sheet in sheets)
+    assert all("checkbox-120dpi" not in sheet.read_text() for sheet in sheets)
 
 
 @pytest.mark.parametrize(("look", "theme", "dpi", "width"), (
