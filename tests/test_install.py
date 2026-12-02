@@ -2247,9 +2247,13 @@ def test_thunar_tahoma_menu_follows_the_style_and_dpi(tmp_path, look, style):
     marker = "Windows 2000 and XP use Tahoma for Explorer"
     assert sheet.read_text().count(marker) == 1
     assert marker not in (config / "gtk-4.0/gtk.css").read_text()
+    bevel = "Explorer's 120 DPI menu has a one-device-pixel bevel"
+    assert sheet.read_text().count(bevel) == int(look in ("2000", "2001"))
+    assert ('url("win98-rebar.svg"), linear-gradient' in sheet.read_text()) == (look == "2000")
     run_bash_with_steps(tmp_path, f"SETUP_LOOK={look} SETUP_DPI=96 import_gtk_progress {style}")
     assert not rule.exists()
     assert marker not in sheet.read_text()
+    assert bevel not in sheet.read_text()
 
 
 def test_aero_progress_uses_native_144dpi_geometry_in_both_gtk_versions(tmp_path):

@@ -20,9 +20,13 @@
   font-size: 1.02em;
 }
 
-.thunar toolbar {
+.thunar toolbar.horizontal:not(.osd) {
   -GtkToolbar-max-child-expand: 0;
-  padding: 0 0 2px;
+  padding: 2px 0 0;
+  border: none;
+  background-color: @bg_color;
+  background-image: linear-gradient(to bottom,
+    #808080 1px, white 1px, white 2px, transparent 2px);
 }
 
 .thunar toolbar entry {
@@ -37,4 +41,18 @@
   min-height: 18px;
   margin: 0 1px;
   padding: 0;
+}
+
+/* Windows 95 Explorer keeps the toolbar buttons raised even at rest. */
+.thunar toolbar.horizontal toolbutton button.flat {
+  border: 0;
+  border-radius: 0;
+  background-color: @bg_color;
+  background-image: none;
+  box-shadow: inset 1px 1px white, inset -1px -1px black, inset -2px -2px #808080;
+}
+
+.thunar toolbar.horizontal toolbutton button.flat:active,
+.thunar toolbar.horizontal toolbutton button.flat:checked {
+  box-shadow: inset 1px 1px black, inset 2px 2px #808080, inset -1px -1px white;
 }

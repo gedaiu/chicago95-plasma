@@ -229,7 +229,7 @@ def live_kwin(installed, visual_output):
             scale=scale,
             pointer_steps=steps,
             window_state=True,
-            window_state_snapshots=look == "luna" and scale == 1.25,
+            window_state_snapshots=look in (*CLASSIC, "luna") and scale == 1.25,
         )
         records = [
             json.loads(line.split("c95-window ", 1)[1])
@@ -352,7 +352,7 @@ def kwin_face(capture, theme, look, scale, state, index):
     if state == "restore":
         left, top = 0, 0
         model = kwin_maximized_window(theme, look, round(screen.width / scale), round(screen.height / scale), aero_scale)
-    elif decoration == "org.chicago95.luna" and scale == 1.25:
+    elif decoration in ("org.chicago95.luna", "org.chicago95.classic") and scale == 1.25:
         # KWin can snap the resized frame to a different width during a click.
         title = (
             DISABLED_TITLE if state.startswith("disabled")
@@ -360,7 +360,12 @@ def kwin_face(capture, theme, look, scale, state, index):
             else PRESS_TITLES[0]
         )
         left, top, right, bottom = bounds[path.stem, title]
-        model = kwin_window(theme, look, right - left, bottom - top)
+        width, height = right - left, bottom - top
+        if look in CLASSIC:
+            # Aurorae lays the classic row out in whole logical pixels before
+            # its SvgItems snap their origins to the output's device grid.
+            width, height = round(width), round(height)
+        model = kwin_window(theme, look, width, height)
     elif state.startswith("disabled"):
         left, top, right, bottom = disabled
         model = kwin_window(theme, look, round(right - left), round(bottom - top), aero_scale)
@@ -3524,6 +3529,11 @@ def gtk3_navigation(installed, visual_output):
 @pytest.mark.parametrize("theme", [name for name, (_, meta) in THEMES.items() if "file_manager_scale" in meta])
 def test_file_manager_navigation(theme, gtk3_navigation):
     exact(*gtk3_navigation(theme), scale=THEMES[theme][1]["file_manager_scale"])
+
+
+def test_win95_thunar_toolbar_divider(gtk3_navigation):
+    reference, rendered, _ = gtk3_navigation("win95")
+    np.testing.assert_array_equal(np.asarray(rendered)[24:26], np.asarray(reference)[24:26])
 
 
 @pytest.mark.parametrize("theme", ("win2k", "winxp-classic"))

@@ -611,14 +611,39 @@ def test_gtk4_caption_loads_device_sized_svgs_at_144_dpi(tmp_path):
         svg = ET.parse(asset).getroot()
         assert (float(svg.get("width")), float(svg.get("height"))) == (width, 30)
         assert f'background-image: url("{asset.as_uri()}")' in gtk4
-        assert (assets / "gtk3" / f"{kind}-active@2x.svg").as_uri() in gtk3
+        suffix = "" if kind in ("minimize", "maximize") else "@2x"
+        gtk3_asset = assets / "gtk3" / f"{kind}-active{suffix}.svg"
+        assert gtk3_asset.as_uri() in gtk3
     assert "transform: translateX(1.000000px);" in gtk4
     assert "transform: translateX(0.333333px);" in gtk4
     disabled = assets / "gtk3/close-deactivated.svg"
     assert f'background-image: url("{disabled.as_uri()}")' in gtk3
     svg = ET.parse(disabled).getroot()
-    assert (float(svg.get("width")), float(svg.get("height"))) == (75, 30)
+    assert (float(svg.get("width")), float(svg.get("height"))) == (100, 40)
     assert svg.find(".//*[@id='disabledGlass']") is not None
+
+
+@pytest.mark.parametrize("kind", ("minimize", "close"))
+@pytest.mark.parametrize("state", ("hover", "pressed"))
+def test_gtk4_interactive_caption_glyph_matches_native_ink_at_144_dpi(tmp_path, kind, state):
+    import io
+    import subprocess
+
+    from test_caption_states_reference import BUTTONS, caption_reference, face_region
+
+    run_bash_with_steps(tmp_path, 'SETUP_DECORATION=aero; SETUP_DPI=144; write_gtk_titlebar_css "" "" ""')
+    svg = tmp_path / ".local/share/chicago95/gtk4-caption" / f"{kind}-{state}.svg"
+    rendered = Image.open(io.BytesIO(subprocess.check_output(["rsvg-convert", svg]))).convert("RGB")
+    reference, _ = face_region(caption_reference("aero"), "aero", state, BUTTONS.index(kind))
+    assert rendered.size == reference.size
+    expected, actual = (np.asarray(image)[5:-6, 4:-4] for image in (reference, rendered))
+    # The silver glyph is neutral and the surrounding hover glass is saturated.
+    # Compare both its full silhouette and its vertical white-to-grey ramp.
+    original_ink, rendered_ink = ((image.min(2) >= 216) & (image.max(2) == image.min(2))
+                                  for image in (expected, actual))
+    assert original_ink.any()
+    np.testing.assert_array_equal(rendered_ink, original_ink)
+    np.testing.assert_array_equal(actual[original_ink], expected[original_ink])
 
 
 @pytest.mark.parametrize(("art", "capture", "limit"), [("normal", "normal", 9), ("checked-normal", "checked", 15)])

@@ -363,6 +363,8 @@ def face_definitions(prefix, art):
             3,
         )
     )
+    if rim_stops := art.get("rim_stops"):
+        definitions.append(linear_gradient(f"{prefix}rim", (0, 0), (BUTTON, 0), rim_stops))
     return "".join(definitions)
 
 
@@ -434,13 +436,14 @@ def large_face_tiles():
 
 
 def large_face_art(prefix, art, tiles):
-    border = rounded_rect(0, 0, LARGE_CAPTION, LARGE_CAPTION, stops.BUTTON_RING_RADIUS, art["ring"])
+    radius = art.get("ring_radius", stops.BUTTON_RING_RADIUS)
+    border = rounded_rect(0, 0, LARGE_CAPTION, LARGE_CAPTION, radius, art["ring"])
     paints = face_paints(prefix, art)
     layers = [border]
     for name, transform, rim in tiles:
         body = "".join(face_use(paint, name) for paint in paints)
         if "rim" in art:
-            colour, opacity = art["rim"]
+            colour, opacity = (f"url(#{prefix}rim)", 1) if "rim_stops" in art else art["rim"]
             body += f'<path d="{rim}" fill="{colour}" fill-rule="evenodd" opacity="{opacity}"/>'
         layers.append(f'<g transform="{transform}">{body}</g>')
     return "".join(layers)
@@ -450,9 +453,10 @@ def large_glyph_markup(kind, ink, index):
     """Luna selects the 23px glyph family for a 27px face at 120 DPI."""
     if kind == "close":
         ink = LARGE_CLOSE_INK.get(index, ink)
+        width = 4.02 if index == 3 else 4.06
         return (
-            '<path d="M4.94,4.94 L22.18,22.18 M22.06,4.94 L4.82,22.18" '
-            f'fill="none" stroke="{ink}" stroke-width="4.06"/>'
+            '<path d="M4.94,4.94 L22.18,22.18 M22.07,4.94 L4.8,22.21" '
+            f'fill="none" stroke="{ink}" stroke-width="{width}"/>'
         )
     if kind == "minimize":
         return plain_rect(5, 19, 11, 4, ink)
@@ -467,11 +471,18 @@ def caption_art(color, index, large):
     art = stops.BUTTON_ART[color][index]
     if large and (colours := stops.BUTTON_FACE_120.get((color, index))):
         face = [(y, colour) for (y, _old), colour in zip(art["face"], colours, strict=True)]
-        return {**art, "face": face}
+        art = {**art, "face": face}
+        if color == "red" and index == 3:
+            # The large disabled face has a directional blue rim and its
+            # diagonal shade begins one master pixel farther to the right.
+            shade = art["shade"]
+            art["shade"] = {**shade, "from": (6.6, 10.7), "to": (26.3, -3.9)}
+            art["ring_radius"] = 3.1
+            art["rim_stops"] = [(0.12, "#50195A", 0.06), (0.88, "#0041A3", 0.07)]
     return art
 
 
-def caption_face_svg(kind, index, large=False, *, intrinsic_size=None, padding=0):
+def caption_face_svg(kind, index, large=False, *, intrinsic_size=None, padding=0, offset_y=0):
     color = "red" if kind == "close" else "blue"
     index = caption_art_index(kind, index)
     art = caption_art(color, index, large)
@@ -480,7 +491,7 @@ def caption_face_svg(kind, index, large=False, *, intrinsic_size=None, padding=0
         definitions = geometry + face_definitions("s", art)
         body = large_face_art("s", art, tiles) + large_glyph_markup(kind, art["glyph"], index)
         if padding:
-            body = f'<g transform="translate({padding} {padding})">{body}</g>'
+            body = f'<g transform="translate({padding} {padding + offset_y})">{body}</g>'
         canvas = LARGE_CAPTION + 2 * padding
         return linked_svg(canvas, canvas, f"<defs>{definitions}</defs>\n{body}", intrinsic_size=intrinsic_size)
     definitions = face_inset() + face_definitions("s", art)

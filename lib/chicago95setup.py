@@ -162,6 +162,8 @@ AERO_PANEL_HEIGHT = "40"  # the Windows 7 superbar
 def default_panel_height(choices):
     """At 120 DPI the reference Classic and Luna panels are 32–33 and 34 device pixels high, in whole logical pixels."""
     if re.fullmatch(r"1\.250*", choices.get("SCALE", "1")) and choices["TASKBAR_STYLE"] in ("classic", "luna"):
+        if choices["TASKBAR_STYLE"] == "classic" and choices.get("LOOK") in ("1995", "1998", "2000"):
+            return "27"
         return {"classic": "26", "luna": "27"}[choices["TASKBAR_STYLE"]]
     return {"luna": LUNA_PANEL_HEIGHT, "aero": AERO_PANEL_HEIGHT}.get(choices["TASKBAR_STYLE"], "28")
 

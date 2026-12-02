@@ -834,7 +834,7 @@ class ShutDownDialog(chicago95ui.ClassicDialog):
         self.resize_body(*size)
         classic_shutdown_icon(self.body).move(11, icon_top)
         if native_font:
-            question_pos = (question_pos[0] + 1, question_pos[1] - (1 if large_fonts else 2))
+            question_pos = (question_pos[0] + 1, question_pos[1] - (1 if large_fonts or self.style == "1995" else 2))
         QLabel(QUESTIONS[self.style], self.body).move(*question_pos)
         radio_style = ClassicShutdownRadioStyle("Windows")
         radio_style.setParent(self)
@@ -864,7 +864,10 @@ class ShutDownDialog(chicago95ui.ClassicDialog):
                 offset = -2 if win98_large or self.style == "1995" and large_fonts and index == 2 else -1
                 if self.style == "1998" and not large_fonts and index == 0:
                     offset = -2
-                button.setProperty("classicLabelDeviceOffset", QPoint(offset, -2))
+                caption_offset = QPoint(offset, -2)
+                if self.style == "1995" and not large_fonts:
+                    caption_offset += QPoint(1, 1)
+                button.setProperty("classicLabelDeviceOffset", caption_offset)
 
     def layout_expanded_radios(self, buttons):
         top, spacing, bottom = (22, 5, 12) if self.style == "1995" else (22, 3, 10)

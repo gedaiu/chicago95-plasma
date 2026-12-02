@@ -121,14 +121,14 @@ def render_start_menu(
 
     (settings_dir / "chicago95rc").write_text(chicago95rc)
     (settings_dir / "kdeglobals").write_text(kdeglobals)
-    previous = startmenu.SETTINGS_FILE, chicago95ui.KDEGLOBALS
-    startmenu.SETTINGS_FILE = settings_dir / "chicago95rc"
+    previous = startmenu.SETTINGS_FILE, chicago95ui.CHICAGO95RC, chicago95ui.KDEGLOBALS
+    startmenu.SETTINGS_FILE = chicago95ui.CHICAGO95RC = settings_dir / "chicago95rc"
     chicago95ui.KDEGLOBALS = str(settings_dir / "kdeglobals")
-    startmenu.apply_retro_look(app)
     try:
+        startmenu.apply_retro_look(app)
         return grab_root_menu(startmenu, without, active, extra_top)
     finally:  # the menu's colours and palette stay its own: the tests after this one see the defaults again
-        startmenu.SETTINGS_FILE, chicago95ui.KDEGLOBALS = previous
+        startmenu.SETTINGS_FILE, chicago95ui.CHICAGO95RC, chicago95ui.KDEGLOBALS = previous
         chicago95ui.apply_style(app)
 
 

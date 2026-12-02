@@ -43,6 +43,8 @@ Item {
     readonly property real iconTop: win98Grid || ntGrid ? 3 - pixel : 3
     readonly property int labelLeft: look === "2001" ? (ntGrid ? 24 : 25) : bevel === "2000" ? 22 : 23
     readonly property real labelTop: ntGrid ? 6 - (look === "2000" ? pixel : 2 * pixel) : 6
+    // Account for the baseline phase of the 33-device-pixel panel at 120 DPI.
+    readonly property real labelPhase: classicGrid && look !== "2001" ? 0.5 : 0
     readonly property real labelRight: ntGrid ? 2 * pixel : 4
     readonly property int shift: pressed ? 1 : 0
 
@@ -114,7 +116,7 @@ Item {
             // The Windows 98 bitmap caption starts 28 physical pixels inside the button.
             x: task.useStrike ? inset + task.pixel
                 : task.win98Grid && task.nativeFont ? Math.round(inset * task.pixelScale) * task.pixel : inset
-            y: task.labelTop + task.shift - (task.useStrike ? task.pixel : task.nativeFont ? 2 * task.pixel : 0)
+            y: task.labelTop + task.shift - task.labelPhase - (task.useStrike ? task.pixel : task.nativeFont ? 2 * task.pixel : 0)
             width: Math.max(0, parent.width - x - task.labelRight)
             leftPadding: task.nativeFont ? -0.125 : 0
             font.family: task.nativeFont || "MS W98 UI"

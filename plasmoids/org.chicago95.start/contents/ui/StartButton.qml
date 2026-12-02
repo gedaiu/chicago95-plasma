@@ -168,12 +168,18 @@ Item {
                     && button.logoSource.toString() === Qt.resolvedUrl("../images/logo-flag-16.png").toString()
                 readonly property bool xpFlag: button.isXpClassic && button.pixelScale === 1.25
                     && button.logoSource.toString() === Qt.resolvedUrl("../images/logo-xp-16.png").toString()
-                source: xpFlag ? Qt.resolvedUrl("../images/logo-xp-20.png")
+                // Explorer dithers the flag and its shadow against the classic face in 16-bit colour.
+                readonly property bool nativeXpFace: xpFlag && Qt.colorEqual(button.face, "#d4d0c8")
+                source: nativeXpFace ? Qt.resolvedUrl("../images/logo-xp-20-rgb565.png")
+                    : xpFlag ? Qt.resolvedUrl("../images/logo-xp-20.png")
                     : win98Flag ? Qt.resolvedUrl("../images/logo-flag-win98-20.png") : button.logoSource
                 // Align the native frame to the physical grid inside the centered row.
                 transform: Translate {
                     x: logoImage.win98Flag ? -1 / button.pixelScale : 0
-                    y: logoImage.xpFlag ? -2 / button.pixelScale : logoImage.win98Flag ? 0.5 / button.pixelScale : 0
+                    y: logoImage.nativeXpFace ? -0.5 / button.pixelScale : logoImage.xpFlag ? -2 / button.pixelScale
+                        : logoImage.win98Flag ? 0.5 / button.pixelScale
+                        : button.pixelScale === 1.25 && (button.win95DeviceGrid || button.look === "2000")
+                            ? -0.125 / button.pixelScale : 0
                 }
                 Layout.preferredWidth: button.logoSize
                 Layout.preferredHeight: button.logoSize

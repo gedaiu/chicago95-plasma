@@ -34,6 +34,7 @@ from bevel import (  # noqa: E402
     caption_glyph,
     caption_glyph_120,
     disabled_caption_glyph,
+    rect,
     svg,
 )
 
@@ -80,10 +81,51 @@ TOOLS = f"{STRIP} button.image-button, {STRIP} splitbutton > button"
 SPLIT_ARROW = f"{STRIP} splitbutton > menubutton > button"
 
 
+def gtk3_nt_raised_maximize(face, shadow):
+    """The NT raised Maximize face on GTK 3's 32×30 backing surface at 120 DPI."""
+    def edge_colour(target, neighbour, coverage):
+        # The output samples this backing strip together with its neighbour.
+        # Solve the linear blend for the strip's colour, retaining the scheme.
+        channels = []
+        for offset in (1, 3, 5):
+            value = int(target[offset:offset + 2], 16)
+            other = int(neighbour[offset:offset + 2], 16)
+            channels.append(min(255, max(0, round(other + (value - other) / coverage))))
+        return "#" + bytes(channels).hex()
+
+    # The first inside column and row receive 78% and 93% of their own
+    # backing sample; the rest comes from the adjacent white highlight.
+    left = edge_colour(face, HILIGHT, 199 / 255)
+    ink = "#000000"
+    bands = (
+        f'<path d="M30 0H32V29H0V27H30Z" fill="{shadow}"/>',
+        f'<path d="M0 0H32V2H2V29H0Z" fill="{HILIGHT}"/>',
+        rect(2, 2, 1, 25, left),
+        rect(2, 27, 1, 2, edge_colour(shadow, HILIGHT, 199 / 255)),
+        rect(3, 2, 27, 1, edge_colour(face, HILIGHT, 236 / 255)),
+        rect(30, 2, 2, 1, edge_colour(shadow, HILIGHT, 236 / 255)),
+        rect(2, 2, 1, 1, edge_colour(left, HILIGHT, 236 / 255)),
+        # The black window outline is a single path. Its three horizontal
+        # transitions share a backing row with the flat face.
+        rect(6, 5, 18, 1, edge_colour(face, ink, 222 / 255)),
+        '<path d="M6 6H24V24H6Z M8 10V22H22V10Z" fill="#000000" fill-rule="evenodd"/>',
+        rect(8, 10, 14, 1, edge_colour(face, ink, 238 / 255)),
+        rect(8, 21, 14, 1, edge_colour(face, ink, 218 / 255)),
+    )
+    body = (f'<g shape-rendering="crispEdges">{rect(0, 0, 20, 18, face)}'
+            f'<g transform="scale(0.625)">{"".join(bands)}</g></g>')
+    return svg(32, 30, body, view_size=(20, 18.75))
+
+
 def gtk3_classic_caption_120(kind, colours, pressed, disabled):
     """Fit the classic face to GTK 3's 2× backing grid at 120 DPI."""
     face, _light, shadow, dark = colours
     is_9x = dark == "#000000"
+    if not is_9x and kind == "maximize" and not pressed and not disabled:
+        # Setup supplies RGB hex colours. Keep other SVG colour expressions
+        # on the regular vector path, where the renderer can resolve them.
+        if all(re.fullmatch(r"#[a-fA-F0-9]{6}", colour) for colour in (face, shadow)):
+            return gtk3_nt_raised_maximize(face, shadow)
     default_9x = is_9x and (face.upper(), shadow.upper()) == ("#C0C0C0", "#808080")
     sharpen_raised = default_9x and kind in ("minimize", "maximize") and not pressed and not disabled
     sharpen_maximize = default_9x and kind == "maximize" and not pressed

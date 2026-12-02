@@ -90,12 +90,18 @@ def close_highlight(width, look):
             f'<path d="M{2 * pixel:g} {pixel / 2:g}H{width - 2 * pixel:g}" '
             f'stroke="#F5F7F9" stroke-width="{pixel:g}"/>'
         )
-    if look not in ("hot", "pressed"):
-        return ""
-    return (
-        f'<path d="M{pixel:g} {FACE_HEIGHT - pixel / 2:g}H{width - 3:g}" '
-        f'stroke="#EC9C8C" stroke-width="{pixel:g}"/>'
-    )
+    if look in ("hot", "pressed"):
+        # GTK paints the header separately from the face. Supply the warm
+        # reflection that the outer glass receives from DWM's Close glow.
+        return (
+            '<defs><linearGradient id="warmRim" x2="1" y2="0">'
+            '<stop stop-color="#E2AAA1"/><stop offset=".26" stop-color="#F09783"/>'
+            '<stop offset=".74" stop-color="#F09783"/><stop offset="1" stop-color="#E3B2AA"/>'
+            '</linearGradient></defs>'
+            f'<rect x="{pixel:g}" y="{FACE_HEIGHT - pixel:g}" width="{width - 4 * pixel:g}" '
+            f'height="{pixel:g}" fill="url(#warmRim)"/>'
+        )
+    return ""
 
 
 def disabled_close_glass(width):
@@ -110,7 +116,9 @@ def disabled_close_glass(width):
 
 
 def uses_native_face(gtk4, dpi, kind, state):
-    return dpi == NATIVE_CAPTION_DPI and (gtk4 or (kind, state) == ("close", "deactivated"))
+    return dpi == NATIVE_CAPTION_DPI and (
+        gtk4 or kind in ("minimize", "maximize") or (kind, state) == ("close", "deactivated")
+    )
 
 
 def write_caption_faces(directory, gtk4=False, dpi=96):
@@ -122,13 +130,18 @@ def write_caption_faces(directory, gtk4=False, dpi=96):
         # GTK 4 can load them at the output size and paint them at the same size.
         for state, (window, look) in AURORAE_STATES.items():
             native = uses_native_face(gtk4, dpi, kind, state)
-            pixel_density = 2 if not native and (gtk4 or kind in ("minimize", "restore")) else None
+            gtk3_backing = native and not gtk4
+            straight_glyph = kind in ("maximize", "minimize")
+            double_grid = (gtk3_backing and straight_glyph) or (
+                not native and (gtk4 or kind in ("minimize", "restore"))
+            )
+            pixel_density = 2 if double_grid else None
             if not native:
                 defs, shapes = button_state(kind, window, look, "face", cell_width=width)
                 write_face(directory, kind, state, width, f"<defs>{defs}</defs>{shapes}")
             large_defs, large_shapes = button_state(
                 kind, window, look, "face", large=True, cell_width=width, pixel_density=pixel_density,
-                crisp_glyph=gtk4 and kind == "close" and look in ("hot", "pressed"),
+                crisp_glyph=gtk3_backing or (gtk4 and kind == "close" and look in ("hot", "pressed")),
             )
             if (gtk4 or native) and kind == "close" and window == "active":
                 if look == "disabled":
@@ -136,16 +149,16 @@ def write_caption_faces(directory, gtk4=False, dpi=96):
                     large_defs += glass_defs
                     large_shapes = glass + large_shapes
                 large_shapes += close_highlight(width, look)
-            if native and not gtk4:
-                # Align the disabled face within GTK 3's integer-scale buffer.
-                large_shapes = f'<g transform="translate(0 0.375)">{large_shapes}</g>'
+            if gtk3_backing:
+                # Align the bevel and glyph on the 2x GTK buffer before KWin samples it at 150%.
+                large_shapes = f'<g transform="translate(0.25 0.375)">{large_shapes}</g>'
             write_face(
                 directory,
                 kind,
                 state,
                 width,
                 f"<defs>{large_defs}</defs>{large_shapes}",
-                density=dpi / 96 if native else 2,
+                density=dpi / 96 if native and gtk4 else 2,
                 suffix="" if native else "@2x",
             )
 
@@ -193,6 +206,7 @@ headerbar windowcontrols button > image, headerbar button.titlebutton > image {
     if gtk4:
         rules.append(f"""
 headerbar windowcontrols {{ border-spacing: 0; }}
+headerbar windowcontrols button:hover, headerbar windowcontrols button:active {{ box-shadow: none; }}
 headerbar windowcontrols button > image {{ min-width: 0; min-height: 0; -gtk-icon-size: 1px; }}
 headerbar windowcontrols button, headerbar windowcontrols button:disabled {{
   background-position: center {GTK4_CAPTION_TOP}px;

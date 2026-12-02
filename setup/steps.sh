@@ -427,6 +427,12 @@ if sys.argv[3] == "Chicago95":
             block += source.with_name("gtk-thunar-nt.css").read_text()
             if sys.argv[6] == "2000":
                 block += source.with_name("gtk-thunar-win2000.css").read_text()
+            if dpi == 120:
+                # The menu bands share their bevel. Windows 2000 also shows a grip.
+                grip = look == "2000"
+                band = Template(source.with_name("gtk-thunar-nt-menuband.css.in").read_text())
+                block += band.substitute(grip='url("win98-rebar.svg"), ' if grip else "",
+                                        grip_size="9.6px 20px, " if grip else "")
         block = without_gtk4_properties(block)
     elif look in CLASSIC_LOOKS:
         block += classic_gtk4_controls_css(assets, look=look, dpi=dpi, colours=colours)
@@ -921,7 +927,12 @@ default_panel_height() {
   # pixels high. Plasma stores logical heights as whole pixels.
   if [[ "${SETUP_SCALE:-1}" =~ ^1\.250*$ ]]; then
     case "$SETUP_TASKBAR_STYLE" in
-      classic) echo 26; return ;;
+      classic)
+        case "${SETUP_LOOK:-}" in
+          1995|1998|2000) echo 27 ;;
+          *) echo 26 ;;
+        esac
+        return ;;
       luna) echo 27; return ;;
     esac
   fi
@@ -1323,7 +1334,8 @@ install_nt_task_fonts() {
     source="$root/Windows$edition/tahomabd.ttf"
     dest="$root/Windows$edition/Taskbar-120-Bold.ttf"
     [ -f "$source" ] || continue
-    if [[ "$dest" -nt "$source" && "$dest" -nt "$REPO/setup/make_nt_task_font.py" && "$dest" -nt "$REPO/setup/font_strikes.py" ]]; then
+    if [[ "$dest" -nt "$source" && "$dest" -nt "$REPO/setup/make_nt_task_font.py" &&
+          "$dest" -nt "$REPO/setup/font_strikes.py" && "$dest" -nt "$REPO/setup/tahoma-bold-taskbar-strikes.json" ]]; then
       continue
     fi
     if run python3 "$REPO/setup/make_nt_task_font.py" "$source" "$dest" "$edition" &&

@@ -173,7 +173,7 @@ def banner_parts_lengths(image):
     return parts
 
 
-def test_xp_classic_root_labels_and_banner_match_the_original(startmenu, qt_app, tmp_path):
+def test_xp_classic_root_labels_and_banner_match_the_original(startmenu, qt_app, tmp_path, monkeypatch):
     from PySide6.QtGui import QFontDatabase
 
     if not any(QFontDatabase.hasFamily(family) for family in (
@@ -182,12 +182,16 @@ def test_xp_classic_root_labels_and_banner_match_the_original(startmenu, qt_app,
         pytest.skip("The 96 DPI MS Sans Serif strike is required")
     style = STYLES["2001"]
     reference = screenshot(style["screenshot"]).crop(style["menu"])
+    monkeypatch.setattr(startmenu.getpass, "getuser", lambda: "Classic")
     ours = render_start_menu(startmenu, qt_app, tmp_path, style["settings"], style["kdeglobals"], without=())
-    # Use positions relative to the top for the two labels and to the bottom
-    # for the banner, since the user's menu can contain extra commands.
     assert ours.width == reference.width
-    labels = (61, 3, 165, 65)
+    labels = (61, 3, reference.width, reference.height)
     assert ours.crop(labels).tobytes() == reference.crop(labels).tobytes()
+    # These two 24px ImageList icons include partially transparent edges.
+    for y in (280, 312):
+        bounds = (30, y, 54, y + 24)
+        assert ours.crop(bounds).tobytes() == reference.crop(bounds).tobytes()
+
     def banner(image):
         return image.crop((3, image.height - 236, 24, image.height - 3)).tobytes()
     assert banner(ours) == banner(reference)

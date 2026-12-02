@@ -28,7 +28,7 @@ const CLASSIC_REBAR_120 = Object.assign({}, METRICS, {
   gapBeforeRightSeparator: 4 / 1.25,
   separatorImage: "../images/quick-launch-grip.svg",
   iconInset: 3 / 1.25,
-  iconTop: 5.4,
+  iconTop: 5.4 - 1 / 1.25,
 });
 const WIN2K_120 = Object.assign({}, CLASSIC_REBAR_120, {
   bandOverlap: 0,

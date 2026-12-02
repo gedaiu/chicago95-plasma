@@ -31,6 +31,7 @@ parser.add_argument("--dark", default="#000000", help="the outer shadow line (#4
 parser.add_argument(
     "--selection", default="#000080", help="the selection colour, behind a selected desktop icon's label"
 )
+parser.add_argument("--panel-top-inset", choices=("32", "33"), help="Native 120-DPI panel height in device pixels")
 args = parser.parse_args()
 OUT = args.out
 
@@ -111,6 +112,21 @@ def panel_svg():
         f'<stop offset=".5" stop-color="{HILIGHT}"/><stop offset="1" stop-color="{HILIGHT}"/>'
         '</linearGradient></defs>'
     )
+    if args.panel_top_inset:
+        # A 27-logical-pixel panel occupies 34 device rows. Reserve the
+        # first for the wallpaper and paint each bevel on one of the next two.
+        # Fractional composition mixes the middle light bevel with white.
+        # The 26- and 27-DIP panels have different device sampling phases.
+        coverage = 0.75 if args.panel_top_inset == "32" else 0.71
+        channels = bytes.fromhex(LIGHT.lstrip("#"))
+        edge_color = "#" + bytes(max(0, round(255 + (c - 255) / coverage)) for c in channels).hex()
+        top_bevel = (
+            '<defs><linearGradient id="panel-bevel" x2="0" y2="1">'
+            f'<stop offset="0" stop-color="{LIGHT}" stop-opacity="0"/>'
+            f'<stop offset=".34" stop-color="{LIGHT}" stop-opacity="0"/>'
+            f'<stop offset=".34" stop-color="{edge_color}"/><stop offset=".67" stop-color="{edge_color}"/>'
+            f'<stop offset=".67" stop-color="{HILIGHT}"/></linearGradient></defs>'
+        )
     parts = [
         top_bevel,
         nine_slice("", 0, 0, size, 2, bar_rings, flat, 2, edge_fills={"top": "url(#panel-bevel)"}),
@@ -324,7 +340,8 @@ if args.base:
 for folder in ("widgets", "dialogs", "solid/widgets", "solid/dialogs"):
     (OUT / folder).mkdir(parents=True, exist_ok=True)
 (OUT / "widgets/tasks.svg").write_text(tasks_svg())
-(OUT / "widgets/panel-background.svg").write_text(panel_svg())
+for variant in ("widgets", "solid/widgets"):
+    (OUT / variant / "panel-background.svg").write_text(panel_svg())
 (OUT / "widgets/viewitem.svg").write_text(viewitem_svg())
 (OUT / "widgets/background.svg").write_text(popup_background_svg(True))
 (OUT / "dialogs/background.svg").write_text(popup_background_svg(False))

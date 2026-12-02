@@ -71,8 +71,17 @@ resource IDs are recorded in `data/desktop-icons/native/sources.tsv`.
 
 The 120 DPI XP Classic Start flag uses the first 20 columns of the 25 × 20
 32-bit bitmap 143 in the English XP SP3 `explorer.exe`. The five trailing
-columns are transparent. The Start menu's original banner and shortcut icon
+columns are transparent. For the stock XP Classic face, the 20 × 20 dithered
+flag comes from the independently captured XP Classic VM Run desktop at 120 DPI
+(`xp-classic/run-120dpi.png`, x=4, y=999). Custom palettes use the transparent
+Explorer resource. The Start menu's original banner and shortcut icon
 resources are listed in `data/start-menu/native/sources.tsv`.
+
+`setup/tahoma-bold-taskbar-strikes.json` records the 16 glyphs where the XP
+SP3 guest’s 14 px Tahoma Bold differs from FreeType. A native GDI program
+selected `CreateFontA(-14, ..., FW_BOLD, ..., NONANTIALIASED_QUALITY, ..., "Tahoma")`
+and read the metrics and bitmap rows using `GetGlyphOutlineW(GGO_BITMAP)`. The
+font builder applies the measurements only when the imported font tables match.
 
 | File | Source |
 | --- | --- |

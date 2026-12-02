@@ -116,11 +116,13 @@ from PySide6.QtGui import (
     QFontDatabase,
     QFontMetrics,
     QIcon,
+    QImage,
     QKeyEvent,
     QLinearGradient,
     QPainter,
     QPalette,
     QPixmap,
+    QPixmapCache,
 )
 from PySide6.QtSvg import QSvgRenderer
 from PySide6.QtWidgets import QApplication, QMenu, QStyle, QStyleOptionMenuItem, QWidget
@@ -311,6 +313,30 @@ SHUT_DOWN_COMMAND = [SHUTDOWN_TOOL]
 COMPACT_SEPARATOR_POINT_SIZE = 1
 
 
+def xp_menu_pixmap(pixmap, background):
+    """Composite XP's root menu icons using its eight-bit ImageList channel arithmetic."""
+    if pixmap.isNull():
+        return pixmap
+    key = f"chicago95-xp-menu-{pixmap.cacheKey()}-{background.rgb()}"
+    cached = QPixmapCache.find(key)
+    if cached is not None:
+        return cached
+    image = pixmap.toImage().convertToFormat(QImage.Format_RGBA8888)
+    pixels = image.bits()
+    channels = background.getRgb()[:3]
+    for index in range(0, len(pixels), 4):
+        alpha = pixels[index + 3]
+        if alpha:
+            for channel, backdrop in enumerate(channels):
+                source = pixels[index + channel]
+                foreground = (source * alpha + 128) >> 8
+                pixels[index + channel] = min(255, foreground + backdrop - ((backdrop * alpha) >> 8))
+            pixels[index + 3] = 255
+    result = QPixmap.fromImage(image)
+    QPixmapCache.insert(key, result)
+    return result
+
+
 class RetroMenuStyle(chicago95ui.ClassicStyle):
     """The classic style with classic menu metrics: bigger root icons, roomier rows, small submenu arrows."""
 
@@ -382,6 +408,11 @@ class RetroMenuStyle(chicago95ui.ClassicStyle):
             y = option.rect.top() + style_of(widget).get("separator_offset", 2)
             if self.look == "1998" and widget.devicePixelRatioF() == 1:
                 y += 1
+            if self.look == "2001" and widget.devicePixelRatioF() == 1:
+                left += 2
+                right -= 2
+                if option.font.pointSize() != COMPACT_SEPARATOR_POINT_SIZE:
+                    y += 1
             painter.fillRect(left, y, right - left, 1, option.palette.color(QPalette.Mid))
             painter.fillRect(left, y + 1, right - left, 1, option.palette.color(QPalette.Light))
             return
@@ -413,8 +444,13 @@ class RetroMenuStyle(chicago95ui.ClassicStyle):
                 # background); Qt lays out only the text.
                 action = widget.actionAt(option.rect.center())
                 size = (action.property("rootIconSize") if action else None) or ROOT_ICON
+                pixmap = option.icon.pixmap(size, size)
+                if self.look == "2001":
+                    highlighted = self.drawing_selected_row and option.state & QStyle.State_Enabled
+                    background = QPalette.Highlight if highlighted else QPalette.Window
+                    pixmap = xp_menu_pixmap(pixmap, option.palette.color(background))
                 root_icon = (
-                    option.icon.pixmap(size, size),
+                    pixmap,
                     round(style_of(widget)["icon_x"] * UI_SCALE) + (ROOT_ICON - size) // 2,
                     option.rect.top() + (option.rect.height() - size) // 2,
                 )
@@ -445,6 +481,9 @@ class RetroMenuStyle(chicago95ui.ClassicStyle):
             left, top = widget.width() - round(13 * UI_SCALE), option.rect.center().y() - round(5 * UI_SCALE)
             if self.native_font:
                 top += round(2 * UI_SCALE)
+            if self.look == "2001" and widget.devicePixelRatioF() == 1:
+                left += 1
+                top += 1
             unit = max(1, round(UI_SCALE))
             for column in range(4):
                 painter.fillRect(left + column * unit, top + column * unit, unit, (7 - 2 * column) * unit, color)
@@ -845,10 +884,10 @@ ROOT_LABELS = {
         **CLASSIC_ROOT_LABELS,
         "catalog": "Windows Catalog",
         "update": "Windows Update",
-        "find": "S&earch",
+        "find": "Sear&ch",
         "help": "&Help and Support",
         "log_off": "&Log Off {user}...",
-        "shut_down": "Turn O&ff Computer...",
+        "shut_down": "T&urn Off Computer...",
     },
 }
 TOP_ROOT_ITEMS = {"1998": ("update",), "2001": ("catalog", "update")}

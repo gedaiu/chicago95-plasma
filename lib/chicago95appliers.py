@@ -627,15 +627,17 @@ def same_file(first, second):
 
 
 def panel_start_logo(setup):
-    """The logo the Start button shows: the superbar's orb draws the bundled flags and the distribution's logo its
-    own way, by name."""
+    """Resolve bundled flags so each panel can choose the artwork for its device scale."""
     logo = setup.choices["START_LOGO"]
-    if setup.choices["TASKBAR_STYLE"] != "aero" or not Path(logo).is_file():
+    style = setup.choices["TASKBAR_STYLE"]
+    if style not in ("classic", "aero") or not Path(logo).is_file():
         return logo
     images = setup.repo / "plasmoids/org.chicago95.start/contents/images"
     for kind in ("flag", "xp"):
         if same_file(logo, images / f"logo-{kind}-16.png"):
             return kind
+    if style != "aero":
+        return logo
     orb = home_path(setup, ".local/share/chicago95/icons/fedora-orb-logo.svg")
     if (
         orb.is_file()

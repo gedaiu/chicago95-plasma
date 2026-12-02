@@ -1,0 +1,11 @@
+/* Explorer's 120 DPI menu has a one-device-pixel bevel above and below it.
+   The GTK 3 compositor blends the shadow into the face at 125% scale. */
+.thunar menubar {
+  background-image: ${grip}linear-gradient(to bottom,
+    @bg_color 0.8px, #7a7a7a 0.8px, #7a7a7a 1.6px, white 1.6px, white 2.4px,
+    @bg_color 2.4px, @bg_color 20.8px, #7a7a7a 20.8px, #7a7a7a 21.6px,
+    white 21.6px, white 22.4px, @bg_color 22.4px);
+  background-size: ${grip_size}100% 100%;
+  background-repeat: no-repeat;
+  background-position: top left;
+}

@@ -85,7 +85,7 @@ def decoration_command(style, arguments, dpi="96"):
     return [sys.executable, str(generator), "--out", str(out), *options]
 
 
-def plasma_style_command(style, scheme, bevel):
+def plasma_style_command(style, scheme, bevel, panel_top_inset=None):
     generator, out = PLASMA_STYLE_THEMES[style]
     if style == "luna":
         return [sys.executable, str(generator), "--out", str(out), "--base", str(PLASMA_STYLE)]
@@ -95,6 +95,7 @@ def plasma_style_command(style, scheme, bevel):
         "--out",
         str(out),
         *bevel_arguments(scheme, bevel),
+        *(["--panel-top-inset", panel_top_inset] if panel_top_inset else []),
         "--selection",
         scheme["selection"].name(),
     ]
@@ -126,7 +127,13 @@ def main():
     if decoration == "classic" and dpi == "120":
         arguments += ["--dpi", dpi]
     caption_dpi = [dpi] if decoration == "luna" else []
-    stamp = " ".join([*styles, *arguments, *caption_dpi])
+    panel_top_inset = None
+    if dpi == "120" and plasma_style == "classic" and settings["style"] in ("1995", "1998", "2000", "2001"):
+        panel_top_inset = "32" if settings["style"] == "2001" else "33"
+    signature = [*styles, *arguments, *caption_dpi]
+    if panel_top_inset:
+        signature.append(f"panel-inset-{panel_top_inset}")
+    stamp = " ".join(signature)
     # kdeglobals is rewritten for any setting; only a title colour change is worth a redraw.
     if "--force" not in sys.argv and STAMP.exists() and STAMP.read_text() == stamp:
         return 0
@@ -137,7 +144,8 @@ def main():
         sync_zoom_palette(scheme)
     # Aero's glass bar, like its frame, follows no title colours.
     if plasma_style in PLASMA_STYLE_THEMES and PLASMA_STYLE_THEMES[plasma_style][1].exists():
-        subprocess.run(plasma_style_command(plasma_style, scheme, bevel), check=True, stdout=subprocess.DEVNULL)
+        command = plasma_style_command(plasma_style, scheme, bevel, panel_top_inset)
+        subprocess.run(command, check=True, stdout=subprocess.DEVNULL)
     subprocess.run(
         [
             "gdbus",

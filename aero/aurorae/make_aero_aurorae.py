@@ -466,7 +466,7 @@ def large_caption_glyph(kind, colours, prefix, x0, pixel_density=None, *, crisp=
                 (10.5 / 14, 223),
                 (13.5 / 14, 216),
             )
-        if crisp and kind == "close":
+        if crisp and kind == "close" and pixel_density == 2:
             samples = tuple((at, min(255, shade + 2)) for at, shade in samples)
         stops_markup = "".join(
             f'<stop offset="{at}" stop-color="#{shade:02x}{shade:02x}{shade:02x}"/>' for at, shade in samples
@@ -476,7 +476,11 @@ def large_caption_glyph(kind, colours, prefix, x0, pixel_density=None, *, crisp=
     # displayed. Keep axis-aligned glyph edges on that source pixel grid.
     double_density = pixel_density == 2 and kind in DOUBLE_DENSITY_STRAIGHT_GLYPHS
     path = DOUBLE_DENSITY_STRAIGHT_GLYPHS[kind] if double_density else LARGE_CAPTION_PATHS[kind]
-    if crisp and kind == "close":
+    if crisp and double_density and kind == "minimize":
+        # At 150% GTK 3 downsamples its 2x buffer. Include the two end
+        # samples needed by the native sixteen-by-four device-pixel bar.
+        path = rect(20, 22, 22, 6)
+    if crisp and kind == "close" and pixel_density == 2:
         path = GTK_CLOSE_PATH
         double_density = True
     if kind == "restore" and not native_restore:
@@ -489,8 +493,9 @@ def large_caption_glyph(kind, colours, prefix, x0, pixel_density=None, *, crisp=
         transform = f"scale({palette.BUTTON_WIDTHS['maximize'] / 40:g} {scale})"
     outline, alpha = colours["outline"]
     rendering = ' shape-rendering="crispEdges"' if crisp else ""
+    edges = rendering if kind in ("minimize", "maximize") else ""
     shape = (
-        f'<g transform="translate({x0:g} 0) {transform}">'
+        f'<g transform="translate({x0:g} 0) {transform}"{edges}>'
         f'<path d="{path}" stroke="{outline}" stroke-opacity="{number(alpha / 255)}" '
         'stroke-width="2" '
         f'stroke-linejoin="{"round" if kind == "close" else "miter"}" fill="none"/>'
@@ -621,15 +626,16 @@ LARGE_DISABLED_CLOSE_HIGHLIGHTS = (
 )
 
 
-def large_disabled_close_glyph(x):
+def large_disabled_close_glyph(x, *, crisp=False):
     # The grey outline and translucent white ink are adjacent fills. The
     # disabled X would darken if the two translucent shapes overlapped.
     ink = LARGE_CAPTION_PATHS["close"]
+    rendering = ' shape-rendering="crispEdges"' if crisp else ""
     outline = "M29 6h5l3 3 3-3h5q1 0 1 1l-7 7 7 7q0 1-1 1h-5l-3-3-3 3h-5q-1 0-1-1l7-7-7-7q0-1 1-1z"
     return (
         f'<g transform="translate({x:g} 0) scale(0.66666667)" fill-opacity="0.4">'
         f'<path d="{outline} {ink}" fill="#7f7f7f" fill-rule="evenodd"/>'
-        f'<path d="{ink}" fill="white"/></g>'
+        f'<path d="{ink}" fill="white"{rendering}/></g>'
     )
 
 
@@ -763,11 +769,16 @@ def large_interaction_reflections(kind, look, width, prefix, pixel):
     # The lip stays slightly transparent so the local backdrop still affects it.
     # These are colour ramps along the bevels, which follow the shape of the face.
     if kind == "close":
-        lip = ("#AA563A", "#D37646", "#AB593C")
+        core = ("#ED9972", "#F6DA74", "#EB9871")
+        lip = ("#AB593C", "#CA6F49", "#AC5B3D")
         if look == "pressed":
-            lip = ("#9D5745", "#D77A45", "#A75D43")
-        reflections = ((28, 2, lip, "0.94"),)
-        radii = (2, 3)
+            core = ("#CE8964", "#F1BE30", "#C88A65")
+            lip = ("#9B5E47", "#CF7448", "#A25D45")
+        reflections = (
+            (27, 2, core, "0.98"),
+            (28, 2, lip, "0.97"),
+        )
+        radii = (0, 3)
     else:
         lip = ("#458CB3", "#59C4E7", "#4089AD")
         core = ("#8CD4EF", "#17F9FF", "#8CD8F0")
@@ -777,7 +788,7 @@ def large_interaction_reflections(kind, look, width, prefix, pixel):
         reflections = (
             (27, 2, core, "0.97"),
             (28, 1, lip, "0.95"),
-            (29, 0, ("#88D1F5", "#6AD2FD", "#8ED4F4"), "0.97"),
+            (29, 0, ("#74C6ED", "#67CEF9", "#82CDF1"), "0.97"),
         )
         radii = (2, 0) if kind == "minimize" else (0, 0)
     definitions, shapes = [], []
@@ -1012,12 +1023,13 @@ def button_state(
         optical_face = LARGE_DISABLED_CLOSE_FACE
     interaction = look if large and window == "active" and look in ("hot", "pressed") and kind != "restore" else None
     face_definitions, face_shapes = caption_surface(
-        kind, face, width, f"f{prefix}", large, optical_face=optical_face, resting=resting, disabled_close=disabled_close,
-        interaction=interaction,
+        kind, face, width, f"f{prefix}", large, optical_face=optical_face, resting=resting,
+        disabled_close=disabled_close, interaction=interaction,
     )
     face_shapes = f'<g transform="translate({x0} 0)">{face_shapes}</g>'
     if disabled_close:
-        return face_definitions, face_shapes + large_disabled_close_glyph(x0 + (width - original_width) / 2)
+        ink = large_disabled_close_glyph(x0 + (width - original_width) / 2, crisp=crisp_glyph)
+        return face_definitions, face_shapes + ink
     if large:
         glyph_gradient, glyph_shapes = large_caption_glyph(
             kind, stops.GLYPHS[kind][look], prefix, x0 + (width - original_width) / 2, pixel_density, crisp=crisp_glyph,

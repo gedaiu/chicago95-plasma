@@ -601,8 +601,9 @@ class RunBehaviour:
         open_label = QLabel("&Open:", body)
         open_label.move(*layout.label_at)
         if native_96dpi:
-            prompt.move(prompt.pos() - QPoint(1, 1))
-            open_label.move(open_label.pos() - QPoint(0, 2))
+            rise = 0 if self.style == "1995" else 1
+            prompt.move(prompt.pos() - QPoint(1, rise))
+            open_label.move(open_label.pos() - QPoint(0, rise + 1))
         elif self.native_font is not None:
             prompt.move(prompt.pos() + QPoint(0 if self.win98_hidpi else 1, -1))
             open_label.move(open_label.pos() - QPoint(0, 2))
@@ -626,7 +627,7 @@ class RunBehaviour:
             self.field.lineEdit().setTextMargins(-2, 0, 0, 0)
         elif native_96dpi and self.style == "1995":
             # The original edit control starts its insertion caret next to the inner bevel.
-            self.field.lineEdit().setTextMargins(-2, -1, 0, 1)
+            self.field.lineEdit().setTextMargins(-1, 1, 0, -1)
         if self.style in ("1995", "1998"):
             # The editable Run field and its menu button use the face colour for these bevels.
             palette = self.field.palette()
@@ -639,7 +640,9 @@ class RunBehaviour:
             if self.style in ("1995", "1998"):
                 view.setVerticalScrollBar(RunHistoryScrollBar(Qt.Vertical, view))
             view.setItemDelegate(RunHistoryRows(view, self.style, scale, native_96dpi))
-            if self.win98_hidpi or self.style == "luna":
+            if self.win98_hidpi and self.native_font is not None:
+                view.setFont(self.native_font)
+            elif self.win98_hidpi or self.style == "luna":
                 font = view.font()
                 font.setFamilies(["Tahoma", "Liberation Sans", "Selawik", "Noto Sans"])
                 font.setPixelSize(11)
@@ -697,7 +700,13 @@ class RunBehaviour:
                 button = QPushButton(label, body)
                 mnemonic = not QKeySequence.mnemonic(label).isEmpty()
                 if native_96dpi:
-                    button.setProperty("classicLabelDeviceOffset", QPoint(-2 if mnemonic else -1, -1))
+                    offset = QPoint(-2 if mnemonic else -1, -1)
+                    if self.style == "1995":
+                        offset += QPoint(1, 1)
+                        palette = button.palette()
+                        palette.setColor(QPalette.Midlight, palette.color(QPalette.Button))
+                        button.setPalette(palette)
+                    button.setProperty("classicLabelDeviceOffset", offset)
                 elif self.win98_hidpi and self.native_font is not None:
                     button.setProperty("classicLabelDeviceOffset", QPointF(win98_caption_offsets[label], -1))
                 elif native_tahoma and self.layout_scale == 1 and self.style in ("2000", "2001"):

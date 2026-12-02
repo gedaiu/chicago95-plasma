@@ -699,9 +699,9 @@ def titlebar_state(state, gradient, overlay, caption):
 
 
 CAPTION_KINDS = aurorae.DPI_CAPTION_KINDS
-# A 22-unit GTK 3 background at 125% leaves a quarter device pixel on
-# each side of the 27-pixel disabled Close face.
-GTK3_DISABLED_CLOSE_SIZE = 22
+# GTK 3 allocates integer CSS sizes. A 23px slot at 120 DPI holds the
+# complete 27-device-pixel face and its fractional transparent gutter.
+GTK3_CAPTION_TEXTURE_SIZE = 23
 CAPTION_STATES = (
     ("", 0),
     (":backdrop", 4),
@@ -724,7 +724,10 @@ def caption_url(asset):
 
 def caption_controls(assets, *, gtk3=False, dpi=96):
     high_dpi = dpi == aurorae.LARGE_CAPTION_DPI
-    size = css_pixels(aurorae.LARGE_CAPTION, dpi) if high_dpi and not gtk3 else aurorae.BUTTON
+    if high_dpi:
+        size = GTK3_CAPTION_TEXTURE_SIZE if gtk3 else css_pixels(aurorae.LARGE_CAPTION, dpi)
+    else:
+        size = aurorae.BUTTON
     size = f"{size:g}px"
     rules = [
         block("headerbar", min_height="26px", padding="2px 4px"),
@@ -746,8 +749,8 @@ def caption_controls(assets, *, gtk3=False, dpi=96):
         block("headerbar windowcontrols", padding="0", margin="0"),
     ]
     if gtk3:
-        # At 120 DPI one extra unit before Close aligns the faces to the compositor grid.
-        rules.append(gtk3_caption_gaps(2, close_gap=3 if high_dpi else None, trailing_margin=1))
+        # The larger 120-DPI slot includes the space between neighbouring faces.
+        rules.append(gtk3_caption_gaps(0 if high_dpi else 2, close_gap=1 if high_dpi else None, trailing_margin=1))
     else:
         # GTK 4 rounds both margins separately. One spacing value preserves
         # the native 120-DPI pitch when the 27-pixel face is installed.
@@ -789,9 +792,6 @@ def caption_controls(assets, *, gtk3=False, dpi=96):
                     ", ".join("window:not(.maximized) " + base for base in bases),
                     transform=f"translateY({css_pixels(0.25, dpi):g}px)",
                 ))
-        elif high_dpi and kind == "close":
-            side = f"{GTK3_DISABLED_CLOSE_SIZE}px"
-            rules.append(block(", ".join(base + ":disabled" for base in bases), background_size=f"{side} {side}"))
         rules.append(block(", ".join(base + " image" for base in bases), opacity="0"))
         for state, index in CAPTION_STATES:
             asset = assets / caption_filename(kind, index)
@@ -1381,9 +1381,15 @@ def write_caption_faces(folder, large, *, density=1):
             path = folder / caption_filename(kind, index)
             if density > 1:
                 path = path.with_name(f"{path.stem}@{density}.svg")
-            if large and density > 1 and kind == "close" and index == 3:
-                size = (density * GTK3_DISABLED_CLOSE_SIZE,) * 2
-                face = aurorae.caption_face_svg(kind, index, large, intrinsic_size=size, padding=0.25)
+            if large and density > 1:
+                size = (density * GTK3_CAPTION_TEXTURE_SIZE,) * 2
+                face_span = GTK3_CAPTION_TEXTURE_SIZE * aurorae.LARGE_CAPTION_DPI / 96
+                padding = (face_span - aurorae.LARGE_CAPTION) / 2
+                # A quarter device pixel aligns the upper rim after GTK’s
+                # 2× backing buffer is sampled at the 125% output scale.
+                face = aurorae.caption_face_svg(
+                    kind, index, large, intrinsic_size=size, padding=padding, offset_y=-0.25,
+                )
             else:
                 face = aurorae.caption_face_svg(kind, index, large, intrinsic_size=intrinsic)
             path.write_text(face)
@@ -1685,7 +1691,7 @@ if __name__ == "__main__":
     parser.add_argument("--dpi", type=int, default=96, help="display DPI for the managed titlebar rules")
     options = parser.parse_args()
     if options.write_gtk3_hidpi_captions:
-        # Match GTK 3's 2× backing buffer for the 21px caption background.
+        # Match the 2× buffer used by GTK 3 on a 125% output.
         write_caption_faces(options.caption_assets / "large", True, density=2)
     elif options.titlebar:
         assets = options.caption_assets.resolve()

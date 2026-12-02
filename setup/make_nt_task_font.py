@@ -1,6 +1,8 @@
 """Build the 120 DPI taskbar title face from the user's imported Tahoma Bold."""
 
 import argparse
+import hashlib
+import json
 from pathlib import Path
 from tempfile import TemporaryDirectory
 
@@ -51,8 +53,21 @@ def make_tahoma_strike(source, destination, family, size, bold, *, dialog=False,
     return True
 
 
+def native_strike(source, table):
+    """Match measured GDI monochrome glyphs to the imported font's outlines and hinting."""
+    tables = ("glyf", "prep", "fpgm", "hdmx")
+    with TTFont(source) as font:
+        if not all(tag in font for tag in tables):
+            return {}
+        digest = hashlib.sha256(b"".join(font.getTableData(tag) for tag in tables))
+    return json.loads(Path(__file__).with_name(table).read_text()).get(digest.hexdigest(), {})
+
+
 def make_task_font(source, destination, edition):
-    return make_tahoma_strike(source, destination, f"Chicago95 Windows {edition} Taskbar 120 DPI", 14, True)
+    return make_tahoma_strike(
+        source, destination, f"Chicago95 Windows {edition} Taskbar 120 DPI", 14, True,
+        native_glyphs=native_strike(source, "tahoma-bold-taskbar-strikes.json"),
+    )
 
 
 if __name__ == "__main__":
