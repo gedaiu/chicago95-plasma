@@ -327,3 +327,51 @@ const summary = context.familySummary([{id:"pass"},{id:"fail"},{id:"missing"}]);
 assert.deepEqual(JSON.parse(JSON.stringify(summary)),{failed:1,missing:1,pixels:3,mismatches:0});
 """
     subprocess.run(["node", "--input-type=module", "-e", script, json.dumps(logic)], check=True)
+
+
+@pytest.mark.skipif(not shutil.which("node"), reason="Node is needed to exercise native pixel zoom")
+def test_native_zoom_compensates_for_physical_screen_scale():
+    page = Path(__file__).with_name("tolerance_editor.html").read_text()
+    logic = page.split("/* MATRIX START */", 1)[1].split("/* MATRIX END */", 1)[0]
+    script = """
+import assert from "node:assert/strict";
+import { runInNewContext } from "node:vm";
+const context = {location:{search:""},URLSearchParams};
+runInNewContext(JSON.parse(process.argv[1]),context);
+for (const dpi of [1, 1.25, 1.5, 2]) {
+    assert.equal(context.nativeZoomRatio("1", dpi) * dpi, 1);
+    assert.equal(context.nativeZoomRatio("2", dpi) * dpi, 2);
+}
+"""
+    subprocess.run(["node", "--input-type=module", "-e", script, json.dumps(logic)], check=True)
+
+
+@pytest.mark.skipif(not shutil.which("node"), reason="Node is needed to exercise the pixel editor")
+def test_clear_all_pixels_removes_only_current_mask_and_can_be_undone():
+    page = Path(__file__).with_name("tolerance_editor.html").read_text()
+    logic = page.split("function clearPaintedPixels()", 1)[1].split("for (const canvas of canvases)", 1)[0]
+    script = """
+import assert from "node:assert/strict";
+import { runInNewContext } from "node:vm";
+const rule = {x:0,y:0,width:2,height:1,max_channel_delta:255};
+const entry = {size:[2,1],regions:[rule],review:{status:"approved"},annotations:[{text:"Keep me"}]};
+const picture = {width:2,height:1,tolerance:new Uint8Array([255,255]),undo:[]};
+const elements = {"clear-pixels":{},undo:{}};
+let saved = 0;
+const context = {picture, elements, policy:{cases:{a:entry,b:{regions:[rule]}}},
+    key:"a",stroke:null,cursor:null,matrixSignature:"old",
+    discardEmptyEntry(){},recount(){},refresh(){},save(){saved++},syncCaptureVisibility(){},
+    applyMask(){picture.tolerance.fill(255)}};
+runInNewContext("function clearPaintedPixels()"+JSON.parse(process.argv[1]),context);
+elements["clear-pixels"].onclick();
+assert.equal(entry.regions.length,0);
+assert.deepEqual([...picture.tolerance],[0,0]);
+assert.equal(entry.review.status,"approved");
+assert.equal(entry.annotations[0].text,"Keep me");
+assert.equal(context.policy.cases.b.regions.length,1);
+elements.undo.onclick();
+assert.equal(entry.regions[0],rule);
+assert.deepEqual([...picture.tolerance],[255,255]);
+assert.equal(saved,2);
+"""
+    subprocess.run(["node", "--input-type=module", "-e", script, json.dumps(logic)], check=True)

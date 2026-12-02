@@ -112,7 +112,7 @@ dialog textarea{width:100%;min-height:5rem}
 .issue-target{display:flex;align-items:center;gap:.5rem;flex-wrap:wrap;margin:.3rem 0}
 .history-images{display:flex;flex-wrap:wrap;gap:1rem}
 .history-images figure{max-width:100%;overflow:auto;margin:0}
-.history-images img,.history-images canvas{image-rendering:pixelated;max-width:100%;height:auto}
+.history-images img,.history-images canvas{image-rendering:pixelated;max-width:none;height:auto;display:block}
 .layout:has(#issues-detail:not([hidden])){grid-template-columns:1fr}
 .layout:has(#issues-detail:not([hidden])) nav{display:none}
 .matrix-missing{background:#3e3021;color:#ffd6a0;font-weight:600;text-align:center}
@@ -152,7 +152,7 @@ dialog textarea{width:100%;min-height:5rem}
 <button id="matrix-approve" type="button" class="primary" disabled>Approve selected</button>
 <button id="matrix-reject" type="button" disabled>Reject selected</button>
 </div>
-<div class="row"><button id="new-issue" type="button">New shared issue</button><button id="matrix-annotate" type="button" aria-pressed="false">Annotate images</button><span class="muted">Click a pixel or drag a rectangle on any preview. At 100%, images display at native pixel dimensions.</span></div>
+<div class="row"><button id="new-issue" type="button">New shared issue</button><button id="matrix-annotate" type="button" aria-pressed="false">Annotate images</button><span class="muted">Click a pixel or drag a rectangle on any preview. At 100%, one image pixel maps to one screen pixel.</span></div>
 <p id="matrix-selection" role="status"></p>
 <p id="matrix-error" role="status"></p>
 <p class="muted"><span id="matrix-save-status" role="status"></span> <button id="matrix-retry" type="button" hidden>Retry save</button></p>
@@ -170,6 +170,7 @@ dialog textarea{width:100%;min-height:5rem}
 <button id="rectangle" type="button" aria-pressed="false">Rectangle</button>
 <button id="annotate" type="button" aria-pressed="false">Annotate</button>
 <button id="undo" type="button" disabled>Undo stroke</button>
+<button id="clear-pixels" type="button" disabled title="Remove all painted pixel tolerances for this capture">Clear all painted pixels</button>
 </div>
 <label>Brush size<select id="brush"><option value="1">1 px</option><option value="3">3 px</option><option value="5">5 px</option><option value="9">9 px</option></select></label>
 <label>RGB limit<input id="limit" type="number" min="1" max="255" step="1" value="255" aria-describedby="limit-help"></label>
@@ -441,6 +442,7 @@ function updateStats() {
         number.format(exact - remaining) + " allowed · " + number.format(painted) + " pixels painted";
     elements.stats.dataset.clear = remaining === 0;
     elements.undo.disabled = !undo.length || !!stroke;
+    elements["clear-pixels"].disabled = !!stroke || !policy.cases[key]?.regions.length;
     announceCount(key, remaining);
 }
 function drawDifference() {
@@ -679,16 +681,22 @@ reviewForm.onsubmit = event => {
     if (!server) elements["review-note"].textContent = "Review saved in this browser";
     save(key);
 };
+function nativeSize(image, width, height) {
+    const ratio = nativeZoomRatio(1, window.devicePixelRatio);
+    image.style.width = width * ratio + "px";
+    image.style.height = height * ratio + "px";
+}
 function resizeView() {
     if (!picture) return;
     const {width:w, height:h} = picture;
     const zoom = elements.zoom.value;
+    const scale = nativeZoomRatio(zoom, window.devicePixelRatio);
     const fittedWidth = Math.min(900, ...viewports.map(viewport => viewport.clientWidth - 18),
         Math.max(w, w * Math.min(8, 480 / h)));
     for (const canvas of canvases) {
         canvas.style.maxWidth = zoom === "fit" ? "100%" : "none";
-        canvas.style.width = (zoom === "fit" ? (w === 1 ? 48 : fittedWidth) : w * Number(zoom)) + "px";
-        canvas.style.height = zoom === "fit" ? (w === 1 ? Math.min(600, h * 5) + "px" : "auto") : h * Number(zoom) + "px";
+        canvas.style.width = (zoom === "fit" ? (w === 1 ? 48 : fittedWidth) : w * scale) + "px";
+        canvas.style.height = zoom === "fit" ? (w === 1 ? Math.min(600, h * 5) + "px" : "auto") : h * scale + "px";
     }
 }
 function imageUrl(id, part) {
@@ -742,10 +750,15 @@ async function openCapture(next) {
     elements["geometry-gallery"].hidden = !renderedSize;
     elements["active-capture"].textContent = captureLabels(key).join(" · ");
     elements.undo.disabled = true;
+    elements["clear-pixels"].disabled = true;
     elements["save-review"].disabled = true;
     if (renderedSize) {
         elements["geometry-reference"].src = imageUrl(next, "reference");
         elements["geometry-rendered"].src = imageUrl(next, "rendered");
+        for (const [part, dimensions] of [["reference",size],["rendered",renderedSize]]) {
+            const image = elements["geometry-"+part];
+            nativeSize(image, ...dimensions);
+        }
         elements.stats.textContent = `Size mismatch · reference ${size.join(" × ")} · render ${renderedSize.join(" × ")}`;
         elements.stats.dataset.clear = false;
         notice("");
@@ -910,13 +923,36 @@ function finishStroke() {
     refresh();
     if (previous.size) syncCaptureVisibility(key);
 }
-elements.undo.onclick = () => {
-    const {previous, start} = picture.undo.pop();
-    for (const [i, limit] of previous) setPixel(i, limit);
+function clearPaintedPixels() {
+    if (!picture || stroke || !policy.cases[key]?.regions.length) return;
     const entry = policy.cases[key];
-    entry.regions.splice(start);
+    picture.undo.push({clearedRegions:entry.regions});
+    entry.regions = [];
+    picture.tolerance.fill(0);
+    discardEmptyEntry();
+    recount();
+    if (cursor) inspect(cursor);
+    matrixSignature = "";
+    save(key);
+    syncCaptureVisibility(key);
+}
+elements["clear-pixels"].onclick = clearPaintedPixels;
+elements.undo.onclick = () => {
+    if (!picture?.undo.length || stroke) return;
+    const {previous, start, clearedRegions} = picture.undo.pop();
+    if (clearedRegions) {
+        const entry = policy.cases[key] ??= {size:[picture.width,picture.height],regions:[]};
+        entry.regions = clearedRegions;
+        applyMask(key,picture,picture.tolerance);
+        recount();
+    } else {
+        for (const [i, limit] of previous) setPixel(i, limit);
+        const entry = policy.cases[key];
+        entry.regions.splice(start);
+    }
     discardEmptyEntry();
     if (cursor) inspect(cursor);
+    matrixSignature = "";
     save(key);
     refresh();
     syncCaptureVisibility(key);
@@ -1085,6 +1121,7 @@ function validReview(review) {
 const requested = new URLSearchParams(location.search).get("case");
 // Component-family view
 /* MATRIX START */
+function nativeZoomRatio(zoom, dpr = 1) { return Number(zoom) / (dpr || 1); }
 // Component families use the capture path as their schema. The theme and the
 // renderer are the two matrix axes; every remaining path segment identifies
 // the component and state, including any specialized comparison suffix.
@@ -1323,9 +1360,9 @@ function updateMatrixDisplay() {
         const w = image instanceof HTMLCanvasElement ? image.width : image.naturalWidth;
         const h = image instanceof HTMLCanvasElement ? image.height : image.naturalHeight;
         if (!w || !h) continue;
-        const ratio = zoom === "fit" ? fittedRatio : Number(zoom);
-        image.style.width = Math.max(1, w * ratio) + "px";
-        image.style.height = Math.max(1, h * ratio) + "px";
+        const ratio = zoom === "fit" ? fittedRatio : nativeZoomRatio(zoom, window.devicePixelRatio);
+        image.style.width = w * ratio + "px";
+        image.style.height = h * ratio + "px";
     }
 }
 function renderFamily(items) {
@@ -1691,13 +1728,13 @@ async function renderHistory() {
     if(!server||!rev){target.textContent="No archived before image. History starts with the next saved rejection or issue on the local server.";return;}
     const add=(label,image)=>{const figure=document.createElement("figure"),caption=document.createElement("figcaption");caption.textContent=label;figure.append(caption,image);target.append(figure);};
     for(const [part,label] of [["reference","Original reference"],["rendered","Before (saved render)"]]){
-        const image=new Image();image.src="/api/history?"+new URLSearchParams({case:id,revision:rev,part});image.alt=label+" unavailable";add(label,image);
+        const image=new Image();image.src="/api/history?"+new URLSearchParams({case:id,revision:rev,part});image.alt=label+" unavailable";image.onload=()=>nativeSize(image,image.naturalWidth,image.naturalHeight);add(label,image);
     }
     try{
         if(!captures[id])return;
         const image=captures[id].renderedSize?new Image():document.createElement("canvas");
-        if(captures[id].renderedSize)image.src=imageUrl(id,"rendered");
-        else{const decoded=await decodeCapture(id);image.width=decoded.width;image.height=decoded.height;image.getContext("2d").putImageData(decoded.rendered,0,0);}
+        if(captures[id].renderedSize){nativeSize(image,...captures[id].renderedSize);image.src=imageUrl(id,"rendered");}
+        else{const decoded=await decodeCapture(id);image.width=decoded.width;image.height=decoded.height;image.getContext("2d").putImageData(decoded.rendered,0,0);nativeSize(image,decoded.width,decoded.height);}
         if(historyCase===id&&elements["history-revision"].value===rev)add("After (latest render)",image);
     }catch(error){target.append(document.createTextNode(error.message));}
 }

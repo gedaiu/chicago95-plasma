@@ -390,12 +390,22 @@ def window_commands(work, applications, windows):
 def run_session(work, script, environment, screen, xwayland=False, scale=1, recording=False):
     """Run script in a nested KWin whose logical screen is screen, at scale device pixels per logical pixel."""
     (work / script.name).chmod(0o755)
-    if scale != 1:
-        # --scale only enlarges a virtual output; the output's own scale comes from KScreen.
-        scaled = work / f"scaled-{script.name}"
-        scaled.write_text(f"#!/bin/sh\nkscreen-doctor output.Virtual-0.scale.{scale} >/dev/null 2>&1\nexec {script}\n")
-        scaled.chmod(0o755)
-        script = scaled
+    # A desktop inherited from Setup may retain a different scale. Force
+    # the requested DPI even at 1x; verify KWin's actual output before any
+    # screenshot can be published. A failed scale command is not a comparison.
+    log_name = f"kwin-{'scaled-' if scale != 1 else ''}{script.stem}.log"
+    verified = work / f"{script.stem}-capture-scale.json"
+    verified.unlink(missing_ok=True)
+    wrapper = work / f"checked-{script.name}"
+    wrapper.write_text(
+        "#!/bin/sh\nset -eu\n"
+        f"kscreen-doctor output.Virtual-0.scale.{scale}\n"
+        f"kscreen-doctor -j | {quote(sys.executable)} {quote(str(REPO / 'tests/check_capture_scale.py'))} "
+        f"{scale} {quote(str(verified))}\n"
+        f"exec {quote(str(script))}\n"
+    )
+    wrapper.chmod(0o755)
+    script = wrapper
     command = [
         "timeout",
         "240",
@@ -412,8 +422,10 @@ def run_session(work, script, environment, screen, xwayland=False, scale=1, reco
         "--exit-with-session",
         str(script),
     ]
-    with open(work / f"kwin-{script.stem}.log", "w") as log:
+    with open(work / log_name, "w") as log:
         subprocess.run(command, env=environment, cwd=work, stdout=log, stderr=subprocess.STDOUT, check=False)
+    if not verified.is_file():
+        raise RuntimeError(f"Could not verify {scale * 96:g} DPI in nested KWin. See {work / log_name}")
 
 
 SETUP_OPTIONS = (

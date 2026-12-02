@@ -63,3 +63,19 @@ def test_desktop_with_another_setup_option_gets_its_own_setup(option):
 
 def test_setup_is_not_shared_between_looks():
     assert setup_key("luna", AERO) != setup_key("1998", AERO)
+
+
+@pytest.mark.parametrize("scale", (1, 1.25, 1.5, 2))
+def test_capture_dpi_matches_actual_compositor_output(scale):
+    from check_capture_scale import verify_output_scale
+
+    output = {"enabled": True, "connected": True, "scale": scale}
+    assert verify_output_scale({"outputs": [output]}, scale) == scale
+
+
+def test_capture_refuses_wrong_dpi():
+    from check_capture_scale import verify_output_scale
+
+    output = {"enabled": True, "connected": True, "scale": 1}
+    with pytest.raises(ValueError, match="expected 120 DPI, got 96 DPI"):
+        verify_output_scale({"outputs": [output]}, 1.25)

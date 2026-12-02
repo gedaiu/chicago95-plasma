@@ -166,7 +166,7 @@ def live_kwin(installed, visual_output):
         steps.extend(["move:350,270", "click:left", "move:600,110", "wait:0.6", "snapshot:caption-rest"])
         for index, point in enumerate(points):
             steps.extend([point, "wait:0.3", f"snapshot:caption-hover-{index}"])
-        session = installed(look, scale) if look == "luna" else installed(look)
+        session = installed(look, scale)
         maximized = kwin_maximized_window(artwork, look, *session.screen)
         restore = maximized.button_rects()["A"].center()
         steps.extend(
@@ -266,7 +266,7 @@ def compositor_radio(look, scale):
 def live_gtk(installed, visual_output):
     @cache
     def capture(look, scale, component="caption"):
-        session = installed(look, scale) if component == "caption" or look in (*CLASSIC, "luna") else installed(look)
+        session = installed(look, scale)
         home = session.work / "home"
         script = session.work / f"{component}-gtk.sh"
         commands = ["#!/bin/sh", "set -eu"]
@@ -943,8 +943,8 @@ def aero_caption_matte(request, installed, visual_output):
     matte = request.param
     path = visual_output / "win7" / "caption" / "kwin" / "mattes" / matte
     path.mkdir(parents=True, exist_ok=True)
-    session = installed("aero", aero_background=AERO_MATTES[matte], screen=(854, 640))
     scale = 1.5
+    session = installed("aero", scale, aero_background=AERO_MATTES[matte], screen=(854, 640))
     # Match the native capture's physical title-bar position. The logical
     # width rounds to a framebuffer one pixel wider than the VM.
     window = 160, 119, 669, 449
