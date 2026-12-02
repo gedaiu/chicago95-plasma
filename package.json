@@ -2,9 +2,10 @@
   "name": "chicago95-plasma-tooling",
   "private": true,
   "type": "module",
-  "description": "Lint and format tooling only; nothing here ships with the theme.",
+  "description": "Theme build, lint and format tooling for development.",
   "scripts": {
-    "lint:js": "eslint ."
+    "lint:js": "eslint .",
+    "build:css": "sass --no-error-css --no-source-map config/gtk/scss:config/gtk/css"
   },
   "devDependencies": {
     "@eslint/css": "^2.0.1",
@@ -13,6 +14,7 @@
     "@stylistic/eslint-plugin": "^5.10.0",
     "eslint": "^10.14.0",
     "jscpd": "^5.4.3",
+    "sass": "1.108.2",
     "typescript": "^6.0.3",
     "typescript-eslint": "^8.72.2"
   }

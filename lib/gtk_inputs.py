@@ -88,71 +88,9 @@ def classic_button_bevel_band(direction, role, start, end):
     )
 
 
-def classic_button_bevel_bands(start, end, leading, trailing):
-    # The right and bottom strokes own the corners of each bevel layer.
-    return tuple(
-        classic_button_bevel_band(direction, role, start, end)
-        for direction, role in (("left", trailing), ("top", trailing), ("right", leading), ("bottom", leading))
-    )
-
-
-def classic_gtk3_buttons(*, dpi=96):
-    rules = """/* Independent raised edges keep Cairo from mixing the corner colors. */
-button.text-button:not(.flat):not(:active):not(:checked) {
-  box-shadow:
-    inset 2px 0 @border_light, inset 0 2px @border_light,
-    inset -2px 0 @border_shade, inset 0 -2px @border_shade,
-    inset 1px 0 @border_bright, inset 0 1px @border_bright,
-    inset -1px 0 @border_dark, inset 0 -1px @border_dark;
-}
-button.text-button:not(.flat):not(.default):not(:active):not(:checked) {
-  border: none;
-  padding: 3px;
-}
-/* Keep the default ring within the button's allocation. */
-button.text-button.default:not(.flat):not(:active):not(:checked) {
-  border-color: #000000;
-  border-image: none;
-}
-button.text-button:active:not(.flat),
-button.text-button:checked:not(.flat) {
-  border: none;
-  border-image: none;
-  padding: 3px;
-  box-shadow:
-    inset 2px 0 @border_shade, inset 0 2px @border_shade,
-    inset -2px 0 @border_light, inset 0 -2px @border_light,
-    inset 1px 0 @border_dark, inset 0 1px @border_dark,
-    inset -1px 0 @border_bright, inset 0 -1px @border_bright;
-}
-button.text-button:active:not(.flat) > label {
-  padding: 2px 0 0 2px;
-}
-"""
-    if dpi == 120:
-        step = css_pixels(1, dpi)
-        bands = (
-            *classic_button_bevel_bands(0, step, "dark", "bright"),
-            *classic_button_bevel_bands(step, 2 * step, "shade", "light"),
-        )
-        rules += f"""
-button.text-button:not(.flat) > label {{
-  margin-top: -1px;
-  margin-bottom: 1px;
-}}
-button.text-button.toggle:checked:not(.flat):not(:disabled) > label {{
-  margin-top: 0;
-  margin-bottom: 0;
-}}
-button.text-button:active:not(.flat):not(:checked) {{
-  box-shadow: none;
-  background-color: @button_bg_color;
-  background-image: {", ".join(bands)};
-  background-origin: border-box;
-  background-clip: border-box;
-}}
-"""
-    return rules
+def classic_push_buttons(gtk, dpi):
+    suffix = "-120" if dpi == 120 else ""
+    return (Path(__file__).resolve().parents[1] / f"config/gtk/css/buttons-gtk{gtk}{suffix}.css").read_text()
 
 
 def classic_gtk3_controls_css(assets, *, dpi=96, colours=DEFAULT_BEVEL, look="1995"):

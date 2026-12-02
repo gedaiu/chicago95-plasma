@@ -1,0 +1,6 @@
+@use "classic-caption" with (
+  $gtk: 3,
+  $large: true,
+  $scaled-art: true,
+  $restore-highlight: true
+);

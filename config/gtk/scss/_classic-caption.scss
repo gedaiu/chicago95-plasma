@@ -1,0 +1,172 @@
+// Classic GTK 3 and GTK 4 share artwork and selectors. Entry points select
+// the geometry used by each toolkit at its native or fractional scale.
+$gtk: 4 !default;
+$large: false !default;
+$scaled-art: false !default;
+$restore-highlight: false !default;
+
+@mixin buttons($suffix: "") {
+  headerbar windowcontrols.start > button#{$suffix},
+  headerbar windowcontrols.end > button#{$suffix},
+  headerbar button.titlebutton#{$suffix} {
+    @content;
+  }
+}
+
+$height: 14px;
+@if $large {
+  $height: 14.4px; // 18 device pixels at 125%
+}
+
+@include buttons {
+  min-width: 16px;
+  min-height: $height;
+  padding: 0;
+  margin: 0;
+  border: none;
+  border-radius: 0;
+  box-shadow: none;
+  outline: none;
+  background-color: transparent;
+  background-repeat: no-repeat;
+  @if $large {
+    background-position: left top;
+  } @else {
+    background-position: center;
+  }
+  @if $scaled-art {
+    background-size: 16px auto;
+  } @else {
+    background-size: 16px $height;
+  }
+
+  // GTK's symbolic icon would otherwise add padding around the painted face.
+  > image {
+    opacity: 0;
+    min-width: 0;
+    min-height: 0;
+    padding: 0;
+    margin: 0;
+  }
+}
+
+@if $gtk == 4 {
+  headerbar:backdrop > windowhandle {
+    filter: none;
+  }
+}
+
+window:backdrop headerbar button:not(.flat):not(:disabled) label {
+  color: #000000;
+}
+
+@if $gtk == 4 {
+  @include buttons(".close") {
+    margin-left: 2px;
+    @if $large {
+      transform: translateX(0.4px);
+    }
+  }
+
+  // Only restored windows need a quarter-device-pixel translation.
+  @if $large {
+    window:not(.maximized) {
+      @include buttons {
+        transform: translate(0.2px, 0.2px);
+      }
+      @include buttons(".close") {
+        transform: translate(0.6px, 0.2px);
+      }
+    }
+  }
+} @else {
+  $pair-gap: 0px;
+  @if $large {
+    $pair-gap: 1px;
+  }
+  @if $scaled-art {
+    @include buttons(".minimize") {
+      min-width: 17px;
+      margin-left: -1px;
+      background-size: 17px auto;
+    }
+    window:not(.maximized) {
+      @include buttons(".maximize") {
+        background-position: center top;
+      }
+    }
+    @include buttons(".maximize:disabled") {
+      background-position: center top;
+    }
+  }
+
+  // GtkHeaderBar adds 6px between adjacent buttons in either text direction.
+  $adjacent: "headerbar.titlebar button.titlebutton + button.titlebutton";
+  @each $direction, $side in (ltr: left, rtl: right) {
+    #{$adjacent}:dir(#{$direction}) {
+      margin-#{$side}: $pair-gap - 6px;
+    }
+    #{$adjacent}.close:dir(#{$direction}) {
+      margin-#{$side}: -4px;
+    }
+    @if $scaled-art {
+      @if $direction == ltr {
+        #{$adjacent}.minimize:dir(ltr) {
+          margin-left: -6px;
+        }
+      }
+      window:not(.maximized) #{$adjacent}.maximize:dir(#{$direction}),
+      #{$adjacent}.maximize:disabled:dir(#{$direction}) {
+        min-width: 17px;
+        margin-#{$side}: -6px;
+      }
+    }
+  }
+}
+
+// The installer resolves each face against the current palette, DPI and GTK version.
+@mixin face($kind, $state) {
+  border: none;
+  box-shadow: none;
+  background-color: transparent;
+  background-image: url("caption/#{$kind}-#{$state}.svg");
+}
+
+@mixin button-states($kind, $class: $kind) {
+  @include buttons(".#{$class}") {
+    &,
+    &:hover,
+    &:backdrop {
+      @include face($kind, normal);
+    }
+
+    &:active {
+      @include face($kind, pressed);
+    }
+
+    &:disabled,
+    &:backdrop:disabled {
+      @include face($kind, disabled);
+    }
+  }
+}
+
+@each $kind in minimize, maximize, close {
+  @include button-states($kind);
+}
+
+// GTK keeps the maximize class when the action becomes Restore.
+window.maximized {
+  @include button-states(restore, maximize);
+}
+
+// Extend the raised 9x Restore bevel across its fractional backing samples.
+@if $restore-highlight {
+  window.maximized {
+    @include buttons(".maximize:not(:active):not(:disabled)") {
+      box-shadow:
+        -0.5px -0.5px 0 #ffffff,
+        0 -0.5px 0 #ffffff;
+    }
+  }
+}

@@ -38,24 +38,15 @@ from bevel import (  # noqa: E402
     svg,
 )
 
-# GTK 4 names the side of its window controls. GTK 3 and custom headers
-# expose the same actions as titlebutton widgets.
-CAPTION_BUTTONS = (
-    "headerbar windowcontrols.start > button",
-    "headerbar windowcontrols.end > button",
-    "headerbar button.titlebutton",
-)
+CAPTION_STYLES = Path(__file__).resolve().parents[1] / "config/gtk/css"
+CAPTION_ASSET_URL = re.compile(r'url\("caption/(\w+)-(normal|pressed|disabled)\.svg"\)')
+
 # 9x leaves 2px before the close button; minimize and maximize sit flush.
 CLOSE_GAP = 2
 # Room to paint the left bevel without shifting the 16px face or its glyph.
 GTK3_MINIMIZE_GUTTER = 1
-# At 120 DPI the native gap is three device pixels. GTK's two logical
-# pixels leave the Close face half a pixel off the compositor grid.
+# Native GTK 4 Close offset used to locate the face in compositor captures.
 CLOSE_OFFSET_120 = 0.4
-# Native GTK4 CSD at 125% starts a quarter device pixel before the raster grid.
-# Translate the entire face (not its background texture) so its final column
-# is not clipped against the button allocation.
-GTK4_CAPTION_SNAP_120 = gtk_geometry.css_pixels(0.25, 120)
 STRIP = "toolbarview > .top-bar headerbar:not(.default-decoration)"
 TITLE_H = 18
 # The toolbar starts 2px under the strip; the title and the buttons are lifted from its row by the same amount.
@@ -275,10 +266,6 @@ def face_url(kind, colours, pressed, disabled, assets, high_dpi, gtk4):
     return f'url("data:image/svg+xml;base64,{data}")'
 
 
-def buttons(suffix="", ancestor=""):
-    return ", ".join(f"{ancestor}{selector}{suffix}" for selector in CAPTION_BUTTONS)
-
-
 GTK4_ONLY = re.compile(r"(?<![\w-])(?:filter|-gtk-icon-size|border-spacing):[^;}]*;?\n?")
 
 
@@ -295,111 +282,21 @@ def rule(selector, **properties):
 def caption_css(face, light, shadow, dark, assets=None, dpi=96, *, gtk4=True):
     colours = (face, light, shadow, dark)
     high_dpi = dpi == 120
-    face_height = gtk_geometry.css_pixels(CAPTION_H_120, dpi) if high_dpi else CAPTION_H
     if assets is not None:
         assets.mkdir(parents=True, exist_ok=True)
-    gtk3_scaled = high_dpi and not gtk4 and assets is not None
-    rules = [
-        rule(
-            buttons(),
-            min_width=f"{CAPTION_W}px",
-            min_height=f"{face_height:g}px",
-            padding="0",
-            margin="0",
-            border="none",
-            border_radius="0",
-            box_shadow="none",
-            outline="none",
-            background_color="transparent",
-            background_repeat="no-repeat",
-            background_position="left top" if high_dpi else "center",
-            background_size=f"{CAPTION_W}px auto" if gtk3_scaled else f"{CAPTION_W}px {face_height:g}px",
-        ),
-        # libadwaita pads the glyph 4px a side, which would widen each button to 24px around the 16px face.
-        rule(buttons(" > image"), opacity="0", min_width="0", min_height="0", padding="0", margin="0"),
-        # 9x greyed only the title of an unfocused window: libadwaita fades its whole header to half strength, and the
-        # theme greys every label in it, the ones on raised grey buttons too, where they vanish.
-        rule("headerbar:backdrop > windowhandle", filter="none"),
-        rule("window:backdrop headerbar button:not(.flat):not(:disabled) label", color="#000000"),
-    ]
-    if gtk4:
-        rules.append(rule(buttons(".close"), margin_left=f"{CLOSE_GAP}px"))
-        if high_dpi:
-            snap = GTK4_CAPTION_SNAP_120
-            # A maximized window already starts on a whole device pixel.
-            rules.append(rule(buttons(".close"), transform=f"translateX({CLOSE_OFFSET_120:g}px)"))
-            restored = "window:not(.maximized) "
-            rules.append(rule(buttons(ancestor=restored), transform=f"translate({snap:g}px, {snap:g}px)"))
-            rules.append(rule(
-                buttons(".close", restored), transform=f"translate({CLOSE_OFFSET_120 + snap:g}px, {snap:g}px)",
-            ))
-    else:
-        if gtk3_scaled:
-            width = CAPTION_W + GTK3_MINIMIZE_GUTTER
-            rules.append(
-                rule(
-                    buttons(".minimize"), min_width=f"{width}px",
-                    margin_left=f"{-GTK3_MINIMIZE_GUTTER}px", background_size=f"{width}px auto",
-                )
-            )
-            rules.append(
-                rule(
-                    f"{buttons('.maximize', 'window:not(.maximized) ')}, {buttons('.maximize:disabled')}",
-                    background_position="center top",
-                )
-            )
-        # The 120-DPI Windows pair has about one logical pixel of separation.
-        # GTK 3 allocates the button positions in whole logical pixels.
-        pair_gap = int(high_dpi)
-        adjacent = gtk_geometry.GTK3_ADJACENT_CAPTION
-        rules.append(gtk_geometry.gtk3_caption_gaps(pair_gap, close_gap=CLOSE_GAP))
-        for direction, side in (("ltr", "left"), ("rtl", "right")):
-            margin = f"margin_{side}"
-            if high_dpi and assets is not None:
-                # Borrow the pair's one logical pixel of spacing so GTK can place the
-                # centered face on its half-logical-pixel backing grid without clipping.
-                if direction == "ltr":
-                    rules.append(
-                        rule(
-                            f"{adjacent}.minimize:dir(ltr)",
-                            margin_left=f"{pair_gap - gtk_geometry.GTK3_HEADER_SPACING - GTK3_MINIMIZE_GUTTER}px",
-                        )
-                    )
-                maximize = f"{adjacent}.maximize"
-                rules.append(
-                    rule(
-                        f"window:not(.maximized) {maximize}:dir({direction}), {maximize}:disabled:dir({direction})",
-                        min_width=f"{CAPTION_W + pair_gap}px",
-                        **{margin: f"{-gtk_geometry.GTK3_HEADER_SPACING}px"},
-                    )
-                )
-    faces = [(kind, f".{kind}", "") for kind in ("minimize", "maximize", "close")]
-    faces.append(("restore", ".maximize", "window.maximized "))
-    for kind, suffix, ancestor in faces:
-        for states, pressed, disabled in (
-            (("", ":hover", ":backdrop"), False, False),
-            ((":active",), True, False),
-            ((":disabled", ":backdrop:disabled"), False, True),
-        ):
-            selector = ", ".join(buttons(suffix + state, ancestor) for state in states)
-            rules.append(
-                rule(
-                    selector,
-                    border="none",
-                    box_shadow="none",
-                    background_color="transparent",
-                    background_image=face_url(kind, colours, pressed, disabled, assets, high_dpi, gtk4),
-                )
-            )
-    if gtk3_scaled and dark == "#000000":
-        # Extend the raised highlight through the fractional samples at the
-        # top and left of Restore's cell in a maximized GTK 3 header.
-        highlight = gtk_geometry.css_pixels(0.625, dpi)
-        rules.append(rule(
-            buttons(".maximize:not(:active):not(:disabled)", "window.maximized "),
-            box_shadow=f"-{highlight:g}px -{highlight:g}px 0 {HILIGHT}, 0 -{highlight:g}px 0 {HILIGHT}",
-        ))
-    return "".join(rules)
+    sheet = "gtk4" if gtk4 else "gtk3"
+    if high_dpi:
+        sheet += "-120"
+        if not gtk4 and assets is None:
+            sheet += "-inline"
+        elif not gtk4 and dark == "#000000":
+            sheet += "-9x"
+
+    def resolve_face(match):
+        kind, state = match.groups()
+        return face_url(kind, colours, state == "pressed", state == "disabled", assets, high_dpi, gtk4)
+
+    return CAPTION_ASSET_URL.sub(resolve_face, (CAPTION_STYLES / f"{sheet}.css").read_text())
 
 
 def gradient(colours):

@@ -4,13 +4,15 @@ from gtk4_classic import classic_gtk4_controls_css, device_bevel_shadow, fractio
 
 
 def test_fractional_button_rings_use_physical_pixel_lengths(tmp_path):
-    css = fractional_control_bevel_css(120)
-    assert "inset 0.8px 0 @border_bright" in css
-    assert "inset -1.6px 0 @border_shade" in css
-    assert "border: none;" in css and "padding: 3px;" in css
+    css = classic_gtk4_controls_css(tmp_path, look="1998", dpi=120)
+    selector = "button.text-button:not(.flat):not(:active):not(:checked):not(.default)"
+    raised = css.split(selector + " {", 1)[1].split("}", 1)[0]
+    assert "inset 0.8px 0 @border_bright" in raised
+    assert "inset -1.6px 0 @border_shade" in raised
+    assert "border: none;" in raised and "padding: 3px;" in raised
     assert "entry:not(.flat)" in css and "box.chicago95-stacked-spin" in css
     assert fractional_control_bevel_css(96) == ""
-    assert css in classic_gtk4_controls_css(tmp_path, look="1998", dpi=120)
+    assert fractional_control_bevel_css(120) in css
     assert "inset 1px" in device_bevel_shadow(96, (("bright", "dark"),))
 
 

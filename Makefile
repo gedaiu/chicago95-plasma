@@ -22,7 +22,7 @@ PRAGMA_JS_FILES := $(shell git ls-files '*.js' | xargs grep -l '^\.pragma' 2>/de
 XML_FILES := $(shell git ls-files '*.xml')
 # config/desktop/trash.desktop carries KDE's EmptyIcon key, which the validator does not know.
 DESKTOP_FILES := $(filter-out config/desktop/trash.desktop,$(wildcard config/applications/*.desktop config/autostart/*.desktop config/desktop/*.desktop splash/*/metadata.desktop))
-PRETTIER_GLOB := "**/*.{js,json,jsonc,yml,yaml,css,md}"
+PRETTIER_GLOB := "**/*.{js,json,jsonc,yml,yaml,css,scss,md}"
 
 # usable PROBE COMMAND: run COMMAND unless PROBE fails (tool missing); then skip, or fail under STRICT=1
 define usable
@@ -33,7 +33,12 @@ endef
 
 .PHONY: check coverage format lint lint-python lint-shell lint-qml lint-xml lint-desktop format-check format-python format-shell format-qml format-js format-prettier lint-js
 
-check: format-check lint
+check: format-check lint check-css
+
+.PHONY: check-css
+check-css: node_modules
+	@out=$$(mktemp -d) && trap 'rm -rf "$$out"' EXIT && \
+	  node_modules/.bin/sass --no-source-map "config/gtk/scss:$$out" && diff -ru config/gtk/css "$$out"
 
 # Branch coverage of the programs, including the ones the tests start as subprocesses.
 coverage:

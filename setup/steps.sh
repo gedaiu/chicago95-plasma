@@ -384,7 +384,7 @@ target, source = map(Path, sys.argv[1:3])
 sys.path.insert(0, str(source.parent.parent / "lib"))
 from classic_theme import CLASSIC_LOOKS
 from gtk_inputs import (
-    classic_checkbox_css, classic_gtk3_buttons, classic_gtk3_controls_css,
+    classic_checkbox_css, classic_gtk3_controls_css, classic_push_buttons,
     classic_radio_css, input_css,
 )
 from gtk_sliders import slider_css
@@ -415,7 +415,7 @@ if sys.argv[3] == "Chicago95":
     if sys.argv[4] == "3.0" or look in CLASSIC_LOOKS:
         block += classic_checkbox_css(assets, look, dpi=dpi, colours=colours, gtk3=sys.argv[4] == "3.0")
     if sys.argv[4] == "3.0":  # GTK 3 warns on every start about properties only GTK 4 knows
-        block += classic_gtk3_buttons(dpi=dpi)
+        block += classic_push_buttons(3, dpi)
         if look in CLASSIC_LOOKS:
             block += classic_gtk3_controls_css(assets, dpi=dpi, colours=colours, look=look)
         if look == "1995":

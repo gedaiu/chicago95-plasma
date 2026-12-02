@@ -1,0 +1,35 @@
+button.text-button:not(.flat):not(:active):not(:checked) {
+  box-shadow: inset 2px 0 @border_light, inset 0 2px @border_light, inset -2px 0 @border_shade, inset 0 -2px @border_shade, inset 1px 0 @border_bright, inset 0 1px @border_bright, inset -1px 0 @border_dark, inset 0 -1px @border_dark;
+}
+button.text-button:not(.flat):not(.default):not(:active):not(:checked) {
+  border: none;
+  padding: 3px;
+}
+button.text-button:active:not(.flat), button.text-button:checked:not(.flat) {
+  border: none;
+  border-image: none;
+  padding: 3px;
+  box-shadow: inset 2px 0 @border_shade, inset 0 2px @border_shade, inset -2px 0 @border_light, inset 0 -2px @border_light, inset 1px 0 @border_dark, inset 0 1px @border_dark, inset -1px 0 @border_bright, inset 0 -1px @border_bright;
+}
+button.text-button:active:not(.flat) > label {
+  padding: 2px 0 0 2px;
+}
+button.text-button:not(.flat) > label {
+  margin-top: -1px;
+  margin-bottom: 1px;
+}
+button.text-button.toggle:checked:not(.flat):not(:disabled) > label {
+  margin-top: 0;
+  margin-bottom: 0;
+}
+button.text-button:active:not(.flat):not(:checked) {
+  box-shadow: none;
+  background-color: @button_bg_color;
+  background-image: linear-gradient(to left, transparent 0px, @border_bright 0px, @border_bright 0.8px, transparent 0.8px), linear-gradient(to top, transparent 0px, @border_bright 0px, @border_bright 0.8px, transparent 0.8px), linear-gradient(to right, transparent 0px, @border_dark 0px, @border_dark 0.8px, transparent 0.8px), linear-gradient(to bottom, transparent 0px, @border_dark 0px, @border_dark 0.8px, transparent 0.8px), linear-gradient(to left, transparent 0.8px, @border_light 0.8px, @border_light 1.6px, transparent 1.6px), linear-gradient(to top, transparent 0.8px, @border_light 0.8px, @border_light 1.6px, transparent 1.6px), linear-gradient(to right, transparent 0.8px, @border_shade 0.8px, @border_shade 1.6px, transparent 1.6px), linear-gradient(to bottom, transparent 0.8px, @border_shade 0.8px, @border_shade 1.6px, transparent 1.6px);
+  background-origin: border-box;
+  background-clip: border-box;
+}
+button.text-button.default:not(.flat):not(:active):not(:checked) {
+  border-color: #000000;
+  border-image: none;
+}

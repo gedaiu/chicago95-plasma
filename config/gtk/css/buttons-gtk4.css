@@ -1,0 +1,11 @@
+button.text-button:not(.flat):active, button.text-button.toggle:not(.flat):checked {
+  box-shadow: inset 1px 0 @border_shade, inset 0 1px @border_shade, inset -1px 0 @border_light, inset 0 -1px @border_light;
+}
+button.text-button:not(.flat):not(.toggle):active > label {
+  padding: 2px 0 0 2px;
+}
+button.text-button.default:not(.flat):not(:active):not(:checked) {
+  border-color: #000000;
+  border-image: none;
+  box-shadow: inset 2px 0 @border_light, inset 0 2px @border_light, inset -2px 0 @border_shade, inset 0 -2px @border_shade, inset 1px 0 @border_bright, inset 0 1px @border_bright, inset -1px 0 @border_dark, inset 0 -1px @border_dark;
+}

@@ -25,3 +25,6 @@ plasmoids/org.chicago95.tasks/contents/ui/paging.js
 luna/gtk/Chicago95Luna/
 
 build/aero-native/
+
+# Compiled by npm run build:css and checked by make check-css.
+config/gtk/css/

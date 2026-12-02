@@ -1,0 +1,102 @@
+@use "sass:list";
+@use "sass:string";
+
+$gtk: 4 !default;
+$large: false !default;
+
+// GTK resolves these named colours from the user's palette.
+@function border-color($role) {
+  @return string.unquote("@border_#{$role}");
+}
+
+@function ring($width, $leading, $trailing) {
+  $light: border-color($leading);
+  $dark: border-color($trailing);
+  @return inset $width 0 $light, inset 0 $width $light, inset (-$width) 0 $dark, inset 0 (-$width) $dark;
+}
+
+@function band($direction, $role, $start, $end) {
+  $color: border-color($role);
+  @return linear-gradient(to $direction, transparent $start, $color $start, $color $end, transparent $end);
+}
+
+$raised: list.join(ring(2px, light, shade), ring(1px, bright, dark), comma);
+
+@if $gtk == 4 and $large {
+  $raised: list.join(ring(0.8px, bright, dark), ring(1.6px, light, shade), comma);
+}
+
+button.text-button {
+  @if $gtk == 3 {
+    &:not(.flat):not(:active):not(:checked) {
+      box-shadow: $raised;
+    }
+
+    &:not(.flat):not(.default):not(:active):not(:checked) {
+      border: none;
+      padding: 3px;
+    }
+
+    &:active:not(.flat),
+    &:checked:not(.flat) {
+      border: none;
+      border-image: none;
+      padding: 3px;
+      box-shadow: list.join(ring(2px, shade, light), ring(1px, dark, bright), comma);
+    }
+
+    &:active:not(.flat) > label {
+      padding: 2px 0 0 2px;
+    }
+
+    @if $large {
+      &:not(.flat) > label {
+        margin-top: -1px;
+        margin-bottom: 1px;
+      }
+
+      &.toggle:checked:not(.flat):not(:disabled) > label {
+        margin-top: 0;
+        margin-bottom: 0;
+      }
+
+      // Each stroke is one physical pixel on the 125% output. Trailing
+      // edges own the corners and must be painted first in the layer list.
+      &:active:not(.flat):not(:checked) {
+        box-shadow: none;
+        background-color: string.unquote("@button_bg_color");
+        background-image: band(left, bright, 0px, 0.8px), band(top, bright, 0px, 0.8px), band(right, dark, 0px, 0.8px),
+          band(bottom, dark, 0px, 0.8px), band(left, light, 0.8px, 1.6px), band(top, light, 0.8px, 1.6px),
+          band(right, shade, 0.8px, 1.6px), band(bottom, shade, 0.8px, 1.6px);
+        background-origin: border-box;
+        background-clip: border-box;
+      }
+    }
+  } @else {
+    &:not(.flat):active,
+    &.toggle:not(.flat):checked {
+      box-shadow: ring(1px, shade, light);
+    }
+
+    &:not(.flat):not(.toggle):active > label {
+      padding: 2px 0 0 2px;
+    }
+
+    @if $large {
+      &:not(.flat):not(:active):not(:checked):not(.default) {
+        border: none;
+        border-image: none;
+        padding: 3px;
+        box-shadow: $raised;
+      }
+    }
+  }
+
+  &.default:not(.flat):not(:active):not(:checked) {
+    border-color: #000000;
+    border-image: none;
+    @if $gtk == 4 {
+      box-shadow: $raised;
+    }
+  }
+}

@@ -7,6 +7,7 @@ if __package__:
         CLASSIC_SUNKEN_EDGES,
         classic_button_bevel_band,
         classic_combo_arrow_assets,
+        classic_push_buttons,
         classic_stacked_spin_css,
         classic_toggle_button_fill,
         classic_toggle_fill_asset,
@@ -21,6 +22,7 @@ else:
         CLASSIC_SUNKEN_EDGES,
         classic_button_bevel_band,
         classic_combo_arrow_assets,
+        classic_push_buttons,
         classic_stacked_spin_css,
         classic_toggle_button_fill,
         classic_toggle_fill_asset,
@@ -50,19 +52,7 @@ def fractional_control_bevel_css(dpi):
     raised = device_bevel_shadow(dpi, (("bright", "dark"), ("light", "shade")))
     sunken_inner = device_bevel_shadow(dpi, (("dark", "light"),))
     sunken = device_bevel_shadow(dpi, (("shade", "bright"), ("dark", "light")))
-    # The default ring stays a native border, with the two raised strokes
-    # painted at device-pixel widths inside it.
     return f"""
-button.text-button:not(.flat):not(:active):not(:checked):not(.default) {{
-  border: none;
-  border-image: none;
-  /* Keep the original 1px border + 2px content inset as padding. */
-  padding: 3px;
-  box-shadow: {raised};
-}}
-button.text-button.default:not(.flat):not(:active):not(:checked) {{
-  box-shadow: {raised};
-}}
 /* Entries retain their real outer border. Combo and stacked spin wells
    paint both inset rings in device-pixel units. */
 entry:not(.flat) {{
@@ -129,22 +119,7 @@ headerbar.chicago95-caption .title {{
   font-size: 11px;
   {title_alignment}
 }}
-button.text-button.default:not(.flat):not(:active):not(:checked) {{
-  border-color: #000000;
-  border-image: none;
-  box-shadow: inset 2px 0 @border_light, inset 0 2px @border_light,
-              inset -2px 0 @border_shade, inset 0 -2px @border_shade,
-              inset 1px 0 @border_bright, inset 0 1px @border_bright,
-              inset -1px 0 @border_dark, inset 0 -1px @border_dark;
-}}
-button.text-button:not(.flat):active,
-button.text-button.toggle:not(.flat):checked {{
-  box-shadow: inset 1px 0 @border_shade, inset 0 1px @border_shade,
-              inset -1px 0 @border_light, inset 0 -1px @border_light;
-}}
-button.text-button:not(.flat):not(.toggle):active > label {{
-  padding: 2px 0 0 2px;
-}}
+{classic_push_buttons(4, dpi)}
 button.text-button.toggle:not(.flat):checked {{
   background-color: @button_bg_color;
   background-origin: border-box;

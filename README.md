@@ -372,6 +372,12 @@ follow neither, so Setup also sets Wine's own DPI (`LogPixels` in the default
 `~/.config/environment.d/chicago95-scale.conf`. Run `winecfg` (Graphics,
 Screen resolution) for any other Wine prefix.
 
+## Editing classic GTK buttons
+
+The classic GTK themes share `config/gtk/scss/_classic-caption.scss` for window buttons and `config/gtk/scss/_push-buttons.scss` for push buttons. The entry points select toolkit and DPI variants. Run `npm ci` once, then `npm run build:css` after edits. Commit the SCSS and the compiled CSS together. `make check-css` checks that they agree.
+
+Setup reads the compiled sheet. SCSS defines the geometry and interaction states. Python selects the sheet for the toolkit and DPI and supplies the palette-specific SVGs. Installing a theme or changing it in Control Panel requires no Sass installation.
+
 ## Linting and formatting
 
 `make check` verifies formatting and lints every source file without changing anything; CI runs it. `make format` rewrites the files into the house style.
