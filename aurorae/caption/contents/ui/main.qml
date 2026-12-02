@@ -37,6 +37,20 @@ SystemAurorae {
     }
     readonly property Item caption: children.find(item => item.elide !== undefined
                                                        && item.textFormat !== undefined) ?? null
+    readonly property bool classicRestoredCaption: auroraeTheme.followsScheme && (outputScale === 1 || classicCaptionAt120Dpi)
+        && !decoration.client.maximized && caption !== null
+    Binding {
+        target: frame.caption
+        property: "anchors.leftMargin"
+        when: frame.classicRestoredCaption
+        value: frame.auroraeTheme.titleBorderLeft - 1 / frame.outputScale
+    }
+    Binding {
+        target: frame.caption
+        property: "anchors.topMargin"
+        when: frame.classicRestoredCaption
+        value: frame.auroraeTheme.titleEdgeTop + frame.padding.top - 1 / frame.outputScale
+    }
     Loader {
         parent: frame.caption ?? frame
         z: -1

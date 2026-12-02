@@ -131,7 +131,7 @@ def capture(session, scale, *, views=False, native_geometry=None, renderers=REND
                 frame = screenshot.crop(box)
             left, top = client_origin(frame, scale)
             sample = (
-                f"{renderer}-{state}" if (luna and renderer.startswith("gtk")) or (renderer == "gtk4" and scale != 1)
+                f"{renderer}-{state}" if renderer.startswith("gtk") and (luna or scale != 1)
                 else renderer
             )
             geometry = json.loads((work / f"gallery-{sample}-client.json").read_text())

@@ -3,6 +3,7 @@
   "start_menu_interaction": {"scale": 1.25},
   "start_menu_user": "Ref",
   "look": "1998",
+  "widget_gallery_title_colors": {"TITLE_ACTIVE": "#000080", "TITLE_INACTIVE": "#808080"},
   "motion": {"title_strip": "motion/title-strip.json"},
   "desktop_samples": {
     "screen": [1280, 1024],

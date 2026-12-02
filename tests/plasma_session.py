@@ -316,11 +316,13 @@ def desktop_file(folder, name, title, icon, extra=""):
     return path
 
 
-def link_children(source, target, copy=()):
+def link_children(source, target, copy=(), *, exclude=()):
     """target as a folder of links to source's entries (the named ones copied): Setup can write into
     target without reaching the user's files."""
     target.mkdir(parents=True, exist_ok=True)
     for entry in source.iterdir() if source.exists() else ():
+        if entry.name in exclude:
+            continue
         if entry.name in copy:
             if entry.is_dir():
                 shutil.copytree(entry, target / entry.name, symlinks=True)
@@ -330,12 +332,16 @@ def link_children(source, target, copy=()):
             (target / entry.name).symlink_to(entry.resolve())
 
 
-def link_user_assets(home):
+def link_user_assets(home, *, include_aero_vectors=True):
     """Provide private copies of the icon themes Setup writes and link its read-only inputs."""
     real = Path.home()
     link_children(real / ".local/share/fonts", home / ".local/share/fonts", copy=("Chicago95",))
     editable = ("Chicago95-Toolbar", "Windows-7", "Windows-7-SVG", "Windows-XP", "Windows-XP-Originals")
-    link_children(real / ".local/share/icons", home / ".local/share/icons", copy=editable)
+    # Only an Aero installation reads the prebuilt Windows 7 vector pack.
+    # Copying it into every classic home and reset snapshot costs nearly a
+    # gigabyte per session on a host with the complete pack installed.
+    exclude = () if include_aero_vectors else ("Windows-7-SVG",)
+    link_children(real / ".local/share/icons", home / ".local/share/icons", copy=editable, exclude=exclude)
     link_children(real / ".icons/Chicago95", home / ".icons/Chicago95", copy=("index.theme",))
     (home / ".themes").mkdir(exist_ok=True)
     (home / ".themes/Chicago95").symlink_to(CHICAGO95_SRC / "Theme/Chicago95")
@@ -496,7 +502,7 @@ def install(
             'exit 1\n'
         )
         systemd_run.chmod(0o755)
-    link_user_assets(home)
+    link_user_assets(home, include_aero_vectors=look == "aero" or dict(settings).get("ICONS") == "windows7")
     (home / ".config/plasma-welcomerc").write_text("[General]\nShouldShow=false\nLastSeenVersion=99.0.0\n")
     (home / ".config/networkmanagement.notifyrc").write_text("[Event/LimitedConnectivity]\nAction=\n")
     for size in TEST_ICON_SIZES:

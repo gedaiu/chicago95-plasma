@@ -2,6 +2,7 @@
 
 import json
 import sys
+from itertools import pairwise
 from pathlib import Path
 
 import pytest
@@ -280,3 +281,62 @@ def test_classic_horizontal_channel_has_reference_bevel(classic_ranges, state):
             (192, 192, 192),
             (255, 255, 255),
         ]
+
+
+@pytest.mark.parametrize(("theme", "look"), HIGH_DPI_CLASSIC_LOOKS)
+@pytest.mark.parametrize("axis", ("horizontal", "vertical", "disabled"))
+def test_classic_gtk4_stepper_art_matches_native_at_120_dpi(qt_app, tmp_path, theme, look, axis):
+    from classic_scrollbar import SCROLLBAR_STEPPER_120
+    from gtk_scrollbars import classic_gtk4_scrollbar_css
+    from PySide6.QtSvg import QSvgRenderer
+    from showcase import themed
+
+    disabled = axis == "disabled"
+    expected, *_ = native_control(theme, f"scrollbar/{axis}", views=disabled)
+    with themed(qt_app, look):
+        palette = qt_app.palette()
+        colours = {role: brush.color().name() for role, brush in (
+            ("face", palette.button()), ("light", palette.midlight()),
+            ("shadow", palette.dark()), ("dark", palette.shadow()),
+        )}
+    css = classic_gtk4_scrollbar_css(tmp_path, tmp_path / "checker.svg", dpi=120, colours=colours)
+    vertical = axis == "vertical"
+    directions = ("up", "down") if vertical else ("left", "right")
+    for end, direction in enumerate(directions):
+        path = tmp_path / f"scrollbar-{direction}-face{'-disabled' if disabled else ''}-120.svg"
+        assert path.as_uri() in css
+        svg = QSvgRenderer(str(path))
+        image = QImage(svg.defaultSize(), QImage.Format_RGB32)
+        painter = QPainter(image)
+        svg.render(painter)
+        painter.end()
+        actual = qimage_to_pil(image)
+        offset = (expected.height if vertical else expected.width) - SCROLLBAR_STEPPER_120 if end else 0
+        x, y = (0, offset) if vertical else (offset, 0)
+        cap = expected.crop((x, y, x + actual.width, y + actual.height))
+        assert ImageChops.difference(actual if look == "1998" else rgb565(actual), cap).getbbox() is None
+
+
+@pytest.mark.parametrize("horizontal", (True, False))
+def test_enlarged_classic_slider_tip_has_straight_sides(horizontal):
+    from classic_trackbar import win95_thumb_svg
+    from PySide6.QtCore import QByteArray
+    from PySide6.QtSvg import QSvgRenderer
+
+    svg = QSvgRenderer(QByteArray(win95_thumb_svg(horizontal, False, dpi=120).encode()))
+    scale = 4
+    image = QImage(svg.defaultSize() * scale, QImage.Format_ARGB32)
+    image.fill(Qt.transparent)
+    painter = QPainter(image)
+    svg.render(painter)
+    painter.end()
+
+    # Each output scanline across the straight tip must narrow by one pixel
+    # on either side, including scanlines between the original pixel centres.
+    edges = []
+    for row in range(21 * scale, 25 * scale):
+        ink = [col for col in range(13 * scale)
+               if image.pixelColor(col if horizontal else row, row if horizontal else col).alpha() >= 128]
+        edges.append((ink[0], ink[-1]))
+    assert all((left + 1, right - 1) == following
+               for (left, right), following in pairwise(edges))

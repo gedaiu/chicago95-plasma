@@ -121,7 +121,12 @@ combobox:disabled > box > button.combo:only-child > box > arrow,
 dropdown:disabled > button.toggle > box > arrow {
   background-image: url("combo-arrow-disabled.svg");
 }
-menubar > menuitem, popovermenubar > item {
+menubar {
+  padding: 0;
+  background: linear-gradient(to bottom, #fefeff, #e5eaf5 31%, #d3daed 31%, #d3daed 49%, #e1e6f6);
+  border-bottom: 1px solid #b6bccc;
+}
+menubar > menuitem, menubar > item {
   padding-top: 1px;
   padding-bottom: 1px;
   min-height: 0;
@@ -167,8 +172,9 @@ row:selected {
   color: white;
 }
 toolbar, .toolbar {
-  background-image: linear-gradient(to bottom, #fafcfe, #e5edf5);
-  border-bottom: 1px solid #b6c4d1;
+  padding: 0;
+  background: #f0f0f0;
+  border: none;
 }
 toolbar button.flat, headerbar button.flat, .toolbar button.flat {
   background: transparent;
@@ -178,8 +184,8 @@ toolbar button.flat, headerbar button.flat, .toolbar button.flat {
 toolbar > toolbutton > button,
 .toolbar > button.flat {
   min-height: 18px;
-  padding-top: 1px;
-  padding-bottom: 1px;
+  padding: 0 4px;
+  margin: 0;
 }
 scale {
   margin: 0;

@@ -899,6 +899,8 @@ flyout and leaves the choice pending. The guest's resolution stayed at 800×600.
 
 Each directory under `themes/*/widget-gallery/` contains four full window captures from the corresponding Windows VM. Windows 95 ran at 96 DPI, Windows 98, 2000, XP Classic and XP Luna at 120 DPI, and Windows 7 Aero at 144 DPI. The Windows 7 WDDM guest reported active desktop composition. Its windows and the Linux windows were captured over a black backdrop so the glass samples have the same background. The executable creates Win32 and common-controls widgets and requests visual styles where the guest supports them. The guest supplies the font, decoration, colors and control metrics. The fixture sends `DEFAULT_GUI_FONT` to its child controls. At 120 DPI the Windows 98, 2000, XP Classic and XP Luna captures have identical MS Sans Serif glyph masks for the button, label, entry and labelled checkbox. The Linux gallery therefore explicitly requests the imported 120-DPI stock bitmap font for its client controls; this does not replace the desktop's Tahoma font or caption font.
 
+The Win32 gallery registers its window class without an icon. The Qt and GTK gallery clients use the corresponding default application artwork in the caption. The XP and Windows 7 application PNGs in `data/icons/` come from group 100, language 1033, of the respective reference guest's `System32/user32.dll`. Each is the largest extracted frame (48 × 48, 32 bpp).
+
 To refresh a reference, build the fixture with Clang, LLD, llvm-rc and the MinGW i686 headers and import libraries. Set `MINGW32_SYSROOT` to the MinGW sysroot if necessary.
 
 ```sh

@@ -87,3 +87,29 @@ def test_layout_is_the_measured_windows_7_frame():
         "ButtonWidthClose": 50,
         "ButtonSpacing": -1,
     }
+
+
+def test_kwin_restored_frame_uses_vm_margins_at_144_dpi(qt_app, tmp_path):
+    import json
+    from shutil import copyfile
+
+    from js_library import call, load_js_library
+
+    rc = configparser.ConfigParser()
+    rc.optionxform = str
+    rc.read(THEME / "Chicago95Aerorc")
+    values = {key[0].lower() + key[1:]: int(value) for key, value in rc["Layout"].items()}
+    (tmp_path / "Layout.js").write_text("var values = " + json.dumps(values))
+    copyfile(REPO / "aurorae/Theme.js", tmp_path / "Theme.js")
+    engine = load_js_library(tmp_path / "Theme.js")
+    engine.evaluate("var Qt = { AlignLeft: 1, AlignVCenter: 128 }")
+    native = json.loads((REPO / "tests/references/themes/win7/widget-gallery/geometry.json").read_text())
+    scale = native["dpi"] / 96
+    frame = call(engine, "metrics", 3, 1, scale)
+    left, top = native["client"][:2]
+    assert [frame[key] * scale for key in ("borderLeft", "borderRight", "borderBottom", "borderTop")] == [
+        left, left, left, top
+    ]
+    assert frame["borderLeftMaximized"] == 0
+    assert call(engine, "metrics", 0, 1, scale)["borderLeft"] == 0
+    assert call(engine, "metrics", 3, 1, 1)["borderLeft"] == 6

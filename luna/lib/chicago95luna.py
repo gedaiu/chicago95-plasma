@@ -953,6 +953,12 @@ PIXEL_METRICS = {
 
 
 class LunaStyle(QProxyStyle):
+    def drawItemText(self, painter, rect, flags, palette, enabled, text, role=QPalette.NoRole):
+        from chicago95ui import draw_stock_bitmap_label
+
+        if not draw_stock_bitmap_label(painter, rect, flags, palette, enabled, text, role):
+            super().drawItemText(painter, rect, flags, palette, enabled, text, role)
+
     def __init__(self):
         super().__init__("Fusion")
         self.primitive_painters = {

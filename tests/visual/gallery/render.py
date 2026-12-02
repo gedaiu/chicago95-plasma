@@ -14,6 +14,17 @@ native_path = Path("gallery-native.json")
 native = json.loads(native_path.read_text()) if native_path.is_file() else {}
 scale = float(os.environ.get("GALLERY_SCALE", "1"))
 
+REPO = Path(__file__).resolve().parents[3]
+
+
+def default_application_icon(look):
+    flags = REPO / "plasmoids/org.chicago95.start/contents/images"
+    if look in ("1995", "2000"):
+        return flags / "logo-flag-16.png"
+    if look == "1998":
+        return flags / "logo-flag-win98-20.png"
+    return REPO / "data/icons" / ("windows-7-application.png" if look == "aero" else "windows-xp-application.png")
+
 
 def stock_control_font(look, scale):
     """The Win32 fixture explicitly sends DEFAULT_GUI_FONT to its children.
@@ -40,7 +51,7 @@ def gtk_gallery(version):
     import gi
 
     gi.require_version("Gtk", f"{version}.0")
-    from gi.repository import GLib, Gtk
+    from gi.repository import Gio, GLib, Gtk
 
     sys.path.insert(0, str(Path.home() / ".local/lib/chicago95"))
     from classic_input_geometry import classic_password_character
@@ -52,13 +63,13 @@ def gtk_gallery(version):
     classic = look in CLASSIC_LOOKS
     window = Gtk.Window(title="Controls")
     header = Gtk.HeaderBar()
-    if classic:
+    if look:
         caption = Gtk.Box(spacing=2)
-        icon = (
-            Path(__file__).resolve().parents[3]
-            / "plasmoids/org.chicago95.start/contents/images/logo-flag-16.png"
-        )
-        image = Gtk.Image.new_from_file(str(icon))
+        # Win32 supplies its default application icon when the gallery class
+        # has no hIcon. Give GTK the same icon at the ordinary menu allocation.
+        icon = Gio.FileIcon.new(Gio.File.new_for_path(str(default_application_icon(look))))
+        image = Gtk.Image.new_from_gicon(icon) if modern else Gtk.Image.new_from_gicon(icon, Gtk.IconSize.MENU)
+        image.set_pixel_size(16)
         label = Gtk.Label(label=window.get_title())
         if modern:
             header.add_css_class("chicago95-caption")
@@ -76,13 +87,14 @@ def gtk_gallery(version):
         # Keep the bitmap-derived caption glyphs on the device grid.
         label.get_pango_context().set_round_glyph_positions(True)
     if modern:
-        if not classic:
+        if not look:
             header.set_title_widget(Gtk.Label(label="Controls"))
         header.set_show_title_buttons(True)
     else:
         # GTK 3 copies this title to the window even with a custom title widget.
         header.set_title(window.get_title())
-        if classic and scale == 1:
+        if (classic and scale == 1) or look == "aero":
+            # The reference window has a single caption line.
             header.set_has_subtitle(False)
         header.set_show_close_button(True)
     window.set_titlebar(header)
@@ -151,7 +163,7 @@ def gtk_gallery(version):
             widgets[key] = menu
             continue
         if kind in ("toolbar", "status-bar", "tree", "table"):
-            widget = gtk_views(Gtk, kind, modern, classic=classic)
+            widget = gtk_views(Gtk, kind, modern, classic=classic, icon_size=round(16 / scale) if not classic else 16)
         elif kind == "button":
             widget = Gtk.ToggleButton(label="Button") if state == "toggled" else Gtk.Button(label="Button")
             if state == "toggled":
@@ -359,7 +371,7 @@ def gtk_gallery(version):
     GLib.timeout_add(300, record_client)
     if os.environ.get("GALLERY_LOOK") == "luna" or modern:
         GLib.timeout_add(50, record_requested_client)
-    if modern and scale != 1:
+    if scale != 1:
         GLib.timeout_add(50, align_requested_client)
     GLib.timeout_add(100, select_text)
     GLib.MainLoop().run()
@@ -368,6 +380,7 @@ def gtk_gallery(version):
 def qt_gallery():
     from PySide6 import QtWidgets as W
     from PySide6.QtCore import QPoint, Qt, QTimer
+    from PySide6.QtGui import QIcon
 
     sys.path.insert(0, str(Path.home() / ".local/lib/chicago95"))
     import chicago95ui
@@ -378,6 +391,7 @@ def qt_gallery():
 
     app = W.QApplication([])
     chicago95ui.apply_style(app)
+    app.setWindowIcon(QIcon(str(default_application_icon(look))))
     window = W.QWidget()
     window.setWindowTitle("Controls")
     root = window
@@ -417,7 +431,7 @@ def qt_gallery():
             widgets[key] = menu
             continue
         if kind in ("toolbar", "status-bar", "tree", "table"):
-            widget = qt_views(W, window, kind, classic=classic)
+            widget = qt_views(W, window, kind, classic=classic, icon_size=round(16 / scale) if not classic else 16)
         elif kind == "button":
             widget = W.QPushButton("Button", window)
             widget.setDefault(state == "default")

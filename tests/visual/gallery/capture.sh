@@ -55,25 +55,29 @@ EOF
             if grep -Fq "gallery-bounds [\"$renderer\",\"$state\"" "$GALLERY_LOG"; then break; fi
         done
         grep -Fq "gallery-bounds [\"$renderer\",\"$state\"" "$GALLERY_LOG"
-        if [[ "$renderer" == gtk4 && "$GALLERY_SCALE" != "1" && "$GALLERY_SCALE" != "1.0" ]]; then
+        if [[ "$renderer" == gtk* && "$GALLERY_SCALE" != "1" && "$GALLERY_SCALE" != "1.0" ]]; then
             # The app's first allocation occurs before KWin moves the surface.
             # Fit the real child allocations to the native device dimensions
             # using the final surface origin, then record the settled layout.
-            python3 - "$GALLERY_LOG" "$state" <<'PYALIGN'
+            python3 - "$GALLERY_LOG" "$renderer" "$state" <<'PYALIGN'
 import json, sys
 from pathlib import Path
-prefix = 'gallery-bounds ["gtk4",' + json.dumps(sys.argv[2])
+renderer, state = sys.argv[2:]
+prefix = "gallery-bounds " + json.dumps([renderer, state], separators=(",", ":"))[:-1] + ","
 lines = Path(sys.argv[1]).read_text(errors="replace").splitlines()
 record = next(json.loads(line.split("gallery-bounds ", 1)[1]) for line in reversed(lines) if prefix in line)
-Path("gallery-gtk4-align").write_text(json.dumps(record[-2:]))
+request = Path(f"gallery-{renderer}-align")
+staging = request.with_suffix(".tmp")
+staging.write_text(json.dumps(record[-2:]))
+staging.replace(request)
 PYALIGN
             for attempt in $(seq 1 30); do
-                [ ! -e gallery-gtk4-align ] && break
+                [ ! -e "gallery-$renderer-align" ] && break
                 kill -0 "$child"
                 sleep .1
             done
-            test ! -e gallery-gtk4-align
-            cp gallery-gtk4-client.json "gallery-gtk4-$state-client.json"
+            test ! -e "gallery-$renderer-align"
+            cp "gallery-$renderer-client.json" "gallery-$renderer-$state-client.json"
         fi
         if [ "$state" = interaction ]; then
             if [ "$renderer" = gtk4 ]; then

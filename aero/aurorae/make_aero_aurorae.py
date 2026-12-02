@@ -432,7 +432,7 @@ LARGE_CAPTION_PATHS = {
 
 DOUBLE_DENSITY_STRAIGHT_GLYPHS = {
     "minimize": rect(20, 23, 21, 5),
-    "maximize": rect(15, 9, 24, 19) + rect(20, 13, 13, 11),
+    "maximize": rect(14, 9, 25, 19) + rect(20, 13, 13, 11),
 }
 # GTK rasterizes this glyph on a 2× grid before the compositor scales it.
 GTK_RESTORE_PATH = "M14,6h15v14h-2V8H14z " + rect(11, 9, 15, 13) + rect(15, 13, 7, 5)

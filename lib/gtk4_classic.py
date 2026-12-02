@@ -114,6 +114,8 @@ def classic_gtk4_controls_css(assets, *, look, dpi=96, colours=DEFAULT_BEVEL):
         )
     # Keep the Windows 98 bitmap font's vertical strokes off the rounding boundary.
     toggle_caption = "  transform: translateX(0.2px);\n" if look == "1998" and dpi == 120 else ""
+    # The native classic baseline is one output row below the GTK 4 default at 120 DPI.
+    title_alignment = "transform: translateY(0.8px);" if dpi == 120 else ""
     group = "frame:not(.view):not(.border-inset):not(.border-outset):not(.border-ridge)"
     list_box = "list:not(.navigation-sidebar):not(.boxed-list):not(.boxed-list-separate)"
     return f"""
@@ -125,6 +127,7 @@ window:backdrop headerbar.chicago95-caption {{
 headerbar.chicago95-caption .title {{
   padding: 0;
   font-size: 11px;
+  {title_alignment}
 }}
 button.text-button.default:not(.flat):not(:active):not(:checked) {{
   border-color: #000000;

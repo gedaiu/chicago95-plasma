@@ -11,6 +11,10 @@ function metrics(borderSize, buttonSize, aeroScale = 0) {
         const minimumEdge = borderSize === 3 && theme.followsScheme ? Math.min(minimum, theme[key]) : minimum
         theme[key] = borderSize === 1 && edge !== "Bottom" ? 0
             : Math.min(maximum, Math.max(minimumEdge, theme[key]))
+        // The Aero normal frame at 144 DPI has an eleven-device-pixel
+        // resize border. Keep explicit thin and oversized KWin presets.
+        if (borderSize === 3 && aeroScale === 1.5)
+            theme[key] = 11 / aeroScale
         theme[key + "Maximized"] = 0
     }
     theme.horizontalAlignment = Qt.AlignLeft
@@ -26,6 +30,8 @@ function metrics(borderSize, buttonSize, aeroScale = 0) {
     }
     const height = Math.max(theme.titleHeight, theme.buttonHeight * theme.buttonSizeFactor + theme.buttonMarginTop)
     theme.borderTop = height + theme.titleEdgeTop + theme.titleEdgeBottom
+    if (aeroScale === 1.5 && buttonSize === 1)
+        theme.borderTop = 44 / aeroScale
     theme.borderTopMaximized = height + theme.titleEdgeTopMaximized + theme.titleEdgeBottomMaximized
     // Raise the optical centre of the lettering one pixel within the full glass frame.
     if (aeroScale > 0)

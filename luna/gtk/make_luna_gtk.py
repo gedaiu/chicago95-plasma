@@ -843,7 +843,10 @@ def window_frame_css(gtk3, dpi):
     )
     if dpi == 120:
         title_padding = "0 4px 1px" if gtk3 else "1px 4px 2px"
-        rules += block(f"{restored_csd(False)} headerbar.titlebar", padding=title_padding)
+        # A custom single-line GTK 3 title has no subtitle row contributing
+        # to its natural minimum. Keep the 36-device-pixel restored caption.
+        sizing = {"min_height": "28px"} if gtk3 else {}
+        rules += block(f"{restored_csd(False)} headerbar.titlebar", padding=title_padding, **sizing)
     return rules
 
 

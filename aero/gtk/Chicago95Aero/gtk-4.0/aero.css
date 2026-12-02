@@ -25,7 +25,7 @@
    the same allocation, including when the file pane also hosts a tab strip. */
 .nautilus-window toolbarview > .top-bar .collapse-spacing { padding-top: 0; padding-bottom: 0; }
 .nautilus-window .top-bar headerbar {
-  min-height: 32px;
+  min-height: 42px;
   background: linear-gradient(to bottom, #7cbced 1px, #61aee7 55%, #5aa6e1);
   box-shadow: none;
   border-radius: 0;
@@ -43,6 +43,7 @@
 }
 /* The header's 6px end padding supplies the Aero caption group's outer inset. */
 .nautilus-window headerbar windowcontrols.end { margin-top: 6px; margin-bottom: 6px; }
+.nautilus-window.maximized headerbar windowcontrols.end { margin-top: 8px; margin-bottom: 4px; }
 /* Nautilus puts Back and Forward in the history stack on the start side of
    the header. Use the same navigation artwork as the installed GTK 3 theme. */
 .nautilus-window headerbar box.start > stack > widget > box > button.image-button {

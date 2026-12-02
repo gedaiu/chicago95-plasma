@@ -234,6 +234,10 @@ headerbar button.titlebutton:active, headerbar button.titlebutton:disabled {
   transition-duration: 0ms; box-shadow: none;
 }
 """)
+        if dpi == NATIVE_CAPTION_DPI:
+            # Leave room for the bottom rule within the restored 44px caption.
+            margin = math.floor(css_pixels(44, dpi)) - 1 - FACE_HEIGHT
+            rules.append(f"window:not(.maximized) headerbar button.titlebutton {{ margin-bottom: {margin}px; }}")
     rules.append(f"""
 window.maximized:not(.nautilus-window) headerbar windowcontrols button,
 window.maximized:not(.nautilus-window) headerbar button.titlebutton {{

@@ -726,7 +726,10 @@ def gallery_pair(theme, installed, visual_output, *, views=False):
                 # The guest's screenshot already contains the expanded 5:6:5 channel values.
                 assert ImageChops.difference(image, rgb565(image)).getbbox() is None
             native[state] = gallery.GalleryFrame(image, tuple(geometry["client"]), geometry["controls"])
-    session = installed(metadata["look"], scale, screen=(820, 580))
+    # The 256-color Windows 98 capture uses solid title bars. Install its
+    # recorded colors through Setup just as for the native Run dialog.
+    colors = tuple(metadata.get("widget_gallery_title_colors", {}).items())
+    session = installed(metadata["look"], scale, screen=(820, 580), settings=colors)
     renderers = tuple(os.environ.get("CHICAGO95_GALLERY_RENDERERS", ",".join(gallery.RENDERERS)).split(","))
     assert set(renderers) <= set(gallery.RENDERERS) and renderers
     frames = gallery.capture(session, scale, views=views, native_geometry=geometry, renderers=renderers)

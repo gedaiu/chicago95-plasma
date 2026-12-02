@@ -21,43 +21,39 @@ def gtk_menu(Gtk, modern):
     return bar
 
 
-def gtk_views(Gtk, kind, modern, *, classic=False):
+def gtk_views(Gtk, kind, modern, *, classic=False, icon_size=16):
     if kind == "toolbar":
         toolbar = Gtk.Box() if modern else Gtk.Toolbar()
         if modern:
             toolbar.add_css_class("toolbar")
-            if classic:
-                toolbar.add_css_class("flat")
-                toolbar.set_overflow(Gtk.Overflow.HIDDEN)
+            toolbar.add_css_class("flat")
+            toolbar.set_overflow(Gtk.Overflow.HIDDEN)
         else:
-            toolbar.set_style(Gtk.ToolbarStyle.BOTH if classic else Gtk.ToolbarStyle.TEXT)
-            if classic:
-                toolbar.set_icon_size(Gtk.IconSize.SMALL_TOOLBAR)
+            toolbar.set_style(Gtk.ToolbarStyle.BOTH)
+            toolbar.set_icon_size(Gtk.IconSize.SMALL_TOOLBAR)
         for text in ("Back", "Next", "Open"):
             if modern:
                 button = Gtk.Button(label=text)
                 button.add_css_class("flat")
-                if classic:
-                    # A flat Win32 toolbar keeps the image lane even on a text-only action.
-                    contents = Gtk.Box(orientation=Gtk.Orientation.VERTICAL)
-                    icon = Gtk.Image()
-                    icon.set_size_request(-1, 16)
-                    contents.append(icon)
-                    contents.append(Gtk.Label(label=text))
-                    button.set_child(contents)
-                    button.add_css_class("text-below")
+                # A flat Win32 toolbar keeps the image lane even on a text-only action.
+                contents = Gtk.Box(orientation=Gtk.Orientation.VERTICAL)
+                icon = Gtk.Box()
+                icon.set_size_request(-1, icon_size)
+                contents.append(icon)
+                contents.append(Gtk.Label(label=text))
+                button.set_child(contents)
+                button.add_css_class("text-below")
                 toolbar.append(button)
             else:
                 button = Gtk.ToolButton(label=text)
-                if classic:
-                    # I_IMAGENONE reserves the toolbar's 16px image row without drawing an icon.
-                    icon = Gtk.Image()
-                    icon.set_size_request(16, 16)
-                    button.set_icon_widget(icon)
-                    button.set_homogeneous(False)
+                # I_IMAGENONE reserves the toolbar's 16px image row without drawing an icon.
+                icon = Gtk.Box()
+                icon.set_size_request(icon_size, icon_size)
+                button.set_icon_widget(icon)
+                button.set_homogeneous(False)
                 toolbar.insert(button, -1)
             button.set_sensitive(text != "Next")
-        if not modern and classic:
+        if not modern:
             # Win32's CCS_NORESIZE keeps this toolbar shorter than its contents.
             viewport = Gtk.ScrolledWindow()
             viewport.set_policy(Gtk.PolicyType.EXTERNAL, Gtk.PolicyType.EXTERNAL)
@@ -182,21 +178,20 @@ def gtk_data_view(Gtk, view):
     return frame
 
 
-def qt_views(W, window, kind, *, classic=False):
+def qt_views(W, window, kind, *, classic=False, icon_size=16):
     if kind == "toolbar":
         bar = W.QToolBar(window)
-        if classic:
-            from PySide6.QtCore import QSize, Qt
-            from PySide6.QtGui import QIcon, QPixmap
+        from PySide6.QtCore import QSize, Qt
+        from PySide6.QtGui import QIcon, QPixmap
 
-            # An I_IMAGENONE button still reserves the default 16px image row in this Win32 toolbar.
-            bar.setToolButtonStyle(Qt.ToolButtonTextUnderIcon)
-            bar.setIconSize(QSize(16, 16))
-            image = QPixmap(bar.iconSize())
-            image.fill(Qt.transparent)
-            icon = QIcon(image)
+        # An I_IMAGENONE button still reserves the default 16px image row in this Win32 toolbar.
+        bar.setToolButtonStyle(Qt.ToolButtonTextUnderIcon)
+        bar.setIconSize(QSize(icon_size, icon_size))
+        image = QPixmap(bar.iconSize())
+        image.fill(Qt.transparent)
+        icon = QIcon(image)
         for text in ("Back", "Next", "Open"):
-            action = bar.addAction(icon, text) if classic else bar.addAction(text)
+            action = bar.addAction(icon, text)
             action.setEnabled(text != "Next")
         return bar
     if kind == "status-bar":

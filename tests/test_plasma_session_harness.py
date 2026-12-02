@@ -38,6 +38,21 @@ def test_users_cloned_icon_set_is_linked_into_the_session_home_so_setup_clones_n
     assert (session / "src/Windows-XP").resolve() == user / "src/Windows-XP"
 
 
+@pytest.mark.parametrize("include_vectors", (True, False))
+def test_nested_setup_copies_aero_vector_pack_only_when_used(tmp_path, monkeypatch, include_vectors):
+    user, session = tmp_path / "user", tmp_path / "session"
+    icons = Path(".local/share/icons")
+    for pack in ("Windows-7-SVG", "Windows-XP"):
+        source = user / icons / pack
+        source.mkdir(parents=True)
+        (source / "index.theme").write_text("[Icon Theme]")
+    monkeypatch.setenv("HOME", str(user))
+
+    link_user_assets(session, include_aero_vectors=include_vectors)
+    assert (session / icons / "Windows-7-SVG/index.theme").exists() == include_vectors
+    assert (session / icons / "Windows-XP/index.theme").read_text() == "[Icon Theme]"
+
+
 AERO = {"taskbar_style": "aero", "settings": [("DECORATION", "aero")], "screen": (1024, 768)}
 
 

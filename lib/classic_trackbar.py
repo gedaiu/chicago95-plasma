@@ -21,39 +21,32 @@ TRACK_INSET_120 = 9
 TRACK_TOP_120 = 12
 
 
-def stepped_polygon(rows):
-    """Trace the perimeter of successive spans, joining straight edges."""
-    sides = [[], []]
-    for y, left, right in rows:
-        for index, edge in enumerate((left, right)):
-            side = sides[index]
-            if not side or side[-1][0] != edge:
-                if side:
-                    side.append((side[-1][0], y))
-                side.append((edge, y))
-    for side in sides:
-        side.append((side[-1][0], y + 1))
-    return (*sides[0], *reversed(sides[1]))
-
-
 def thumb_layers_120(horizontal, *, extended_tip):
-    """A two-line bevel, straight body and a six-step tip in device pixels."""
-    tip = THUMB_HEIGHT_120 - 6
+    """The five-sided 120-DPI grip and its parallel 45-degree bevels."""
+    # The sloping edges meet the straight body between device-pixel centres.
+    # This leaves one dark pixel at the apex at 120 DPI and a straight
+    # diagonal when the vector is enlarged.
+    shoulder = 19.75
 
-    def layer(start, end, left_inset, right_inset):
-        return stepped_polygon(
-            (y, max(0, y - tip + 1) + left_inset(y), THUMB_WIDTH_120 - max(0, y - tip + 1) - right_inset(y))
-            for y in range(start, end)
+    def bevel(left, right, top, bottom, *, left_shoulder=shoulder):
+        return (
+            (left, top), (right, top), (right, shoulder),
+            (right - (bottom - shoulder), bottom),
+            (left + (bottom - left_shoulder), bottom), (left, left_shoulder),
         )
 
-    outline = layer(0, THUMB_HEIGHT_120, lambda y: 0, lambda y: 0)
-    shade = layer(1, THUMB_HEIGHT_120 - 1, lambda y: 0, lambda y: 1)
-    bright = layer(0, THUMB_HEIGHT_120 - 1, lambda y: 0, lambda y: 1 if y == 0 else 2)
-    inner = layer(1, THUMB_HEIGHT_120 - 2 if horizontal else tip, lambda y: 1, lambda y: 2)
-    face = layer(2, THUMB_HEIGHT_120 - 2, lambda y: 1 if not horizontal and y >= tip else 2, lambda y: 2)
+    outline = bevel(0, 13, 0, 26)
+    shade = bevel(0, 12, 1, 25)
+    bright = ((0, 0), (12, 0), (12, 1), *bevel(0, 11, 1, 25)[1:])
+    if horizontal:
+        inner = bevel(1, 11, 1, 24)
+        face = bevel(2, 11, 2, 24)
+    else:
+        inner = ((1, 1), (11, 1), (11, 20), (1, 20))
+        face = bevel(2, 11, 2, 24, left_shoulder=shoulder + 1)
     lights = (inner,)
     if extended_tip:
-        lights += (stepped_polygon((y, y - tip, y - tip + 1) for y in range(tip, THUMB_HEIGHT_120)),)
+        lights += (((-0.25, 20), (0.75, 20), (6.75, 26), (5.75, 26)),)
     return (outline, shade, bright, *lights, face)
 
 

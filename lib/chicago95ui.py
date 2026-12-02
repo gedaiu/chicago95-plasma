@@ -203,14 +203,14 @@ SCHEME_DEFAULTS = {
 }
 
 
-def read_scheme(path=None):
-    """The colour scheme's colours as QColors, keyed as in SCHEME_DEFAULTS."""
+def read_scheme(path=None, *, defaults=SCHEME_DEFAULTS):
+    """Read the selected palette roles as QColors, using their supplied defaults."""
     settings = configparser.ConfigParser(interpolation=None, strict=False)
     settings.optionxform = str
     settings.read(path or KDEGLOBALS)
     return {
         name: QColor(*(int(part) for part in settings.get(group, key, fallback=default).split(",")[:3]))
-        for name, (group, key, default) in SCHEME_DEFAULTS.items()
+        for name, (group, key, default) in defaults.items()
     }
 
 
@@ -687,6 +687,37 @@ def paint_win9x_bitmap_text(painter, text, font, x, baseline, *, mnemonics=True)
     painter.restore()
 
 
+def draw_stock_bitmap_label(painter, rect, flags, palette, enabled, text, role):
+    """Keep integral GDI glyph advances in single-line 120-DPI stock labels."""
+    label = painter.device()
+    if not isinstance(label, QLabel) or not enabled or not flags & Qt.AlignVCenter:
+        return False
+    font = painter.font()
+    transform = painter.deviceTransform()
+    if (transform.type() != QTransform.TxScale or transform.m11() != 1.25 or transform.m22() != 1.25
+            or font.family() != "Chicago95 Windows 98 120 DPI" or font.styleStrategy() != QFont.NoAntialias):
+        return False
+    strike = win9x_ui_font("1998", 1.25)
+    if strike is None:
+        return False
+    # The bitmap strike has no kerning pairs. Either inherited Qt setting
+    # therefore has the same ink and advances.
+    strike.setKerning(font.kerning())
+    if font != strike:
+        return False
+    if (label.buddy() is not None or label.wordWrap() or label.layoutDirection() != Qt.LeftToRight
+            or not text.isascii() or not text.isprintable() or not flags & Qt.AlignLeft):
+        return False
+    path, _, ascent, descent = win9x_bitmap_text(text, font, 1.25, mnemonics=False)
+    area = begin_device_pixel_paint(painter, rect)
+    painter.setClipRect(area, Qt.IntersectClip)
+    painter.translate(0, (area.height() + ascent - descent) // 2)
+    painter.setRenderHint(QPainter.Antialiasing, False)
+    painter.fillPath(path, painter.pen().brush() if role == QPalette.NoRole else palette.brush(role))
+    painter.restore()
+    return True
+
+
 def ui_font(pixel_size=11, bold=False, *, look=None):
     """The UI font at the originals' size: MS Sans Serif 8 points, 11px. The pixel font is drawn on an
     11px grid; at any other size its letters land on fractional pixels and space unevenly. On a whole
@@ -741,6 +772,16 @@ def apply_style(app):
         base = QStyleFactory.create("kvantum")
         using_fallback = base is None
         app.setStyle(AeroDeviceStyle(base if base is not None else QStyleFactory.create("Fusion")))
+        # Kvantum can supply its own palette before the KDE platform theme
+        # loads. Use the installed Aero surface colors in either Qt backend.
+        surface = read_scheme(defaults={
+            "window": ("Colors:Window", "BackgroundNormal", "240,240,240"),
+            "button": ("Colors:Button", "BackgroundNormal", "240,240,240"),
+        })
+        palette = app.palette()
+        palette.setColor(QPalette.Window, surface["window"])
+        palette.setColor(QPalette.Button, surface["button"])
+        app.setPalette(palette)
         if using_fallback:
             app.setStyleSheet("""
                 QPushButton { border: 1px solid #707070; border-radius: 3px; padding: 2px 7px;
@@ -1075,6 +1116,8 @@ class AeroDeviceStyle(QProxyStyle):
     """Keep the active style's controls, but paint etched lines on the device grid."""
 
     def pixelMetric(self, metric, option=None, widget=None):
+        if isinstance(widget, QToolBar) and metric in (QStyle.PM_ToolBarFrameWidth, QStyle.PM_ToolBarItemMargin):
+            return 0
         if widget is not None and abs(widget.devicePixelRatioF() - 1.5) < .001:
             if metric == QStyle.PM_ScrollBarExtent:
                 return 18
@@ -1158,6 +1201,9 @@ class AeroDeviceStyle(QProxyStyle):
                 QSvgRenderer(thumb_svg(face.width(), face.height(), horizontal, state).encode()).render(painter, face)
 
     def drawControl(self, element, option, painter, widget=None):
+        if element == QStyle.CE_ToolBar:
+            painter.fillRect(option.rect, option.palette.button())
+            return
         if (element == QStyle.CE_ProgressBar and option.maximum > option.minimum
                 and abs(painter.deviceTransform().m11() - 1.5) < .001):
             from aero_progress import progress_svg
@@ -1660,6 +1706,8 @@ class ClassicStyle(QProxyStyle):
                 painter.fillRect(x, y - 2, 1, 5, option.palette.text())
 
     def drawItemText(self, painter, rect, flags, palette, enabled, text, role=QPalette.NoRole):
+        if draw_stock_bitmap_label(painter, rect, flags, palette, enabled, text, role):
+            return
         if self.look == "1995" and isinstance(painter.device(), QLabel) and flags & Qt.AlignVCenter:
             label = painter.device()
             rect = rect.translated(1, 0) if isinstance(label.parentWidget(), QStatusBar) else rect.translated(0, -1)

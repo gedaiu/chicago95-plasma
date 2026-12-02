@@ -156,3 +156,49 @@ def test_classic_dialog_paints_an_inactive_title_while_another_window_is_active(
         return (colour.red(), colour.green(), colour.blue())
 
     assert (active, inactive) == (as_rgb(scheme["title_active"]), as_rgb(scheme["title_inactive"]))
+
+
+def test_stock_label_keeps_native_advances_across_a_long_line(qt_app, tmp_path):
+    import json
+
+    from PIL import Image, ImageChops
+    from PySide6.QtGui import QFontDatabase
+
+    if not QFontDatabase.hasFamily("Chicago95 Windows 98 120 DPI"):
+        pytest.skip("Import the 120-DPI stock font from the Windows 98 VM")
+    script = """
+import sys
+import chicago95ui
+from PySide6.QtCore import Qt
+from PySide6.QtGui import QColor, QPalette
+from PySide6.QtWidgets import QApplication, QLabel
+app = QApplication([])
+app.setStyle(chicago95ui.ClassicStyle("windows"))
+label = QLabel(" ".join(["Sample"] * 10))
+label.resize(400, 22)
+label.setFont(chicago95ui.win9x_ui_font("1998", 1.25))
+palette = label.palette()
+palette.setColor(QPalette.Window, QColor("#c0c0c0"))
+palette.setColor(QPalette.WindowText, Qt.black)
+label.setPalette(palette)
+label.setAutoFillBackground(True)
+assert label.grab().save(sys.argv[1])
+"""
+    output = tmp_path / "label.png"
+    env = {**os.environ, "PYTHONPATH": str(REPO / "lib"), "XDG_CONFIG_HOME": str(tmp_path),
+           "QT_QPA_PLATFORM": "offscreen", "QT_SCALE_FACTOR": "1.25"}
+    subprocess.run([sys.executable, "-c", script, str(output)], env=env, check=True)
+    native = REPO / "tests/references/themes/win98/widget-gallery"
+    geometry = json.loads((native / "geometry.json").read_text())
+    x, y, _, h = geometry["controls"]["label/rest"]
+    x += geometry["client"][0]
+    y += geometry["client"][1]
+    # The 120-DPI stock strike advances 47 pixels for Sample and three for a space.
+    with Image.open(native / "active.png") as original:
+        word = original.convert("RGB").crop((x, y, x + 50, y + h))
+    expected = Image.new("RGB", (500, h))
+    for x in range(0, 500, word.width):
+        expected.paste(word, (x, 0))
+    with Image.open(output) as actual:
+        assert actual.size == expected.size
+        assert ImageChops.difference(actual.convert("RGB"), expected).getbbox() is None
