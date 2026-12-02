@@ -1,0 +1,129 @@
+scrollbar.horizontal {
+  background-image: url("scrollbar-120dpi/trough-horizontal.svg");
+  background-size: 100% 100%;
+}
+
+scrollbar.horizontal trough {
+  background-image: url("scrollbar-120dpi/horizontal-back-normal.svg"), url("scrollbar-120dpi/horizontal-forward-normal.svg"), url("scrollbar-120dpi/trough-horizontal.svg");
+  background-size: 16.8px 18.4px, 16.8px 18.4px, 100% 100%;
+  background-position: left calc(50% + .4px), right calc(50% + .4px), center;
+  padding: 0 17px;
+}
+
+scrollbar.horizontal:disabled trough {
+  background-image: url("scrollbar-120dpi/horizontal-back-disabled.svg"), url("scrollbar-120dpi/horizontal-forward-disabled.svg"), url("scrollbar-120dpi/trough-horizontal.svg");
+  background-size: 16.8px 18.4px, 16.8px 18.4px, 100% 100%;
+  background-position: left calc(50% + .4px), right calc(50% + .4px), center;
+  padding: 0 17px;
+}
+
+scrollbar.horizontal slider:not(:disabled):not(:hover):not(:active) {
+  border: none;
+  border-radius: 0;
+  box-shadow: none;
+  background-color: transparent;
+  background-image: url("scrollbar-120dpi/grip-horizontal.svg"), url("scrollbar-120dpi/thumb-horizontal-normal.svg");
+  background-size: 6.4px 7.2px, 100% 100%;
+  background-position: center;
+  background-repeat: no-repeat;
+  min-width: 14px;
+  min-height: 18px;
+}
+
+scrollbar.horizontal slider:hover:not(:disabled) {
+  border: none;
+  border-radius: 0;
+  box-shadow: none;
+  background-color: transparent;
+  background-image: url("scrollbar-120dpi/grip-horizontal.svg"), url("scrollbar-120dpi/thumb-horizontal-hover.svg");
+  background-size: 6.4px 7.2px, 100% 100%;
+  background-position: center;
+  background-repeat: no-repeat;
+  min-width: 14px;
+  min-height: 18px;
+}
+
+scrollbar.horizontal slider:active:not(:disabled) {
+  border: none;
+  border-radius: 0;
+  box-shadow: none;
+  background-color: transparent;
+  background-image: url("scrollbar-120dpi/grip-horizontal.svg"), url("scrollbar-120dpi/thumb-horizontal-pressed.svg");
+  background-size: 6.4px 7.2px, 100% 100%;
+  background-position: center;
+  background-repeat: no-repeat;
+  min-width: 14px;
+  min-height: 18px;
+}
+
+scrollbar.horizontal slider:disabled {
+  background-image: none;
+  background-color: transparent;
+  border: none;
+  box-shadow: none;
+}
+
+scrollbar.vertical {
+  background-image: url("scrollbar-120dpi/trough-vertical.svg");
+  background-size: 100% 100%;
+}
+
+scrollbar.vertical trough {
+  background-image: url("scrollbar-120dpi/vertical-back-normal.svg"), url("scrollbar-120dpi/vertical-forward-normal.svg"), url("scrollbar-120dpi/trough-vertical.svg");
+  background-size: 18.4px 16.8px, 18.4px 16.8px, 100% 100%;
+  background-position: center top, center bottom, center;
+  padding: 17px 0;
+}
+
+scrollbar.vertical:disabled trough {
+  background-image: url("scrollbar-120dpi/vertical-back-disabled.svg"), url("scrollbar-120dpi/vertical-forward-disabled.svg"), url("scrollbar-120dpi/trough-vertical.svg");
+  background-size: 18.4px 16.8px, 18.4px 16.8px, 100% 100%;
+  background-position: center top, center bottom, center;
+  padding: 17px 0;
+}
+
+scrollbar.vertical slider:not(:disabled):not(:hover):not(:active) {
+  border: none;
+  border-radius: 0;
+  box-shadow: none;
+  background-color: transparent;
+  background-image: url("scrollbar-120dpi/grip-vertical.svg"), url("scrollbar-120dpi/thumb-vertical-normal.svg");
+  background-size: 7.2px 6.4px, 100% 100%;
+  background-position: center;
+  background-repeat: no-repeat;
+  min-width: 18px;
+  min-height: 14px;
+}
+
+scrollbar.vertical slider:hover:not(:disabled) {
+  border: none;
+  border-radius: 0;
+  box-shadow: none;
+  background-color: transparent;
+  background-image: url("scrollbar-120dpi/grip-vertical.svg"), url("scrollbar-120dpi/thumb-vertical-hover.svg");
+  background-size: 7.2px 6.4px, 100% 100%;
+  background-position: center;
+  background-repeat: no-repeat;
+  min-width: 18px;
+  min-height: 14px;
+}
+
+scrollbar.vertical slider:active:not(:disabled) {
+  border: none;
+  border-radius: 0;
+  box-shadow: none;
+  background-color: transparent;
+  background-image: url("scrollbar-120dpi/grip-vertical.svg"), url("scrollbar-120dpi/thumb-vertical-pressed.svg");
+  background-size: 7.2px 6.4px, 100% 100%;
+  background-position: center;
+  background-repeat: no-repeat;
+  min-width: 18px;
+  min-height: 14px;
+}
+
+scrollbar.vertical slider:disabled {
+  background-image: none;
+  background-color: transparent;
+  border: none;
+  box-shadow: none;
+}

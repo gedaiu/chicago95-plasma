@@ -14,10 +14,13 @@ Measured from the B00merang Windows XP Luna theme's bitmaps (averaged, not copie
                a pointed end faces a single row of tick marks, a rectangular thumb serves unmarked/two-sided ranges
 """
 
+from functools import lru_cache
+
 from chicago95luna import blend_rows, fill_rows, rounded_path, stroke_rounded
 from chicago95lunaslider import GROOVE_ROWS, thumb_pixels
-from PySide6.QtCore import QPointF, QRect, Qt
+from PySide6.QtCore import QPointF, QRect, QRectF, Qt
 from PySide6.QtGui import QColor, QImage, QPainter, QPen, QPolygonF
+from PySide6.QtSvg import QSvgRenderer
 from PySide6.QtWidgets import QSlider, QStyle
 
 SCROLL_EXTENT = 17
@@ -135,7 +138,71 @@ def stepper_direction(horizontal, line):
     ]
 
 
+@lru_cache(maxsize=128)
+def scroll_120_renderer(part, horizontal, state="normal", forward=False, length=0):
+    from chicago95lunamarks import scrollbar_120_stepper_svg, scrollbar_120_thumb_svg, scrollbar_120_trough_svg
+
+    if part == "trough":
+        svg = scrollbar_120_trough_svg(horizontal)
+    elif part == "stepper":
+        svg = scrollbar_120_stepper_svg(horizontal, forward, state, include_arrow=False)
+    else:
+        svg = scrollbar_120_thumb_svg(length, horizontal, state)
+    return QSvgRenderer(svg.encode())
+
+
+def paint_scroll_bar_120(painter, option):
+    from chicago95lunamarks import SCROLL_120_CROSS, SCROLL_120_STEPPER, scrollbar_120_arrow_points
+    from chicago95ui import begin_device_pixel_paint
+
+    rect = begin_device_pixel_paint(painter, option.rect)
+    horizontal = bool(option.state & QStyle.State_Horizontal)
+    length, cross = (rect.width(), rect.height()) if horizontal else (rect.height(), rect.width())
+    extent = min(SCROLL_120_STEPPER, length // 2)
+
+    def part_rect(start, size):
+        return QRectF(start, 0, size, cross) if horizontal else QRectF(0, start, cross, size)
+
+    scroll_120_renderer("trough", horizontal).render(painter, QRectF(rect))
+    scrollable = option.maximum > option.minimum
+    rtl = horizontal and option.direction == Qt.RightToLeft
+    for forward, control in ((False, QStyle.SC_ScrollBarSubLine), (True, QStyle.SC_ScrollBarAddLine)):
+        state = part_state(option, control) if scrollable else "disabled"
+        trailing = forward != rtl
+        destination = part_rect(length - extent if trailing else 0, extent)
+        scroll_120_renderer("stepper", horizontal, state, trailing).render(painter, destination)
+        # QtSVG antialiases polygons even with crispEdges. Draw the shared
+        # chevron on the native grid without smoothing the diagonal arms.
+        painter.save()
+        painter.translate(destination.topLeft())
+        if not horizontal:
+            from PySide6.QtGui import QTransform
+
+            painter.setTransform(QTransform(0, 1, 1, 0, 0, 0), True)
+        painter.scale(extent / SCROLL_120_STEPPER, cross / SCROLL_120_CROSS)
+        painter.setRenderHint(QPainter.Antialiasing, False)
+        painter.setPen(Qt.NoPen)
+        painter.setBrush(QColor("#cecbc6" if state == "disabled" else "#4b6083"))
+        painter.drawPolygon(QPolygonF([QPointF(x, y) for x, y in scrollbar_120_arrow_points(horizontal, trailing)]))
+        painter.restore()
+    if option.state & QStyle.State_Enabled and scrollable:
+        track = max(0, length - 2 * extent)
+        span = option.maximum - option.minimum
+        thumb = min(track, max(8, round(track * option.pageStep / max(1, span + option.pageStep))))
+        position = QStyle.sliderPositionFromValue(
+            option.minimum, option.maximum, option.sliderPosition, track - thumb, option.upsideDown
+        )
+        state = part_state(option, QStyle.SC_ScrollBarSlider)
+        scroll_120_renderer("thumb", horizontal, state, length=thumb).render(
+            painter, part_rect(extent + position, thumb)
+        )
+    painter.restore()
+
+
 def paint_scroll_bar(painter, option, style, widget):
+    if abs(painter.device().devicePixelRatioF() - 1.25) < .001:
+        paint_scroll_bar_120(painter, option)
+        return
     horizontal = bool(option.state & QStyle.State_Horizontal)
     rect_of = lambda sub_control: style.subControlRect(QStyle.CC_ScrollBar, option, sub_control, widget)  # noqa: E731
     scrollable = option.maximum > option.minimum

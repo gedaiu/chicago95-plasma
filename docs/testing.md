@@ -333,10 +333,38 @@ two non-overlapping polygon arms for the tick. GTK 4 installs the 16px vector fa
 uses the same geometry on a 26px integer backing buffer with the appropriate
 viewBox and placement. Qt caches the vector face at its native device size and
 draws the shared tick without antialiasing. This keeps the native 16-pixel outline sharp without
-shipping captured bitmap tiles.
+shipping captured bitmap tiles. The Luna 120-DPI progress bar also uses native
+eight-device-pixel segment spacing and a shared perpendicular green gradient.
+GTK repeats a five-segment SVG tile spanning 32 logical pixels to avoid
+fractional repeat drift. GTK 3 uses the same vector tile at its 64-pixel
+backing density; Qt draws the same segments directly on the device
+grid, rounding the growing edge to a segment boundary. GTK 4 additionally
+corrects its inset shadow order and the full trough's subpixel tile phase;
+partial progress retains its own phase. GTK progress allocation remains
+continuous, unlike Win32's rounded-up segment count. The Luna 120-DPI
+scrollbar uses a shared 21×23 stepper face, a three-stop trough ramp and
+native chevron geometry. Qt computes the scroll thumb in device pixels;
+GTK uses the same vector faces and separate grip geometry, with a separate
+GTK3 backing density and GTK4 decorative end caps (GTK4 has no steppers).
+The Luna 120-DPI push buttons share rounded SVG outlines and gradient stops
+for normal, default, hot, pressed/toggled and disabled states. Qt sizes the
+vector to the snapped device rectangle and centres the original stock-font
+ink on that device grid. GTK uses independent corner and edge viewBoxes of the same vector at each
+renderer's backing density, and the same centre gradient without changing
+the button allocation. This avoids the additional border-image filtering. The leading edge uses a small
+renderer-specific viewport phase, while the toggle-button variant retains
+the unshifted geometry. GTK4 also aligns the toggled label by one native pixel. GTK4 draws the flat disabled outline directly to avoid texture
+filtering on that edge.
 At 125%, GTK 4 places the Luna faces 29 device pixels apart and raises the artwork by a quarter pixel to
 reduce filtering along the horizontal edges. At 150%, GTK 4 loads the Aero faces at their native 144-DPI
-pixel dimensions.
+pixel dimensions. Aero's 144-DPI progress bar uses a 27-device-pixel cross
+section, with the same independently fitted horizontal and vertical gradient
+stops in Qt and GTK. GTK's trough and fill occupy the full native height;
+Qt paints the vector frame and variable-width determinate fill on the snapped
+device rectangle. Horizontal end caps use separate fixed-width vector
+shading gradients; GTK4 adjusts only the full fill inset to preserve the
+empty trough. The animated native highlight on partial progress remains
+a separate visual difference.
 GTK 3 uses an integer-density backing store at fractional DPI. At 120 DPI
 a half backing pixel represents 0.3125 native artwork pixels. Setup aligns
 the complete Classic checkbox geometry before rasterization; the GTK 4
@@ -351,7 +379,13 @@ phase for the disabled horizontal track. Qt and GTK share the checker cell
 and arrow geometry; Qt also paints disabled ranges and held arrow buttons
 directly on its physical grid, while GTK 4 aligns both checker axes for a
 disabled horizontal range. Classic input arrows now share a geometric
-triangle outline between Qt and GTK's SVG generator. At 120 DPI the Qt
+triangle outline between Qt and GTK's SVG generator. The Classic 120-DPI trackbar also
+shares the native disabled checker phase and solid tip seam. GTK 3 uses a
+separate backing canvas for vertical thumbs; GTK 4 snaps the horizontal
+thumb's vector face using the same phase for enabled and disabled controls.
+The native cross-axis footprint reserves room for the horizontal snap and
+aligns the vertical thumb with padding rather than translating it outside
+the widget. At 120 DPI the Qt
 combo and stacked spin controls paint the complete field and button bevels
 on the device grid, while GTK uses renderer-specific arrow canvases. Qt entry wells paint
 their two rings on the device grid; GTK entry text insets are calibrated
@@ -359,8 +393,12 @@ without resizing the control. Classic password masks share a look-specific
 character helper (GTK 4 applications choose the character themselves).
 Real compositor screenshots still include any filtering
 that remains on the output grid; the comparison tolerances do not change.
-GTK 4 uses output-pixel stroke widths for the modern etched separators
-without changing their control allocation. The same device-grid rules
+GTK 4 uses output-pixel stroke widths for the Classic and modern etched
+separators without changing their control allocation. At 120 DPI the whole
+paint node is snapped to the corresponding Classic or Luna horizontal phase.
+At 144 DPI the one-logical-pixel Aero slot paints two physical rows, with a
+full trailing highlight. GTK 3 retains the native palette and allocation;
+its fractional backing filter still affects the edges. The same device-grid rules
 also apply to Qt controls and QML taskbar textures: Qt etched separators paint two physical rows, the shared Plasma
 taskbar icon item aligns its origin and size to the output grid, and Aero
 caption layers take the actual KWin client's scale instead of assuming

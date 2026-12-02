@@ -1,0 +1,7 @@
+progressbar > trough {
+  box-shadow: inset 1.6px 1.6px #eeeeee, inset .8px .8px #bdbdbd, inset -.8px -.8px #eeeeee;
+}
+
+progressbar.horizontal:dir(ltr) > trough.full > progress:not(.pulse) {
+  background-position: .2px top;
+}

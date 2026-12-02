@@ -133,6 +133,7 @@ from PySide6.QtWidgets import (
     QLineEdit,
     QListView,
     QPlainTextEdit,
+    QProgressBar,
     QProxyStyle,
     QPushButton,
     QStatusBar,
@@ -165,6 +166,7 @@ if __package__:
         THUMB_WIDTH_120,
         TRACK_INSET_120,
         TRACK_TOP_120,
+        disabled_thumb_seam_120,
         thumb_layers_120,
         win95_thumb_layers,
     )
@@ -178,6 +180,7 @@ else:
         THUMB_WIDTH_120,
         TRACK_INSET_120,
         TRACK_TOP_120,
+        disabled_thumb_seam_120,
         thumb_layers_120,
         win95_thumb_layers,
     )
@@ -1072,6 +1075,30 @@ class AeroDeviceStyle(QProxyStyle):
     """Keep the active style's controls, but paint etched lines on the device grid."""
 
     def drawControl(self, element, option, painter, widget=None):
+        if (element == QStyle.CE_ProgressBar and option.maximum > option.minimum
+                and abs(painter.deviceTransform().m11() - 1.5) < .001):
+            from aero_progress import progress_svg
+            from PySide6.QtSvg import QSvgRenderer
+
+            rect = begin_device_pixel_paint(painter, option.rect)
+            horizontal = (widget.orientation() == Qt.Horizontal if isinstance(widget, QProgressBar)
+                          else rect.width() >= rect.height())
+            width, height = rect.width(), rect.height()
+            if not horizontal:
+                painter.translate(0, height)
+                painter.rotate(-90)
+                width, height = height, width
+            fraction = (option.progress - option.minimum) / (option.maximum - option.minimum)
+            inverted = option.invertedAppearance
+            if horizontal and option.direction == Qt.RightToLeft:
+                inverted = not inverted
+            if width > 2 and height > 2:
+                QSvgRenderer(progress_svg(width, height, fraction, inverted=inverted, vertical=not horizontal).encode()).render(
+                    painter, QRectF(0, 0, width, height))
+            painter.restore()
+            if option.textVisible:
+                super().drawControl(QStyle.CE_ProgressBarLabel, option, painter, widget)
+            return
         if (element == QStyle.CE_ShapedFrame and option.frameShape == QFrame.HLine
                 and option.state & QStyle.State_Sunken):
             return paint_etched_separator(painter, option.rect, QColor("#a0a0a0"), QColor("white"))
@@ -1728,9 +1755,11 @@ class ClassicStyle(QProxyStyle):
             painter.setBrush(palette.button())
             painter.drawPolygon(face)
             if not option.state & QStyle.State_Enabled:
-                painter.setBrushOrigin(1, 0)
+                painter.setBrushOrigin(0 if high_dpi else 1, 0)
                 painter.setBrush(QBrush(palette.light().color(), Qt.Dense4Pattern))
                 painter.drawPolygon(face)
+                if high_dpi:
+                    painter.fillRect(QRect(*disabled_thumb_seam_120(horizontal)), palette.button())
         painter.restore()
 
     @staticmethod

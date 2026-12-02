@@ -1,0 +1,7 @@
+progressbar.horizontal > trough > progress:not(.pulse) {
+  background-image: url("progress-120dpi/chunk-horizontal@2.svg");
+}
+
+progressbar.vertical > trough > progress:not(.pulse) {
+  background-image: url("progress-120dpi/chunk-vertical@2.svg");
+}

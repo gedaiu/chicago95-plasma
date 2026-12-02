@@ -173,16 +173,17 @@ def test_classic_qt_scrollbar_matches_native_120_dpi(qt_app, theme, look, axis):
 
 
 @pytest.mark.parametrize(("theme", "look"), HIGH_DPI_CLASSIC_LOOKS)
-@pytest.mark.parametrize("axis", ("horizontal", "vertical"))
+@pytest.mark.parametrize("axis", ("horizontal", "vertical", "disabled"))
 def test_classic_qt_slider_matches_native_120_dpi(qt_app, theme, look, axis):
     from showcase import themed
 
-    expected, layout, crop, client_size = native_control(theme, f"slider/{axis}")
+    expected, layout, crop, client_size = native_control(theme, f"slider/{axis}", views=axis == "disabled")
     image = QImage(*client_size, QImage.Format_RGB32)
     image.setDevicePixelRatio(1.25)
     with themed(qt_app, look):
         image.fill(qt_app.palette().window().color())
-        slider = QSlider(Qt.Horizontal if axis == "horizontal" else Qt.Vertical)
+        slider = QSlider(Qt.Vertical if axis == "vertical" else Qt.Horizontal)
+        slider.setEnabled(axis != "disabled")
         slider.setInvertedAppearance(axis == "vertical")
         slider.setRange(0, 100)
         slider.setValue(25)

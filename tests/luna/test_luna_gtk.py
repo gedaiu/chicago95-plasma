@@ -435,3 +435,24 @@ def test_all_gtk_control_assets_are_referenced_vectors(version):
         root = ET.parse(assets / name).getroot()
         assert root.get("viewBox") or root.get("width")
         assert all(node.tag.rsplit("}", 1)[-1] not in {"image", "feImage"} for node in root.iter())
+
+
+@pytest.mark.parametrize("gtk3", [False, True])
+def test_120dpi_push_button_edges_use_native_vector_regions(gtk3):
+    import xml.etree.ElementTree as ET
+
+    suffix = "-gtk3" if gtk3 else ""
+    density_suffix = "@2" if gtk3 else ""
+    rules = (COMMITTED / f"button-120dpi{suffix}.css").read_text()
+    normal = rule_bodies(rules, "button.text-button:not(.flat):not(.combo):not(.titlebutton)")[0]
+    assert "border-image-source: none;" in normal
+    assert "background-size: 4px 4px, 4px 4px, 4px 4px, 4px 4px" in normal
+    assert "calc(100% - 8px) 4px" in normal
+    root = ET.parse(COMMITTED / "button-120dpi" / f"normal-tl{density_suffix}.svg").getroot()
+    # The leading corner compensates the renderer's fractional sampling phase.
+    assert root.attrib["viewBox"] == ("0.2 0 5 5" if gtk3 else "0.4 0 5 5")
+    assert root.attrib["width"] == ("8" if gtk3 else "10")
+    assert not root.findall(".//{http://www.w3.org/2000/svg}image")
+    toggle = ET.parse(COMMITTED / "button-120dpi" / f"pressed-tl-toggle{density_suffix}.svg").getroot()
+    assert toggle.attrib["viewBox"] == "0 0 5 5"
+    assert f"pressed-tl-toggle{density_suffix}.svg" in rules

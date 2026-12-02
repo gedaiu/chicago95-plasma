@@ -57,6 +57,13 @@ def thumb_layers_120(horizontal, *, extended_tip):
     return (outline, shade, bright, *lights, face)
 
 
+def disabled_thumb_seam_120(horizontal):
+    """The solid face band where a native 120-DPI thumb begins its tip."""
+    top = THUMB_HEIGHT_120 - 6
+    left = 3 if horizontal else 2
+    return left, top, THUMB_WIDTH_120 - 3 - left, 1
+
+
 def win95_thumb_layers(horizontal):
     """Return the ordered bevel and face polygons in downward-pointing coordinates."""
     bevel = (OUTLINE, SHADE, HIGHLIGHT)
@@ -65,21 +72,30 @@ def win95_thumb_layers(horizontal):
     return (*bevel, LIGHT_RIGHT, LIGHT_TIP, FACE_RIGHT)
 
 
-def win95_thumb_svg(horizontal, disabled, colours=DEFAULT_BEVEL, *, dpi=96):
+def win95_thumb_svg(horizontal, disabled, colours=DEFAULT_BEVEL, *, dpi=96, gtk3_2x=False):
     """Draw the pointed thumb as a face and three bevel bands."""
     width, height = (THUMB_WIDTH_120, THUMB_HEIGHT_120) if dpi == 120 else (11, 21)
     extent = (width, height) if horizontal else (height, width)
     size = f'width="{extent[0]}" height="{extent[1]}"'
+    if dpi == 120 and gtk3_2x:
+        from math import ceil
+
+        # Preserve the native geometry on GTK3's integer backing canvas.
+        logical = tuple(ceil(value / 1.25) for value in extent)
+        physical = tuple(value * 2 for value in logical)
+        view = tuple(value * 1.25 for value in logical)
+        size = f'width="{physical[0]}" height="{physical[1]}" viewBox="0 0 {view[0]:g} {view[1]:g}"'
     if dpi == 120:
         layers = thumb_layers_120(horizontal, extended_tip=not horizontal and colours["light"] != colours["face"])
     else:
         layers = win95_thumb_layers(horizontal)
     transform = "" if horizontal else ' transform="matrix(0 1 1 0 0 0)"'
     face = "url(#dither)" if disabled else colours["face"]
+    checker = "M1 0h1v1H1zM0 1h1v1H0z" if dpi == 120 else "M0 0h1v1H0zM1 1h1v1H1z"
     dither = (
         '<defs><pattern id="dither" width="2" height="2" patternUnits="userSpaceOnUse">'
         f'<rect width="2" height="2" fill="{colours["face"]}"/>'
-        '<path d="M0 0h1v1H0zM1 1h1v1H1z" fill="#ffffff"/></pattern></defs>'
+        f'<path d="{checker}" fill="#ffffff"/></pattern></defs>'
         if disabled else ""
     )
     light = (colours["light"],) * (len(layers) - 4)
@@ -88,6 +104,9 @@ def win95_thumb_svg(horizontal, disabled, colours=DEFAULT_BEVEL, *, dpi=96):
     for color, layer in zip(fills, layers, strict=True):
         points = " ".join(f"{x},{y}" for x, y in layer)
         polygons.append(f'<polygon points="{points}" fill="{color}"/>')
+    if disabled and dpi == 120:
+        x, y, width, height = disabled_thumb_seam_120(horizontal)
+        polygons.append(f'<rect x="{x}" y="{y}" width="{width}" height="{height}" fill="{colours["face"]}"/>')
     return (
         f'<svg xmlns="http://www.w3.org/2000/svg" {size} shape-rendering="crispEdges">'
         f'{dither}<g{transform}>' + "".join(polygons) + '</g></svg>\n'

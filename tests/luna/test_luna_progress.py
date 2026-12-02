@@ -53,3 +53,31 @@ def test_progress_default_thickness_is_seventeen_pixels(progress, orientation, t
     progress.setTextVisible(text_visible)
     hint = progress.sizeHint()
     assert (hint.height() if orientation == Qt.Horizontal else hint.width()) == 17
+
+
+@pytest.mark.parametrize("value", (0, 50, 100))
+def test_native_120dpi_progress_segment_spacing(qt_app, value):
+    """Verify the device-pixel segment geometry, not a scaled raster tile."""
+    import chicago95luna
+    from PySide6.QtCore import QRect
+    from PySide6.QtGui import QImage, QPainter
+    from PySide6.QtWidgets import QStyle, QStyleOptionProgressBar
+
+    frame = QImage(95, 23, QImage.Format_RGB32)
+    frame.setDevicePixelRatio(1.25)
+    frame.fill(Qt.white)
+    option = QStyleOptionProgressBar()
+    option.rect = QRect(0, 0, 76, 18)
+    option.minimum, option.maximum, option.progress = 0, 100, value
+    option.state = QStyle.State_Enabled | QStyle.State_Horizontal
+    painter = QPainter(frame)
+    chicago95luna.paint_progress_groove(painter, option)
+    chicago95luna.paint_progress_chunks(painter, option)
+    painter.end()
+    actual = qimage_to_pil(frame)
+    # Win32 rounds the growing edge up to a whole segment, then clips the
+    # last segment at the end of the native track.
+    end = {0: 4, 50: 52, 100: 94}[value]
+    expected = [4 <= x < end and (x - 4) % 8 < 6 for x in range(95)]
+    greens = [actual.getpixel((x, 11))[1] - actual.getpixel((x, 11))[0] > 50 for x in range(95)]
+    assert greens == expected

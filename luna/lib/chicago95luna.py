@@ -20,7 +20,7 @@ Every colour and size was sampled from the 1x originals in tests/references (x, 
 """
 
 from functools import lru_cache
-from math import floor
+from math import ceil, floor
 
 from PySide6.QtCore import QPointF, QRect, QRectF, QSize, Qt
 from PySide6.QtGui import (
@@ -280,7 +280,7 @@ def button_state(option):
     features = getattr(option, "features", QStyleOptionButton.ButtonFeature.None_)
     candidates = [
         ("disabled", not option.state & QStyle.State_Enabled),
-        ("pressed", bool(option.state & QStyle.State_Sunken)),
+        ("pressed", bool(option.state & (QStyle.State_Sunken | QStyle.State_On))),
         ("hover", bool(option.state & QStyle.State_MouseOver)),
         ("default", bool(features & QStyleOptionButton.DefaultButton)),
     ]
@@ -341,8 +341,24 @@ def paint_button_halo(painter, rect, line, colours=None):
     )
 
 
+@lru_cache(maxsize=128)
+def button_120_renderer(width, height, state):
+    from chicago95lunamarks import button_120_svg
+
+    return QSvgRenderer(button_120_svg(width, height, state).encode())
+
+
 def paint_push_button(painter, option, halo=None):
     state = button_state(option)
+    if 1.23 <= painter.device().devicePixelRatioF() <= 1.27:
+        from chicago95ui import begin_device_pixel_paint
+
+        rect = begin_device_pixel_paint(painter, option.rect)
+        if rect.width() > 10 and rect.height() > 10:
+            button_120_renderer(rect.width(), rect.height(), state).render(painter, QRectF(rect))
+            painter.restore()
+            return
+        painter.restore()
     painter.save()
     painter.setRenderHint(QPainter.Antialiasing, False)
     rect, scale = device_pixels(painter, option.rect)
@@ -795,7 +811,29 @@ def paint_spin_box(painter, option):
     painter.restore()
 
 
+def progress_120_dpi(painter):
+    return abs(painter.device().devicePixelRatioF() - 1.25) < .001
+
+
 def paint_progress_groove(painter, option):
+    if progress_120_dpi(painter):
+        from chicago95ui import begin_device_pixel_paint
+
+        rect = begin_device_pixel_paint(painter, option.rect)
+        painter.fillRect(rect, Qt.white)
+        painter.setRenderHint(QPainter.Antialiasing)
+        painter.setPen(Qt.NoPen)
+        for inset, colour, radius in ((0, "#696969", 3), (1, "#eeeeee", 2.375)):
+            painter.setBrush(QColor(colour))
+            painter.drawRoundedRect(QRectF(rect.adjusted(inset, inset, -inset, -inset)), radius, radius)
+        painter.setRenderHint(QPainter.Antialiasing, False)
+        painter.fillRect(2, 1, max(0, rect.width() - 4), 1, QColor("#bdbdbd"))
+        painter.fillRect(1, 2, 1, max(0, rect.height() - 4), QColor("#bdbdbd"))
+        painter.setRenderHint(QPainter.Antialiasing)
+        painter.setBrush(Qt.white)
+        painter.drawRoundedRect(QRectF(rect.adjusted(3, 3, -2, -2)), 2, 2)
+        painter.restore()
+        return
     painter.save()
     painter.setRenderHint(QPainter.Antialiasing)
     painter.fillPath(rounded_path(option.rect, 2), QColor("#FFFFFF"))
@@ -804,6 +842,35 @@ def paint_progress_groove(painter, option):
 
 
 def paint_progress_chunks(painter, option):
+    if progress_120_dpi(painter) and option.maximum > option.minimum:
+        from chicago95lunamarks import PROGRESS_120_CHUNK, PROGRESS_120_PERIOD, PROGRESS_120_RAMP
+        from chicago95ui import begin_device_pixel_paint
+
+        rect = begin_device_pixel_paint(painter, option.rect)
+        horizontal = bool(option.state & QStyle.State_Horizontal)
+        reverse = (option.direction == Qt.RightToLeft) if horizontal else True
+        reverse ^= option.invertedAppearance
+        length = rect.width() if horizontal else rect.height()
+        travel = max(0, length - 5)
+        fraction = max(0, min(1, (option.progress - option.minimum) / (option.maximum - option.minimum)))
+        filled = min(travel, ceil(travel * fraction / PROGRESS_120_PERIOD) * PROGRESS_120_PERIOD)
+        cross = (rect.height() if horizontal else rect.width()) - 6
+        if filled and cross > 0:
+            ramp = QLinearGradient(0, 3, 0, 3 + cross) if horizontal else QLinearGradient(3, 0, 3 + cross, 0)
+            for position, colour in PROGRESS_120_RAMP:
+                ramp.setColorAt(position, QColor(colour))
+            for offset in range(0, filled, PROGRESS_120_PERIOD):
+                chunk = min(PROGRESS_120_CHUNK, filled - offset)
+                if horizontal:
+                    start = length - 4 - offset - chunk if reverse else 4 + offset
+                    painter.fillRect(QRect(start, 3, chunk, cross), ramp)
+                else:
+                    start = length - 4 - offset - chunk if reverse else 4 + offset
+                    painter.fillRect(QRect(3, start, cross, min(2, chunk)), QColor("#f7f7f7"))
+                    if chunk > 2:
+                        painter.fillRect(QRect(3, start + 2, cross, chunk - 2), ramp)
+        painter.restore()
+        return
     inner = option.rect.adjusted(PROGRESS_INSET, PROGRESS_INSET, -PROGRESS_INSET, -PROGRESS_INSET)
     horizontal = bool(option.state & QStyle.State_Horizontal)
     length = inner.width() if horizontal else inner.height()
@@ -950,6 +1017,21 @@ class LunaStyle(QProxyStyle):
         painter_for(painter, option)
 
     def drawControl(self, element, option, painter, widget=None):
+        if (element == QStyle.CE_PushButtonLabel and option.text and option.icon.isNull()
+                and abs(painter.deviceTransform().m11() - 1.25) < .001):
+            from chicago95ui import begin_device_pixel_paint, caption_ink_width, device_grid_font
+
+            rect = begin_device_pixel_paint(painter, option.rect)
+            font = device_grid_font(painter.font(), 1.25)
+            painter.setFont(font)
+            ink = caption_ink_width(option.text.replace("&&", "\0").replace("&", "").replace("\0", "&"), font)
+            # The stock strike has a one-pixel left side bearing. Centre the ink.
+            left = (rect.width() - ink - 1) // 2
+            self.drawItemText(painter, QRect(left, 0, rect.width() - left, rect.height()),
+                              Qt.AlignLeft | Qt.AlignVCenter | Qt.TextShowMnemonic, option.palette,
+                              bool(option.state & QStyle.State_Enabled), option.text, QPalette.ButtonText)
+            painter.restore()
+            return
         if element == QStyle.CE_CheckBoxLabel:
             transform = painter.deviceTransform()
             if abs(transform.m11() - 1.25) < 0.001 and abs(transform.m22() - 1.25) < 0.001:

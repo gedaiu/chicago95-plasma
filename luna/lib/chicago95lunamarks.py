@@ -174,3 +174,200 @@ def checkbox_120_svg(state, selection, *, include_mark=True, gtk3_2x=False):
         f'<svg xmlns="http://www.w3.org/2000/svg" width="{physical}" height="{physical}" '
         f'viewBox="0 0 {extent:g} {extent:g}"><defs>{definitions}</defs>{shapes}</svg>\n'
     )
+
+
+# Native 120-DPI progress segments: six pixels of a green highlight on an
+# eight-pixel period. The ramp is perpendicular to the direction of travel.
+PROGRESS_120_PERIOD = 8
+PROGRESS_120_CHUNK = 6
+PROGRESS_120_RAMP = (
+    (0, "#b6f0b9"), (.35, "#28d32f"), (.73, "#28d02f"), (1, "#95ea94"),
+)
+
+
+def progress_120_tile_svg(vertical=False, *, gtk3_2x=False):
+    """Repeat five vector segments in a whole logical-size tile at 125%."""
+    period = PROGRESS_120_PERIOD
+    tile = 5 * period
+    width, height = (17, tile) if vertical else (tile, 17)
+    direction = 'x2="100%" y2="0%"' if vertical else 'x2="0%" y2="100%"'
+    stops = "".join(f'<stop offset="{at:g}" stop-color="{color}"/>' for at, color in PROGRESS_120_RAMP)
+    # A 40-device-pixel tile occupies exactly 32 logical pixels. Repeating
+    # an individual 6.4-logical-pixel tile introduces cumulative rounding.
+    faces = []
+    for offset in range(0, tile, period):
+        if vertical:
+            faces.append(f'<rect y="{offset}" width="{width}" height="2" fill="#f7f7f7"/>')
+            faces.append(f'<rect y="{offset + 2}" width="{width}" height="4" fill="url(#chunk)"/>')
+        else:
+            faces.append(f'<rect x="{offset}" width="{PROGRESS_120_CHUNK}" height="{height}" fill="url(#chunk)"/>')
+    # GTK3's 2x backing store uses 64px for the 32-logical-pixel tile.
+    physical = ((28, 64) if vertical else (64, 28)) if gtk3_2x else (width, height)
+    return (
+        f'<svg xmlns="http://www.w3.org/2000/svg" width="{physical[0]}" height="{physical[1]}" '
+        f'viewBox="0 0 {width} {height}" preserveAspectRatio="none">'
+        f'<defs><linearGradient id="chunk" {direction}>{stops}</linearGradient></defs>{"".join(faces)}</svg>\n'
+    )
+
+
+# Scrollbar resources at 120 DPI have a 23-pixel cross-axis and 21-pixel
+# steppers. Their white rim, blue bevel and dark chevron are distinct shapes.
+SCROLL_120_CROSS = 23
+SCROLL_120_STEPPER = 21
+SCROLL_120_TROUGH = ((0, "#f0f0e8"), (.4, "#f8f8f3"), (.75, "#f8fcfe"))
+SCROLL_120_FACES = {
+    "normal": ("#d8e1fb", "#bfd1fb", "#abd0fc"),
+    "hover": ("#eff5ff", "#d9e5ff", "#c1d5ff"),
+    "pressed": ("#a7c0ed", "#b5ccf6", "#c4d5ff"),
+    "disabled": ("#f8f4f2", "#ebede4", "#ede8e3"),
+}
+
+
+def scroll_120_gradient(name, colours, *, diagonal=False, weight=None):
+    stops = "".join(f'<stop offset="{at:g}" stop-color="{colour}"/>' for at, colour in colours)
+    if weight is None:
+        weight = .5 if diagonal else 0
+    denominator = weight ** 2 + (1 - weight) ** 2
+    x2, y2 = weight / denominator * 100, (1 - weight) / denominator * 100
+    return (
+        f'<linearGradient id="{name}" x2="{x2:g}%" y2="{y2:g}%">'
+        f'{stops}</linearGradient>'
+    )
+
+
+def scroll_120_svg(length, horizontal, definitions, shapes, *, gtk3_2x=False):
+    width, height = (length, SCROLL_120_CROSS) if horizontal else (SCROLL_120_CROSS, length)
+    transform = "" if horizontal else ' transform="matrix(0 1 1 0 0 0)"'
+    physical = (round(width * 1.6), round(height * 1.6)) if gtk3_2x else (width, height)
+    return (
+        f'<svg xmlns="http://www.w3.org/2000/svg" width="{physical[0]}" height="{physical[1]}" '
+        f'viewBox="0 0 {width} {height}" preserveAspectRatio="none">'
+        f'<defs>{definitions}</defs><g{transform}>{shapes}</g></svg>\n'
+    )
+
+
+def scrollbar_120_trough_svg(horizontal, *, gtk3_2x=False):
+    gradient = scroll_120_gradient("trough", SCROLL_120_TROUGH)
+    shapes = ('<rect width="1" height="23" fill="#eeede7"/>'
+              '<rect y="1" width="1" height="21" fill="url(#trough)"/>')
+    return scroll_120_svg(1, horizontal, gradient, shapes, gtk3_2x=gtk3_2x)
+
+
+def scrollbar_120_face(length, state, *, thumb=False):
+    disabled = state == "disabled"
+    border = "#e9e6da" if disabled else "#bdcbf7"
+    shadow = "#c9cbb6" if disabled else "#86a4d6"
+    colours = SCROLL_120_FACES[state]
+    weight, mid = (.575, .55) if disabled else (.525, .5) if state == "normal" else (.5, .5)
+    if thumb:
+        weight = 0
+        if state == "normal":
+            colours, mid = ("#ced8fc", "#bed3fb", "#b0ccfb"), .75
+    gradient = scroll_120_gradient("face", tuple(zip((0, mid, 1), colours, strict=True)), weight=weight)
+    shapes = (
+        f'<rect x="1" y="2" width="{length - 1}" height="21" rx="2" fill="{shadow}"/>'
+        f'<rect y="1" width="{length - 1}" height="21" rx="2" fill="white"/>'
+        f'<rect x="1" y="2" width="{length - 3}" height="19" rx="1.5" fill="{border}"/>'
+        f'<rect x="2" y="3" width="{length - 5}" height="17" rx="1" fill="url(#face)"/>'
+    )
+    return gradient, shapes
+
+
+def scrollbar_120_arrow_points(horizontal, forward):
+    """The native open chevron: two diagonal arms in length/cross coordinates."""
+    points = ((10.5, 7), (12, 8.5), (9, 11.5), (12, 14.5), (10.5, 16), (6, 11.5))
+    if forward:
+        return tuple((20 - x, y) for x, y in points)
+    if not horizontal:
+        return tuple((x + 1, y) for x, y in points)
+    return points
+
+
+def scrollbar_120_stepper_svg(horizontal, forward, state, *, include_arrow=True, gtk3_2x=False):
+    gradient, shapes = scrollbar_120_face(SCROLL_120_STEPPER, state)
+    if include_arrow:
+        arrow = "#cecbc6" if state == "disabled" else "#4b6083"
+        points = " ".join(f"{x:g},{y:g}" for x, y in scrollbar_120_arrow_points(horizontal, forward))
+        shapes += f'<polygon points="{points}" fill="{arrow}" shape-rendering="crispEdges"/>'
+    return scroll_120_svg(SCROLL_120_STEPPER, horizontal, gradient, shapes, gtk3_2x=gtk3_2x)
+
+
+def scrollbar_120_thumb_svg(length, horizontal, state, *, include_grip=True, gtk3_2x=False):
+    length = max(6, length)
+    gradient, shapes = scrollbar_120_face(length, state, thumb=True)
+    if include_grip and length >= 14:
+        start = (length - 8) // 2
+        for offset in range(0, 8, 2):
+            shapes += (f'<rect x="{start + offset}" y="7" width="1" height="9" fill="#edf5ff"/>'
+                       f'<rect x="{start + offset + 1}" y="7" width="1" height="9" fill="#8db2ff"/>')
+    return scroll_120_svg(length, horizontal, gradient, shapes, gtk3_2x=gtk3_2x)
+
+
+def scrollbar_120_grip_svg(horizontal, *, gtk3_2x=False):
+    width, height = (8, 9) if horizontal else (9, 8)
+    transform = "" if horizontal else ' transform="matrix(0 1 1 0 0 0)"'
+    shapes = "".join(
+        f'<rect x="{offset}" width="1" height="9" fill="#edf5ff"/>'
+        f'<rect x="{offset + 1}" width="1" height="9" fill="#8db2ff"/>'
+        for offset in range(0, 8, 2)
+    )
+    return (
+        f'<svg xmlns="http://www.w3.org/2000/svg" width="{round(width * 1.6) if gtk3_2x else width}" '
+        f'height="{round(height * 1.6) if gtk3_2x else height}" viewBox="0 0 {width} {height}">'
+        f'<g{transform}>{shapes}</g></svg>\n'
+    )
+
+
+BUTTON_120_NORMAL = ((0, "#ffffff"), (.12, "#fffcfc"), (.21, "#f7f7f7"),
+                     (.45, "#f7f7f7"), (.49, "#f7f3ef"), (.86, "#f7f3ef"),
+                     (.93, "#e7dfd6"), (1, "#d1cec0"))
+BUTTON_120_PRESSED = ((0, "#d3ccc2"), (.12, "#e7e7de"), (.2, "#e7e3de"),
+                      (.88, "#e7e3de"), (1, "#f7f3ef"))
+
+
+def button_120_stops(state):
+    return BUTTON_120_PRESSED if state == "pressed" else BUTTON_120_NORMAL
+
+
+def button_120_svg(width, height, state, *, density=1, region=None):
+    """Luna's 120-DPI push-button face, with fixed-radius corners and a scalable body."""
+    # The original has a one-device-pixel outer bevel and outline. The
+    # coloured default/hot rim has two nested contours instead of a shadow.
+    def gradient(name, stops, *, face=False):
+        body = "".join(f'<stop offset="{offset:g}" stop-color="{colour}"/>' for offset, colour in stops)
+        bounds = (f' gradientUnits="userSpaceOnUse" x1="0" y1="2" x2="0" y2="{height - 2}"'
+                  if face else ' x2="0" y2="1"')
+        return f'<linearGradient id="{name}"{bounds}>{body}</linearGradient>'
+
+    def rect(inset, radius, fill):
+        return (f'<rect x="{inset}" y="{inset}" width="{width - 2 * inset}" '
+                f'height="{height - 2 * inset}" rx="{radius}" fill="{fill}"/>')
+
+    disabled = state == "disabled"
+    definitions = gradient("bevel", ((0, "#e7dfce"), (.15, "#e7dfd6"), (.85, "#e7dfd6"), (1, "#fff7f7")))
+    shapes = "" if disabled else rect(0, 3, "url(#bevel)")
+    shapes += rect(1, 2.75 if disabled else 3, "#cec7bd" if disabled else "#003c73")
+    if disabled:
+        shapes += rect(2, 2.25, "#f7f7ef")
+    else:
+        stops = button_120_stops(state)
+        definitions += gradient("face", stops, face=True)
+        shapes += rect(2, 2, "url(#face)")
+        if state in ("hover", "default"):
+            outer, inner = (
+                (("#fff3ce", "#e79600"), ("#ffdb8c", "#ffb231"))
+                if state == "hover" else
+                (("#cee7ff", "#6b82ef"), ("#bdd7f7", "#8caee7"))
+            )
+            # The outer rim has bright end caps, but its long sides follow
+            # the same gradient as the inner rim.
+            cap = 1 / max(2, height - 4)
+            definitions += gradient("rim", ((0, outer[0]), (cap * .55, outer[0]),
+                (cap * 1.5, inner[0]), (1 - cap * 1.5, inner[1]),
+                (1 - cap * .55, outer[1]), (1, outer[1])))
+            definitions += gradient("inner", ((0, inner[0]), (1, inner[1])))
+            shapes += rect(2, 2, "url(#rim)") + rect(3, 2, "url(#inner)")
+            shapes += rect(4, 1, "url(#face)")
+    x, y, w, h = region or (0, 0, width, height)
+    return (f'<svg xmlns="http://www.w3.org/2000/svg" width="{round(w * density)}" height="{round(h * density)}" '
+            f'viewBox="{x} {y} {w} {h}" preserveAspectRatio="none"><defs>{definitions}</defs>{shapes}</svg>\n')

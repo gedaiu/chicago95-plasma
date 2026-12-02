@@ -1,0 +1,90 @@
+button.text-button:not(.flat):not(.combo):not(.titlebutton) {
+  background-image: url("button-120dpi/normal-tl.svg"), url("button-120dpi/normal-tr.svg"), url("button-120dpi/normal-bl.svg"), url("button-120dpi/normal-br.svg"), url("button-120dpi/normal-top.svg"), url("button-120dpi/normal-bottom.svg"), url("button-120dpi/normal-left.svg"), url("button-120dpi/normal-right.svg"), linear-gradient(to bottom, #ffffff 0%, #fffcfc 12%, #f7f7f7 21%, #f7f7f7 45%, #f7f3ef 49%, #f7f3ef 86%, #e7dfd6 93%, #d1cec0 100%);
+  background-color: transparent;
+  border-color: transparent;
+  border-radius: 0;
+  box-shadow: none;
+  border-image-source: none;
+  background-origin: border-box;
+  background-clip: border-box;
+  background-position: left top, right top, left bottom, right bottom, center top, center bottom, left center, right center, center;
+  background-size: 4px 4px, 4px 4px, 4px 4px, 4px 4px, calc(100% - 8px) 4px, calc(100% - 8px) 4px, 4px calc(100% - 8px), 4px calc(100% - 8px), 100% 100%;
+  background-repeat: no-repeat;
+}
+
+button.text-button:not(.flat):not(.combo):not(.titlebutton).toggle {
+  background-image: url("button-120dpi/normal-tl-toggle.svg"), url("button-120dpi/normal-tr.svg"), url("button-120dpi/normal-bl-toggle.svg"), url("button-120dpi/normal-br.svg"), url("button-120dpi/normal-top.svg"), url("button-120dpi/normal-bottom.svg"), url("button-120dpi/normal-left-toggle.svg"), url("button-120dpi/normal-right.svg"), linear-gradient(to bottom, #ffffff 0%, #fffcfc 12%, #f7f7f7 21%, #f7f7f7 45%, #f7f3ef 49%, #f7f3ef 86%, #e7dfd6 93%, #d1cec0 100%);
+}
+
+button.text-button:not(.flat):not(.combo):not(.titlebutton).default, button.text-button:not(.flat):not(.combo):not(.titlebutton):focus {
+  background-image: url("button-120dpi/default-tl.svg"), url("button-120dpi/default-tr.svg"), url("button-120dpi/default-bl.svg"), url("button-120dpi/default-br.svg"), url("button-120dpi/default-top.svg"), url("button-120dpi/default-bottom.svg"), url("button-120dpi/default-left.svg"), url("button-120dpi/default-right.svg"), linear-gradient(to bottom, #ffffff 0%, #fffcfc 12%, #f7f7f7 21%, #f7f7f7 45%, #f7f3ef 49%, #f7f3ef 86%, #e7dfd6 93%, #d1cec0 100%);
+  background-color: transparent;
+  border-color: transparent;
+  border-radius: 0;
+  box-shadow: none;
+  border-image-source: none;
+  background-origin: border-box;
+  background-clip: border-box;
+  background-position: left top, right top, left bottom, right bottom, center top, center bottom, left center, right center, center;
+  background-size: 4px 4px, 4px 4px, 4px 4px, 4px 4px, calc(100% - 8px) 4px, calc(100% - 8px) 4px, 4px calc(100% - 8px), 4px calc(100% - 8px), 100% 100%;
+  background-repeat: no-repeat;
+}
+
+button.text-button:not(.flat):not(.combo):not(.titlebutton).toggle.default, button.text-button:not(.flat):not(.combo):not(.titlebutton).toggle:focus {
+  background-image: url("button-120dpi/default-tl-toggle.svg"), url("button-120dpi/default-tr.svg"), url("button-120dpi/default-bl-toggle.svg"), url("button-120dpi/default-br.svg"), url("button-120dpi/default-top.svg"), url("button-120dpi/default-bottom.svg"), url("button-120dpi/default-left-toggle.svg"), url("button-120dpi/default-right.svg"), linear-gradient(to bottom, #ffffff 0%, #fffcfc 12%, #f7f7f7 21%, #f7f7f7 45%, #f7f3ef 49%, #f7f3ef 86%, #e7dfd6 93%, #d1cec0 100%);
+}
+
+button.text-button:not(.flat):not(.combo):not(.titlebutton):hover {
+  background-image: url("button-120dpi/hover-tl.svg"), url("button-120dpi/hover-tr.svg"), url("button-120dpi/hover-bl.svg"), url("button-120dpi/hover-br.svg"), url("button-120dpi/hover-top.svg"), url("button-120dpi/hover-bottom.svg"), url("button-120dpi/hover-left.svg"), url("button-120dpi/hover-right.svg"), linear-gradient(to bottom, #ffffff 0%, #fffcfc 12%, #f7f7f7 21%, #f7f7f7 45%, #f7f3ef 49%, #f7f3ef 86%, #e7dfd6 93%, #d1cec0 100%);
+  background-color: transparent;
+  border-color: transparent;
+  border-radius: 0;
+  box-shadow: none;
+  border-image-source: none;
+  background-origin: border-box;
+  background-clip: border-box;
+  background-position: left top, right top, left bottom, right bottom, center top, center bottom, left center, right center, center;
+  background-size: 4px 4px, 4px 4px, 4px 4px, 4px 4px, calc(100% - 8px) 4px, calc(100% - 8px) 4px, 4px calc(100% - 8px), 4px calc(100% - 8px), 100% 100%;
+  background-repeat: no-repeat;
+}
+
+button.text-button:not(.flat):not(.combo):not(.titlebutton).toggle:hover {
+  background-image: url("button-120dpi/hover-tl-toggle.svg"), url("button-120dpi/hover-tr.svg"), url("button-120dpi/hover-bl-toggle.svg"), url("button-120dpi/hover-br.svg"), url("button-120dpi/hover-top.svg"), url("button-120dpi/hover-bottom.svg"), url("button-120dpi/hover-left-toggle.svg"), url("button-120dpi/hover-right.svg"), linear-gradient(to bottom, #ffffff 0%, #fffcfc 12%, #f7f7f7 21%, #f7f7f7 45%, #f7f3ef 49%, #f7f3ef 86%, #e7dfd6 93%, #d1cec0 100%);
+}
+
+button.text-button:not(.flat):not(.combo):not(.titlebutton):active, button.text-button:not(.flat):not(.combo):not(.titlebutton):checked {
+  background-image: url("button-120dpi/pressed-tl.svg"), url("button-120dpi/pressed-tr.svg"), url("button-120dpi/pressed-bl.svg"), url("button-120dpi/pressed-br.svg"), url("button-120dpi/pressed-top.svg"), url("button-120dpi/pressed-bottom.svg"), url("button-120dpi/pressed-left.svg"), url("button-120dpi/pressed-right.svg"), linear-gradient(to bottom, #d3ccc2 0%, #e7e7de 12%, #e7e3de 20%, #e7e3de 88%, #f7f3ef 100%);
+  background-color: transparent;
+  border-color: transparent;
+  border-radius: 0;
+  box-shadow: none;
+  border-image-source: none;
+  background-origin: border-box;
+  background-clip: border-box;
+  background-position: left top, right top, left bottom, right bottom, center top, center bottom, left center, right center, center;
+  background-size: 4px 4px, 4px 4px, 4px 4px, 4px 4px, calc(100% - 8px) 4px, calc(100% - 8px) 4px, 4px calc(100% - 8px), 4px calc(100% - 8px), 100% 100%;
+  background-repeat: no-repeat;
+}
+
+button.text-button:not(.flat):not(.combo):not(.titlebutton).toggle:active, button.text-button:not(.flat):not(.combo):not(.titlebutton).toggle:checked {
+  background-image: url("button-120dpi/pressed-tl-toggle.svg"), url("button-120dpi/pressed-tr.svg"), url("button-120dpi/pressed-bl-toggle.svg"), url("button-120dpi/pressed-br.svg"), url("button-120dpi/pressed-top.svg"), url("button-120dpi/pressed-bottom.svg"), url("button-120dpi/pressed-left-toggle.svg"), url("button-120dpi/pressed-right.svg"), linear-gradient(to bottom, #d3ccc2 0%, #e7e7de 12%, #e7e3de 20%, #e7e3de 88%, #f7f3ef 100%);
+}
+
+button.text-button:not(.flat):not(.combo):not(.titlebutton):disabled {
+  background-image: none;
+  background-color: #f7f7ef;
+  border-color: #efebde;
+  border-radius: 3px;
+  box-shadow: inset 0 0 0 .8px #cec7bd;
+  border-image-source: none;
+  background-clip: padding-box;
+}
+
+button.text-button:not(.flat):not(.combo):not(.titlebutton).toggle:disabled {
+  background-image: none;
+}
+
+button.text-button:not(.flat):not(.combo):not(.titlebutton).toggle:checked > label {
+  margin-top: 1px;
+  margin-bottom: -1px;
+}

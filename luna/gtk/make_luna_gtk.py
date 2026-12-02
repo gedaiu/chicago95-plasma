@@ -1407,6 +1407,95 @@ def write_theme(out):
             f'<defs>{gradient}</defs><circle cx="8" cy="8" r="{marks.RADIO_RADIUS[16]:g}" fill="{fill}"/></svg>\n'
         )
     (out / "radio-120dpi.css").write_text("\n".join(radio_rules("radio-120dpi")))
+    button_assets = out / "button-120dpi"
+    button_assets.mkdir(parents=True, exist_ok=True)
+    for gtk3 in (False, True):
+        rules = []
+        text_button = "button.text-button:not(.flat):not(.combo):not(.titlebutton)"
+        for state, pseudos in (
+            ("normal", ("",)), ("default", (".default", ":focus")),
+            ("hover", (":hover",)), ("pressed", (":active", ":checked")),
+            ("disabled", (":disabled",)),
+        ):
+            suffix = "@2" if gtk3 else ""
+            density = 1.6 if gtk3 else 2
+            # Use the same vector face stops for the centre.
+            face = "none" if state == "disabled" else "linear-gradient(to bottom, " + ", ".join(
+                f"{colour} {offset * 100:g}%" for offset, colour in marks.button_120_stops(state)
+            ) + ")"
+            if not gtk3 and state == "disabled":
+                # A flat disabled face doesn't need a texture.
+                frame = dict(border_color="#efebde", border_radius="3px",
+                             box_shadow="inset 0 0 0 .8px #cec7bd",
+                             border_image_source="none", background_clip="padding-box")
+            else:
+                # Split the shared vector geometry into independent edge and
+                # corner viewBoxes. No border-image texture rescaling.
+                pieces = (
+                    ("tl", (0, 0, 5, 5), "left top", "4px 4px"),
+                    ("tr", (98, 0, 5, 5), "right top", "4px 4px"),
+                    ("bl", (0, 25, 5, 5), "left bottom", "4px 4px"),
+                    ("br", (98, 25, 5, 5), "right bottom", "4px 4px"),
+                    ("top", (5, 0, 93, 5), "center top", "calc(100% - 8px) 4px"),
+                    ("bottom", (5, 25, 93, 5), "center bottom", "calc(100% - 8px) 4px"),
+                    ("left", (0, 5, 5, 20), "left center", "4px calc(100% - 8px)"),
+                    ("right", (98, 5, 5, 20), "right center", "4px calc(100% - 8px)"),
+                )
+                urls, toggle_urls, positions, sizes = [], [], [], []
+                for part, region, position, size in pieces:
+                    name = f"{state}-{part}{suffix}.svg"
+                    x, y, width, height = region
+                    # GTK's texture sampler lands the leading outline between
+                    # native pixels at fractional scale. Offset the vector
+                    # viewport by a fraction of a device pixel, not its size.
+                    toggle_name = name
+                    if part in ("tl", "bl", "left"):
+                        # GtkToggleButton's label/layout path can leave the
+                        # leading edge on the native grid. Retain that phase
+                        # instead of applying the regular push-button shift.
+                        toggle_name = f"{state}-{part}-toggle{suffix}.svg"
+                        (button_assets / toggle_name).write_text(marks.button_120_svg(
+                            103, 30, state, density=density, region=region))
+                        x += .2 if gtk3 else .4
+                    (button_assets / name).write_text(marks.button_120_svg(
+                        103, 30, state, density=density, region=(x, y, width, height)))
+                    urls.append(f'url("button-120dpi/{name}")')
+                    toggle_urls.append(f'url("button-120dpi/{toggle_name}")')
+                    positions.append(position)
+                    sizes.append(size)
+                if state == "disabled":
+                    # Keep the flat fill inside the outline, including at the
+                    # corners where the shared vector is transparent.
+                    name = f"{state}-centre{suffix}.svg"
+                    (button_assets / name).write_text(marks.button_120_svg(
+                        103, 30, state, density=density, region=(5, 5, 93, 20)))
+                    face = f'url("button-120dpi/{name}")'
+                    centre_size = "calc(100% - 8px) calc(100% - 8px)"
+                else:
+                    centre_size = "100% 100%"
+                toggle_face = ", ".join(toggle_urls + [face])
+                face = ", ".join(urls + [face])
+                frame = dict(border_color="transparent", border_radius="0", box_shadow="none",
+                             border_image_source="none", background_origin="border-box",
+                             background_clip="border-box", background_position=", ".join(positions + ["center"]),
+                             background_size=", ".join(sizes + [centre_size]),
+                             background_repeat="no-repeat")
+            rules.append(block(
+                ", ".join(text_button + pseudo for pseudo in pseudos),
+                background_image=face,
+                background_color="#f7f7ef" if state == "disabled" and not gtk3 else "transparent",
+                **frame,
+            ))
+            if gtk3 or state != "disabled":
+                rules.append(block(
+                    ", ".join(text_button + ".toggle" + pseudo for pseudo in pseudos),
+                    background_image=toggle_face,
+                ))
+            else:
+                rules.append(block(text_button + ".toggle:disabled", background_image="none"))
+        if not gtk3:
+            rules.append(block(text_button + ".toggle:checked > label", margin_top="1px", margin_bottom="-1px"))
+        (out / ("button-120dpi-gtk3.css" if gtk3 else "button-120dpi.css")).write_text("\n".join(rules))
     checkbox_assets = out / "checkbox-120dpi"
     checkbox_assets.mkdir(parents=True, exist_ok=True)
     for gtk3 in (False, True):
@@ -1435,6 +1524,114 @@ def write_theme(out):
                     ))
         suffix = "-gtk3" if gtk3 else ""
         (out / f"checkbox-120dpi{suffix}.css").write_text("\n".join(rules))
+    progress_assets = out / "progress-120dpi"
+    progress_assets.mkdir(parents=True, exist_ok=True)
+    rules = [
+        block("progressbar > trough", border_color="#696969", padding="1.4px 0 1.4px 2.2px",
+              box_shadow="inset .8px .8px #bdbdbd, inset -.8px -.8px #eeeeee, inset 1.6px 1.6px #eeeeee"),
+        block("progressbar.horizontal:dir(rtl) > trough", padding="1.4px 2.2px 1.4px 0"),
+        block("progressbar.vertical > trough", padding="0 1.4px 1.4px"),
+        block("progressbar.horizontal > trough, progressbar.horizontal > trough > progress", min_height="14px"),
+        block("progressbar.vertical > trough, progressbar.vertical > trough > progress", min_width="14px"),
+    ]
+    dense_rules = []
+    for orientation in ("horizontal", "vertical"):
+        vertical = orientation == "vertical"
+        name = f"chunk-{orientation}.svg"
+        (progress_assets / name).write_text(marks.progress_120_tile_svg(vertical))
+        dense_name = f"chunk-{orientation}@2.svg"
+        (progress_assets / dense_name).write_text(marks.progress_120_tile_svg(vertical, gtk3_2x=True))
+        dense_rules.append(block(
+            f"progressbar.{orientation} > trough > progress:not(.pulse)",
+            background_image=f'url("progress-120dpi/{dense_name}")',
+        ))
+        rules.append(block(
+            f"progressbar.{orientation} > trough > progress:not(.pulse)",
+            background_image=f'url("progress-120dpi/{name}")',
+            background_size="100% 32px" if vertical else "32px 100%",
+            background_position="left bottom" if vertical else "left top",
+        ))
+    rules.append(block("progressbar.horizontal:dir(rtl) > trough > progress:not(.pulse)",
+                       background_position="right top"))
+    (out / "progress-120dpi.css").write_text("\n".join(rules))
+    (out / "progress-120dpi-gtk3.css").write_text("\n".join(dense_rules))
+    # GSK layers the inset shadows in the opposite order from GTK 3.
+    # Its full trough also starts the repeated image a quarter device pixel
+    # earlier than the native segment; partial troughs retain their phase.
+    (out / "progress-120dpi-gtk4.css").write_text("\n".join((
+        block("progressbar > trough",
+              box_shadow="inset 1.6px 1.6px #eeeeee, inset .8px .8px #bdbdbd, inset -.8px -.8px #eeeeee"),
+        block("progressbar.horizontal:dir(ltr) > trough.full > progress:not(.pulse)",
+              background_position=".2px top"),
+    )))
+    scroll_assets = out / "scrollbar-120dpi"
+    scroll_assets.mkdir(parents=True, exist_ok=True)
+    for gtk3 in (False, True):
+        rules = []
+        suffix = "@2" if gtk3 else ""
+        for orientation in ("horizontal", "vertical"):
+            horizontal = orientation == "horizontal"
+            selector = f"scrollbar.{orientation}"
+            tile = f"trough-{orientation}{suffix}.svg"
+            (scroll_assets / tile).write_text(marks.scrollbar_120_trough_svg(horizontal, gtk3_2x=gtk3))
+            url = lambda name: f'url("scrollbar-120dpi/{name}")'  # noqa: E731
+            step_size = "16.8px 18.4px" if horizontal else "18.4px 16.8px"
+            for forward, direction in ((False, "back"), (True, "forward")):
+                for state in ("normal", "hover", "pressed", "disabled"):
+                    name = f"{orientation}-{direction}-{state}{suffix}.svg"
+                    (scroll_assets / name).write_text(
+                        marks.scrollbar_120_stepper_svg(horizontal, forward, state, gtk3_2x=gtk3)
+                    )
+                    if gtk3:
+                        pseudo = {
+                            "normal": ":not(:disabled):not(:hover):not(:active)", "hover": ":hover:not(:disabled)",
+                            "pressed": ":active:not(:disabled)", "disabled": ":disabled",
+                        }[state]
+                        rules.append(block(
+                            f"{selector} button.{'down' if forward else 'up'}{pseudo}",
+                            background_image=url(name), background_size=step_size,
+                            background_position="center", min_width="17px" if horizontal else "18px",
+                            min_height="18px" if horizontal else "17px",
+                        ))
+            rules.append(block(selector, background_image=url(tile), background_size="100% 100%"))
+            if gtk3:
+                rules.append(block(f"{selector} trough", background_image=url(tile), background_size="100% 100%"))
+            else:
+                for state, pseudo in (("normal", ""), ("disabled", ":disabled")):
+                    layers = ", ".join(url(name) for name in (
+                        f"{orientation}-back-{state}.svg", f"{orientation}-forward-{state}.svg", tile,
+                    ))
+                    rules.append(block(
+                        f"{selector}{pseudo} trough", background_image=layers,
+                        background_size=f"{step_size}, {step_size}, 100% 100%",
+                        # The horizontal GSK trough starts half a device
+                        # pixel above the native stepper artwork.
+                        background_position="left calc(50% + .4px), right calc(50% + .4px), center"
+                                            if horizontal else "center top, center bottom, center",
+                        padding="0 17px" if horizontal else "17px 0",
+                    ))
+            grip = f"grip-{orientation}{suffix}.svg"
+            (scroll_assets / grip).write_text(marks.scrollbar_120_grip_svg(horizontal, gtk3_2x=gtk3))
+            grip_size = "6.4px 7.2px" if horizontal else "7.2px 6.4px"
+            for state, pseudo in (("normal", ":not(:disabled):not(:hover):not(:active)"),
+                                  ("hover", ":hover:not(:disabled)"), ("pressed", ":active:not(:disabled)")):
+                name = f"thumb-{orientation}-{state}{suffix}.svg"
+                (scroll_assets / name).write_text(
+                    marks.scrollbar_120_thumb_svg(
+                        28 if horizontal else 18, horizontal, state, include_grip=False, gtk3_2x=gtk3
+                    )
+                )
+                rules.append(block(
+                    f"{selector} slider{pseudo}", border="none", border_radius="0", box_shadow="none",
+                    background_color="transparent", background_image=f"{url(grip)}, {url(name)}",
+                    background_size=f"{grip_size}, 100% 100%", background_position="center",
+                    background_repeat="no-repeat", min_width="14px" if horizontal else "18px",
+                    min_height="18px" if horizontal else "14px",
+                ))
+            rules.append(block(f"{selector} slider:disabled", background_image="none",
+                               background_color="transparent", border="none", box_shadow="none"))
+        suffix = "-gtk3" if gtk3 else ""
+        (out / f"scrollbar-120dpi{suffix}.css").write_text("\n".join(rules))
     for version in VERSIONS:
         assets = out / f"gtk-{version}" / "assets"
         assets.mkdir(parents=True, exist_ok=True)

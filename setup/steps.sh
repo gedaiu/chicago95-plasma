@@ -436,10 +436,16 @@ if sys.argv[3] == "Chicago95":
         block += gtk_progress_120_css(gtk3=sys.argv[4] == "3.0")
 elif sys.argv[3] == "Chicago95Luna" and sys.argv[7] == "120":
     theme = Path.home() / ".themes/Chicago95Luna"
-    for asset in ("radio-120dpi", "checkbox-120dpi"):
-        suffix = "-gtk3" if asset == "checkbox-120dpi" and sys.argv[4] == "3.0" else ""
+    for asset in ("radio-120dpi", "checkbox-120dpi", "progress-120dpi", "scrollbar-120dpi", "button-120dpi"):
+        suffix = "-gtk3" if asset in ("checkbox-120dpi", "scrollbar-120dpi", "button-120dpi") and sys.argv[4] == "3.0" else ""
         rules = source.parent.parent / f"luna/gtk/Chicago95Luna/{asset}{suffix}.css"
         block += rules.read_text().replace(f'url("{asset}/', f'url("{theme.as_uri()}/{asset}/')
+    version = "gtk3" if sys.argv[4] == "3.0" else "gtk4"
+    rules = source.parent.parent / f"luna/gtk/Chicago95Luna/progress-120dpi-{version}.css"
+    block += rules.read_text().replace('url("progress-120dpi/', f'url("{theme.as_uri()}/progress-120dpi/')
+if sys.argv[3] == "Chicago95Aero" and sys.argv[7] == "144":
+    from aero_progress import aero_progress_css
+    block += aero_progress_css(gtk3=sys.argv[4] == "3.0")
 if sys.argv[4] == "4.0":
     block += gtk4_modern_indicator_alignment(sys.argv[3], int(sys.argv[7]))
     block += gtk4_etched_separator_css(sys.argv[3], int(sys.argv[7]))

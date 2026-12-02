@@ -105,6 +105,7 @@ def test_aero_caption_uses_explicit_output_scale_for_backing_artwork(qt_app):
 
 
 @pytest.mark.parametrize("theme,dpi,shade", [
+    ("Chicago95", 120, "@border_shade"),
     ("Chicago95Luna", 120, "#aca899"),
     ("Chicago95Aero", 144, "#a0a0a0"),
 ])
@@ -112,10 +113,15 @@ def test_gtk4_etched_separator_uses_physical_stroke(theme, dpi, shade):
     from gtk_geometry import gtk4_etched_separator_css
 
     css = gtk4_etched_separator_css(theme, dpi)
-    edge = 96 / dpi
-    stop = 1 if theme == "Chicago95Luna" else edge
+    stop, cap = (.5, 1) if theme == "Chicago95Aero" else (1, .8)
     assert f"{shade} {stop:.6g}px, white {stop:.6g}px" in css
-    assert f"background-size: {edge:.6g}px 100%" in css
+    assert f"background-size: {cap:.6g}px 100%" in css
+    if theme == "Chicago95":
+        assert "transform: translateX(-0.2px)" in css
+    elif theme == "Chicago95Luna":
+        assert "transform: translateX(-0.4px)" in css
+    elif theme == "Chicago95Aero":
+        assert "transform: scaleY(1.333333)" in css
     assert not gtk4_etched_separator_css(theme, 96)
 
 
@@ -387,3 +393,21 @@ def test_gtk3_checkbox_caption_redistributes_margins(tmp_path, look, inset):
     assert f"margin-left: -{inset}px; margin-right: {inset}px;" in css
     assert f"margin-left: {inset}px; margin-right: -{inset}px;" in css
     assert "margin-left: -" not in classic_checkbox_css(tmp_path, look, dpi=96, gtk3=True)
+
+
+def test_classic_trackbar_120dpi_uses_shared_thumb_geometry(tmp_path):
+    from xml.etree import ElementTree
+
+    from gtk_sliders import slider_css
+
+    gtk3 = slider_css("3.0", "1998", assets=tmp_path, dpi=120)
+    gtk4 = slider_css("4.0", "1998", assets=tmp_path, dpi=120)
+    dense = ElementTree.parse(tmp_path / "slider-vertical@2.svg").getroot()
+    native = ElementTree.parse(tmp_path / "slider-vertical.svg").getroot()
+    assert (dense.get("width"), dense.get("height"), dense.get("viewBox")) == ("42", "22", "0 0 26.25 13.75")
+    assert (native.get("width"), native.get("height")) == ("26", "13")
+    assert "background-size: 21px 11px" in gtk3
+    assert "transform: translate(0.6px, -0.4px)" in gtk4
+    assert "min-height: 22px" in gtk4
+    assert "padding: 7px 4px 6px 0" in gtk4
+    assert "slider-vertical%402.svg" in gtk3

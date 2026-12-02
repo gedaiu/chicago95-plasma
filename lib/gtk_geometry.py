@@ -95,15 +95,26 @@ def gtk3_etched_separator_css(theme, dpi):
 def gtk4_etched_separator_css(theme, dpi):
     """Keep a two-row etched separator on the fractional GSK output grid."""
     shade = {
+        ("Chicago95", 120): "@border_shade",
         ("Chicago95Luna", 120): "#aca899",
         ("Chicago95Aero", 144): "#a0a0a0",
     }.get((theme, dpi))
     if shade is None:
         return ""
     edge = css_pixels(1, dpi)
-    # The 125% Luna allocation starts half a device pixel into its paint
-    # box. A whole logical gradient boundary retains the complete first row.
-    stop = 1 if theme == "Chicago95Luna" else edge
+    stop, cap, alignment = 1, edge, ""
+    if theme == "Chicago95":
+        # The fractional allocation begins a quarter device pixel into
+        # the line. Snap it left and keep a one-device-pixel end cap.
+        alignment = "  transform: translateX(-0.2px);\n"
+    elif theme == "Chicago95Luna":
+        # The Luna separator's native allocation has a half-pixel phase.
+        alignment = "  transform: translateX(-0.4px);\n"
+    elif theme == "Chicago95Aero":
+        # GTK allocates one logical pixel to this separator at 150%.
+        # Paint its native two-pixel height, retaining the layout slot.
+        stop, cap = .5, 1
+        alignment = "  transform-origin: left top;\n  transform: scaleY(1.333333);\n"
     return f"""
 :not(menu):not(popover):not(paned) > separator.horizontal {{
   border: none;
@@ -111,10 +122,10 @@ def gtk4_etched_separator_css(theme, dpi):
   background-color: transparent;
   background-image: linear-gradient(white, white),
     linear-gradient(to bottom, {shade} 0, {shade} {stop:.6g}px, white {stop:.6g}px);
-  background-size: {edge:.6g}px 100%, 100% 100%;
+  background-size: {cap:.6g}px 100%, 100% 100%;
   background-position: right top, left top;
   background-repeat: no-repeat;
-}}
+{alignment}}}
 """
 
 

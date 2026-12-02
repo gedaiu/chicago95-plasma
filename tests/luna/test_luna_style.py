@@ -466,3 +466,69 @@ def test_menu_item_icon_at_one_and_a_half_scale_sits_in_the_middle_of_its_row(st
     red_rows = [y for y in range(image.height()) if hex_at(image, 12, y) == "#FF0000"]
 
     assert (red_rows[0], red_rows[-1]) == (4, 27)  # the 24 pixel picture, 2.5 logical pixels from the top
+
+
+@pytest.mark.parametrize("state,expected", [
+    (QStyle.State_Enabled, "#ffffff"),
+    (QStyle.State_Enabled | QStyle.State_MouseOver, "#fff3ce"),
+    (QStyle.State_Enabled | QStyle.State_Sunken, "#d6cfc6"),
+    (QStyle.State_Enabled | QStyle.State_On, "#d6cfc6"),
+    (QStyle.State_None, "#f7f7ef"),
+])
+def test_native_120dpi_button_faces_keep_fixed_device_edges(style, state, expected):
+    images = []
+    for width in (82, 150):
+        image = QImage(round(width * 1.25), 30, QImage.Format_RGB32)
+        image.setDevicePixelRatio(1.25)
+        image.fill(QColor(WINDOW_FACE))
+        option = QStyleOptionButton()
+        option.rect = QRect(0, 0, width, 24)
+        option.state = state
+        painter = QPainter(image)
+        style.drawControl(QStyle.CE_PushButtonBevel, option, painter)
+        painter.end()
+        # Width changes must not stretch the corner geometry.
+        images.append(image)
+        actual = image.pixelColor(image.width() // 2, 2)
+        target = QColor(expected)
+        assert max(abs(a - b) for a, b in zip(actual.getRgb()[:3], target.getRgb()[:3], strict=True)) <= 8
+    assert images[0].copy(0, 0, 5, 5) == images[1].copy(0, 0, 5, 5)
+
+
+def test_native_120dpi_default_ring_reuses_button_face(style):
+    image = QImage(103, 30, QImage.Format_RGB32)
+    image.setDevicePixelRatio(1.25)
+    image.fill(QColor(WINDOW_FACE))
+    option = button_option(style, QRect(0, 0, 82, 24), QStyle.State_None)
+    option.features = QStyleOptionButton.DefaultButton
+    painter = QPainter(image)
+    style.drawControl(QStyle.CE_PushButtonBevel, option, painter)
+    painter.end()
+    top = image.pixelColor(51, 2)
+    bottom = image.pixelColor(51, 27)
+    assert top.blue() > top.red() and bottom.blue() > bottom.red()
+    assert top.lightness() > bottom.lightness()
+
+
+@pytest.mark.parametrize("origin,width,expected_left", [(0, 82, 34), (2, 86, 36)])
+def test_native_120dpi_button_centres_stock_label_on_device_grid(style, origin, width, expected_left):
+    from chicago95ui import win9x_ui_font
+
+    font = win9x_ui_font("1998", 1.25)
+    if font is None:
+        pytest.skip("native 120-DPI stock font is not installed")
+    image = QImage(int((origin + width) * 1.25 + .5), 30, QImage.Format_RGB32)
+    image.setDevicePixelRatio(1.25)
+    image.fill(QColor("white"))
+    option = button_option(style, QRect(origin, 0, width, 24), QStyle.State_None)
+    option.text = "Button"
+    painter = QPainter(image)
+    painter.setFont(font)
+    style.drawControl(QStyle.CE_PushButtonLabel, option, painter)
+    painter.end()
+    ink = [(x, y) for y in range(30) for x in range(image.width())
+           if image.pixelColor(x, y).red() < 100]
+    expected_left += int(origin * 1.25 + .5)
+    assert min(x for x, y in ink) == expected_left
+    assert max(x for x, y in ink) == expected_left + 34
+    assert (min(y for x, y in ink), max(y for x, y in ink)) == (10, 19)

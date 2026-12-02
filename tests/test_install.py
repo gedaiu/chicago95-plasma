@@ -2252,6 +2252,19 @@ def test_thunar_tahoma_menu_follows_the_style_and_dpi(tmp_path, look, style):
     assert marker not in sheet.read_text()
 
 
+def test_aero_progress_uses_native_144dpi_geometry_in_both_gtk_versions(tmp_path):
+    gtk3 = gtk3_theme_sheet(tmp_path, "Chicago95Aero")
+    run_bash_with_steps(tmp_path, "SETUP_DPI=144; import_gtk_progress Chicago95Aero; import_gtk_progress Chicago95Aero")
+    sheets = [gtk3, tmp_path / ".config/gtk-4.0/gtk.css"]
+    for sheet in sheets:
+        css = sheet.read_text()
+        assert css.count("/* Chicago95 progress BEGIN */") == 1
+        assert "progressbar.horizontal trough, progressbar.horizontal progress { min-height: 16px; }" in css
+        assert "#00d328 24%" in css
+    run_bash_with_steps(tmp_path, "SETUP_DPI=96; import_gtk_progress Chicago95Aero")
+    assert all("#00d328 24%" not in sheet.read_text() for sheet in sheets)
+
+
 def test_luna_radio_uses_120dpi_assets_in_both_gtk_versions(tmp_path):
     gtk3 = gtk3_theme_sheet(tmp_path, "Chicago95Luna")
     run_bash_with_steps(tmp_path, "SETUP_DPI=120; import_gtk_progress Chicago95Luna; import_gtk_progress Chicago95Luna")
@@ -2263,11 +2276,25 @@ def test_luna_radio_uses_120dpi_assets_in_both_gtk_versions(tmp_path):
         assert css.count("/* Chicago95 progress BEGIN */") == 1
         assert f'url("{art}")' in css
         assert f'url("{assets.as_uri()}/{name}")' in css
+        progress = (tmp_path / ".themes/Chicago95Luna/progress-120dpi/chunk-horizontal.svg").as_uri()
+        assert f'url("{progress}")' in css
+        dense_progress = progress.replace(".svg", "@2.svg")
+        assert (f'url("{dense_progress}")' in css) == (sheet == gtk3)
+        scroll_assets = tmp_path / ".themes/Chicago95Luna/scrollbar-120dpi"
+        scroll_name = "horizontal-back-normal@2.svg" if sheet == gtk3 else "horizontal-back-normal.svg"
+        assert f'url("{scroll_assets.as_uri()}/{scroll_name}")' in css
+        button_name = "pressed-tl@2.svg" if sheet == gtk3 else "pressed-tl.svg"
+        button = (tmp_path / ".themes/Chicago95Luna/button-120dpi").as_uri() + "/" + button_name
+        assert f'url("{button}")' in css
+        assert ("trough.full > progress:not(.pulse)" in css) == (sheet != gtk3)
         assert "background-size: 12.8px 12.8px" in css
 
     run_bash_with_steps(tmp_path, "SETUP_DPI=96; import_gtk_progress Chicago95Luna")
     assert all("radio-120dpi" not in sheet.read_text() for sheet in sheets)
     assert all("checkbox-120dpi" not in sheet.read_text() for sheet in sheets)
+    assert all("progress-120dpi" not in sheet.read_text() for sheet in sheets)
+    assert all("scrollbar-120dpi" not in sheet.read_text() for sheet in sheets)
+    assert all("button-120dpi" not in sheet.read_text() for sheet in sheets)
 
 
 @pytest.mark.parametrize(("look", "theme", "dpi", "width"), (
@@ -2283,11 +2310,11 @@ def test_gtk3_etched_separator_geometry_follows_installed_dpi(tmp_path, look, th
     run_bash_with_steps(tmp_path, f"{apply}; {apply}")
     assert sheet.read_text().count(selector) == 1
     assert f"white {width}px" in sheet.read_text()
-    if theme == "Chicago95":
-        assert selector not in gtk4.read_text()
-    else:
-        native_stroke = 96 / dpi
-        assert f"background-size: {native_stroke:.6g}px 100%" in gtk4.read_text()
+    assert gtk4.read_text().count(selector) == 1
+    cap = 1 if theme == "Chicago95Aero" else 96 / dpi
+    assert f"background-size: {cap:.6g}px 100%" in gtk4.read_text()
+    if theme == "Chicago95Aero":
+        assert "transform: scaleY(1.333333)" in gtk4.read_text()
 
     run_bash_with_steps(tmp_path, f"SETUP_LOOK={look} SETUP_DPI=96 import_gtk_progress {theme}")
     assert selector not in sheet.read_text()
@@ -3171,3 +3198,16 @@ def test_xp_setup_accepts_an_independent_control_panel_style(tmp_path):
     saved = (tmp_path / ".config/chicago95/setup.conf").read_text().splitlines()
     assert {"CONTROL_PANEL_STYLE=aero", "WIDGET_STYLE=luna", "LOOK=luna", "SOUND_THEME=WindowsXP"} <= set(saved)
     assert (tmp_path / ".local/share/sounds/WindowsXP/stereo/desktop-login.ogg").is_file()
+
+
+def test_classic_120dpi_trackbar_assets_follow_renderer(tmp_path):
+    gtk3 = gtk3_theme_sheet(tmp_path)
+    gtk4 = tmp_path / ".config/gtk-4.0/gtk.css"
+    run_bash_with_steps(tmp_path, "SETUP_LOOK=1998 SETUP_DPI=120 import_gtk_progress Chicago95")
+    assert "slider-vertical%402.svg" in gtk3.read_text()
+    assert "slider-vertical.svg" in gtk4.read_text()
+    assert "transform: translate(0.6px, -0.4px)" in gtk4.read_text()
+    assert "padding: 7px 4px 6px 0" in gtk4.read_text()
+    run_bash_with_steps(tmp_path, "SETUP_LOOK=1998 SETUP_DPI=96 import_gtk_progress Chicago95")
+    assert "slider-vertical%402.svg" not in gtk3.read_text()
+    assert "transform: translate(0.6px, -0.4px)" not in gtk4.read_text()
