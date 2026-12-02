@@ -5,9 +5,11 @@ from pathlib import Path
 if __package__:
     from .classic_scrollbar import SCROLLBAR_CROSS_120, SCROLLBAR_STEPPER_120, arrow_points_120
     from .classic_theme import DEFAULT_BEVEL
+    from .gtk_geometry import css_pixels
 else:
     from classic_scrollbar import SCROLLBAR_CROSS_120, SCROLLBAR_STEPPER_120, arrow_points_120
     from classic_theme import DEFAULT_BEVEL
+    from gtk_geometry import css_pixels
 
 
 def classic_scrollbar_glyph(assets, direction, *, disabled, dpi=96):
@@ -42,12 +44,24 @@ def classic_scrollbar_glyph(assets, direction, *, disabled, dpi=96):
 def classic_gtk4_scrollbar_css(assets, checker, *, dpi=96, colours=DEFAULT_BEVEL):
     """Use the Classic track and end-cap geometry around GTK 4's native range."""
     rules = []
+    if dpi == 120:
+        # A whole repeating cell on the 125% output has ten device pixels.
+        # Keep its checker pattern vector-based, but avoid scaling a 2px image
+        # into a fractional backing texture on every repeat.
+        checker = assets.resolve() / "scrollbar-checker-120.svg"
+        checker.parent.mkdir(parents=True, exist_ok=True)
+        checker.write_text(
+            '<svg xmlns="http://www.w3.org/2000/svg" width="10" height="10" viewBox="0 0 10 10"'
+            ' shape-rendering="crispEdges"><defs><pattern id="checks" width="2" height="2"'
+            ' patternUnits="userSpaceOnUse"><path d="M1 0h1v1H1zM0 1h1v1H0z" fill="white"/>'
+            '</pattern></defs><rect width="10" height="10" fill="url(#checks)"/></svg>\n'
+        )
     for axis, arrows, padding in (
         ("horizontal", ("left", "right"), "0 16px"),
         ("vertical", ("up", "down"), "16px 0"),
     ):
         horizontal = axis == "horizontal"
-        bevel = _classic_stepper_bevel(assets, horizontal, colours)
+        bevel = _classic_stepper_bevel(assets, horizontal, colours, dpi=dpi)
         stroke = "0.8px" if dpi == 120 else "1px"
         trailing = f"calc(100% - {stroke})"
         positions = (
@@ -58,7 +72,13 @@ def classic_gtk4_scrollbar_css(assets, checker, *, dpi=96, colours=DEFAULT_BEVEL
              "right top", "right bottom", f"{trailing} top", f"{trailing} bottom", "left top", "left bottom"]
         )
         cross = "18.4px" if dpi == 120 else "8px"
-        tile_size = "1.6px 1.6px" if dpi == 120 else "2px 2px"
+        tile_size = "8px 8px" if dpi == 120 else "2px 2px"
+        # The range's content origin is a quarter device pixel off along
+        # its scrolling axis. Align the checker tile without moving the control.
+        tile_position = "left top"
+        if dpi == 120:
+            snap = -css_pixels(0.25, dpi)
+            tile_position = f"{snap:g}px 0px" if horizontal else f"0px {snap:g}px"
         glyph, edge, face = (
             (f"16px {cross}", f"16px {stroke}", "16px 100%") if horizontal
             else (f"{cross} 16px", f"{stroke} 16px", "100% 16px")
@@ -75,51 +95,56 @@ def classic_gtk4_scrollbar_css(assets, checker, *, dpi=96, colours=DEFAULT_BEVEL
   padding: {padding};
   background-color: @bg_color;
   background-image: {", ".join(images)}, url("{checker.as_uri()}");
-  background-position: {", ".join(positions)}, left top;
+  background-position: {", ".join(positions)}, {tile_position};
   background-size: {sizes}, {tile_size};
   background-repeat: {", ".join(["no-repeat"] * len(images))}, repeat;
   background-origin: border-box;
 }}""")
 
-    rules.append("""/* The end arrows are drawn by the trough; GTK 4 has no stepper buttons. */
+    thin = css_pixels(1, dpi)
+    thick = css_pixels(2, dpi)
+    rules.append(f"""/* The end arrows are drawn by the trough; GTK 4 has no stepper buttons. */
 scrollbar > range > trough > slider,
 scrollbar > range > trough > slider:hover,
 scrollbar > range > trough > slider:active,
 scrollbar > range > trough > slider:backdrop,
 scrollbar > range > trough > slider:disabled,
-scrollbar.overlay-indicator:not(.dragging):not(.hovering) > range > trough > slider {
+scrollbar.overlay-indicator:not(.dragging):not(.hovering) > range > trough > slider {{
   min-width: 8px;
   min-height: 8px;
   border: none;
   border-image: none;
   background-color: @bg_color;
   background-image: none;
-  box-shadow: inset 2px 0 @border_bright, inset 0 2px @border_bright,
-              inset -2px 0 @border_shade, inset 0 -2px @border_shade,
-              inset 1px 0 @border_light, inset 0 1px @border_light,
-              inset -1px 0 @border_dark, inset 0 -1px @border_dark;
-}
-scrollbar.horizontal > range > trough > slider { min-height: 16px; }
-scrollbar.vertical > range > trough > slider { min-width: 16px; }
-:not(scrolledwindow) > scrollbar.horizontal > range > trough > slider { min-height: 18px; }
-:not(scrolledwindow) > scrollbar.vertical > range > trough > slider { min-width: 18px; }
-scrollbar:disabled > range > trough > slider:disabled { opacity: 0; }
+  box-shadow: inset {thick:g}px 0 @border_bright, inset 0 {thick:g}px @border_bright,
+              inset {-thick:g}px 0 @border_shade, inset 0 {-thick:g}px @border_shade,
+              inset {thin:g}px 0 @border_light, inset 0 {thin:g}px @border_light,
+              inset {-thin:g}px 0 @border_dark, inset 0 {-thin:g}px @border_dark;
+}}
+scrollbar.horizontal > range > trough > slider {{ min-height: 16px; }}
+scrollbar.vertical > range > trough > slider {{ min-width: 16px; }}
+:not(scrolledwindow) > scrollbar.horizontal > range > trough > slider {{ min-height: 18px; }}
+:not(scrolledwindow) > scrollbar.vertical > range > trough > slider {{ min-width: 18px; }}
+scrollbar:disabled > range > trough > slider:disabled {{ opacity: 0; }}
 """)
     return "\n".join(rules)
 
 
-def _classic_stepper_bevel(assets, horizontal, colours):
+def _classic_stepper_bevel(assets, horizontal, colours, *, dpi=96):
     """Write the four cross-axis edges and one stretchable middle face."""
+    size = SCROLLBAR_STEPPER_120 if dpi == 120 else 16
     strips = (
-        ("top", ((colours["light"], 15), (colours["dark"], 1))),
-        ("highlight", ((colours["light"], 1), ("#ffffff", 13), (colours["shadow"], 1), (colours["dark"], 1))),
-        ("bottom", ((colours["dark"], 16),)),
-        ("shadow", ((colours["light"], 1), (colours["shadow"], 14), (colours["dark"], 1))),
+        ("top", ((colours["light"], size - 1), (colours["dark"], 1))),
+        ("highlight", ((colours["light"], 1), ("#ffffff", size - 3),
+                       (colours["shadow"], 1), (colours["dark"], 1))),
+        ("bottom", ((colours["dark"], size),)),
+        ("shadow", ((colours["light"], 1), (colours["shadow"], size - 2), (colours["dark"], 1))),
         ("face", (
-            (colours["light"], 1), ("#ffffff", 1), (colours["face"], 12), (colours["shadow"], 1), (colours["dark"], 1),
+            (colours["light"], 1), ("#ffffff", 1), (colours["face"], size - 4),
+            (colours["shadow"], 1), (colours["dark"], 1),
         )),
     )
-    width, height = (16, 1) if horizontal else (1, 16)
+    width, height = (size, 1) if horizontal else (1, size)
     coordinate, length, cross = ("x", "width", "height") if horizontal else ("y", "height", "width")
     axis = "horizontal" if horizontal else "vertical"
     images = []

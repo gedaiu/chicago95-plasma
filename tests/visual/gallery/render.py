@@ -230,8 +230,8 @@ def gtk_gallery(version):
             return x + bounds.get_x(), y + bounds.get_y()
         return canvas.translate_coordinates(window, 0, 0)
 
-    def align_controls():
-        origin = client_offset()
+    def align_controls(surface_origin=(0, 0)):
+        origin = tuple(a + b for a, b in zip(client_offset(), surface_origin, strict=True))
         targets = native.get("controls", {})
         for key, widget in widgets.items():
             if key == "menu-bar/rest":
@@ -287,6 +287,25 @@ def gtk_gallery(version):
         return False
 
     geometry_request = Path(f"gallery-gtk{version}-record")
+    alignment_request = Path(f"gallery-gtk{version}-align")
+
+    def align_requested_client():
+        if not alignment_request.exists():
+            return True
+        if getattr(align_requested_client, "pending", False):
+            return True
+        align_requested_client.pending = True
+        origin = json.loads(alignment_request.read_text())
+        align_controls(origin)
+
+        def finish_alignment():
+            record_client()
+            alignment_request.unlink()
+            align_requested_client.pending = False
+            return False
+
+        GLib.timeout_add(150, finish_alignment)
+        return True
 
     def record_requested_client():
         if geometry_request.exists():
@@ -309,8 +328,10 @@ def gtk_gallery(version):
         return False
 
     GLib.timeout_add(300, record_client)
-    if os.environ.get("GALLERY_LOOK") == "luna":
+    if os.environ.get("GALLERY_LOOK") == "luna" or modern:
         GLib.timeout_add(50, record_requested_client)
+    if modern and scale != 1:
+        GLib.timeout_add(50, align_requested_client)
     GLib.timeout_add(100, select_text)
     GLib.MainLoop().run()
 

@@ -59,6 +59,7 @@ assert.deepEqual(all.get("caption/pressed/maximize"), [ids[3]]);
 assert.deepEqual(all.get("caption/hover/maximize/rasterization"), [ids[4]]);
 assert.deepEqual(new Map(grouped(ids, "classic")).get("caption/hover/maximize"), ids.slice(0,2));
 assert.deepEqual(new Map(grouped(ids, "all", "gtk4")).get("caption/hover/maximize"), [ids[1]]);
+assert.equal(context.familyCoordinates("win95/start-menu/programs-popup").renderer, "qt");
 assert.deepEqual(JSON.parse(JSON.stringify(context.familyCoordinates("win95/boot/first-frame"))), {
     theme: "win95", renderer: "capture", topic: "boot", family: "boot/first-frame"
 });
@@ -301,6 +302,10 @@ def test_expected_capture_inventory_includes_missing_renderer_and_theme_variants
     expected = expected_captures()
     themes = {"win95", "win98", "win2k", "winxp-classic", "winxp", "win7"}
     assert {case.split("/")[0] for case in expected} == themes
+    assert "win95/boot/plymouth/phase-03" in expected
+    assert "win98/boot/qt/strip-019" in expected
+    assert "win2k/boot/plymouth/strip-159" in expected
+    assert "win7/boot/qt/animation-047" in expected
     for theme in themes:
         for renderer in ("kwin", "svg", "gtk3", "gtk4"):
             assert f"{theme}/caption/{renderer}/hover/maximize" in expected
@@ -308,7 +313,9 @@ def test_expected_capture_inventory_includes_missing_renderer_and_theme_variants
         assert f"{theme}/control-panel/qt" in expected
         assert f"{theme}/boot/plymouth/frame" in expected
         assert any(case.startswith(f"{theme}/lock-screen/qt/") for case in expected)
-        assert f"{theme}/caption/gtk3/cancelled/close" not in expected
+        assert any(case.startswith(f"{theme}/lock-screen/plasma/") for case in expected)
+        assert f"{theme}/caption/gtk3/cancelled/close" in expected
+        assert f"{theme}/caption/gtk4/cancelled/close" in expected
         assert f"{theme}/widget-controls/kwin/entry/text" not in expected
 
 
@@ -375,3 +382,32 @@ assert.deepEqual([...picture.tolerance],[255,255]);
 assert.equal(saved,2);
 """
     subprocess.run(["node", "--input-type=module", "-e", script, json.dumps(logic)], check=True)
+
+
+def test_comparison_records_matching_dpi_and_rejects_mismatched_dpi(tmp_path):
+    path = tmp_path / "visual/win95/caption/gtk3/rest/minimize"
+    path.mkdir(parents=True)
+    reference = Image.new("RGB", (2, 1), "white")
+    with pytest.raises(ValueError, match="Windows 120 DPI, Linux 96 DPI"):
+        compare(reference, reference, path / "comparison.png", record_metrics=True, dpi=(120, 96))
+    assert not (path / "comparison.metrics.json").exists()
+    compare(reference, reference, path / "comparison.png", record_metrics=True, dpi=(120, 120))
+    case = collect([tmp_path])["win95/caption/gtk3/rest/minimize"]
+    assert case["referenceDpi"] == case["renderedDpi"] == 120
+
+
+def test_live_publication_does_not_replace_newer_capture(tmp_path):
+    from tolerance_editor import publish_capture
+
+    latest = tmp_path / "latest"
+    key = "win95/caption/gtk3/rest/minimize"
+    first = tmp_path / "first"
+    second = tmp_path / "second"
+    reference = Image.new("RGB", (2, 1), "white")
+    for run, dpi in ((first, 96), (second, 120)):
+        directory = run / "visual" / key
+        directory.mkdir(parents=True)
+        compare(reference, reference, directory / "comparison.png", record_metrics=True, dpi=(dpi, dpi))
+    publish_capture(second / "visual" / key, latest)
+    publish_run(first, latest)
+    assert collect([latest])[key]["referenceDpi"] == 120

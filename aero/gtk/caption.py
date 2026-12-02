@@ -15,7 +15,12 @@ FACE_HEIGHT = palette.BUTTON_HEIGHT
 GTK4_CAPTION_TOP = 4
 NATIVE_CAPTION_DPI = 144
 MAXIMIZED_CAPTION_TOP = css_pixels(-1, NATIVE_CAPTION_DPI)
-GTK4_144_DPI_OFFSETS = {"minimize": css_pixels(2, NATIVE_CAPTION_DPI), "maximize": css_pixels(1, NATIVE_CAPTION_DPI)}
+# The restored GTK4 button boxes sit half a device pixel away from
+# the physical grid at 150%; preserve the native 45/40-pixel pitch.
+GTK4_144_DPI_OFFSETS = {
+    "minimize": css_pixels(1.5, NATIVE_CAPTION_DPI),
+    "maximize": css_pixels(0.5, NATIVE_CAPTION_DPI),
+}
 
 
 def border_sample_width(dpi):

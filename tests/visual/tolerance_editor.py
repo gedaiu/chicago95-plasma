@@ -33,6 +33,47 @@ CAPTURE_FILES = (
 )
 
 
+def _publish_measurement(measured, run, latest):
+    target = latest / measured.parent.relative_to(run)
+    target.mkdir(parents=True, exist_ok=True)
+    target_metrics = target / measured.name
+    # Do not replace a more recent comparison when a slow, older run finishes.
+    revision = measured.stat().st_mtime_ns
+    if target_metrics.exists() and target_metrics.stat().st_mtime_ns >= revision:
+        return False
+    for name in CAPTURE_FILES:
+        path = measured.with_name(name)
+        if path.is_file():
+            with NamedTemporaryFile(dir=target, delete=False) as staging:
+                temporary = Path(staging.name)
+                try:
+                    with path.open("rb") as source:
+                        shutil.copyfileobj(source, staging)
+                    staging.close()
+                    os.utime(temporary, ns=(revision, revision))
+                    temporary.replace(target / name)
+                finally:
+                    temporary.unlink(missing_ok=True)
+        else:
+            (target / name).unlink(missing_ok=True)
+    return True
+
+
+def publish_capture(directory, latest=LATEST):
+    """Publish one completed comparison, including tests that fail the pixel assertion."""
+    measured = directory / "comparison.metrics.json"
+    if not measured.is_file():
+        return
+    run = next(parent.parent for parent in directory.parents if parent.name == "visual")
+    if run.resolve() == latest.resolve():
+        return
+    latest.mkdir(mode=0o700, parents=True, exist_ok=True)
+    with (latest / ".lock").open("a") as lock:
+        flock(lock, LOCK_EX)
+        if _publish_measurement(measured, run, latest):
+            os.utime(lock.fileno())
+
+
 def publish_run(run, latest=LATEST):
     """Keep the latest comparison for each case after pytest prunes its run directory."""
     if run.resolve() == latest.resolve():
@@ -40,24 +81,9 @@ def publish_run(run, latest=LATEST):
     latest.mkdir(mode=0o700, parents=True, exist_ok=True)
     with (latest / ".lock").open("a") as lock:
         flock(lock, LOCK_EX)
-        os.utime(lock.fileno())  # Invalidate the live index, including after a partial publication.
         for measured in sorted((run / "visual").rglob("comparison.metrics.json")):
-            target = latest / measured.parent.relative_to(run)
-            target.mkdir(parents=True, exist_ok=True)
-            for name in CAPTURE_FILES:
-                path = measured.with_name(name)
-                if path.is_file():
-                    with NamedTemporaryFile(dir=target, delete=False) as staging:
-                        temporary = Path(staging.name)
-                        try:
-                            with path.open("rb") as source:
-                                shutil.copyfileobj(source, staging)
-                            staging.close()
-                            temporary.replace(target / name)
-                        finally:
-                            temporary.unlink(missing_ok=True)
-                else:
-                    (target / name).unlink(missing_ok=True)
+            if _publish_measurement(measured, run, latest):
+                os.utime(lock.fileno())
 
 
 def panel_bytes(files):
@@ -104,6 +130,9 @@ def collect(directories, *, embed=True):
                 "passed": not geometry and data.get("pixels_over_tolerance", data["changed_pixels"]) == 0,
                 "revision": str(revision),
             }
+            if "reference_dpi" in data and "rendered_dpi" in data:
+                case["referenceDpi"] = data["reference_dpi"]
+                case["renderedDpi"] = data["rendered_dpi"]
             if geometry:
                 case["renderedSize"] = data["rendered_size"]
             if embed:

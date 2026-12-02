@@ -782,6 +782,13 @@ def caption_controls(assets, *, gtk3=False, dpi=96):
         )
         if not gtk3:
             rules.append(block(bases[1], margin="0"))
+            if high_dpi and kind != "restore":
+                # Move the whole native button to the device grid instead of
+                # shifting its texture inside a clipped allocation.
+                rules.append(block(
+                    ", ".join("window:not(.maximized) " + base for base in bases),
+                    transform=f"translateY({css_pixels(0.25, dpi):g}px)",
+                ))
         elif high_dpi and kind == "close":
             side = f"{GTK3_DISABLED_CLOSE_SIZE}px"
             rules.append(block(", ".join(base + ":disabled" for base in bases), background_size=f"{side} {side}"))

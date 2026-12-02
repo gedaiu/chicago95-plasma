@@ -612,6 +612,8 @@ def test_gtk4_caption_loads_device_sized_svgs_at_144_dpi(tmp_path):
         assert (float(svg.get("width")), float(svg.get("height"))) == (width, 30)
         assert f'background-image: url("{asset.as_uri()}")' in gtk4
         assert (assets / "gtk3" / f"{kind}-active@2x.svg").as_uri() in gtk3
+    assert "transform: translateX(1.000000px);" in gtk4
+    assert "transform: translateX(0.333333px);" in gtk4
     disabled = assets / "gtk3/close-deactivated.svg"
     assert f'background-image: url("{disabled.as_uri()}")' in gtk3
     svg = ET.parse(disabled).getroot()

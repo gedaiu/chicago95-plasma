@@ -2142,6 +2142,7 @@ def test_luna_decoration_writes_the_vertical_title_gradient_into_the_gtk_css(tmp
         assert f"background-size: {size} {size};" in css
         snapped_position = "background-position: calc(50% - 0.2px) calc(50% - 0.2px);"
         assert (snapped_position in css) == (dpi == 120 and version == "4.0")
+        assert ("transform: translateY(0.2px);" in css) == (dpi == 120 and version == "4.0")
         doubled = restore.with_name("restore-active@2.svg")
         assert (doubled.as_uri() in css) == (dpi == 120 and version == "3.0")
     if dpi == 120:

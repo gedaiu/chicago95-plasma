@@ -17,6 +17,7 @@ VERSION, THEME, OUTPUT = sys.argv[1:4]
 AUDIT = "--consistency" in sys.argv[4:]
 CAPTION_CROPS = "--caption-crops" in sys.argv[4:]
 COMPOSITOR_CAPTIONS = "--compositor-captions" in sys.argv[4:]
+CANCELLATION_CAPTURES = "--caption-cancellations" in sys.argv[4:]
 COMPOSITOR_RADIOS = "--compositor-radios" in sys.argv[4:]
 RADIO_BACKDROP = sys.argv[sys.argv.index("--radio-backdrop") + 1] if "--radio-backdrop" in sys.argv[4:] else None
 CAPTION_MARKER_RGB = (225, 12, 207)
@@ -273,6 +274,8 @@ def consistency_widgets():
                 for kind in ("minimize", "maximize", "close")
             ],
         ]
+    if CANCELLATION_CAPTURES:
+        caption_states = [(f"cancelled-{kind}", None, kind) for kind in ("minimize", "maximize", "close")]
     for state, flag, target in caption_states:
         bar = Gtk.HeaderBar()
         bar._caption_buttons = {}
@@ -588,6 +591,10 @@ def main():
     if AUDIT and "--only" in sys.argv:
         kinds = sys.argv[sys.argv.index("--only") + 1].split(",")
         catalogue = [row for row in catalogue if row[1].split()[0] in kinds]
+    if "--sample" in sys.argv:
+        sample = sys.argv[sys.argv.index("--sample") + 1]
+        catalogue = [row for row in catalogue if row[1] == sample]
+        assert catalogue, sample
     manifest = []
     caption_crops = {}
     loop = GLib.MainLoop()
@@ -595,10 +602,12 @@ def main():
     window = None
     capture_attempts = 0
     caption_deadline = 0
+    cancellation = None
     render_scale = float(os.environ.get("CHICAGO95_RENDER_SCALE", os.environ.get("CHICAGO95_CAPTION_SCALE", "0")))
 
     def show_next():
-        nonlocal position, window, capture_attempts, caption_deadline
+        nonlocal position, window, capture_attempts, caption_deadline, cancellation
+        cancellation = None
         capture_attempts = 0
         caption_deadline = time.monotonic() + 15
         if position == len(catalogue):
@@ -772,6 +781,62 @@ def main():
         GLib.timeout_add(100, capture)
         return False
 
+    def start_cancelled_click(record, device_scale, header, label):
+        """Use a real compositor pointer; never synthesize an idle state as cancelled."""
+        nonlocal cancellation
+        import numpy as np
+        from PIL import Image
+
+        def marker_box(path):
+            with Image.open(path) as image:
+                mask = np.all(np.asarray(image.convert("RGB")) == caption_marker(position), axis=2)
+            counts = mask.sum(axis=1)
+            assert counts.max() > 0
+            rows = np.flatnonzero(counts * 2 >= counts.max())
+            columns = np.flatnonzero(mask[rows].sum(axis=0) * 2 >= len(rows))
+            return columns[0], rows[0], columns[-1] + 1, rows[-1] + 1
+
+        local = marker_box(output / record["frame"])
+        placed = marker_box(output / record["compositor"])
+        dx, dy = placed[0] - local[0], placed[1] - local[1]
+        kind = label.rsplit("-", 1)[1]
+        x0, y0, x1, y1 = record["faces"][kind]
+        x, y = ((x0 + x1) / 2 + dx) / device_scale, ((y0 + y1) / 2 + dy) / device_scale
+        away_x = (placed[0] + placed[2]) / (2 * device_scale)
+        away_y = (placed[1] + placed[3]) / (2 * device_scale)
+        button = header._caption_buttons[kind]
+        evidence = {"pressed": False, "clicked": False, "cancelled": False}
+        cancellation = evidence
+        button.connect("clicked", lambda *_: evidence.update(clicked=True))
+        subprocess_args = [
+            sys.executable, str(Path(__file__).with_name("eis_pointer.py")),
+            f"move:{x},{y}", "wait:0.3", "press:left", "wait:0.6",
+            f"move:{away_x},{away_y}", "wait:0.4", "release:left", "wait:0.5",
+        ]
+        pointer = subprocess.Popen(subprocess_args)
+        deadline = time.monotonic() + 15
+
+        def observe():
+            evidence["pressed"] |= bool(button.get_state_flags() & Gtk.StateFlags.ACTIVE)
+            if pointer.poll() is None and time.monotonic() < deadline:
+                return True
+            if pointer.poll() is None:
+                pointer.kill()
+                pointer.wait()
+            flags = button.get_state_flags()
+            evidence["cancelled"] = bool(
+                pointer.returncode == 0 and evidence["pressed"] and not evidence["clicked"]
+                and window.get_mapped() and not window.is_maximized()
+                and not flags & (Gtk.StateFlags.ACTIVE | Gtk.StateFlags.PRELIGHT)
+            )
+            if not evidence["cancelled"]:
+                loop.quit()
+                raise RuntimeError(f"GTK did not cancel {kind} after real press and release outside: {evidence}")
+            GLib.timeout_add(150, capture)
+            return False
+
+        GLib.timeout_add(25, observe)
+
     def capture():
         nonlocal position, capture_attempts
         group, label, children = catalogue[position]
@@ -873,6 +938,13 @@ def main():
         if CAPTION_CROPS and label.startswith("caption "):
             allocations, faces = gtk_caption_regions(children[0], root, label, device_scale, origin)
             caption_crops[label] = {"frame": path.name, "allocations": allocations, "faces": faces}
+            if V4:
+                surface = window.get_surface()
+                caption_crops[label]["rendering"] = {
+                    "surface_scale": surface.get_scale() if hasattr(surface, "get_scale") else None,
+                    "integer_scale_factor": surface.get_scale_factor(),
+                    "renderer": window.get_renderer().__gtype__.name,
+                }
             if COMPOSITOR_CAPTIONS:
                 screen = output / f"{position}-compositor.png"
                 screen.unlink(missing_ok=True)
@@ -889,6 +961,12 @@ def main():
                     raise RuntimeError(f"The compositor did not present the GTK window for {label}. Last frame: {screen}")
                 caption_crops[label]["compositor"] = screen.name
                 caption_crops[label]["marker"] = "#{:02x}{:02x}{:02x}".format(*marker)
+                if CANCELLATION_CAPTURES:
+                    if cancellation is None:
+                        start_cancelled_click(caption_crops[label], device_scale, children[0], label)
+                        return False
+                    assert cancellation["cancelled"], label
+                    caption_crops[label]["interaction"] = cancellation
         manifest.append([group, label, path.name])
         window.destroy()
         position += 1

@@ -26,8 +26,6 @@ def expected_captures():
 
         for renderer in ("svg", "kwin", "gtk3", "gtk4"):
             for state in ("rest", "hover", "pressed", "disabled", "restore", "cancelled"):
-                if state == "cancelled" and renderer.startswith("gtk"):
-                    continue
                 buttons = ("close", "maximize", "minimize")
                 if state == "disabled":
                     buttons = ("close", "maximize")
@@ -56,6 +54,10 @@ def expected_captures():
         for component, states in metadata.get("session_screens", {}).items():
             for state in states:
                 add(component, "qt", state)
+        lock_states = metadata.get("session_screens", {}).get("lock-screen", {})
+        initial_lock = next((state for state in lock_states if "x" in state), None)
+        if initial_lock:
+            add("lock-screen", "plasma", initial_lock)
         for page in metadata.get("display_pages", {}):
             add("display-properties", "qt", page)
         for icon in metadata.get("control_panel_icons", {}):
@@ -69,6 +71,32 @@ def expected_captures():
                 add("shutdown", "qt", f"{dpi}dpi")
         for renderer in ("qt", "plymouth"):
             add("boot", renderer, "frame")
+            if theme == "win95":
+                for path in (manifest.parent / "boot").glob("phase-*.png"):
+                    add("boot", renderer, path.stem)
+            elif theme == "win98":
+                for phase in range(20):
+                    add("boot", renderer, f"strip-{phase:03}")
+            elif theme == "win2k":
+                for phase in (1, 2, 3, 8, 79, 159):
+                    add("boot", renderer, f"strip-{phase:03}")
+            elif theme == "win7":
+                for phase in range(3, 48):
+                    add("boot", renderer, f"animation-{phase:03}")
+        for region in {
+            "win98": ("static-art",),
+            "win2k": ("paper", "footer-background", "phase-00"),
+            "winxp": ("edition-area", "loading-bar"),
+            "winxp-classic": ("edition-area", "loading-bar"),
+        }.get(theme, ()):
+            add("boot", "qt", region)
+        if theme in ("win95", "win98"):
+            add("shutdown", "plymouth", "frame")
+        if theme == "win98":
+            for region in ("main", "left-of-caption", "right-of-caption", "lower-sky"):
+                add("shutdown", "plymouth", region)
+        if theme == "win7":
+            add("shutdown", "plymouth", "status-800x600")
         if theme in ("win98", "win2k", "winxp-classic"):
             for state in ("normal", "checked"):
                 add("widget-controls", "svg", state)

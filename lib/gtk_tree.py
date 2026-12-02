@@ -101,7 +101,7 @@ def classic_tree_expander(assets, *, expanded, disabled=False, canvas=9):
     return target
 
 
-def win95_gtk4_tree_css(assets):
+def win95_gtk4_tree_css(assets, *, dpi=96):
     """Style GTK 4 tree rows and keep the selection fill on the label."""
     view = ":not(columnview) > listview.view:not(.navigation-sidebar)"
     branch = f"{view} > row > treeexpander"
@@ -170,4 +170,18 @@ popover listview.view:not(.navigation-sidebar) {{ padding: 0; }}
             rules.append(f"""{branch} > expander{state} {{
   background-image: url("{artwork.as_uri()}"), {horizontal_dots};
 }}""")
+    if dpi == 120:
+        # The legacy 9px expander is a device-sized glyph, not an 11px
+        # fractionally scaled one. GTK still determines the row's natural
+        # height from its font.
+        rules.append(f"""
+{branch} > expander,
+{branch} > expander:checked,
+{branch} > expander:disabled {{
+  background-size: 7.2px 7.2px, 2.4px 0.8px;
+}}
+{branch} > indent,
+{branch} > expander {{ min-width: 15.2px; }}
+{view} > row {{ min-height: 14.4px; }}
+""")
     return "\n".join(rules) + "\n"

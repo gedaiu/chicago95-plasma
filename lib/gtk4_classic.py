@@ -2,6 +2,7 @@
 
 if __package__:
     from .classic_theme import DEFAULT_BEVEL
+    from .gtk_geometry import css_pixels
     from .gtk_inputs import (
         CLASSIC_SUNKEN_EDGES,
         classic_button_bevel_band,
@@ -15,6 +16,7 @@ if __package__:
     from .gtk_tree import win95_gtk4_tree_css
 else:
     from classic_theme import DEFAULT_BEVEL
+    from gtk_geometry import css_pixels
     from gtk_inputs import (
         CLASSIC_SUNKEN_EDGES,
         classic_button_bevel_band,
@@ -26,6 +28,51 @@ else:
     from gtk_notebooks import classic_gtk4_notebook_css
     from gtk_scrollbars import classic_gtk4_scrollbar_css
     from gtk_tree import win95_gtk4_tree_css
+
+
+def device_bevel_shadow(dpi, rings):
+    """Paint each bevel ring with physical-pixel edge widths, not logical 1px shadows."""
+    shadows = []
+    for depth, (leading, trailing) in enumerate(rings, 1):
+        width = css_pixels(depth, dpi)
+        shadows.extend((
+            f"inset {width:g}px 0 @border_{leading}",
+            f"inset 0 {width:g}px @border_{leading}",
+            f"inset {-width:g}px 0 @border_{trailing}",
+            f"inset 0 {-width:g}px @border_{trailing}",
+        ))
+    return ", ".join(shadows)
+
+
+def fractional_control_bevel_css(dpi):
+    if dpi != 120:
+        return ""
+    raised = device_bevel_shadow(dpi, (("bright", "dark"), ("light", "shade")))
+    sunken_inner = device_bevel_shadow(dpi, (("dark", "light"),))
+    sunken = device_bevel_shadow(dpi, (("shade", "bright"), ("dark", "light")))
+    # The default ring stays a native border, with the two raised strokes
+    # painted at device-pixel widths inside it.
+    return f"""
+button.text-button:not(.flat):not(:active):not(:checked):not(.default) {{
+  border: none;
+  border-image: none;
+  /* Keep the original 1px border + 2px content inset as padding. */
+  padding: 3px;
+  box-shadow: {raised};
+}}
+button.text-button.default:not(.flat):not(:active):not(:checked) {{
+  box-shadow: {raised};
+}}
+/* Entries retain their real outer border. Combo and stacked spin wells
+   paint both inset rings in device-pixel units. */
+entry:not(.flat) {{
+  box-shadow: {sunken_inner};
+}}
+dropdown > button.toggle,
+box.chicago95-stacked-spin {{
+  box-shadow: {sunken};
+}}
+"""
 
 
 def classic_gtk4_controls_css(assets, *, look, dpi=96, colours=DEFAULT_BEVEL):
@@ -251,6 +298,7 @@ progressbar.horizontal:dir(rtl) > trough {{ padding-left: 3px; padding-right: 2p
 """ + (
         classic_gtk4_notebook_css(dpi=dpi)
         + classic_gtk4_scrollbar_css(assets, toggle_fill, dpi=dpi, colours=colours)
-        + win95_gtk4_tree_css(assets)
+        + win95_gtk4_tree_css(assets, dpi=dpi)
         + classic_stacked_spin_css(assets)
+        + fractional_control_bevel_css(dpi)
     )

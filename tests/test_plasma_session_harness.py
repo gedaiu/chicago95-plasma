@@ -79,3 +79,9 @@ def test_capture_refuses_wrong_dpi():
     output = {"enabled": True, "connected": True, "scale": 1}
     with pytest.raises(ValueError, match="expected 120 DPI, got 96 DPI"):
         verify_output_scale({"outputs": [output]}, 1.25)
+
+
+def test_large_capture_batch_can_use_disk_instead_of_shared_memory(tmp_path, monkeypatch):
+    monkeypatch.setenv("CHICAGO95_TEST_WORK_DIR", str(tmp_path))
+    folder = work_folder("aero")
+    assert folder.parent == tmp_path

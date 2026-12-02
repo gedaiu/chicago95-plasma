@@ -389,7 +389,7 @@ from gtk_inputs import (
 )
 from gtk_sliders import slider_css
 from gtk_header import without_gtk4_properties
-from gtk_geometry import GTK3_PROGRESS_LENGTHS, gtk_progress_120_css
+from gtk_geometry import GTK3_PROGRESS_LENGTHS, gtk4_modern_indicator_alignment, gtk_progress_120_css
 from gtk4_classic import classic_gtk4_controls_css
 from gtk_palette import replace_control_rules
 text = target.read_text() if target.exists() else ""
@@ -408,7 +408,7 @@ if sys.argv[3] == "Chicago95":
              + input_css(Path.home() / ".themes/Chicago95", sys.argv[4])
              + slider_css(sys.argv[4], look, assets=assets, colours=colours, dpi=dpi))
     if sys.argv[5]:
-        block += classic_radio_css(Path(sys.argv[5]), sys.argv[6], gtk3=sys.argv[4] == "3.0")
+        block += classic_radio_css(Path(sys.argv[5]), sys.argv[6], gtk3=sys.argv[4] == "3.0", dpi=dpi)
     if sys.argv[4] == "3.0" or look in CLASSIC_LOOKS:
         block += classic_checkbox_css(assets, look, dpi=dpi, colours=colours, gtk3=sys.argv[4] == "3.0")
     if sys.argv[4] == "3.0":  # GTK 3 warns on every start about properties only GTK 4 knows
@@ -435,6 +435,8 @@ elif sys.argv[3] == "Chicago95Luna" and sys.argv[7] == "120":
     theme = Path.home() / ".themes/Chicago95Luna"
     rules = source.parent.parent / "luna/gtk/Chicago95Luna/radio-120dpi.css"
     block = rules.read_text().replace('url("radio-120dpi/', f'url("{theme.as_uri()}/radio-120dpi/')
+if sys.argv[4] == "4.0":
+    block += gtk4_modern_indicator_alignment(sys.argv[3], int(sys.argv[7]))
 if sys.argv[4] == "3.0" and sys.argv[8]:
     # Leading space for the 2000 grip, item insets, then the label size and baseline.
     leading, left, right, size, top = {

@@ -8,8 +8,11 @@ from PIL import Image
 
 
 def compare(
-    original, actual, output, mask=None, *, record_metrics=False, tolerance=None, approval=None, assert_match=True
+    original, actual, output, mask=None, *, record_metrics=False, tolerance=None, approval=None, assert_match=True,
+    dpi=None,
 ):
+    if dpi is not None and dpi[0] != dpi[1]:
+        raise ValueError(f"Capture DPI mismatch: Windows {dpi[0]} DPI, Linux {dpi[1]} DPI")
     reference_size, rendered_size = original.size, actual.size
     metrics_path = output.with_suffix(".metrics.json")
     geometry = ""
@@ -51,6 +54,7 @@ def compare(
     if record_metrics:
         staging = metrics_path.with_suffix(".tmp")
         staging.write_text(json.dumps({
+            **({"reference_dpi": dpi[0], "rendered_dpi": dpi[1]} if dpi is not None else {}),
             "reference_size": reference_size,
             "rendered_size": rendered_size,
             "changed_pixels": changed,

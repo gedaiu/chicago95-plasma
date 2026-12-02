@@ -138,6 +138,7 @@ dialog textarea{width:100%;min-height:5rem}
 <div id="matrix-detail">
 <section class="matrix-tools" aria-label="Component comparison">
 <h2 id="matrix-title">Component families</h2>
+<p id="matrix-coverage" class="muted" role="status"></p>
 <div class="row">
 <label>Themes<select id="matrix-themes"><option value="classic">Classic themes</option><option value="all" selected>All themes</option><option value="win95">Windows 95</option><option value="win98">Windows 98</option><option value="win2k">Windows 2000</option><option value="winxp-classic">XP Classic</option><option value="winxp">XP Luna</option><option value="win7">Windows 7</option></select></label>
 <label>Renderer<select id="matrix-renderer"><option value="all">All renderers</option></select></label>
@@ -306,6 +307,12 @@ function save(id) {
 function title(value) {
     const abbreviations = {kwin:"KWin", gtk3:"GTK 3", gtk4:"GTK 4", qt:"Qt", svg:"SVG", mattes:"Backdrops"};
     return abbreviations[value] ?? value.replace(/-/g," ").replace(/^\w/, char => char.toUpperCase());
+}
+function captureDpi(id) {
+    const capture = captures[id];
+    if (id.split("/")[1] === "boot" || id.includes("/shutdown/plymouth/")) return "Native framebuffer · DPI not applicable";
+    return capture?.referenceDpi && capture?.renderedDpi ?
+        `Windows ${capture.referenceDpi} DPI · Linux ${capture.renderedDpi} DPI` : "DPI not recorded";
 }
 function captureLabels(id) {
     const [theme, topic, ...leaf] = id.split("/");
@@ -748,7 +755,7 @@ async function openCapture(next) {
     elements["capture-detail"].hidden = false;
     elements["capture-detail"].dataset.geometry = !!renderedSize;
     elements["geometry-gallery"].hidden = !renderedSize;
-    elements["active-capture"].textContent = captureLabels(key).join(" · ");
+    elements["active-capture"].textContent = captureLabels(key).join(" · ") + " — " + captureDpi(key);
     elements.undo.disabled = true;
     elements["clear-pixels"].disabled = true;
     elements["save-review"].disabled = true;
@@ -1130,7 +1137,8 @@ const classicThemes = ["win95", "win98", "win2k", "winxp-classic"];
 function familyCoordinates(id) {
     const [theme, topic, ...parts] = id.split("/");
     const index = parts.findIndex(part => matrixRenderers.includes(part));
-    const renderer = index < 0 ? "capture" : parts[index];
+    // Start-menu interaction screenshots predate explicit renderer paths; they are Qt renders.
+    const renderer = index < 0 ? (topic === "start-menu" ? "qt" : "capture") : parts[index];
     const leaf = parts.filter((_, offset) => offset !== index);
     return {theme, renderer, topic, family:[topic, ...leaf].join("/")};
 }
@@ -1220,7 +1228,11 @@ function familySummary(items) {
         mismatches:available.filter(item => captures[item.id].renderedSize).length};
 }
 function fillFamilies(query) {
-    const families = componentFamilies([...new Set([...ids, ...expected, ...Object.keys(policy.cases)])], elements["matrix-themes"].value, elements["matrix-renderer"].value);
+    const inventory = [...new Set([...ids, ...expected, ...Object.keys(policy.cases)])];
+    const missing = inventory.filter(id => !captures[id]).length;
+    elements["matrix-coverage"].textContent =
+        `${number.format(inventory.length-missing)} of ${number.format(inventory.length)} expected captures available · ${number.format(missing)} missing across all themes and renderers`;
+    const families = componentFamilies(inventory, elements["matrix-themes"].value, elements["matrix-renderer"].value);
     const terms = query.toLowerCase().trim().split(/\s+/);
     const matching = [...families].map(([id, items]) => ({id, items, ...familySummary(items)})).filter(family => {
         const label = familyLabel(family.id).toLowerCase();
@@ -1293,7 +1305,7 @@ function matrixStatus(id) {
         `${number.format(remaining)} ${remaining === 1 ? "difference" : "differences"} left`;
     const entry = policy.cases[id];
     cell.note.textContent = [entry?.review?.status && title(entry.review.status), entry?.review?.comment,
-        entry?.annotations?.length ? `${entry.annotations.length} notes` : "", issueCount(id), cell.warning].filter(Boolean).join(" · ");
+        entry?.annotations?.length ? `${entry.annotations.length} notes` : "", captureDpi(id), issueCount(id), cell.warning].filter(Boolean).join(" · ");
 }
 function updateMatrixSelection() {
     for (const [id, cell] of matrixCells) if (cell.checkbox) {

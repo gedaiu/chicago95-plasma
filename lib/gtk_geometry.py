@@ -25,6 +25,30 @@ def css_pixels(device_pixels, dpi):
     return device_pixels * BASE_DPI / dpi
 
 
+def device_translate(dpi, x, y):
+    """Translate a fixed artwork node by device pixels without resizing its allocation."""
+    return f"translate({css_pixels(x, dpi):.6g}px, {css_pixels(y, dpi):.6g}px)"
+
+
+def gtk4_modern_indicator_alignment(theme, dpi):
+    """Snap fixed GTK4 indicator assets at the corresponding native reference scale."""
+    if theme == "Chicago95Luna" and dpi == 120:
+        offsets = (
+            ("checkbutton > check, checkbutton > radio", -0.25, 0.25),
+        )
+    elif theme == "Chicago95Aero" and dpi == 144:
+        offsets = (
+            ("checkbutton > check", 0.5, 0.5),
+            ("checkbutton > radio", 0, 0.5),
+        )
+    else:
+        return ""
+    return "".join(
+        f"{selector} {{ transform: {device_translate(dpi, x, y)}; }}\n"
+        for selector, x, y in offsets
+    )
+
+
 def gtk3_artwork_extent(device_pixels, dpi):
     """Return the whole CSS extent, SVG intrinsic extent, and SVG view-box extent."""
     scale = dpi / BASE_DPI

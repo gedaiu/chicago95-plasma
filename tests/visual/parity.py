@@ -46,19 +46,19 @@ from test_caption_states_reference import (
     state_buttons,
     visible_pixels,
 )
-from tolerance_editor import publish_run
+from tolerance_editor import publish_capture, publish_run
 from visual_tolerances import approval_for, tolerance_for
 
 THEMES = {folder.name: (folder, metadata) for folder, metadata in theme_references(REFERENCES)}
 EXPECTED_THEMES = {"win95", "win98", "win2k", "winxp-classic", "winxp", "win7"}
 CAPTION_STATES = STATES[:-1]
-GTK_STATES = dict(zip(CAPTION_STATES, ("normal", "hovered", "pressed", "disabled", "restore"), strict=True))
+GTK_STATES = dict(zip(STATES, ("normal", "hovered", "pressed", "disabled", "restore", "cancelled"), strict=True))
 RADIO_BACKDROPS = {"luna": "#fffbf7", "aero": "#ffffff"}
 CAPTION_RENDERERS = {
     "svg": STATES,
     "kwin": STATES,
-    "gtk3": CAPTION_STATES,
-    "gtk4": CAPTION_STATES,
+    "gtk3": STATES,
+    "gtk4": STATES,
 }
 COMPONENTS = (
     "caption",
@@ -275,12 +275,15 @@ def live_gtk(installed, visual_output):
             settings.read(home / ".config" / f"gtk-{version}" / "settings.ini")
             theme = settings["Settings"]["gtk-theme-name"]
             directory = session.work / f"{component}-gtk-{version}"
+            kind = "caption" if component == "caption-cancelled" else component
             command = (
                 f"{quote(sys.executable)} {quote(str(REPO / 'tests/gtk_showcase.py'))} "
-                f"{version} {quote(theme)} {quote(str(directory))} --consistency --only {quote(component)}"
+                f"{version} {quote(theme)} {quote(str(directory))} --consistency --only {quote(kind)}"
             )
-            if component == "caption":
+            if component in ("caption", "caption-cancelled"):
                 command += " --caption-crops --compositor-captions"
+                if component == "caption-cancelled":
+                    command += " --caption-cancellations"
             elif component == "radio" and compositor_radio(look, scale):
                 command += " --compositor-radios"
                 if look in RADIO_BACKDROPS:
@@ -295,14 +298,14 @@ def live_gtk(installed, visual_output):
         }
         run_session(session.work, script, env, session.screen, scale=scale)
         for version in ("3.0", "4.0"):
-            manifest = "caption-crops.json" if component == "caption" else "manifest.json"
+            manifest = "caption-crops.json" if component.startswith("caption") else "manifest.json"
             if not (session.work / f"{component}-gtk-{version}" / manifest).is_file():
                 theme = next(name for name, (_, metadata) in THEMES.items() if metadata["look"] == look)
                 logs = visual_output / theme / f"{component}-gtk-capture-logs"
                 logs.mkdir(parents=True, exist_ok=True)
                 for log in session.work.glob("kwin-*.log"):
                     shutil.copyfile(log, logs / log.name)
-                if component == "caption":
+                if component.startswith("caption"):
                     # Preserve the failed compositor frame so a missing marker can be diagnosed.
                     capture_folder = session.work / f"{component}-gtk-{version}"
                     screenshots = sorted(capture_folder.glob("*-compositor.png"), key=lambda image: image.stat().st_mtime)
@@ -436,8 +439,10 @@ def gtk_compositor_frame(directory, record):
 
 def gtk_face(directory, state, index):
     records = json.loads((directory / "caption-crops.json").read_text())
-    suffix = f"-{BUTTONS[index]}" if state in ("hover", "pressed") else ""
+    suffix = f"-{BUTTONS[index]}" if state in ("hover", "pressed", "cancelled") else ""
     record = records[f"caption {GTK_STATES[state]}{suffix}"]
+    if state == "cancelled":
+        assert record["interaction"] == {"pressed": True, "clicked": False, "cancelled": True}
     box = record["faces"][BUTTONS[index]]
     if "compositor" not in record:
         with Image.open(directory / record["frame"]) as frame:
@@ -646,15 +651,19 @@ def visual_output(tmp_path_factory):
     publish_run(run)
 
 
-def exact(expected, actual, directory, mask=None, *, assert_match=True):
+def exact(expected, actual, directory, mask=None, *, assert_match=True, scale=None):
     directory.mkdir(parents=True, exist_ok=True)
     actual.save(directory / "rendered.png")
-    compare(
-        expected, actual, directory / "comparison.png", mask, record_metrics=True,
-        tolerance=tolerance_for(directory, expected.size),
-        approval=approval_for(directory, expected),
-        assert_match=assert_match,
-    )
+    try:
+        compare(
+            expected, actual, directory / "comparison.png", mask, record_metrics=True,
+            tolerance=tolerance_for(directory, expected.size),
+            approval=approval_for(directory, expected),
+            assert_match=assert_match, dpi=(round(scale * 96),) * 2 if scale is not None else None,
+        )
+    finally:
+        if os.environ.get("CHICAGO95_LIVE_CAPTURES") == "1":
+            publish_capture(directory)
 
 
 def test_fractional_gallery_bounds_use_the_surface_origin():
@@ -689,7 +698,7 @@ def compare_gallery_frame(native, actual, scale, part, directory, *, assert_matc
         gallery.frame_crop(native, scale, part),
         gallery.frame_crop(actual, scale, part),
         directory / part,
-        assert_match=assert_match,
+        assert_match=assert_match, scale=scale,
     )
 
 
@@ -711,7 +720,9 @@ def gallery_pair(theme, installed, visual_output, *, views=False):
                 assert ImageChops.difference(image, rgb565(image)).getbbox() is None
             native[state] = gallery.GalleryFrame(image, tuple(geometry["client"]), geometry["controls"])
     session = installed(metadata["look"], scale, screen=(820, 580))
-    frames = gallery.capture(session, scale, views=views, native_geometry=geometry)
+    renderers = tuple(os.environ.get("CHICAGO95_GALLERY_RENDERERS", ",".join(gallery.RENDERERS)).split(","))
+    assert set(renderers) <= set(gallery.RENDERERS) and renderers
+    frames = gallery.capture(session, scale, views=views, native_geometry=geometry, renderers=renderers)
     # Keep whole windows and frame crops current when a run selects individual controls.
     for (renderer, state), frame in frames.items():
         if native_rgb565:
@@ -719,7 +730,7 @@ def gallery_pair(theme, installed, visual_output, *, views=False):
         exact(
             native[state].image, frame.image,
             visual_output / theme / "widget-gallery" / renderer / state,
-            assert_match=False,
+            assert_match=False, scale=scale,
         )
         if state in ("active", "inactive"):
             decoration = "kwin" if renderer == "qt" else renderer
@@ -737,20 +748,20 @@ def widget_gallery(request, installed, visual_output):
 @pytest.mark.parametrize("renderer", gallery.RENDERERS)
 @pytest.mark.parametrize("control", [*gallery.LAYOUT["controls"], *gallery.INTERACTIONS])
 def test_widget_gallery_matches_windows(widget_gallery, control, renderer, visual_output):
-    theme, _, native, frames = widget_gallery
+    theme, scale, native, frames = widget_gallery
     state = "interaction" if control in gallery.INTERACTIONS else "active"
     key = gallery.INTERACTIONS.get(control, control)
     expected = native[state].control(key)
     actual = frames[renderer, state].control(key)
-    exact(expected, actual, visual_output / theme / "widget-controls" / renderer / control)
+    exact(expected, actual, visual_output / theme / "widget-controls" / renderer / control, scale=scale)
 
 
 @pytest.mark.parametrize("renderer", gallery.RENDERERS)
 @pytest.mark.parametrize("state", ("active", "inactive", "interaction"))
 def test_widget_gallery_window_matches_windows(widget_gallery, state, renderer, visual_output):
-    theme, _, native, frames = widget_gallery
+    theme, scale, native, frames = widget_gallery
     output = visual_output / theme / "widget-gallery" / renderer / state
-    exact(native[state].image, frames[renderer, state].image, output)
+    exact(native[state].image, frames[renderer, state].image, output, scale=scale)
 
 
 @pytest.fixture(scope="module", params=THEMES)
@@ -761,14 +772,14 @@ def navigation_gallery(request, installed, visual_output):
 @pytest.mark.parametrize("renderer", gallery.RENDERERS)
 @pytest.mark.parametrize("control", [*gallery.VIEWS["controls"], "whole-window"])
 def test_widget_gallery_navigation(navigation_gallery, control, renderer, visual_output):
-    theme, _, native_frames, frames = navigation_gallery
+    theme, scale, native_frames, frames = navigation_gallery
     native = native_frames["views"]
     actual = frames[renderer, "views"]
     if control == "whole-window":
-        exact(native.image, actual.image, visual_output / theme / "widget-gallery" / renderer / "views")
+        exact(native.image, actual.image, visual_output / theme / "widget-gallery" / renderer / "views", scale=scale)
     else:
         output = visual_output / theme / "widget-controls" / renderer / control
-        exact(native.control(control), actual.control(control), output)
+        exact(native.control(control), actual.control(control), output, scale=scale)
 
 
 @pytest.mark.parametrize("navigation_gallery", ("winxp",), indirect=True)
@@ -847,11 +858,12 @@ def test_caption_matches_windows_pixels(theme, renderer, state, index, svg_theme
         actual = kwin_face(live_kwin(theme, theme_art), theme_art, look, scale, state, index)
     else:
         version = {"gtk3": "3.0", "gtk4": "4.0"}[renderer]
-        actual = gtk_face(live_gtk(look, scale) / f"caption-gtk-{version}", state, index)
+        component = "caption-cancelled" if state == "cancelled" else "caption"
+        actual = gtk_face(live_gtk(look, scale, component) / f"{component}-gtk-{version}", state, index)
         if look in ("2000", "2001"):
             actual = rgb565(actual)
     directory = visual_output / theme / "caption" / renderer / state / button
-    exact(expected, actual, directory, visible_pixels(look, state, expected.size))
+    exact(expected, actual, directory, visible_pixels(look, state, expected.size), scale=scale)
 
 
 @pytest.mark.parametrize("theme", THEMES)
@@ -968,7 +980,7 @@ def test_aero_kwin_caption_matches_windows_on_the_same_backdrop(layer, aero_capt
         else:
             expected = reference.crop((2, top, 162, top + 30)).convert("RGB")
             actual = image.crop((836, 181, 996, 211))
-    exact(expected, actual, path / layer)
+    exact(expected, actual, path / layer, scale=1.5)
 
 
 def test_aero_native_glass_keeps_the_vm_backdrop_response(aero_caption_matte):
@@ -1115,7 +1127,7 @@ def run_dialog_images(theme, qt_app, svg_themes, request, monkeypatch):
 
 @pytest.mark.parametrize("theme", THEMES)
 def test_run_dialog(theme, run_dialog_images, visual_output):
-    exact(*run_dialog_images, visual_output / theme / "run" / "qt")
+    exact(*run_dialog_images, visual_output / theme / "run" / "qt", scale=THEMES[theme][1].get("run_scale", 1))
 
 
 @pytest.mark.parametrize("theme", ("win95", "win98"))
@@ -1512,7 +1524,7 @@ def test_taskbar_band(theme, installed, visual_output):
         pixels = np.array(actual)
         pixels[np.all(pixels == 223, axis=2)] = 192
         actual = Image.fromarray(pixels)
-    exact(expected, actual, visual_output / theme / "taskbar" / "plasma" / "empty-band")
+    exact(expected, actual, visual_output / theme / "taskbar" / "plasma" / "empty-band", scale=1)
 
 
 @pytest.mark.parametrize("theme", [name for name, (_, data) in THEMES.items() if "taskbar_truecolor" in data])
@@ -1527,7 +1539,7 @@ def test_truecolor_taskbar_band(theme, installed, visual_output):
         expected = reference.convert("RGB")
     x = spec["x"]
     actual = frame.crop((x, frame.height - expected.height, x + expected.width, frame.height))
-    exact(expected, actual, visual_output / theme / "taskbar/plasma/truecolor-band")
+    exact(expected, actual, visual_output / theme / "taskbar/plasma/truecolor-band", scale=scale)
 
 
 START_BUTTON_STATES = ("idle", "held-outside", "released-outside", "dismissed")
@@ -1755,7 +1767,7 @@ def test_desktop_surface(theme, state, desktop_scenes, visual_output):
         expected = image.convert("RGB")
     if metadata["look"] in ("2000", "2001", "luna"):
         actual = rgb565(actual)
-    exact(expected, actual, output, mask)
+    exact(expected, actual, output, mask, scale=spec["scale"])
 
 
 def populated_taskbar_pair(desktop_scenes, theme):
@@ -2146,7 +2158,8 @@ def device_manager_command_band(request, tmp_path_factory):
 
 def test_device_manager(device_manager_command_band, visual_output):
     theme, expected, actual = device_manager_command_band
-    exact(expected, actual, visual_output / theme / "device-manager" / "qt")
+    exact(expected, actual, visual_output / theme / "device-manager" / "qt",
+          scale=THEMES[theme][1]["device_manager_scale"])
 
 
 @pytest.mark.parametrize("device_manager_command_band", ("winxp",), indirect=True)
@@ -2489,7 +2502,7 @@ def test_start_menu(theme, qt_app, tmp_path, visual_output, monkeypatch, request
     look = metadata["look"]
     directory = visual_output / theme / "start-menu" / "qt"
     if look == "aero":
-        exact(*request.getfixturevalue("aero_start_search_strip"), directory)
+        exact(*request.getfixturevalue("aero_start_search_strip"), directory, scale=1)
         return
     with Image.open(folder / "start-menu.png") as reference:
         expected = reference.convert("RGB")
@@ -2516,7 +2529,7 @@ def test_start_menu(theme, qt_app, tmp_path, visual_output, monkeypatch, request
         if metadata.get("start_menu_rgb555"):
             assert rgb555(expected).tobytes() == expected.tobytes()
             actual = rgb555(actual)
-    exact(expected, actual, directory)
+    exact(expected, actual, directory, scale=1)
 
 
 def test_win7_start_menu_search_horizontal_borders(aero_start_search_strip, visual_output):
@@ -2557,7 +2570,8 @@ def test_start_menu_interaction(theme, state, start_menu_interactions, visual_ou
         Image.open(folder / "start-menu" / f"{state}.png") as native,
         Image.open(start_menu_interactions(theme) / f"{state}.png") as rendered,
     ):
-        exact(native.convert("RGB"), rendered.convert("RGB"), visual_output / theme / "start-menu" / state)
+        exact(native.convert("RGB"), rendered.convert("RGB"), visual_output / theme / "start-menu" / state,
+              scale=_metadata["start_menu_interaction"]["scale"])
 
 
 def render_properties(folder, component, output, size, *, scale=None):
@@ -2587,7 +2601,7 @@ def test_properties(theme, component, tmp_path, visual_output):
     render_properties(folder, component, output, expected.size)
     with Image.open(output) as frame:
         actual = rgb565(frame) if metadata.get("properties_rgb565") else frame.convert("RGB")
-    exact(expected, actual, visual_output / theme / component / "qt")
+    exact(expected, actual, visual_output / theme / component / "qt", scale=metadata["properties_scale"])
 
 
 def test_win95_display_properties_captions(qt_app, tmp_path):
@@ -2634,7 +2648,8 @@ def test_win95_display_properties_captions(qt_app, tmp_path):
 )
 def test_display_properties_tabs(theme, page, tmp_path, visual_output):
     expected, actual = display_page_images(theme, page, tmp_path)
-    exact(expected, actual, visual_output / theme / "display-properties" / "qt" / page)
+    exact(expected, actual, visual_output / theme / "display-properties" / "qt" / page,
+          scale=THEMES[theme][1]["properties_scale"])
 
 
 def test_win7_taskbar_properties(tmp_path, visual_output):
@@ -2884,7 +2899,7 @@ def check_shutdown_chooser(theme, tmp_path, visual_output, *, source="shutdown.p
     directory = visual_output / theme / "shutdown" / "qt"
     if scale is not None:
         directory /= f"{round(scale * 96)}dpi"
-    exact(expected, actual, directory, mask)
+    exact(expected, actual, directory, mask, scale=scale or THEMES[theme][1]["shutdown_scale"])
 
 
 @pytest.mark.parametrize("theme", THEMES)
@@ -3354,7 +3369,8 @@ def radio_frames(theme, version, state, live_gtk):
 )
 def test_radio_indicator(theme, version, state, live_gtk, visual_output):
     expected, actual = radio_frames(theme, version, state, live_gtk)
-    exact(expected, actual, visual_output / theme / "widget-controls" / f"gtk{version[0]}" / state)
+    exact(expected, actual, visual_output / theme / "widget-controls" / f"gtk{version[0]}" / state,
+          scale=THEMES[theme][1]["radio_scale"])
 
 
 def test_win98_gtk3_radio_selection_mark_matches_vm(live_gtk):
@@ -3497,7 +3513,7 @@ def gtk3_navigation(installed, visual_output):
 
 @pytest.mark.parametrize("theme", [name for name, (_, meta) in THEMES.items() if "file_manager_scale" in meta])
 def test_file_manager_navigation(theme, gtk3_navigation):
-    exact(*gtk3_navigation(theme))
+    exact(*gtk3_navigation(theme), scale=THEMES[theme][1]["file_manager_scale"])
 
 
 @pytest.mark.parametrize("theme", ("win2k", "winxp-classic"))
@@ -3660,7 +3676,7 @@ def test_file_manager_navigation_gtk4(theme, gtk4_file_manager):
     actual = screen.crop((0, top, expected.width, top + expected.height))
     if metadata["look"] in ("2000", "2001", "luna"):
         actual = rgb565(actual)
-    exact(expected, actual, output)
+    exact(expected, actual, output, scale=metadata["file_manager_scale"])
 
 
 def test_win7_gtk4_file_manager_address_surface(gtk4_file_manager):
@@ -3755,7 +3771,7 @@ def test_session_screen(theme, component, state, tmp_path, visual_output):
         mask = np.ones((expected.height, expected.width), dtype=bool)
         left, top, right, bottom = capture["exclude"]
         mask[top:bottom, left:right] = False
-    exact(expected, actual, visual_output / theme / component / "qt" / state, mask)
+    exact(expected, actual, visual_output / theme / component / "qt" / state, mask, scale=capture.get("scale", 1))
 
 
 def session_screen_images(theme, component, state, tmp_path):
@@ -3774,12 +3790,13 @@ def session_screen_images(theme, component, state, tmp_path):
     return expected, actual, capture
 
 
-@pytest.mark.parametrize("theme", THEMES)
-def test_installed_lock_screen_positions_the_credentials_like_windows(theme, installed, visual_output):
+@pytest.fixture(scope="module", params=THEMES)
+def installed_lock_screen_capture(request, installed, visual_output):
+    theme = request.param
     folder, metadata = THEMES[theme]
     # Index every theme, so removing a lock-screen entry fails the test during setup.
     captures = metadata["session_screens"]["lock-screen"]
-    capture = next(capture for state, capture in captures.items() if "x" in state)
+    state, capture = next((state, capture) for state, capture in captures.items() if "x" in state)
     with Image.open(folder / capture["frame"]) as image:
         native = image.convert("RGB")
     scale = capture.get("scale", 1)
@@ -3809,6 +3826,23 @@ def test_installed_lock_screen_positions_the_credentials_like_windows(theme, ins
     run_session(session.work, script, session.environment, size, scale=scale)
     with Image.open(frame) as image:
         actual = image.convert("RGB")
+    return theme, state, capture, scale, native, actual, output, log
+
+
+def test_installed_lock_screen_matches_windows_pixels(installed_lock_screen_capture):
+    theme, state, capture, scale, native, actual, output, _ = installed_lock_screen_capture
+    mask = None
+    if "exclude" in capture:
+        mask = np.ones((native.height, native.width), dtype=bool)
+        left, top, right, bottom = capture["exclude"]
+        mask[top:bottom, left:right] = False
+    if THEMES[theme][1]["look"] in ("2000", "2001", "luna"):
+        actual = rgb565(actual)
+    exact(native, actual, output / state, mask, scale=scale)
+
+
+def test_installed_lock_screen_positions_the_credentials_like_windows(installed_lock_screen_capture):
+    theme, _, _, scale, native, actual, _, log = installed_lock_screen_capture
     assert actual.size == native.size
     if theme in ("win2k", "winxp-classic"):
         # A flat fallback gradient can have correct geometry even when the greeter

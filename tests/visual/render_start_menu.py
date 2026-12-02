@@ -19,14 +19,16 @@ from render_report import MENU_SETTINGS  # noqa: E402
 
 def render(manifest, output):
     import chicago95ui
+    from check_capture_scale import configure_offscreen_scale, verify_offscreen_scale
 
     settings = json.loads(manifest.read_text())
     look = settings["look"]
     capture = settings["start_menu_interaction"]
     scale = capture["scale"]
-    os.environ["QT_SCALE_FACTOR"] = str(scale)
+    configure_offscreen_scale(scale)
     os.environ["DBUS_SESSION_BUS_ADDRESS"] = "unix:path=/nonexistent"
     app = QApplication([])
+    verify_offscreen_scale(app, scale)
     startmenu = load_script("chicago95-startmenu")
     rc, colours = MENU_SETTINGS.get(look, (f"[StartMenu]\nstyle={look}\n", ""))
     startmenu.SETTINGS_FILE.write_text(rc + "\n[Animations]\nANIM_MENUS=none\n")

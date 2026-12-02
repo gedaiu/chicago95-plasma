@@ -8,7 +8,9 @@ if [ "$GALLERY_PAGE" = views ]; then
     states=(views)
     options=(--views)
 fi
-for renderer in gtk3 gtk4 qt; do
+read -r -a renderers <<< "${GALLERY_RENDERERS:-gtk3 gtk4 qt}"
+if [[ -n "${GALLERY_STATES:-}" ]]; then read -r -a states <<< "$GALLERY_STATES"; fi
+for renderer in "${renderers[@]}"; do
     python3 "$WORK/eis_pointer.py" move:790,550
     if [[ "$renderer" == gtk* ]]; then
         GTK_THEME=$(sed -n 's/^gtk-theme-name=//p' "$HOME/.config/gtk-${renderer#gtk}.0/settings.ini")
@@ -17,7 +19,7 @@ for renderer in gtk3 gtk4 qt; do
     else
         unset GTK_THEME
     fi
-    rm -f "gallery-$renderer-select" "gallery-$renderer-selected" "gallery-$renderer-client.json" "gallery-$renderer-record"
+    rm -f "gallery-$renderer-select" "gallery-$renderer-selected" "gallery-$renderer-client.json" "gallery-$renderer-record" "gallery-$renderer-align"
     python3 "$REPO/tests/visual/gallery/render.py" "$renderer" "${options[@]}" >"gallery-$renderer.log" 2>&1 &
     child=$!
     for state in "${states[@]}"; do
@@ -53,6 +55,26 @@ EOF
             if grep -Fq "gallery-bounds [\"$renderer\",\"$state\"" "$GALLERY_LOG"; then break; fi
         done
         grep -Fq "gallery-bounds [\"$renderer\",\"$state\"" "$GALLERY_LOG"
+        if [[ "$renderer" == gtk4 && "$GALLERY_SCALE" != "1" && "$GALLERY_SCALE" != "1.0" ]]; then
+            # The app's first allocation occurs before KWin moves the surface.
+            # Fit the real child allocations to the native device dimensions
+            # using the final surface origin, then record the settled layout.
+            python3 - "$GALLERY_LOG" "$state" <<'PYALIGN'
+import json, sys
+from pathlib import Path
+prefix = 'gallery-bounds ["gtk4",' + json.dumps(sys.argv[2])
+lines = Path(sys.argv[1]).read_text(errors="replace").splitlines()
+record = next(json.loads(line.split("gallery-bounds ", 1)[1]) for line in reversed(lines) if prefix in line)
+Path("gallery-gtk4-align").write_text(json.dumps(record[-2:]))
+PYALIGN
+            for attempt in $(seq 1 30); do
+                [ ! -e gallery-gtk4-align ] && break
+                kill -0 "$child"
+                sleep .1
+            done
+            test ! -e gallery-gtk4-align
+            cp gallery-gtk4-client.json "gallery-gtk4-$state-client.json"
+        fi
         if [ "$state" = interaction ]; then
             if [ "$renderer" = gtk4 ]; then
                 # Wayland requires a recent input serial to publish the primary selection.

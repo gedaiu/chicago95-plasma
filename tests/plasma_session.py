@@ -297,6 +297,7 @@ def work_folder(name, memory=Path("/dev/shm")):
     """A new folder for a session's home and logs: its path short (Wayland's socket path stops at 108 bytes), and in
     memory where the machine has such a filesystem. Setup syncs every setting it writes and copies thousands of
     files, which stalls for seconds at a time on a busy disk."""
+    memory = Path(os.environ.get("CHICAGO95_TEST_WORK_DIR", str(memory)))
     parent = memory if os.access(memory, os.W_OK) else Path("/tmp")
     return Path(tempfile.mkdtemp(prefix=f"c95-{name}-", dir=parent))
 
@@ -551,7 +552,7 @@ def install(
         environment["QT_PLUGIN_PATH"] = os.environ["AERO_TEST_PLUGIN_DIR"]
         environment["SETUP_QT_PLUGIN_DIR"] = os.environ["AERO_TEST_PLUGIN_DIR"]
     (work / "chosen.conf").write_text("".join(f"{key}={value}\n" for key, value in settings))
-    run_session(work, work / "setup.sh", environment, screen_size)
+    run_session(work, work / "setup.sh", environment, screen_size, scale=setup_scale)
     enforce_screenshot(work / "setup-screen.png", "Setup's")
     shutil.copytree(home, work / HOME_AFTER_SETUP, symlinks=True)
     return Installed(look, work, screen_size, environment)

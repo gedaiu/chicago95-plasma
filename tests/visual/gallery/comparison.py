@@ -64,7 +64,8 @@ def painted_bottom(screenshot, bounds):
     return bottom
 
 
-def capture(session, scale, *, views=False, native_geometry=None):
+def capture(session, scale, *, views=False, native_geometry=None, renderers=RENDERERS, states=None):
+    states = states or (("views",) if views else ("active", "inactive", "interaction"))
     work = session.work
     classic = session.look in CLASSIC_LOOKS
     luna = session.look == "luna"
@@ -85,6 +86,8 @@ def capture(session, scale, *, views=False, native_geometry=None):
             "GALLERY_LOOK": session.look,
             "GALLERY_SCALE": str(scale),
             "GALLERY_PAGE": "views" if views else "controls",
+            "GALLERY_RENDERERS": " ".join(renderers),
+            "GALLERY_STATES": " ".join(states),
             "GALLERY_GTK3_BUFFER": "1" if classic else "0",
         },
         session.screen,
@@ -96,8 +99,8 @@ def capture(session, scale, *, views=False, native_geometry=None):
             renderer, state, *bounds = json.loads(line.split("gallery-bounds ", 1)[1])
             measurements[renderer, state] = bounds
     frames = {}
-    for renderer in RENDERERS:
-        for state in ("views",) if views else ("active", "inactive", "interaction"):
+    for renderer in renderers:
+        for state in states:
             png = work / f"gallery-{renderer}-{state}.png"
             if not png.exists():
                 app_log = work / f"gallery-{renderer}.log"
@@ -127,7 +130,10 @@ def capture(session, scale, *, views=False, native_geometry=None):
                     box[3] = painted_bottom(screenshot, box)
                 frame = screenshot.crop(box)
             left, top = client_origin(frame, scale)
-            sample = f"{renderer}-{state}" if luna and renderer.startswith("gtk") else renderer
+            sample = (
+                f"{renderer}-{state}" if (luna and renderer.startswith("gtk")) or (renderer == "gtk4" and scale != 1)
+                else renderer
+            )
             geometry = json.loads((work / f"gallery-{sample}-client.json").read_text())
             # Qt snaps to its window's backing store, including the menu's height.
             logical_x, logical_y = geometry["origin"] if renderer == "qt" else (0, 0)

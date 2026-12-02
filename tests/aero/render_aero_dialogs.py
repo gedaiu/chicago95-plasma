@@ -19,10 +19,11 @@ from screencast_stubs import write_stubs
 
 def render(out, scale, *, run_only=False):
     import chicago95ui
+    from check_capture_scale import configure_offscreen_scale, verify_offscreen_scale
     from chicago95aeromenu import AeroMenu
 
     out.mkdir(parents=True, exist_ok=True)
-    os.environ["QT_SCALE_FACTOR"] = str(scale)
+    configure_offscreen_scale(scale)
     os.environ["QT_QUICK_BACKEND"] = "software"
     # No screenshot should acquire a name on the real Start menu's bus.
     os.environ["DBUS_SESSION_BUS_ADDRESS"] = "unix:path=/nonexistent"
@@ -38,6 +39,7 @@ def render(out, scale, *, run_only=False):
     )
     os.environ["FONTCONFIG_FILE"] = str(config / "fonts.conf")
     app = QApplication([])
+    verify_offscreen_scale(app, scale)
     if run_only:
         data_home = Path(os.environ.get("XDG_DATA_HOME") or (Path.home() / ".local/share"))
         for name in ("segoeui.ttf", "segoeuib.ttf"):

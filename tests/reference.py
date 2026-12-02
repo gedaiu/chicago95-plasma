@@ -166,6 +166,10 @@ class installed_look:
     def __enter__(self):
         import chicago95ui
 
+        # Long-running visual suites may outlive the private config folder's
+        # temporary-directory owner. Restore the isolated path before rendering.
+        for path in (chicago95ui.CHICAGO95RC, chicago95ui.KDEGLOBALS):
+            Path(path).parent.mkdir(parents=True, exist_ok=True)
         Path(chicago95ui.CHICAGO95RC).write_text(self.chicago95rc)
         Path(chicago95ui.KDEGLOBALS).write_text(self.kdeglobals)
         self.app.setPalette(chicago95ui.retro_palette(chicago95ui.read_scheme()))

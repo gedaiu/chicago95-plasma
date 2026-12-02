@@ -1,7 +1,6 @@
 """Capture Device Manager chrome with a fixed device inventory and guest DPI."""
 
 import argparse
-import os
 import sys
 from pathlib import Path
 from threading import Event
@@ -207,9 +206,11 @@ def render(look, scale, output, width=None, height=None, *,
            refresh_states=False, console_tree_states=False, console_tree_origin=None,
            aero_branches=False, root_context=False, scan_states=False):
     import chicago95ui
+    from check_capture_scale import configure_offscreen_scale, verify_offscreen_scale
 
-    os.environ["QT_SCALE_FACTOR"] = scale
+    configure_offscreen_scale(scale)
     app = chicago95ui.make_app("Device Manager")
+    verify_offscreen_scale(app, scale)
     context = aero_style(app) if look == "aero" else themed(app, look)
     with context:
         if look == "aero":

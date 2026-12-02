@@ -51,6 +51,10 @@ GTK3_MINIMIZE_GUTTER = 1
 # At 120 DPI the native gap is three device pixels. GTK's two logical
 # pixels leave the Close face half a pixel off the compositor grid.
 CLOSE_OFFSET_120 = 0.4
+# Native GTK4 CSD at 125% starts a quarter device pixel before the raster grid.
+# Translate the entire face (not its background texture) so its final column
+# is not clipped against the button allocation.
+GTK4_CAPTION_SNAP_120 = gtk_geometry.css_pixels(0.25, 120)
 STRIP = "toolbarview > .top-bar headerbar:not(.default-decoration)"
 TITLE_H = 18
 # The toolbar starts 2px under the strip; the title and the buttons are lifted from its row by the same amount.
@@ -279,7 +283,14 @@ def caption_css(face, light, shadow, dark, assets=None, dpi=96, *, gtk4=True):
     if gtk4:
         rules.append(rule(buttons(".close"), margin_left=f"{CLOSE_GAP}px"))
         if high_dpi:
+            snap = GTK4_CAPTION_SNAP_120
+            # A maximized window already starts on a whole device pixel.
             rules.append(rule(buttons(".close"), transform=f"translateX({CLOSE_OFFSET_120:g}px)"))
+            restored = "window:not(.maximized) "
+            rules.append(rule(buttons(ancestor=restored), transform=f"translate({snap:g}px, {snap:g}px)"))
+            rules.append(rule(
+                buttons(".close", restored), transform=f"translate({CLOSE_OFFSET_120 + snap:g}px, {snap:g}px)",
+            ))
     else:
         if gtk3_scaled:
             width = CAPTION_W + GTK3_MINIMIZE_GUTTER

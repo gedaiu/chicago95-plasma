@@ -4,13 +4,13 @@ from pathlib import Path
 
 if __package__:
     from .classic_theme import DEFAULT_BEVEL
-    from .gtk_geometry import css_pixels, gtk3_artwork_extent
+    from .gtk_geometry import css_pixels, device_translate, gtk3_artwork_extent
     from .gtk_notebooks import classic_top_tab_face
     from .gtk_scrollbars import classic_scrollbar_glyph
     from .gtk_tree import classic_tree_expander
 else:
     from classic_theme import DEFAULT_BEVEL
-    from gtk_geometry import css_pixels, gtk3_artwork_extent
+    from gtk_geometry import css_pixels, device_translate, gtk3_artwork_extent
     from gtk_notebooks import classic_top_tab_face
     from gtk_scrollbars import classic_scrollbar_glyph
     from gtk_tree import classic_tree_expander
@@ -624,6 +624,13 @@ def classic_checkbox_css(assets, look, *, dpi=96, colours=None, gtk3=False):
     suffix = "@2x" if doubled else ""
     position = "left center" if dpi == 120 else "left 1px"
     rules = ["checkbutton > label { padding-left: 1px; }"]
+    if dpi == 120 and not gtk3:
+        # The fixed indicator sits a quarter device pixel off the GTK4 grid.
+        # Translate the whole node; moving the texture within its box clips it.
+        # XP Classic uses a 16px face in place of the 13px 9x/2000
+        # face, changing the centered texture's vertical phase.
+        y = 0.75 if look == "2001" else 0.25
+        rules.append(f"checkbutton > check {{ transform: {device_translate(dpi, -0.25, y)}; }}")
     states = {"off": ":not(:checked):not(:indeterminate)", "on": ":checked:not(:indeterminate)",
               "mixed": ":indeterminate"}
     for insensitive in (False, True):
@@ -684,7 +691,7 @@ def classic_radio_svg(look, *, disabled=False, checked=False, colours=None, gtk3
     return size, svg
 
 
-def classic_radio_css(assets, look, *, gtk3=False):
+def classic_radio_css(assets, look, *, gtk3=False, dpi=None):
     """Give the Classic radio artwork its measured size and position."""
     assets.mkdir(parents=True, exist_ok=True)
     styles = []
@@ -718,10 +725,14 @@ def classic_radio_css(assets, look, *, gtk3=False):
     # GTK 4 can move the artwork in whole device pixels at 125%, keeping its
     # antialiasing identical to the asset at the origin.
     position = "left top" if gtk3 else "0.8px 3.2px"
+    transform = (
+        f" transform: {device_translate(120, -0.25, -0.25)};"
+        if not gtk3 and dpi in (None, 120) else ""
+    )
     return (
         "checkbutton > radio, radiobutton > radio { background-color: transparent;\n"
         f"  background-size: {logical:g}px {logical:g}px; "
-        f"  background-repeat: no-repeat; background-position: {position}; box-shadow: none; }}\n"
+        f"  background-repeat: no-repeat; background-position: {position}; box-shadow: none;{transform} }}\n"
         + "\n".join(styles)
         + "\n"
     )

@@ -268,6 +268,19 @@ meet without treating antialiasing as an intersection.
 | Display Properties | Qt | Appearance on 95, 98, and 2000. Settings on both XP looks. Windows 7 Screen Resolution provides the native counterpart to the theme's Settings page. The renderer checks that the selected tab is visible and its page fits without scrollbars. |
 | Window and caption motion | KWin, Qt Quick | All five older looks record a real minimize and taskbar restore. The Classic presets compare strip speed with the native measurements, and Luna checks that the strip travels while the window client retains its previous visibility. Aero compares live KWin window transitions and the Qt Quick caption face's hover and focus timing with the recorded Windows 7 frames. |
 
+### Capture DPI
+
+Linux must render at the source screenshot's DPI, not at the host desktop's
+current scaling. The reference manifest supplies component-specific scales;
+widget-gallery geometry supplies its native DPI. Standard 96 DPI (100%),
+120 DPI (125%) and 144 DPI (150%) may coexist within one theme. The nested
+KWin capture harness sets the actual output scale and verifies it with
+KScreen before the capture starts. Offscreen Qt renderers also verify the
+device-pixel ratio and select fonts for that same scale. Captures that record
+DPI expose both Windows and Linux DPI in their comparison metrics and editor.
+A DPI mismatch is a capture error, not a visual tolerance. Never resize a
+widget screenshot after rendering to make its dimensions agree.
+
 The SVG renderer draws the actual artwork at the fixture dimensions. The KWin adapter opens a real window in a
 nested session, drives the pointer and records the frame while the press is held. A second, fixed-size Qt window
 uses an isolated KWin rule to disable Close. The suite checks that KWin reports both actions disabled, then uses the
@@ -296,6 +309,13 @@ At fractional scales, caption crops use the authored face dimensions on the phys
 The compositor's edge blending still appears in the pixel comparison.
 At 120 DPI, GTK 4 loads the classic caption SVGs at their intrinsic 20×18 pixel size.
 Setup keeps the CSS size at 16×14.4 logical pixels so the faces map to the output grid at 125%.
+The restored GTK 4 caption nodes translate by a quarter device pixel on both axes;
+maximized captions retain their separately calibrated position. This moves the whole
+SVG-backed node instead of clipping a shifted background. Classic checkbox and radio
+indicators use the same device-coordinate conversion. Bevel ring widths and scrollbar
+pattern tiles are authored in physical pixels so fractional scaling does not stretch
+one-pixel strokes. The gallery measures control bounds again after KWin places the
+window, using its actual surface origin rather than assuming a fixed pixel phase.
 For Luna at 120 DPI, Setup selects the larger SVG glyphs for both GTK and Aurorae. The live comparisons
 pass the reference scale to Setup so the comparison uses the artwork that would be installed at that DPI.
 The larger faces preserve the five-pixel edge regions from Luna's sizing margins, with shared vector paths

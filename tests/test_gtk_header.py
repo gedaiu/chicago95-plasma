@@ -95,8 +95,9 @@ def test_120_dpi_caption_assets_fit_each_toolkits_rendering_grid(tmp_path, colou
     assert not list(tmp_path.glob("*.png"))
     assert "background-position: left top;" in gtk3
     assert "background-position: left top;" in gtk4
-    assert "transform: translateX(0.4px);" in gtk4
-    assert "translateX" not in gtk3
+    assert "transform: translate(0.2px, 0.2px);" in gtk4
+    assert "transform: translate(0.6px, 0.2px);" in gtk4
+    assert "transform: translate(" not in gtk3
 
 
 def test_the_close_button_draws_the_decorations_x_on_the_face(qt_app, css):

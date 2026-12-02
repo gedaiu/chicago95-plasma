@@ -331,6 +331,7 @@ def capture_shutdown(app, metadata, component, output, scale, size):
 
 def render(manifest, component, output, width, height, scale_override=None):
     import chicago95ui
+    from check_capture_scale import configure_offscreen_scale, verify_offscreen_scale
 
     metadata = json.loads(Path(manifest).read_text())
     size = int(width), int(height)
@@ -342,8 +343,9 @@ def render(manifest, component, output, width, height, scale_override=None):
     if hover or component == "control-panel-category-press":
         scale_key = "control_panel_hover_scale"
     scale = float(scale_override) if scale_override is not None else metadata[scale_key]
-    os.environ["QT_SCALE_FACTOR"] = str(scale)
+    configure_offscreen_scale(scale)
     app = chicago95ui.make_app("Control Panel")
+    verify_offscreen_scale(app, scale)
     context = aero_style(app) if look == "aero" else themed(app, look)
     with context:
         if look == "aero":

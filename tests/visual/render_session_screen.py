@@ -111,6 +111,7 @@ LunaLockScreen {
 
 
 def render(manifest, component, state, destination):
+    from check_capture_scale import configure_offscreen_scale, verify_offscreen_scale
     from chicago95ui import CHICAGO95RC, look_settings, make_app
 
     manifest = Path(manifest)
@@ -125,12 +126,13 @@ def render(manifest, component, state, destination):
         with Image.open(manifest.parent / capture["frame"]) as reference:
             physical_size = reference.size
     size = tuple(round(value / scale) for value in physical_size)
-    os.environ["QT_SCALE_FACTOR"] = str(scale)
+    configure_offscreen_scale(scale)
     if component == "lock-screen" and look in ("luna", "aero"):
         # conftest gives each renderer an empty private config. Select the installed
         # look before QApplication picks its font strategy (classic disables antialiasing).
         Path(CHICAGO95RC).write_text(f"[Look]\nwidgetStyle={look}\n")
     app = make_app("Session screen parity")
+    verify_offscreen_scale(app, scale)
     if look == "aero":
         account, brand = "Reference", "Windows 7"
         edition, logo = "Professional", "AeroBrandFlag.svg"
