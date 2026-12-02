@@ -959,6 +959,10 @@ class LunaStyle(QProxyStyle):
         paint_tab_shape(painter, option)
 
     def draw_shaped_frame(self, element, option, painter, widget):
+        if option.frameShape == QFrame.HLine and option.state & QStyle.State_Sunken:
+            from chicago95ui import paint_etched_separator
+
+            return paint_etched_separator(painter, option.rect, QColor("#aca899"), QColor("white"))
         if option.frameShape != QFrame.StyledPanel:
             return super().drawControl(element, option, painter, widget)
         self.drawPrimitive(QStyle.PE_Frame, option, painter, widget)

@@ -138,6 +138,7 @@ from PySide6.QtWidgets import (
     QStatusBar,
     QStyle,
     QStyledItemDelegate,
+    QStyleFactory,
     QStyleOptionButton,
     QStyleOptionFocusRect,
     QStyleOptionFrame,
@@ -151,7 +152,12 @@ from PySide6.QtWidgets import (
 )
 
 if __package__:
-    from .classic_scrollbar import SCROLLBAR_CROSS_120, SCROLLBAR_STEPPER_120, arrow_points_120
+    from .classic_scrollbar import (
+        CHECKER_HIGHLIGHT_PIXELS,
+        SCROLLBAR_CROSS_120,
+        SCROLLBAR_STEPPER_120,
+        arrow_points_120,
+    )
     from .classic_theme import CLASSIC_LOOKS, PROGRESS_SEGMENTS
     from .classic_trackbar import (
         THUMB_HEIGHT_120,
@@ -163,7 +169,7 @@ if __package__:
     )
     from .gtk_inputs import classic_checkbox_svg, classic_radio_svg
 else:
-    from classic_scrollbar import SCROLLBAR_CROSS_120, SCROLLBAR_STEPPER_120, arrow_points_120
+    from classic_scrollbar import CHECKER_HIGHLIGHT_PIXELS, SCROLLBAR_CROSS_120, SCROLLBAR_STEPPER_120, arrow_points_120
     from classic_theme import CLASSIC_LOOKS, PROGRESS_SEGMENTS
     from classic_trackbar import (
         THUMB_HEIGHT_120,
@@ -727,8 +733,10 @@ def device_grid_font(font, scale):
 def apply_style(app):
     """The controls, palette and font of the look's widget style: Luna's, else the classic ones."""
     if widget_style() == "aero":
-        if app.setStyle("kvantum") is None:
-            app.setStyle("Fusion")
+        base = QStyleFactory.create("kvantum")
+        using_fallback = base is None
+        app.setStyle(AeroDeviceStyle(base if base is not None else QStyleFactory.create("Fusion")))
+        if using_fallback:
             app.setStyleSheet("""
                 QPushButton { border: 1px solid #707070; border-radius: 3px; padding: 2px 7px;
                     color: #151515; background: qlineargradient(x1:0,y1:0,x2:0,y2:1,
@@ -1035,14 +1043,37 @@ def tab_rects(option, rect=None):
 
 
 def begin_device_pixel_paint(painter, rect):
-    """Paint in device coordinates at 125%, anchored to a snapped rectangle."""
+    """Paint on the real device grid, anchored to a snapped rectangle."""
     transform = painter.deviceTransform()
     bounds = transform.mapRect(QRectF(rect))
     left, top, right, bottom = (floor(edge + 0.5) for edge in bounds.getCoords())
     painter.save()
     painter.translate(transform.inverted()[0].map(QPointF(left, top)))
-    painter.scale(0.8, 0.8)
+    painter.scale(1 / transform.m11(), 1 / transform.m22())
     return QRect(0, 0, right - left, bottom - top)
+
+
+def paint_etched_separator(painter, rect, shade, highlight):
+    """Paint the two independent etched strokes without fractional blending."""
+    device = begin_device_pixel_paint(painter, rect)
+    top = max(0, (device.height() - 2) // 2)
+    width = device.width()
+    if width > 0 and device.height() > 0:
+        painter.fillRect(0, top, width - 1, 1, shade)
+        painter.fillRect(width - 1, top, 1, 1, highlight)
+        if top + 1 < device.height():
+            painter.fillRect(0, top + 1, width, 1, highlight)
+    painter.restore()
+
+
+class AeroDeviceStyle(QProxyStyle):
+    """Keep the active style's controls, but paint etched lines on the device grid."""
+
+    def drawControl(self, element, option, painter, widget=None):
+        if (element == QStyle.CE_ShapedFrame and option.frameShape == QFrame.HLine
+                and option.state & QStyle.State_Sunken):
+            return paint_etched_separator(painter, option.rect, QColor("#a0a0a0"), QColor("white"))
+        return super().drawControl(element, option, painter, widget)
 
 
 class ClassicStyle(QProxyStyle):
@@ -1317,11 +1348,7 @@ class ClassicStyle(QProxyStyle):
             and option.frameShape == QFrame.HLine
             and option.state & QStyle.State_Sunken
         ):
-            rect = option.rect
-            top = rect.center().y()
-            painter.fillRect(rect.left(), top, rect.width() - 1, 1, option.palette.dark())
-            painter.fillRect(rect.right(), top, 1, 1, option.palette.light())
-            painter.fillRect(rect.left(), top + 1, rect.width(), 1, option.palette.light())
+            paint_etched_separator(painter, option.rect, option.palette.dark(), option.palette.light())
             return
         if element == QStyle.CE_ComboBoxLabel:
             enabled = bool(option.state & QStyle.State_Enabled)
@@ -1846,12 +1873,16 @@ class ClassicStyle(QProxyStyle):
             self.dither_disabled_slider_handle(option, painter, widget)
 
     def draw_scaled_scrollbar(self, option, painter, widget):
-        """Draw resting Win32 bevels and the one-pixel track pattern at 125%."""
+        """Paint scrollbar geometry on the physical grid, including disabled ranges."""
         transform = painter.deviceTransform()
-        if transform.m11() != 1.25 or transform.m22() != 1.25 or option.state & QStyle.State_Sunken:
+        if transform.m11() != 1.25 or transform.m22() != 1.25:
             return False
-        if not option.state & QStyle.State_Enabled or option.maximum <= option.minimum:
+        pressed = option.activeSubControls if option.state & QStyle.State_Sunken else QStyle.SC_None
+        # Qt handles the page-region feedback; keep its event semantics and
+        # only replace the physical geometry of the line buttons and thumb.
+        if pressed & (QStyle.SC_ScrollBarSubPage | QStyle.SC_ScrollBarAddPage):
             return False
+        enabled = bool(option.state & QStyle.State_Enabled) and option.maximum > option.minimum
         if option.subControls != QStyle.SC_All:
             return False
         bounds = transform.mapRect(QRectF(option.rect))
@@ -1867,31 +1898,48 @@ class ClassicStyle(QProxyStyle):
         surface = QImage(width, height, QImage.Format_RGB32)
         tile = QImage(2, 2, QImage.Format_RGB32)
         tile.fill(palette.button().color())
-        tile.setPixelColor(1, 0, palette.light().color())
-        tile.setPixelColor(0, 1, palette.light().color())
+        for x, y in CHECKER_HIGHLIGHT_PIXELS:
+            tile.setPixelColor(x, y, palette.light().color())
         art = QPainter(surface)
         art.fillRect(surface.rect(), QBrush(QPixmap.fromImage(tile)))
 
-        track = length - 2 * stepper
-        value_range = option.maximum - option.minimum
-        span = value_range + option.pageStep
-        minimum = floor(self.pixelMetric(QStyle.PM_ScrollBarSliderMin, option, widget) * 1.25 + 0.5)
-        thumb = min(track, max(minimum, (track * option.pageStep + span // 2) // span))
-        travel = (track - thumb) * (option.sliderPosition - option.minimum) / value_range
-        backward = option.upsideDown != (horizontal and option.direction == Qt.RightToLeft)
-        offset = floor(travel + 0.5)
-        start = stepper + (track - offset - thumb if backward else offset)
-        for position, extent in ((0, stepper), (start, thumb), (length - stepper, stepper)):
+        reverse = horizontal and option.direction == Qt.RightToLeft
+        ends = (QStyle.SC_ScrollBarAddLine, QStyle.SC_ScrollBarSubLine) if reverse else (
+            QStyle.SC_ScrollBarSubLine, QStyle.SC_ScrollBarAddLine,
+        )
+        panels = [(0, stepper, ends[0]), (length - stepper, stepper, ends[1])]
+        if enabled:
+            track = length - 2 * stepper
+            value_range = option.maximum - option.minimum
+            span = value_range + option.pageStep
+            minimum = floor(self.pixelMetric(QStyle.PM_ScrollBarSliderMin, option, widget) * 1.25 + 0.5)
+            thumb = min(track, max(minimum, (track * option.pageStep + span // 2) // span))
+            travel = (track - thumb) * (option.sliderPosition - option.minimum) / value_range
+            backward = option.upsideDown != (horizontal and option.direction == Qt.RightToLeft)
+            offset = floor(travel + 0.5)
+            start = stepper + (track - offset - thumb if backward else offset)
+            panels.insert(1, (start, thumb, QStyle.SC_ScrollBarSlider))
+        for position, extent, part in panels:
             rect = QRect(position, 0, extent, cross) if horizontal else QRect(0, position, cross, extent)
-            self.paint_win95_raised_panel(art, rect, palette)
+            if enabled and pressed & part and part in ends:
+                art.fillRect(rect, palette.shadow())
+                art.fillRect(rect.adjusted(1, 1, -1, -1), palette.button())
+            else:
+                self.paint_win95_raised_panel(art, rect, palette)
 
         arrows = ("left", "right") if horizontal else ("up", "down")
         art.setPen(Qt.NoPen)
-        art.setBrush(palette.buttonText())
         cross_offset = (cross - SCROLLBAR_CROSS_120) // 2
-        for offset, direction in zip((0, length - stepper), arrows, strict=True):
+        for offset, direction, part in zip((0, length - stepper), arrows, ends, strict=True):
             x0, y0 = (offset, cross_offset) if horizontal else (cross_offset, offset)
-            art.drawPolygon(QPolygonF([QPointF(x0 + x, y0 + y) for x, y in arrow_points_120(direction)]))
+            shape = QPolygonF([QPointF(x0 + x, y0 + y) for x, y in arrow_points_120(direction)])
+            if enabled and pressed & part:
+                shape.translate(1, 1)
+            if not enabled:
+                art.setBrush(palette.light())
+                art.drawPolygon(shape.translated(1, 1))
+            art.setBrush(palette.buttonText() if enabled else palette.dark())
+            art.drawPolygon(shape)
         art.end()
         target = transform.inverted()[0].mapRect(QRectF(left, top, width, height))
         painter.drawImage(target, surface)

@@ -3,16 +3,16 @@
 from pathlib import Path
 
 if __package__:
-    from .classic_scrollbar import SCROLLBAR_CROSS_120, SCROLLBAR_STEPPER_120, arrow_points_120
+    from .classic_scrollbar import SCROLLBAR_CROSS_120, SCROLLBAR_STEPPER_120, arrow_points_120, checker_path
     from .classic_theme import DEFAULT_BEVEL
-    from .gtk_geometry import css_pixels
+    from .gtk_geometry import css_pixels, gtk3_artwork_extent
 else:
-    from classic_scrollbar import SCROLLBAR_CROSS_120, SCROLLBAR_STEPPER_120, arrow_points_120
+    from classic_scrollbar import SCROLLBAR_CROSS_120, SCROLLBAR_STEPPER_120, arrow_points_120, checker_path
     from classic_theme import DEFAULT_BEVEL
-    from gtk_geometry import css_pixels
+    from gtk_geometry import css_pixels, gtk3_artwork_extent
 
 
-def classic_scrollbar_glyph(assets, direction, *, disabled, dpi=96):
+def classic_scrollbar_glyph(assets, direction, *, disabled, dpi=96, gtk3=False):
     """Draw the Classic arrow on a transparent, cross-axis centered canvas."""
     previous = "M8 0H9V7H8V6H7V5H6V4H5V3H6V2H7V1H8Z"
     following = "M6 0H7V1H8V2H9V3H10V4H9V5H8V6H7V7H6Z"
@@ -31,14 +31,38 @@ def classic_scrollbar_glyph(assets, direction, *, disabled, dpi=96):
         shape = f'<polygon points="{points}"/>'
     highlight = f'<g fill="white" transform="translate(1 1)">{shape}</g>' if disabled else ""
     suffix = "-disabled" if disabled else ""
+    iw, ih, vw, vh = width, height, width, height
+    if gtk3 and dpi == 120:
+        # Preserve the authored face at native dimensions inside a whole
+        # GTK3 backing canvas, rather than stretching its cross-axis glyph.
+        _, iw, vw = gtk3_artwork_extent(width, dpi)
+        _, ih, vh = gtk3_artwork_extent(height, dpi)
+        suffix += "-gtk3-120"
     target = assets.resolve() / f"scrollbar-{direction}{suffix}.svg"
     target.parent.mkdir(parents=True, exist_ok=True)
     target.write_text(
-        f'<svg xmlns="http://www.w3.org/2000/svg" width="{width}" height="{height}"'
-        f' viewBox="0 0 {width} {height}" shape-rendering="crispEdges">\n'
+        f'<svg xmlns="http://www.w3.org/2000/svg" width="{iw}" height="{ih}"'
+        f' viewBox="0 0 {vw:g} {vh:g}" shape-rendering="crispEdges">\n'
         f'{highlight}<g fill="{"#808080" if disabled else "#000000"}">{shape}</g>\n</svg>\n'
     )
     return target
+
+
+def classic_scrollbar_checker_120(assets, *, gtk3=False, disabled=False):
+    """A vector tile whose period is integral on the output and backing grids."""
+    intrinsic = (16 if disabled else 20) if gtk3 else 10
+    suffix = "gtk3-120" if gtk3 else "120"
+    if gtk3 and disabled:
+        suffix += "-disabled"
+    checker = assets.resolve() / f"scrollbar-checker-{suffix}.svg"
+    checker.parent.mkdir(parents=True, exist_ok=True)
+    checker.write_text(
+        f'<svg xmlns="http://www.w3.org/2000/svg" width="{intrinsic}" height="{intrinsic}" viewBox="0 0 10 10"'
+        ' shape-rendering="crispEdges"><defs><pattern id="checks" width="2" height="2"'
+        f' patternUnits="userSpaceOnUse"><path d="{checker_path()}" fill="white"/>'
+        '</pattern></defs><rect width="10" height="10" fill="url(#checks)"/></svg>\n'
+    )
+    return checker
 
 
 def classic_gtk4_scrollbar_css(assets, checker, *, dpi=96, colours=DEFAULT_BEVEL):
@@ -48,14 +72,7 @@ def classic_gtk4_scrollbar_css(assets, checker, *, dpi=96, colours=DEFAULT_BEVEL
         # A whole repeating cell on the 125% output has ten device pixels.
         # Keep its checker pattern vector-based, but avoid scaling a 2px image
         # into a fractional backing texture on every repeat.
-        checker = assets.resolve() / "scrollbar-checker-120.svg"
-        checker.parent.mkdir(parents=True, exist_ok=True)
-        checker.write_text(
-            '<svg xmlns="http://www.w3.org/2000/svg" width="10" height="10" viewBox="0 0 10 10"'
-            ' shape-rendering="crispEdges"><defs><pattern id="checks" width="2" height="2"'
-            ' patternUnits="userSpaceOnUse"><path d="M1 0h1v1H1zM0 1h1v1H0z" fill="white"/>'
-            '</pattern></defs><rect width="10" height="10" fill="url(#checks)"/></svg>\n'
-        )
+        checker = classic_scrollbar_checker_120(assets)
     for axis, arrows, padding in (
         ("horizontal", ("left", "right"), "0 16px"),
         ("vertical", ("up", "down"), "16px 0"),
@@ -86,6 +103,12 @@ def classic_gtk4_scrollbar_css(assets, checker, *, dpi=96, colours=DEFAULT_BEVEL
         sizes = ", ".join([glyph] * 2 + [edge] * 8 + [face] * 2)
         for disabled in (False, True):
             state = ":disabled" if disabled else ""
+            # The disabled range has a different sampling origin on both
+            # axes. Align its complete checker cell instead of averaging
+            # the alternating pixels into an unintended solid background.
+            position = tile_position
+            if dpi == 120 and horizontal and disabled:
+                position = f"{css_pixels(0.25, dpi):g}px {css_pixels(0.5, dpi):g}px"
             images = [
                 f'url("{classic_scrollbar_glyph(assets, arrow, disabled=disabled, dpi=dpi).as_uri()}")'
                 for arrow in arrows
@@ -95,7 +118,7 @@ def classic_gtk4_scrollbar_css(assets, checker, *, dpi=96, colours=DEFAULT_BEVEL
   padding: {padding};
   background-color: @bg_color;
   background-image: {", ".join(images)}, url("{checker.as_uri()}");
-  background-position: {", ".join(positions)}, {tile_position};
+  background-position: {", ".join(positions)}, {position};
   background-size: {sizes}, {tile_size};
   background-repeat: {", ".join(["no-repeat"] * len(images))}, repeat;
   background-origin: border-box;

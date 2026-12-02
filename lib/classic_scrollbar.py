@@ -2,6 +2,12 @@
 
 SCROLLBAR_STEPPER_120 = 20
 SCROLLBAR_CROSS_120 = 23
+CHECKER_HIGHLIGHT_PIXELS = ((1, 0), (0, 1))
+
+
+def checker_path():
+    """Two square vector elements make the repeating device-pixel cell."""
+    return "".join(f"M{x} {y}h1v1H{x}z" for x, y in CHECKER_HIGHLIGHT_PIXELS)
 
 
 def arrow_points_120(direction):

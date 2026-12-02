@@ -27,14 +27,13 @@ Item {
         width: cell.width
         height: cell.cellHeight
 
-        Kirigami.Icon {
-            x: cell.iconInset + (cell.held ? 1 : 0)
-            y: (cell.metrics.iconTop ?? cell.iconInset + (16 - cell.iconSize) / 2) + (cell.held ? 1 : 0)
+        PixelAlignedIcon {
+            desiredX: cell.iconInset + (cell.held ? 1 : 0)
+            desiredY: (cell.metrics.iconTop ?? cell.iconInset + (16 - cell.iconSize) / 2) + (cell.held ? 1 : 0)
             // Kirigami requests an integer logical size before applying the screen scale.
             width: Math.ceil(cell.iconSize)
             height: width
             source: cell.icon
-            roundToIconSize: false
         }
         Item {
             anchors.fill: parent

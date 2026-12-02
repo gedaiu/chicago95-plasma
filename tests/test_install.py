@@ -2267,6 +2267,30 @@ def test_luna_radio_uses_120dpi_assets_in_both_gtk_versions(tmp_path):
     assert all("radio-120dpi" not in sheet.read_text() for sheet in sheets)
 
 
+@pytest.mark.parametrize(("look", "theme", "dpi", "width"), (
+    ("1998", "Chicago95", 120, "0.625"),
+    ("luna", "Chicago95Luna", 120, "0.8"),
+    ("aero", "Chicago95Aero", 144, "0.5"),
+))
+def test_gtk3_etched_separator_geometry_follows_installed_dpi(tmp_path, look, theme, dpi, width):
+    sheet = gtk3_theme_sheet(tmp_path, theme)
+    gtk4 = tmp_path / ".config/gtk-4.0/gtk.css"
+    selector = ":not(menu):not(popover):not(paned) > separator.horizontal"
+    apply = f"SETUP_LOOK={look} SETUP_DPI={dpi} import_gtk_progress {theme}"
+    run_bash_with_steps(tmp_path, f"{apply}; {apply}")
+    assert sheet.read_text().count(selector) == 1
+    assert f"white {width}px" in sheet.read_text()
+    if theme == "Chicago95":
+        assert selector not in gtk4.read_text()
+    else:
+        native_stroke = 96 / dpi
+        assert f"background-size: {native_stroke:.6g}px 100%" in gtk4.read_text()
+
+    run_bash_with_steps(tmp_path, f"SETUP_LOOK={look} SETUP_DPI=96 import_gtk_progress {theme}")
+    assert selector not in sheet.read_text()
+    assert selector not in gtk4.read_text()
+
+
 def test_xp_classic_uses_xp_boot_and_icons_with_classic_logon(tmp_path):
     assert run_bash_with_steps(
         tmp_path, 'apply_look 2001; echo "$SETUP_BOOT_STYLE $SETUP_LOGIN_STYLE $SETUP_ICONS"'

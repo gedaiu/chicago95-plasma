@@ -323,6 +323,27 @@ and gradients filling the corners, edges, and centre.
 At 125%, GTK 4 places the Luna faces 29 device pixels apart and raises the artwork by a quarter pixel to
 reduce filtering along the horizontal edges. At 150%, GTK 4 loads the Aero faces at their native 144-DPI
 pixel dimensions.
+GTK 3 uses an integer-density backing store at fractional DPI. At 120 DPI
+a half backing pixel represents 0.3125 native artwork pixels. Setup aligns
+the complete Classic checkbox geometry before rasterization; the GTK 4
+and 96 DPI assets remain unchanged.
+Etched separator strokes are calibrated to the integer backing grid at
+120 and 144 DPI. At 120 DPI the GTK3 combo arrow uses a distinct 32×34
+backing-density SVG with native bevel strokes rather than scaling the
+96-DPI face. A whole ten-device-pixel scrollbar checker cell spans eight
+logical pixels; the GTK3 and GTK4 backing assets share the vector tile
+geometry while retaining their own intrinsic sizes, including a separate backing
+phase for the disabled horizontal track. Qt and GTK share the checker cell
+and arrow geometry; Qt also paints disabled ranges and held arrow buttons
+directly on its physical grid, while GTK 4 aligns both checker axes for a
+disabled horizontal range. Real compositor screenshots still include any filtering
+that remains on the output grid; the comparison tolerances do not change.
+GTK 4 uses output-pixel stroke widths for the modern etched separators
+without changing their control allocation. The same device-grid rules
+also apply to Qt controls and QML taskbar textures: Qt etched separators paint two physical rows, the shared Plasma
+taskbar icon item aligns its origin and size to the output grid, and Aero
+caption layers take the actual KWin client's scale instead of assuming
+the screen attached to the decoration's offscreen render window.
 The SVG generator regression tests also cover the standard 96 DPI vectors.
 At fractional KWin scales, the Luna decoration snaps the SVG face to the physical pixel grid.
 The capture accounts for KWin rounding the window origin separately from the face's position in the title bar.

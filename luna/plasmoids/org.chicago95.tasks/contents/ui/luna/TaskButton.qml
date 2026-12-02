@@ -1,4 +1,5 @@
 import QtQuick
+import ".."
 import org.kde.ksvg as KSvg
 import org.kde.kirigami as Kirigami
 
@@ -30,13 +31,12 @@ Item {
         width: task.width
         height: task.buttonHeight
 
-        Kirigami.Icon {
-            x: task.iconLeft
-            y: task.iconTop
+        PixelAlignedIcon {
+            desiredX: task.iconLeft
+            desiredY: task.iconTop
             width: 16
             height: 16
             source: task.icon
-            roundToIconSize: false
         }
         Text {
             id: label

@@ -1,4 +1,5 @@
 import QtQuick
+import ".."
 import org.kde.kirigami as Kirigami
 import "../quickLaunchBand.js" as Band
 
@@ -22,12 +23,11 @@ Item {
         visible: cell.hovered || cell.held
         held: cell.held
     }
-    Kirigami.Icon {
-        x: cell.metrics.iconInset + (cell.held ? 1 : 0)
-        y: cell.cellTop + cell.metrics.iconInset + (cell.held ? 1 : 0)
+    PixelAlignedIcon {
+        desiredX: cell.metrics.iconInset + (cell.held ? 1 : 0)
+        desiredY: cell.cellTop + cell.metrics.iconInset + (cell.held ? 1 : 0)
         width: 16
         height: 16
         source: cell.icon
-        roundToIconSize: false
     }
 }

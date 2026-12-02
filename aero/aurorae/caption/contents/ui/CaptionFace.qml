@@ -5,7 +5,8 @@ import org.kde.ksvg as KSvg
 Item {
     id: face
     required property string artwork
-    readonly property string scaledArtwork: Screen.devicePixelRatio >= 1.5 ? artwork.replace(/\.svg$/, "-large.svg") : artwork
+    property real outputScale: Window.window?.devicePixelRatio ?? Screen.devicePixelRatio
+    readonly property string scaledArtwork: outputScale >= 1.5 ? artwork.replace(/\.svg$/, "-large.svg") : artwork
     required property bool activeWindow
     required property bool hovered
     required property bool held
@@ -51,9 +52,9 @@ Item {
         // KSvg rasterizes the element at an integer item size. A 40-pixel
         // Maximize cell at 150% is 26⅔ logical pixels wide.
         readonly property real rasterScale: Number.isInteger(face.width) && Number.isInteger(face.height)
-                                            ? 1 : Screen.devicePixelRatio
-        width: face.width * rasterScale
-        height: face.height * rasterScale
+                                            ? 1 : face.outputScale
+        width: Math.round(face.width * rasterScale)
+        height: Math.round(face.height * rasterScale)
         scale: 1 / rasterScale
         transformOrigin: Item.TopLeft
         smooth: false

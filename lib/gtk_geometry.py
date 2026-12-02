@@ -49,11 +49,69 @@ def gtk4_modern_indicator_alignment(theme, dpi):
     )
 
 
+def gtk3_backing_half_pixel(dpi):
+    """Half an integer backing-store pixel, expressed in native artwork units."""
+    scale = dpi / BASE_DPI
+    return scale / (2 * ceil(scale))
+
+
 def gtk3_artwork_extent(device_pixels, dpi):
     """Return the whole CSS extent, SVG intrinsic extent, and SVG view-box extent."""
     scale = dpi / BASE_DPI
     logical = ceil(css_pixels(device_pixels, dpi))
     return logical, logical * ceil(scale), logical * scale
+
+
+def gtk3_etched_separator_css(theme, dpi):
+    """Keep etched lines distinct through GTK3's fractional output filter."""
+    style = {
+        ("Chicago95", 120): ("@border_shade", 0.625, 2),
+        ("Chicago95Luna", 120): ("#aca899", 0.8, 2),
+        ("Chicago95Aero", 144): ("#a0a0a0", 0.5, 1),
+    }.get((theme, dpi))
+    if style is None:
+        return ""
+    shade, edge, height = style
+    # Menu separators and paned drag handles have separate native metrics.
+    return f"""
+:not(menu):not(popover):not(paned) > separator.horizontal {{
+  min-height: {height}px;
+  border: none;
+  box-shadow: none;
+  background-color: transparent;
+  background-image: linear-gradient(white, white),
+    linear-gradient(to bottom, {shade} 0, {shade} {edge:g}px, white {edge:g}px);
+  background-size: 1px 100%, 100% 100%;
+  background-position: right top, left top;
+  background-repeat: no-repeat;
+}}
+"""
+
+
+def gtk4_etched_separator_css(theme, dpi):
+    """Keep a two-row etched separator on the fractional GSK output grid."""
+    shade = {
+        ("Chicago95Luna", 120): "#aca899",
+        ("Chicago95Aero", 144): "#a0a0a0",
+    }.get((theme, dpi))
+    if shade is None:
+        return ""
+    edge = css_pixels(1, dpi)
+    # The 125% Luna allocation starts half a device pixel into its paint
+    # box. A whole logical gradient boundary retains the complete first row.
+    stop = 1 if theme == "Chicago95Luna" else edge
+    return f"""
+:not(menu):not(popover):not(paned) > separator.horizontal {{
+  border: none;
+  box-shadow: none;
+  background-color: transparent;
+  background-image: linear-gradient(white, white),
+    linear-gradient(to bottom, {shade} 0, {shade} {stop:.6g}px, white {stop:.6g}px);
+  background-size: {edge:.6g}px 100%, 100% 100%;
+  background-position: right top, left top;
+  background-repeat: no-repeat;
+}}
+"""
 
 
 def gtk3_caption_gaps(gap, *, close_gap=None, trailing_margin=0):

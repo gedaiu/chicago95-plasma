@@ -389,7 +389,10 @@ from gtk_inputs import (
 )
 from gtk_sliders import slider_css
 from gtk_header import without_gtk4_properties
-from gtk_geometry import GTK3_PROGRESS_LENGTHS, gtk4_modern_indicator_alignment, gtk_progress_120_css
+from gtk_geometry import (
+    GTK3_PROGRESS_LENGTHS, gtk3_etched_separator_css, gtk4_etched_separator_css,
+    gtk4_modern_indicator_alignment, gtk_progress_120_css,
+)
 from gtk4_classic import classic_gtk4_controls_css
 from gtk_palette import replace_control_rules
 text = target.read_text() if target.exists() else ""
@@ -437,6 +440,9 @@ elif sys.argv[3] == "Chicago95Luna" and sys.argv[7] == "120":
     block = rules.read_text().replace('url("radio-120dpi/', f'url("{theme.as_uri()}/radio-120dpi/')
 if sys.argv[4] == "4.0":
     block += gtk4_modern_indicator_alignment(sys.argv[3], int(sys.argv[7]))
+    block += gtk4_etched_separator_css(sys.argv[3], int(sys.argv[7]))
+elif sys.argv[4] == "3.0":
+    block += gtk3_etched_separator_css(sys.argv[3], int(sys.argv[7]))
 if sys.argv[4] == "3.0" and sys.argv[8]:
     # Leading space for the 2000 grip, item insets, then the label size and baseline.
     leading, left, right, size, top = {

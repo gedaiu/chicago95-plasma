@@ -100,13 +100,12 @@ Item {
             }
         }
 
-        Kirigami.Icon {
-            x: task.iconLeft
-            y: task.iconTop + task.shift
+        PixelAlignedIcon {
+            desiredX: task.iconLeft
+            desiredY: task.iconTop + task.shift
             width: 16
             height: 16
             source: task.icon
-            roundToIconSize: false
         }
         Text {
             id: label

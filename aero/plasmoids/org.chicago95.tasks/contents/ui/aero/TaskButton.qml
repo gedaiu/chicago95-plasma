@@ -1,4 +1,5 @@
 import QtQuick
+import ".."
 import QtCore
 import org.kde.ksvg as KSvg
 import org.kde.kirigami as Kirigami
@@ -50,13 +51,13 @@ Item {
         tint: iconColours.dominant
         pointerX: pointer.point.position.x
     }
-    Kirigami.Icon {
-        anchors.centerIn: parent
+    PixelAlignedIcon {
+        desiredX: (parent.width - width) / 2
+        desiredY: (parent.height - height) / 2
         width: task.iconSize
         height: task.iconSize
         source: task.icon
         visible: folder.status !== Image.Ready
-        roundToIconSize: false
     }
     Image {
         id: folder

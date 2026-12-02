@@ -4,15 +4,15 @@ from pathlib import Path
 
 if __package__:
     from .classic_theme import DEFAULT_BEVEL
-    from .gtk_geometry import css_pixels, device_translate, gtk3_artwork_extent
+    from .gtk_geometry import css_pixels, device_translate, gtk3_artwork_extent, gtk3_backing_half_pixel
     from .gtk_notebooks import classic_top_tab_face
-    from .gtk_scrollbars import classic_scrollbar_glyph
+    from .gtk_scrollbars import classic_scrollbar_checker_120, classic_scrollbar_glyph
     from .gtk_tree import classic_tree_expander
 else:
     from classic_theme import DEFAULT_BEVEL
-    from gtk_geometry import css_pixels, device_translate, gtk3_artwork_extent
+    from gtk_geometry import css_pixels, device_translate, gtk3_artwork_extent, gtk3_backing_half_pixel
     from gtk_notebooks import classic_top_tab_face
-    from gtk_scrollbars import classic_scrollbar_glyph
+    from gtk_scrollbars import classic_scrollbar_checker_120, classic_scrollbar_glyph
     from gtk_tree import classic_tree_expander
 
 
@@ -308,7 +308,7 @@ progressbar.horizontal:dir(rtl) > trough {{ padding-left: 3px; padding-right: 2p
 {group}:dir(rtl) > border:not(.flat) {{ margin: -1px -7px 0 0; }}
 {group} > label {{ margin: 0; padding: 0 2px; }}
 """]
-    normal, disabled = classic_combo_arrow_assets(assets, colours)
+    normal, disabled = classic_combo_arrow_assets(assets, colours, gtk3_120=dpi == 120)
     disabled_arrow = arrow.replace("combobox", "combobox:disabled") + ":disabled"
     if dpi == 96:
         # The artwork has a 17-pixel bevel. Stretching it into GTK 3's
@@ -418,7 +418,9 @@ notebook.frame > header.top + stack:not(:only-child) {{
 
 def classic_gtk3_scrollbar_css(assets, checker, *, dpi=96):
     """Style the native GTK 3 range, and leave its steppers interactive."""
-    tile = "1.6px" if dpi == 120 else "2px"
+    tile = "8px" if dpi == 120 else "2px"
+    if dpi == 120:
+        checker = classic_scrollbar_checker_120(assets, gtk3=True)
     horizontal_thickness = 19 if dpi == 120 else 18
     rules = [
         f"""scrollbar > contents > trough {{
@@ -463,17 +465,30 @@ scrollbar > contents > button.down:active {{
 }}
 """
     ]
+    if dpi == 120:
+        # GTK3's vertical track starts on a different integer backing row.
+        # Shift the repeating pattern, without moving the actual widget.
+        rules.append("scrollbar.vertical > contents > trough { background-position: 0px 0.5px; }\n")
+        disabled_tile = classic_scrollbar_checker_120(assets, gtk3=True, disabled=True)
+        # Without a slider the full horizontal track is painted. Use a
+        # backing-sized tile with the corresponding phase for that state.
+        rules.append(f"""scrollbar.horizontal:disabled > contents > trough {{
+  background-image: url("{disabled_tile.as_uri()}");
+  background-position: 0.5px 0px;
+}}
+""")
+
     for axis, directions, standard_size in (
         ("horizontal", ("left", "right"), "16px 8px"),
         ("vertical", ("up", "down"), "8px 16px"),
     ):
         size = standard_size
         if dpi == 120:
-            size = "16px 18.4px" if axis == "horizontal" else "18.4px 16px"
+            size = "16px 19px" if axis == "horizontal" else "19px 16px"
         for stepper, direction in zip(("up", "down"), directions, strict=True):
             button = f"scrollbar.{axis} > contents > button.{stepper}"
-            glyph = classic_scrollbar_glyph(assets, direction, disabled=False, dpi=dpi)
-            disabled = classic_scrollbar_glyph(assets, direction, disabled=True, dpi=dpi)
+            glyph = classic_scrollbar_glyph(assets, direction, disabled=False, dpi=dpi, gtk3=True)
+            disabled = classic_scrollbar_glyph(assets, direction, disabled=True, dpi=dpi, gtk3=True)
             rules.append(f"""{button} {{ background-size: {size}; }}
 {button}, {button}:active {{ background-image: url("{glyph.as_uri()}"); }}
 {button}:disabled {{ background-image: url("{disabled.as_uri()}"); }}
@@ -556,23 +571,42 @@ def classic_stacked_spin_css(assets):
     return "".join(rules)
 
 
-def classic_combo_arrow_assets(assets, colours=DEFAULT_BEVEL):
+def classic_combo_arrow_assets(assets, colours=DEFAULT_BEVEL, *, gtk3_120=False):
     """Write the shared raised arrow face in the active bevel colours."""
     assets.mkdir(parents=True, exist_ok=True)
     glyph = "M4 6h7v1h-1v1H9v1H8v1H7V9H6V8H5V7H4z"
+    width, height = 16, 17
+    iw, ih = width, height
+    vw, vh = width, height
+    opening = closing = mark_open = mark_close = ""
+    if gtk3_120:
+        # GTK3 draws a 16x17 logical button on its integer backing buffer.
+        # Author its raised rims as one-device-pixel strokes instead of
+        # enlarging the 96-DPI artwork. Keep the glyph centered in that face.
+        width, height = 20, 21
+        _, iw, vw = gtk3_artwork_extent(width, 120)
+        _, ih, vh = gtk3_artwork_extent(height, 120)
+        half = gtk3_backing_half_pixel(120)
+        opening = f'<g transform="translate({2 * half:g} {half:g})">'
+        closing = "</g>"
+        glyph = "M5 7H14V8H13V9H12V10H11V11H10V12H9V11H8V10H7V9H6V8H5Z"
+        mark_open, mark_close = '<g transform="translate(0 1)">', "</g>"
     paths = []
     for disabled in (False, True):
         ink = "#808080" if disabled else "#000000"
         emboss = f'<path d="{glyph}" transform="translate(1 1)" fill="white"/>' if disabled else ""
-        path = assets.resolve() / ("combo-arrow-disabled.svg" if disabled else "combo-arrow.svg")
+        suffix = "-gtk3-120" if gtk3_120 else ""
+        state = "-disabled" if disabled else ""
+        path = assets.resolve() / f"combo-arrow{state}{suffix}.svg"
+        view = f' viewBox="0 0 {vw:g} {vh:g}"' if gtk3_120 else ""
         path.write_text(
-            '<svg xmlns="http://www.w3.org/2000/svg" width="16" height="17" shape-rendering="crispEdges">'
-            f'<rect width="16" height="17" fill="{colours["dark"]}"/>'
-            f'<rect width="15" height="16" fill="{colours["light"]}"/>'
-            f'<rect x="1" y="1" width="14" height="15" fill="{colours["shadow"]}"/>'
-            '<rect x="1" y="1" width="13" height="14" fill="white"/>'
-            f'<rect x="2" y="2" width="12" height="13" fill="{colours["face"]}"/>'
-            f'{emboss}<path d="{glyph}" fill="{ink}"/></svg>\n'
+            f'<svg xmlns="http://www.w3.org/2000/svg" width="{iw}" height="{ih}"{view} shape-rendering="crispEdges">'
+            f'{opening}<rect width="{width}" height="{height}" fill="{colours["dark"]}"/>'
+            f'<rect width="{width - 1}" height="{height - 1}" fill="{colours["light"]}"/>'
+            f'<rect x="1" y="1" width="{width - 2}" height="{height - 2}" fill="{colours["shadow"]}"/>'
+            f'<rect x="1" y="1" width="{width - 3}" height="{height - 3}" fill="white"/>'
+            f'<rect x="2" y="2" width="{width - 4}" height="{height - 4}" fill="{colours["face"]}"/>'
+            f'{mark_open}{emboss}<path d="{glyph}" fill="{ink}"/>{mark_close}{closing}</svg>\n'
         )
         paths.append(path)
     return paths
@@ -605,14 +639,24 @@ def classic_checkbox_svg(look, state, disabled=False, *, dpi=96, colours=None, g
     # Like the radio artwork, reserve a whole logical canvas in GTK 3's
     # double-density backing store while retaining the native outline and tick.
     _, intrinsic, extent = gtk3_artwork_extent(size, dpi) if gtk3_2x else (size, size, size)
+    # At 125%, Cairo first rasterizes the SVG on GTK3's integral 2x
+    # backing grid. Align the complete square and its tick before that
+    # rasterization so KWin's downsampling does not soften the rim.
+    opening = closing = ""
+    if gtk3_2x and dpi == 120:
+        half = gtk3_backing_half_pixel(dpi)
+        y = 0 if look == "2001" else -half
+        opening = f'<g transform="translate({half:g} {y:g})">'
+        closing = "</g>"
     svg = (
         f'<svg xmlns="http://www.w3.org/2000/svg" width="{intrinsic}" height="{intrinsic}"'
         f' viewBox="0 0 {extent:g} {extent:g}" shape-rendering="crispEdges">'
+        f'{opening}'
         f'{pattern}<rect width="{size}" height="{size}" fill="white"/>'
         f'<rect x="1" y="1" width="{size - 2}" height="{size - 2}" fill="{light}"/>'
         f'<path d="M0 0h{size - 1}v1H1v{size - 2}H0z" fill="{shadow}"/>'
         f'<path d="M1 1h{size - 3}v1H2v{size - 4}H1z" fill="{dark}"/>'
-        f'<rect x="2" y="2" width="{size - 4}" height="{size - 4}" fill="{fill}"/>{mark}</svg>\n'
+        f'<rect x="2" y="2" width="{size - 4}" height="{size - 4}" fill="{fill}"/>{mark}{closing}</svg>\n'
     )
     return size, svg
 
