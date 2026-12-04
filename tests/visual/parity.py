@@ -21,6 +21,7 @@ from original_pixels import compare
 from PIL import Image, ImageChops, ImageColor, ImageFilter
 from plasma_session import (
     CHICAGO95_SRC,
+    COMMON,
     HOME_AFTER_SETUP,
     hover_steps,
     install,
@@ -86,6 +87,9 @@ PRESS_TITLES = ("Caption parity", "Caption parity maximize press", "Caption pari
 DISABLED_WINDOW = (610, 150, 1009, 449)
 DISABLED_TITLE = "Caption parity disabled"
 DISABLED_APP = "org.chicago95.test.caption-disabled"
+# Equivalent solid backdrop for the restored Notepad caption. The 144-DPI
+# dark/light matte pair maps this RGB to the blue glass beside the buttons.
+AERO_CAPTION_BACKGROUND = "#226896"
 AERO_MATTES = {"dark": "#181818", "light": "#E8E8E8", "blue": "#446688"}
 
 
@@ -133,9 +137,14 @@ def installed():
 @pytest.fixture(scope="module")
 def live_kwin(installed, visual_output):
     @cache
-    def capture(theme, artwork):
+    def capture(theme, artwork, *, resting_background=None):
         _, metadata = THEMES[theme]
         look, scale = metadata["look"], metadata["caption_scale"]
+        if resting_background:
+            session = installed(look, scale, aero_background=resting_background)
+            screen = show(session, windows=[(PRESS_TITLES[0], "qt", WINDOW)], scale=scale)
+            screen.save(session.work / "caption-rest.png")
+            return session.work, None, {}
         left, top, right, bottom = WINDOW
         model = kwin_window(artwork, look, right - left + 1, bottom - top + 1)
         rects = model.button_rects()
@@ -266,24 +275,34 @@ def compositor_radio(look, scale):
 def live_gtk(installed, visual_output):
     @cache
     def capture(look, scale, component="caption"):
-        session = installed(look, scale)
+        if component == "caption-rest":
+            session = installed(look, scale, aero_background=AERO_CAPTION_BACKGROUND)
+        else:
+            session = installed(look, scale)
         home = session.work / "home"
         script = session.work / f"{component}-gtk.sh"
-        commands = ["#!/bin/sh", "set -eu"]
+        if component == "caption-rest":
+            # Restored Aero captions are translucent. Paint the configured desktop
+            # behind GTK just as the live KWin caption capture does.
+            commands = [COMMON.format(), "set -e", 'start_plasmashell "$WORK/plasma.log"', "wait_for_plasma"]
+        else:
+            commands = ["#!/bin/sh", "set -eu"]
         for version in ("3.0", "4.0"):
             settings = configparser.ConfigParser()
             settings.read(home / ".config" / f"gtk-{version}" / "settings.ini")
             theme = settings["Settings"]["gtk-theme-name"]
             directory = session.work / f"{component}-gtk-{version}"
-            kind = "caption" if component == "caption-cancelled" else component
+            kind = "caption" if component.startswith("caption") else component
             command = (
                 f"{quote(sys.executable)} {quote(str(REPO / 'tests/gtk_showcase.py'))} "
                 f"{version} {quote(theme)} {quote(str(directory))} --consistency --only {quote(kind)}"
             )
-            if component in ("caption", "caption-cancelled"):
+            if kind == "caption":
                 command += " --caption-crops --compositor-captions"
                 if component == "caption-cancelled":
                     command += " --caption-cancellations"
+                elif component == "caption-rest":
+                    command += " --sample 'caption normal'"
             elif component == "radio" and compositor_radio(look, scale):
                 command += " --compositor-radios"
                 if look in RADIO_BACKDROPS:
@@ -578,8 +597,13 @@ def test_9x_gtk3_resting_minimize_bar_has_native_contrast(theme, live_gtk):
     actual = gtk_face(directory, "rest", index)
     # Include one pixel of face around the 8×2 bar to catch halos as well as faded ink.
     bar_and_edges = (4, 12, 14, 16)
-    error = ImageChops.difference(actual.crop(bar_and_edges), expected.crop(bar_and_edges))
-    assert max(high for _, high in error.getextrema()) <= 2
+    error = np.asarray(ImageChops.difference(actual.crop(bar_and_edges), expected.crop(bar_and_edges)))
+    # GTK 3 paints at 2x and KWin samples that buffer at 1.25x. The lower
+    # ink row blends black with the #2d2d2d transition stroke. Across the
+    # 8px bar this yields up to 5/255, while the surrounding face stays flat.
+    limits = np.full(error.shape[:2], 2)
+    limits[2, 1:9] = 5
+    assert np.all(error <= limits[:, :, None]), error[:, :, 0]
 
 
 def test_win95_gtk3_resting_minimize_is_pixel_exact_at_96_dpi(live_gtk):
@@ -771,6 +795,56 @@ def test_widget_gallery_matches_windows(widget_gallery, control, renderer, visua
     exact(expected, actual, visual_output / theme / "widget-controls" / renderer / control, scale=scale)
 
 
+@pytest.mark.parametrize("widget_gallery", ("win95", "win98", "win2k", "winxp-classic"), indirect=True)
+def test_classic_gtk3_default_button_horizontal_bevel(widget_gallery):
+    _, _, native, frames = widget_gallery
+    expected = native["active"].control("button/default")
+    actual = frames["gtk3", "active"].control("button/default")
+    assert actual.size == expected.size
+    width, height = expected.size
+    # Compare both inner strokes along each horizontal edge, clear of the corners.
+    for top in (1, height - 3):
+        strip = (3, top, width - 3, top + 2)
+        np.testing.assert_array_equal(np.asarray(actual.crop(strip)), np.asarray(expected.crop(strip)))
+
+
+@pytest.mark.parametrize("widget_gallery", ("win95", "win98", "win2k", "winxp-classic"), indirect=True)
+def test_classic_gtk3_default_button_vertical_bevel(widget_gallery):
+    _, _, native, frames = widget_gallery
+    expected = native["active"].control("button/default")
+    actual = frames["gtk3", "active"].control("button/default")
+    assert actual.size == expected.size
+    width, height = expected.size
+    # Compare the black outline and both bevel pixels between the horizontal strokes.
+    for left in (0, width - 3):
+        strip = (left, 3, left + 3, height - 3)
+        np.testing.assert_array_equal(np.asarray(actual.crop(strip)), np.asarray(expected.crop(strip)))
+
+
+def assert_gtk4_button_top_stroke(widget_gallery, control):
+    _, _, native, frames = widget_gallery
+    state = "interaction" if control in gallery.INTERACTIONS else "active"
+    key = gallery.INTERACTIONS.get(control, control)
+    expected = native[state].control(key)
+    actual = frames["gtk4", state].control(key)
+    assert actual.size == expected.size
+    # Raised and pressed buttons reverse the colors along the same top stroke.
+    stroke = (1, 0, expected.width - 1, 1)
+    np.testing.assert_array_equal(np.asarray(actual.crop(stroke)), np.asarray(expected.crop(stroke)))
+
+
+@pytest.mark.parametrize("widget_gallery", ("win95", "win98", "win2k", "winxp-classic"), indirect=True)
+@pytest.mark.parametrize("control", ("button/rest", "button/disabled", "button/hover"))
+def test_classic_gtk4_raised_button_top_highlight(widget_gallery, control):
+    assert_gtk4_button_top_stroke(widget_gallery, control)
+
+
+@pytest.mark.parametrize("widget_gallery", ("win95", "win98", "win2k", "winxp-classic"), indirect=True)
+@pytest.mark.parametrize("control", ("button/pressed", "button/pressed-interaction"))
+def test_classic_gtk4_pressed_button_top_stroke(widget_gallery, control):
+    assert_gtk4_button_top_stroke(widget_gallery, control)
+
+
 @pytest.mark.parametrize("renderer", gallery.RENDERERS)
 @pytest.mark.parametrize("state", ("active", "inactive", "interaction"))
 def test_widget_gallery_window_matches_windows(widget_gallery, state, renderer, visual_output):
@@ -835,6 +909,19 @@ def test_window_frame_matches_windows(widget_gallery, part, state, renderer, vis
     compare_gallery_frame(native[state], frames[source, state], scale, part, directory)
 
 
+@pytest.mark.parametrize("widget_gallery", ("win7",), indirect=True)
+@pytest.mark.parametrize("renderer", ("gtk3", "gtk4"))
+@pytest.mark.parametrize("state", ("active", "inactive"))
+def test_aero_gtk_clear_glass_and_client_face_match_vm(widget_gallery, renderer, state):
+    _, _, native, frames = widget_gallery
+    expected = native[state].image
+    actual = frames[renderer, state].image
+    # In the 144 DPI capture this band lies between the caption glow and the
+    # buttons. The empty right client margin extends underneath the controls.
+    for box in ((438, 6, 495, 39), (705, 46, 710, 520)):
+        assert ImageChops.difference(actual.crop(box), expected.crop(box)).getbbox() is None
+
+
 @pytest.mark.parametrize("widget_gallery", ("winxp",), indirect=True)
 @pytest.mark.parametrize("state", ("active", "inactive"))
 def test_luna_kwin_frame_matches_native_extents_at_120_dpi(widget_gallery, state):
@@ -870,10 +957,16 @@ def test_caption_matches_windows_pixels(theme, renderer, state, index, svg_theme
         actual = caption_pixels(svg_themes[look], button, state, look, glass.resize(expected.size))
     elif renderer == "kwin":
         theme_art = svg_themes[look]
-        actual = kwin_face(live_kwin(theme, theme_art), theme_art, look, scale, state, index)
+        if look == "aero" and state == "rest":
+            capture = live_kwin(theme, theme_art, resting_background=AERO_CAPTION_BACKGROUND)
+        else:
+            capture = live_kwin(theme, theme_art)
+        actual = kwin_face(capture, theme_art, look, scale, state, index)
     else:
         version = {"gtk3": "3.0", "gtk4": "4.0"}[renderer]
         component = "caption-cancelled" if state == "cancelled" else "caption"
+        if look == "aero" and state == "rest":
+            component = "caption-rest"
         actual = gtk_face(live_gtk(look, scale, component) / f"{component}-gtk-{version}", state, index)
         if look in ("2000", "2001"):
             actual = rgb565(actual)
@@ -948,6 +1041,18 @@ def test_luna_kwin_preserves_the_authored_120dpi_pixels(state, index, svg_themes
     mask = np.zeros((face.height, face.width), dtype=bool)
     mask[3:-3, 3:-3] = True
     exact(artwork, live, visual_output / "winxp" / "caption" / "kwin" / state / button / "rasterization", mask)
+
+
+@pytest.mark.parametrize("version", ("3.0", "4.0"))
+def test_win7_gtk_resting_minimize_glass_color(version, live_gtk):
+    look, scale = "aero", THEMES["win7"][1]["caption_scale"]
+    directory = live_gtk(look, scale, "caption-rest") / f"caption-rest-gtk-{version}"
+    actual = gtk_face(directory, "rest", BUTTONS.index("minimize"))
+    expected, _ = face_region(caption_reference(look), look, "rest", BUTTONS.index("minimize"))
+    # The translucent band left of the glyph shows the desktop through the face.
+    band = (4, 16, 12, 22)
+    error = np.asarray(ImageChops.difference(actual.crop(band), expected.crop(band)))
+    assert error.mean(axis=(0, 1)).max() < 15
 
 
 @pytest.mark.parametrize(("renderer", "limit"), (("kwin", 6), ("gtk4", 18)))

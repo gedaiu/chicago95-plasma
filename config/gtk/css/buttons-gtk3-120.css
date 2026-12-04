@@ -18,6 +18,9 @@ button.text-button:not(.flat) > label {
   margin-top: -1px;
   margin-bottom: 1px;
 }
+button.text-button:disabled:not(.flat) > label {
+  text-shadow: 0.8px 0.8px @disabled_font_shadow;
+}
 button.text-button.toggle:checked:not(.flat):not(:disabled) > label {
   margin-top: 0;
   margin-bottom: 0;
@@ -32,10 +35,16 @@ button.text-button:active:not(.flat):not(:checked), button.text-button:not(.flat
 }
 button.text-button:active:not(.flat):not(:checked) {
   background-color: @button_bg_color;
-  background-image: linear-gradient(to left, @border_bright 1px, @border_light 1px, @border_light 1.8px, transparent 1.8px, transparent calc(100% - 1.8px), @border_shade calc(100% - 1.8px), @border_shade calc(100% - 1px), @border_dark calc(100% - 1px)), linear-gradient(to top, @border_bright 1px, @border_light 1px, @border_light 1.8px, transparent 1.8px, transparent calc(100% - 1.6px), @border_shade calc(100% - 1.6px), @border_shade calc(100% - 0.6px), @border_dark calc(100% - 0.6px));
+  background-size: 100% 0.5px, auto, auto, auto;
+  background-position: left top, 0.5px 0, left top, left top;
+  background-repeat: no-repeat;
+  background-image: linear-gradient(to right, @border_dark calc(100% - 1px), @border_bright calc(100% - 1px)), linear-gradient(to top, transparent 0.5px, @border_bright 0.5px, @border_bright 1px, transparent 1px), linear-gradient(to left, @border_bright 1px, @border_light 1px, @border_light 1.8px, transparent 1.8px, transparent calc(100% - 1.8px), @border_shade calc(100% - 1.8px), @border_shade calc(100% - 1px), @border_dark calc(100% - 1px)), linear-gradient(to top, @border_bright 1px, @border_light 1px, @border_light 1.8px, transparent 1.8px, transparent calc(100% - 1.6px), @border_shade calc(100% - 1.6px), @border_shade calc(100% - 0.6px), @border_dark calc(100% - 0.6px));
 }
 button.text-button:not(.flat):not(:active):not(:checked):not(.default) {
-  background-image: linear-gradient(to right, @border_bright 1px, @border_light 1px, @border_light 1.9px, transparent 1.9px, transparent calc(100% - 1.8px), @border_shade calc(100% - 1.8px), @border_shade calc(100% - 1px), @border_dark calc(100% - 1px)), linear-gradient(to bottom, @border_bright 0.6px, @border_light 0.6px, @border_light 1.6px, transparent 1.6px, transparent calc(100% - 1.8px), @border_shade calc(100% - 1.8px), @border_shade calc(100% - 1px), @border_dark calc(100% - 1px));
+  background-size: 100% 0.5px, auto, auto, auto;
+  background-position: left top, 0.5px 0, left top, left top;
+  background-repeat: no-repeat;
+  background-image: linear-gradient(to right, @border_bright calc(100% - 1px), @border_dark calc(100% - 1px)), linear-gradient(to top, transparent 0.5px, @border_dark 0.5px, @border_dark 1px, transparent 1px), linear-gradient(to right, @border_bright 1px, @border_light 1px, @border_light 1.9px, transparent 1.9px, transparent calc(100% - 1.8px), @border_shade calc(100% - 1.8px), @border_shade calc(100% - 1px), @border_dark calc(100% - 1px)), linear-gradient(to bottom, @border_bright 0.6px, @border_light 0.6px, @border_light 1.6px, transparent 1.6px, transparent calc(100% - 1.8px), @border_shade calc(100% - 1.8px), @border_shade calc(100% - 1px), @border_dark calc(100% - 1px));
 }
 button.text-button.default:not(.flat):not(:active):not(:checked) {
   border-color: #000000;
@@ -46,5 +55,8 @@ button.text-button.default:not(.flat):not(:active):not(:checked) {
   background-origin: border-box;
   background-clip: border-box;
   border-color: transparent;
-  background-image: linear-gradient(to right, black 0.8px, @border_bright 0.8px, @border_bright 1.8px, @border_light 1.8px, @border_light 2.4px, transparent 2.4px, transparent calc(100% - 2.6px), @border_shade calc(100% - 2.6px), @border_shade calc(100% - 2px), @border_dark calc(100% - 2px), @border_dark calc(100% - 0.8px), black calc(100% - 0.8px)), linear-gradient(to bottom, black 0.4px, @border_bright 0.4px, @border_bright 1.4px, @border_light 1.4px, @border_light 2px, transparent 2px, transparent calc(100% - 2.6px), @border_shade calc(100% - 2.6px), @border_shade calc(100% - 2px), @border_dark calc(100% - 2px), @border_dark calc(100% - 0.8px), black calc(100% - 0.8px));
+  background-size: auto, 100% calc(100% - 4px), auto, auto;
+  background-position: left top, center, left top, left top;
+  background-repeat: no-repeat;
+  background-image: linear-gradient(to bottom, black 0.4px, transparent 0.4px, transparent calc(100% - 1.8px), @border_dark calc(100% - 1.8px), @border_dark calc(100% - 0.8px), black calc(100% - 0.8px), black calc(100% - 0.5px), transparent calc(100% - 0.5px)), linear-gradient(to right, transparent 1.8px, mix(@button_bg_color, @border_light, 1.125) 1.8px, mix(@button_bg_color, @border_light, 1.125) 2.4px, transparent 2.4px, transparent calc(100% - 2.6px), mix(@button_bg_color, @border_shade, 1.27) calc(100% - 2.6px), mix(@button_bg_color, @border_shade, 1.27) calc(100% - 2px), transparent calc(100% - 2px)), linear-gradient(to right, black 0.8px, @border_bright 0.8px, @border_bright 1.8px, @border_light 2.09px, @border_light 2.4px, transparent 2.4px, transparent calc(100% - 2.6px), @border_shade calc(100% - 2.6px), @border_shade calc(100% - 2.29px), @border_dark calc(100% - 2px), @border_dark calc(100% - 0.8px), black calc(100% - 0.8px)), linear-gradient(to bottom, black 0.4px, @border_bright 0.4px, @border_bright 1.5px, @border_light 1.754px, @border_light 2px, transparent 2px, transparent calc(100% - 2.6px), @border_shade calc(100% - 2.6px), @border_shade calc(100% - 2.254px), @border_dark calc(100% - 2px), @border_dark calc(100% - 0.8px), black calc(100% - 0.8px));
 }

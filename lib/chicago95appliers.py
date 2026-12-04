@@ -1045,7 +1045,8 @@ def install_desktop_folder_view(setup):
             "renderShadow: main.isOnRootView && !renaming && !main.classicIcons",
             "x: root.useListViewMode ? 0 : Kirigami.Units.smallSpacing":
             "x: root.useListViewMode ? 0 : Kirigami.Units.smallSpacing"
-            " + (main.classicIcons ? (main.ntIcons ? -1 : Plasmoid.configuration.chicago95Win98Icons ? 2 : 1)"
+            " + (main.classicIcons ? (main.ntIcons ? -1 : Plasmoid.configuration.chicago95IconScale === 1"
+            " ? -3 : Plasmoid.configuration.chicago95Win98Icons ? 2 : 1)"
             " / Plasmoid.configuration.chicago95IconScale : 0)",
             "y: root.useListViewMode ? 0 : Kirigami.Units.smallSpacing":
             "y: root.useListViewMode ? 0 : main.classicIcons ? 1 / Plasmoid.configuration.chicago95IconScale"

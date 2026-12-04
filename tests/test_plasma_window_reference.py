@@ -114,9 +114,7 @@ def test_1998_active_title_shades_like_the_originals_alert(desktops):
     ids=[id_ for id_, window in zip(IDS, PLACED, strict=False) if window[0] not in TAHOMA_LOOKS],
 )
 def test_caption_starts_and_sits_where_the_originals_does(desktops, look, title, toolkit, box):
-    """2000's and 2001's captions are Tahoma; ours are the UI font, so only 1995's and 1998's are compared. The
-    originals' font leaves a blank column before most capitals but not before W; ours starts every glyph
-    at its origin and the caption a pixel further in, so a caption starting with W starts a pixel right."""
+    """Compare the leading ink column and the top and bottom rows at the native size."""
     original, ours, original_active, active, _covered = crops(desktops, look, title, box)
 
     def ink(image, colour):
@@ -132,7 +130,7 @@ def test_caption_starts_and_sits_where_the_originals_does(desktops, look, title,
         return (255, 255, 255) if is_active else (192, 192, 192)
 
     expected, actual = ink(original, caption(original_active)), ink(ours, caption(active))
-    assert actual == (expected[0] + title.startswith("W"), expected[1], expected[2])
+    assert actual == expected
 
 
 TITLE_ICON = (6, 5, 21, 20)  # the originals' window icon: 16px, 2px in from the frame, a pixel below the title's top

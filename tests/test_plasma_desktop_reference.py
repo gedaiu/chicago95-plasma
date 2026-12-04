@@ -2,8 +2,8 @@
 empty desktops (tests/references/win95emptydesktop.png, win98emptydesktop.png).
 
 The originals' icons are measured in the teal left column: 32px icons down the left edge, each label in
-white a few rows under its icon. Folder View draws the same icons with the same label gap, but its cell is
-taller (the label area is two of Plasma's grid units) and starts a few pixels further in; those are allowed for.
+white a few rows under its icon. Classic Folder View uses the guest's 75px row pitch. Transparent margins in each icon
+and the glyphs in each label affect where their first painted pixels appear.
 """
 
 import pytest
@@ -20,15 +20,10 @@ TEAL = (0, 128, 128)
 COLUMN = 120  # the icon column's right edge in both pictures
 ABOVE_TASKBAR = 450
 ICON_INDENT = 18  # icons start right of this; labels, wider, start further left
-ICON_LEFT = 21  # the originals' icon column
-LABEL_OFFSETS = range(
-    32, 39
-)  # a label's top row from its icon's top: 36 to 38 in the originals; Folder View centres a short icon
-FOLDER_VIEW_INSET = (3, 6)  # Folder View starts its grid this much right and down of the originals' first icon
-FOLDER_VIEW_PITCH = (
-    90  # Folder View's row pitch (32px icon, two grid units of label, three small spacings); the originals' is 75
-)
-ICON_COUNT = {"1995": 3, "1998": 4}  # My Computer, Network Neighborhood, Recycle Bin; 98 adds My Documents
+ICON_SIZE = 32
+ROW_PITCH = 75
+# Row of each installed shortcut in the corresponding guest screenshot.
+NATIVE_ROWS = {"1995": (0, 2, 3), "1998": (0, 1, 3, 5)}
 
 
 def unlike_teal(colour):
@@ -71,19 +66,12 @@ def ours(desktops):
 def test_icons_line_up_down_the_left_with_their_labels_under_them_like_the_originals(ours, look, original):
     theirs, mine = icons(screenshot(original)), icons(ours(look))
 
-    assert (
-        len(mine),
-        {left for _top, left, _label in mine},
-        [label - top in LABEL_OFFSETS for top, _left, label in theirs + mine],
-        mine[0][0] - theirs[0][0],
-        {later[2] - earlier[2] for earlier, later in zip(mine, mine[1:], strict=False)},
-    ) == (
-        ICON_COUNT[look],
-        {ICON_LEFT + FOLDER_VIEW_INSET[0]},
-        [True] * (len(theirs) + len(mine)),
-        FOLDER_VIEW_INSET[1],
-        {FOLDER_VIEW_PITCH},
-    ), (theirs, mine)
+    for row, ((top, left, label), native_row) in enumerate(zip(mine, NATIVE_ROWS[look], strict=True)):
+        native_top, native_left, _ = theirs[native_row]
+        # Omitted guest shortcuts move later icons up by whole grid cells.
+        assert (top, left) == (native_top - (native_row - row) * ROW_PITCH, native_left)
+        row_top = theirs[0][0] + row * ROW_PITCH
+        assert row_top + ICON_SIZE <= label <= row_top + ICON_SIZE + 6
 
 
 BACKGROUNDS = {"2001": (0x3A, 0x6E, 0xA5), "luna": (0x00, 0x4E, 0x98)}  # XP Classic's blue, Luna's

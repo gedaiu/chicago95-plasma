@@ -9,10 +9,13 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "aurorae"))
 sys.path.insert(0, str(Path(__file__).resolve().parents[2] / "lib"))
 from gtk_geometry import css_pixels, gtk3_caption_gaps  # noqa: E402
 from gtk_header import restored_csd, rule  # noqa: E402
-from make_aero_aurorae import AURORAE_STATES, BUTTON_FACES, button_state, caption_rim, palette, rounded_path  # noqa: E402
+from make_aero_aurorae import (  # noqa: E402
+    AURORAE_STATES, BUTTON_FACES, button_state, caption_corner_radii, caption_rim, palette, rounded_path,
+)
 
 FACE_HEIGHT = palette.BUTTON_HEIGHT
-GTK4_CAPTION_TOP = 4
+CAPTION_HEIGHT = 28
+GTK4_CAPTION_TOP = 0
 NATIVE_CAPTION_DPI = 144
 MAXIMIZED_CAPTION_TOP = css_pixels(-1, NATIVE_CAPTION_DPI)
 # The restored GTK4 button boxes sit half a device pixel away from
@@ -91,6 +94,7 @@ def close_highlight(width, look):
             f'stroke="#F5F7F9" stroke-width="{pixel:g}"/>'
         )
     if look in ("hot", "pressed"):
+        left, right = caption_corner_radii("close", pixel)
         # GTK paints the header separately from the face. Supply the warm
         # reflection that the outer glass receives from DWM's Close glow.
         return (
@@ -98,7 +102,7 @@ def close_highlight(width, look):
             '<stop stop-color="#E2AAA1"/><stop offset=".26" stop-color="#F09783"/>'
             '<stop offset=".74" stop-color="#F09783"/><stop offset="1" stop-color="#E3B2AA"/>'
             '</linearGradient></defs>'
-            f'<rect x="{pixel:g}" y="{FACE_HEIGHT - pixel:g}" width="{width - 4 * pixel:g}" '
+            f'<rect x="{left:g}" y="{FACE_HEIGHT - pixel:g}" width="{width - left - right:g}" '
             f'height="{pixel:g}" fill="url(#warmRim)"/>'
         )
     return ""
@@ -106,7 +110,8 @@ def close_highlight(width, look):
 
 def disabled_close_glass(width):
     """Supply the lit glass below the disabled face where GTK has no DWM backdrop."""
-    rim = caption_rim(0, 0, width, FACE_HEIGHT, 0, 2) + "Z"
+    radii = caption_corner_radii("close", FACE_HEIGHT / 30, optical_close=True)
+    rim = caption_rim(0, 0, width, FACE_HEIGHT, *radii) + "Z"
     return (
         '<linearGradient id="disabledGlass" x2="0" y2="1">'
         '<stop stop-color="#76A4C9"/><stop offset="1" stop-color="#6696BF"/>'
@@ -165,15 +170,11 @@ def write_caption_faces(directory, gtk4=False, dpi=96):
 
 def caption_css(directory, gtk4, dpi=96):
     rules = [
+        rule("headerbar, headerbar.titlebar, .titlebar.default-decoration",
+             background="linear-gradient(to bottom, #e5f2fc, #c3dbee 48%, #b1cfe5 50%, #dae9f5)",
+             color="#172836", border_bottom="1px solid #93aabe", border_radius="5px 5px 0 0",
+             box_shadow="inset 0 1px rgba(255,255,255,.85)", min_height=f"{CAPTION_HEIGHT}px"),
         """
-headerbar, headerbar.titlebar, .titlebar.default-decoration {
-  background: linear-gradient(to bottom, #e5f2fc, #c3dbee 48%, #b1cfe5 50%, #dae9f5);
-  color: #172836;
-  border-bottom: 1px solid #93aabe;
-  border-radius: 5px 5px 0 0;
-  box-shadow: inset 0 1px rgba(255,255,255,.85);
-  min-height: 28px;
-}
 headerbar:backdrop {
   background: linear-gradient(to bottom, #ecf1f5, #cad5de);
 }
@@ -209,7 +210,7 @@ headerbar windowcontrols {{ border-spacing: 0; }}
 headerbar windowcontrols button:hover, headerbar windowcontrols button:active {{ box-shadow: none; }}
 headerbar windowcontrols button > image {{ min-width: 0; min-height: 0; -gtk-icon-size: 1px; }}
 headerbar windowcontrols button, headerbar windowcontrols button:disabled {{
-  background-position: center {GTK4_CAPTION_TOP}px;
+  background-position: center 4px;
 }}
 """)
         if dpi == NATIVE_CAPTION_DPI:
@@ -292,6 +293,33 @@ window.maximized:not(.nautilus-window) headerbar button.titlebutton.maximize {{
                 f"background-image: {graphic}; "
                 f"background-size: {width}px {FACE_HEIGHT}px; }}"
             )
+    window = restored_csd(False) + ":not(.solid-csd):not(.nautilus-window)"
+    # GTK 3 draws the background image from the client origin. GTK 4
+    # includes the caption in that allocation. Keep the client opaque even
+    # for widgets such as GtkFixed that do not paint their own background.
+    clear_band = f"transparent {CAPTION_HEIGHT}px, #f0f0f0 {CAPTION_HEIGHT}px" if gtk4 else "#f0f0f0, #f0f0f0"
+    rules.append(rule(window, background_color="transparent",
+                      background_image=f"linear-gradient(to bottom, {clear_band})"))
+    # Flat DWM glass over the black VM backdrop measures (9,15,20) and
+    # (3,6,8). Use translucent Sky tints so the desktop still contributes.
+    pixel = css_pixels(1, dpi)
+    for state, pseudo, tint in (("active", ":not(:backdrop)", "rgba(115,192,255,0.078431)"),
+                                ("inactive", ":backdrop", "rgba(96,192,255,0.031373)")):
+        outer, highlight = (palette.FRAME_LINES[layer][state] for layer in ("outer", "highlight"))
+        rim = ", ".join(f"inset 0 {depth * pixel:.6f}px alpha({ink}, {alpha / 255:.6f})"
+                        for depth, (ink, alpha) in enumerate((outer, highlight), 1))
+        rules.append(rule(f"{window} > headerbar.titlebar{pseudo}", background=tint, box_shadow=rim))
+    header = f"{window} > headerbar.titlebar"
+    rules.append(rule(header, padding_left="0") if gtk4 else rule(header, padding="0"))
+    rules.append(rule(f"{header} .title", color="#101010", font_size="12px", font_weight="normal",
+                      margin="0", padding="0", text_shadow="0 0 3px white, 0 0 6px white, 0 0 9px white"))
+    if gtk4:
+        rules.append(rule(f"{header} windowcontrols button", background_position=f"center {GTK4_CAPTION_TOP}px"))
+        if dpi == NATIVE_CAPTION_DPI:
+            # At the outer edge of a restored glass frame, the bevel of
+            # Maximize starts one device pixel earlier than in an app toolbar.
+            offset = GTK4_144_DPI_OFFSETS["maximize"] + css_pixels(1, dpi)
+            rules.append(rule(f"{header} windowcontrols button.maximize", transform=f"translateX({offset:.6f}px)"))
     return "\n".join(rules) + "\n" + frame_css(directory, gtk4, dpi)
 
 

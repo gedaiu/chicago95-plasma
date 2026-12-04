@@ -7,6 +7,51 @@ $large: false !default;
 
 $raised: list.join(bevel.ring(2px, light, shade), bevel.ring(1px, bright, dark), comma);
 
+@mixin gtk3-button-face($leading, $trailing, $horizontal, $vertical) {
+  // Start the corner stroke one backing pixel inside GTK 3's surface
+  // so fractional composition preserves the adjacent desktop color.
+  background-size:
+    100% 0.5px,
+    auto,
+    auto,
+    auto;
+  background-position:
+    left top,
+    0.5px 0,
+    left top,
+    left top;
+  background-repeat: no-repeat;
+  background-image: bevel.top-edge($leading, $trailing, 1px), bevel.bottom-edge($trailing, 1px, 0.5px), $horizontal,
+    $vertical;
+}
+
+// Cap the upper stroke with the trailing color. Keep the vertical strokes
+// between the two horizontal edges on the 125% output grid.
+@mixin gtk4-button-face($leading, $trailing, $horizontal, $vertical) {
+  background-size:
+    100% 0.8px,
+    100% calc(100% - 1.6px),
+    auto,
+    auto,
+    auto;
+  background-position:
+    left 0.4px,
+    left 1.2px,
+    left top,
+    left top,
+    left top;
+  background-repeat: no-repeat;
+  background-image: bevel.top-edge($leading, $trailing, bevel.$stroke-120),
+    linear-gradient(
+      to right,
+      $leading 0.4px,
+      transparent 0.4px,
+      transparent calc(100% - 0.4px),
+      $trailing calc(100% - 0.4px)
+    ),
+    bevel.bottom-edge($trailing, 0.4px), $horizontal, $vertical;
+}
+
 button.text-button {
   @if $gtk == 3 {
     &:not(.flat):not(:active):not(:checked) {
@@ -34,6 +79,11 @@ button.text-button {
       &:not(.flat) > label {
         margin-top: -1px;
         margin-bottom: 1px;
+      }
+
+      &:disabled:not(.flat) > label {
+        // The embossed highlight sits one device pixel below and to the right.
+        text-shadow: bevel.$stroke-120 bevel.$stroke-120 string.unquote("@disabled_font_shadow");
       }
 
       &.toggle:checked:not(.flat):not(:disabled) > label {
@@ -67,27 +117,43 @@ button.text-button {
     &:active:not(.flat):not(:checked) {
       background-color: string.unquote("@button_bg_color");
       @if $gtk == 3 {
-        background-image: bevel.raised-axis(left, 1px, 1.8px, 1.8px, 1px),
-          bevel.raised-axis(top, 1px, 1.8px, 1.6px, 0.6px);
+        @include gtk3-button-face(
+          bevel.border-color(dark),
+          bevel.border-color(bright),
+          bevel.raised-axis(left, 1px, 1.8px, 1.8px, 1px),
+          bevel.raised-axis(top, 1px, 1.8px, 1.6px, 0.6px)
+        );
       } @else {
         box-shadow: bevel.outer-edges-120(bevel.border-color(dark), bevel.border-color(bright));
-        background-image: bevel.raised-axis(left, 0.4px, 1.2px, 1.6px, 0.8px),
-          bevel.raised-axis(top, 0.4px, 1.2px, 2px, 1.2px);
+        @include gtk4-button-face(
+          bevel.border-color(dark),
+          bevel.border-color(bright),
+          bevel.raised-axis(left, 0.4px, 1.2px, 1.6px, 0.8px),
+          bevel.raised-axis(top, 0.4px, 1.2px, 2px, 1.2px)
+        );
       }
     }
 
     &:not(.flat):not(:active):not(:checked):not(.default) {
       @if $gtk == 3 {
-        background-image: bevel.raised-axis(right, 1px, 1.9px, 1.8px, 1px),
-          bevel.raised-axis(bottom, 0.6px, 1.6px, 1.8px, 1px);
+        @include gtk3-button-face(
+          bevel.border-color(bright),
+          bevel.border-color(dark),
+          bevel.raised-axis(right, 1px, 1.9px, 1.8px, 1px),
+          bevel.raised-axis(bottom, 0.6px, 1.6px, 1.8px, 1px)
+        );
       } @else {
         // At 125% the bottom stroke straddles the logical box edge.
         // Paint a half-device-pixel on each side to cover the last output row.
         box-shadow:
           inset 0 -0.4px bevel.border-color(dark),
           0 0.4px bevel.border-color(dark);
-        background-image: bevel.raised-axis(right, 0.4px, 1.2px, 1.6px, 0.8px),
-          bevel.raised-axis(bottom, 1.2px, 2px, 1.2px, 0.4px);
+        @include gtk4-button-face(
+          bevel.border-color(bright),
+          bevel.border-color(dark),
+          bevel.raised-axis(right, 0.4px, 1.2px, 1.6px, 0.8px),
+          bevel.raised-axis(bottom, 1.2px, 2px, 1.2px, 0.4px)
+        );
       }
     }
   }
@@ -105,9 +171,49 @@ button.text-button {
       // GTK 3 samples an integer backing surface at 125%. GTK 4 samples
       // the fractional grid directly. Keep each axis's measured stops here.
       @if $gtk == 3 {
+        // Fractional sampling blends part of the face into each inner stroke.
+        // Recover the measured contrast using the installed palette.
+        $side-light: string.unquote("mix(@button_bg_color, @border_light, 1.125)");
+        $side-shade: string.unquote("mix(@button_bg_color, @border_shade, 1.27)");
         border-color: transparent;
-        background-image: bevel.raised-axis(right, 1.8px, 2.4px, 2.6px, 2px, $outline: 0.8px),
-          bevel.raised-axis(bottom, 1.4px, 2px, 2.6px, 2px, $outline: 0.4px);
+        // Limit the contrast correction to the straight sides. Leave the corner
+        // samples and the surrounding surface to the original outline below.
+        background-size:
+          auto,
+          100% calc(100% - 4px),
+          auto,
+          auto;
+        background-position:
+          left top,
+          center,
+          left top,
+          left top;
+        background-repeat: no-repeat;
+        // The horizontal outline owns the corners where it crosses the bevel.
+        background-image: linear-gradient(
+            to bottom,
+            black 0.4px,
+            transparent 0.4px,
+            transparent calc(100% - 1.8px),
+            bevel.border-color(dark) calc(100% - 1.8px),
+            bevel.border-color(dark) calc(100% - 0.8px),
+            black calc(100% - 0.8px),
+            black calc(100% - 0.5px),
+            transparent calc(100% - 0.5px)
+          ),
+          linear-gradient(
+            to right,
+            transparent 1.8px,
+            $side-light 1.8px,
+            $side-light 2.4px,
+            transparent 2.4px,
+            transparent calc(100% - 2.6px),
+            $side-shade calc(100% - 2.6px),
+            $side-shade calc(100% - 2px),
+            transparent calc(100% - 2px)
+          ),
+          bevel.raised-axis(right, 1.8px, 2.4px, 2.6px, 2px, $outline: 0.8px, $transition: 0.29px),
+          bevel.raised-axis(bottom, 1.5px, 2px, 2.6px, 2px, $outline: 0.4px, $transition: 0.254px);
       } @else {
         // Paint the black outline separately from the palette's inner dark edge.
         // The trailing stop is half a device pixel on GTK 4's fractional grid.

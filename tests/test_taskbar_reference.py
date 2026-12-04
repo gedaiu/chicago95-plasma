@@ -281,31 +281,38 @@ def test_tray_box_matches_the_originals_edges(qt_app, look, tmp_path):
     assert all(close(ours.getpixel(point), original.getpixel(point)) for point in edges)
 
 
+# Time and ink dimensions measured from each desktop screenshot at 96 DPI.
 CLOCKS = {
-    "1995": ("6:23 PM", 38),
-    "1998": ("12:46 PM", 44),
-    "2000": ("10:18 PM", None),
-    "2001": ("8:42 PM", None),
-}  # 2000's is Tahoma
-CLOCK_INK_HEIGHT = 9
+    "1995": ("6:23 PM", 38, 9),
+    "1998": ("12:46 PM", 44, 9),
+    "2000": ("10:18 PM", 43, 8),
+    "2001": ("8:42 PM", 38, 9),
+}
+
+
+def render_clock(qt_app, look, tmp_path):
+    # Use the same digits as the VM so their side bearings are included.
+    text = CLOCKS[look][0].replace(" ", "\u202f")
+    image, _ = render_on_strip(
+        qt_app,
+        tmp_path,
+        "org.chicago95.clock",
+        "ClassicClockText",
+        0,
+        "#ffffff",
+        {"look": look, "formattedTime": text, "color": "#000000", "antialiasing": False},
+    )
+    return image.convert("RGB")
 
 
 @needs_ui_font
 @pytest.mark.parametrize("look", CLOCKS)
-def test_clock_lettering_is_the_originals_size(qt_app, look):
-    """The clock plasmoid's font, measured on the original's time: 9px tall, as wide within 1px."""
-    import re
-
-    from PySide6.QtGui import QFont, QFontMetrics
-
-    clock = (REPO / "plasmoids/org.chicago95.clock/contents/ui/main.qml").read_text()
-    font = QFont(re.search(r'font.family: "([^"]+)"', clock).group(1))
-    font.setPixelSize(int(re.search(r"font.pixelSize: (\d+)", clock).group(1)))
-    font.setStyleStrategy(QFont.NoAntialias)
-    text, width = CLOCKS[look]
-    ink = QFontMetrics(font).tightBoundingRect(text)
-    assert ink.height() - 1 <= CLOCK_INK_HEIGHT <= ink.height(), ink
-    assert width is None or abs(ink.width() - width) <= 1, (ink, width)
+def test_clock_lettering_is_the_originals_size(qt_app, look, tmp_path):
+    _, width, height = CLOCKS[look]
+    image = render_clock(qt_app, look, tmp_path)
+    left, top, right, bottom = bounding_box(image, lambda rgb: max(rgb) < 50)
+    assert abs(right - left + 1 - width) <= 1
+    assert abs(bottom - top + 1 - height) <= 1
 
 
 @pytest.mark.parametrize(

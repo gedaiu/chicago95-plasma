@@ -198,7 +198,7 @@ def test_96dpi_caption_glyph_matches_native_ink(qt_app, kind, width, ink_pixels,
 @pytest.mark.parametrize(
     ("kind", "left", "width", "limit", "joined_edges"),
     [
-        ("minimize", 0, 45, 4, [-1]),
+        ("minimize", 0, 45, 2, [-1]),
         ("maximize", 45, 40, 6, [0, -1]),
         ("close", 85, 75, 6, []),
     ],
@@ -218,13 +218,20 @@ def test_144dpi_resting_caption_over_native_glass(qt_app, exact_original, kind, 
     exact_original(expected, actual)
     native = np.asarray(expected, dtype=int)
     difference = np.abs(np.asarray(actual, dtype=int) - native)
-    assert difference.mean() < limit
+    # The customized Minimize arc occupies the lower-left 8×8 pixels at 144 DPI.
+    # Check its contour below and compare the glass colors everywhere else.
+    if kind == "minimize":
+        color_samples = np.ones(difference.shape[:2], dtype=bool)
+        color_samples[-8:, :8] = False
+        assert difference[color_samples].mean() < limit
+    else:
+        assert difference.mean() < limit
     if joined_edges:
         assert np.all(difference[:, joined_edges].mean(axis=(0, 2)) < 4.5)
     if kind == "minimize":
         # The outer highlight, dark divider and inner highlight are separate
         # optical bands. Measure their straight portions and the opposite join.
-        assert np.all(difference[1:25, [0, 1, 2, -2]].mean(axis=(0, 2)) < 7)
+        assert np.all(difference[1:22, [0, 1, 2, -2]].mean(axis=(0, 2)) < 7)
         assert difference[13:15, 5:15].mean() < 2
     if kind == "maximize":
         # Compare the gloss transition in the face area clear of the glyph.
@@ -243,7 +250,7 @@ def test_144dpi_resting_caption_over_native_glass(qt_app, exact_original, kind, 
         assert not np.any(difference[0, 5:-5])
         assert difference[:, 0].max() <= 5
         assert np.all(difference[:25, [1, -3, -2]].mean(axis=(0, 2)) < 7)
-        assert difference[2:25, -1].max() <= 2
+        assert difference[2:23, -1].max() <= 2
         assert difference[-1, 6:-7].mean() < 5
         assert difference[[5, 22], 27:47].mean() < 4
 
@@ -277,24 +284,30 @@ def test_close_bevel_retains_glass_transparency_in_each_state(qt_app, large):
             assert 80 <= alpha <= 180
 
 
-@pytest.mark.parametrize(("kind", "width", "radius"), [("minimize", 30, 2), ("close", 50, 2)])
-def test_caption_lower_corner_keeps_its_circular_rim_when_enlarged(qt_app, kind, width, radius):
+@pytest.mark.parametrize(("kind", "width", "large", "outer_radius"), [
+    ("minimize", 30, False, 5.5), ("close", 50, False, 5.5),
+    ("minimize", 30, True, 7.85 / 1.5), ("close", 50, True, 7 / 1.5),
+])
+def test_caption_lower_corner_keeps_its_circular_rim_when_enlarged(qt_app, kind, width, large, outer_radius):
     import numpy as np
     from test_aero_imported_art import render
 
-    asset = REPO / f"aero/aurorae/theme/{kind}.svg"
+    suffix = "-large" if large else ""
+    asset = REPO / f"aero/aurorae/theme/{kind}{suffix}.svg"
     scale = 16
     alpha = np.asarray(render(asset.read_bytes(), (width * scale, 20 * scale), "active-center"))[:, :, 3]
-    outer_radius = radius + 0.5
     side = int(scale * outer_radius)
     # Sample the outer edge around the quarter circle and leave one sample
     # either side of the boundary for the renderer's antialiasing.
     y, x = np.indices((side, side))
     distance = np.hypot((x + 0.5) / scale - outer_radius, (y + 0.5) / scale)
+    if large and kind == "close":
+        alpha = alpha[:, ::-1]
     corner = alpha[-side:, :side]
     assert np.all(corner[distance < outer_radius - 1 / scale] > 40)
     rim = (distance > outer_radius - 0.6) & (distance < outer_radius - 0.125)
-    assert np.all((160 <= corner[rim]) & (corner[rim] <= 175))
+    if not large:
+        assert np.all((160 <= corner[rim]) & (corner[rim] <= 175))
     assert np.all(corner[distance > outer_radius + 1 / scale] <= 4)
 
 

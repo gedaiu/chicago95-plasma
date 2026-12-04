@@ -12,7 +12,7 @@ import pytest
 from conftest import needs_ui_font
 from PIL import Image
 from plasma_session import CONTENT, ICON_COLOUR, ICON_SIZE, install, missing_programs, show, work_folder
-from reference import close, screenshot
+from reference import bounding_box, close, screenshot
 from test_taskbar_reference import (
     BUTTON_HEIGHT,
     BUTTON_TOP,
@@ -22,6 +22,7 @@ from test_taskbar_reference import (
     START_MENU_RIGHT_EDGE,
     TASKBARS,
     TRAYS,
+    render_clock,
     taskbar,
 )
 
@@ -300,11 +301,11 @@ def widest_blank(image, box):
 
 
 @pytest.mark.parametrize("look", SESSION_LOOKS)
-def test_clock_has_a_full_space_before_am_and_pm(ours, look):
-    original, mine = taskbar(look), ours(look)
-    left, right = TRAYS[look]
-    start = clock_left(look)
-    assert widest_blank(mine, ink(mine, start, right)) == widest_blank(original, ink(original, start, right))
+def test_clock_has_a_full_space_before_am_and_pm(qt_app, tmp_path, look):
+    original = taskbar(look)
+    mine = render_clock(qt_app, look, tmp_path)
+    box = bounding_box(mine, lambda colour: sum(colour) < 150)
+    assert widest_blank(mine, box) == widest_blank(original, ink(original, clock_left(look), TRAYS[look][1]))
 
 
 BUSY_TRAY_APPLETS = ["org.kde.plasma.notifications", "org.kde.plasma.clipboard"]

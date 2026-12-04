@@ -164,6 +164,10 @@ def gtk3_classic_caption_120(kind, colours, pressed, disabled):
         inset_bottom = 18 if is_9x and kind != "close" else 17
         bevel = f"M{inner_x:g} {inner_y:g}H{19 + bevel_x:g}V{inset_top:g}H{2 + bevel_x:g}V{inset_bottom}H{inner_x:g}z"
         rim += f'<path d="{bevel}" fill="{shadow}"/>'
+        if default_9x and kind in ("minimize", "close"):
+            # The first inset row mixes 70% shadow with 30% face at 125%.
+            # Darken just its backing row so it lands on the native #808080.
+            rim += '<path d="M1.875 1.25H18.75V1.875H1.875Z" fill="#646464"/>'
     else:
         lower_edge = 16.75 if is_9x else 17 + y
         if is_9x and kind in ("minimize", "maximize") and not disabled:
@@ -171,6 +175,13 @@ def gtk3_classic_caption_120(kind, colours, pressed, disabled):
             lower_edge += 0.625
         bevel = f"M{19 + bevel_x:g} {inner_y:g}H20V{bottom:g}H{inner_x:g}V{lower_edge:g}H{19 + bevel_x:g}z"
         rim += f'<path d="{bevel}" fill="{shadow}"/>'
+        if default_9x and kind == "close" and not disabled:
+            # At 125% the last face row samples 30% of the lower bevel.
+            # Lift its backing strip while preserving the left highlight.
+            rim += (
+                '<path d="M1.25 16.25H1.875V16.875H1.25Z" fill="#F2F2F2"/>'
+                '<path d="M1.875 16.25H18.75V16.875H1.875Z" fill="#DBDBDB"/>'
+            )
     if is_9x and kind == "close":
         # The X is offset within its bevel on the original 9x face.
         x, y = (-0.25, 0.375) if pressed else (-0.375, 0.2)

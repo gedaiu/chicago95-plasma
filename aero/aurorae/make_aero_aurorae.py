@@ -520,11 +520,11 @@ def caption_rim(left, top, right, bottom, left_radius, right_radius, *, left_edg
 # Row indices refer to the 30-pixel native face before scaling.
 LARGE_ACTIVE_FACE = {
     "minimize": (
-        (0, "#FCFCFC", 255), (1, "#F5F5F5", 158), (3, "#F5F5F5", 158),
-        (6, "#DEDEDE", 134), (9, "#D3D3D3", 125), (12, "#D1D2D2", 122),
-        (13, "#B0B0B0", 99), (14, "#7F7F7F", 77), (15, "#222224", 52),
-        (17, "#0A0A0C", 47), (21, "#111118", 47), (24, "#53576D", 66),
-        (26, "#8B92A8", 74), (27, "#E5E7EF", 146), (28, "#010101", 154),
+        (0, "#FCFCFC", 255), (1, "#F4F4F4", 157), (3, "#F4F4F4", 156),
+        (6, "#DEDEDF", 133), (9, "#D3D3D3", 123), (12, "#CFCFCF", 119),
+        (13, "#B0B0B0", 99), (14, "#7F7F7F", 77), (15, "#323132", 58),
+        (17, "#1B1A1B", 53), (21, "#131319", 52), (24, "#52566D", 68),
+        (26, "#888FA7", 77), (27, "#E5E7EF", 146), (28, "#010101", 154),
         (29, "#FDFDFD", 164),
     ),
     "maximize": (
@@ -667,10 +667,11 @@ def large_minimize_surface(width, prefix):
     height = palette.BUTTON_HEIGHT
     pixel = height / 30
     body_right = width - 2 * pixel
+    radius = 7.85 * pixel
     borders = [
         caption_rim(
             inset * pixel, 0, body_right if inset == 3 else width - pixel,
-            height - inset * pixel, (4.35 - inset) * pixel, 0,
+            height - inset * pixel, radius - inset * pixel, 0,
         ) + "Z"
         for inset in range(4)
     ]
@@ -683,13 +684,18 @@ def large_minimize_surface(width, prefix):
         shapes.append(f'<path d="{path}" fill="url(#{gradient})" fill-rule="evenodd"/>')
     # The body brightens towards the shared seam, modulating the opacity as well
     # as the colour. The horizontal highlight sits inside the inner bevel.
-    sheen = f"{prefix}Sheen"
-    definitions.append(
-        f'<linearGradient id="{sheen}" x2="1" y2="0">'
-        '<stop offset=".04" stop-color="white" stop-opacity="0"/>'
-        '<stop offset="1" stop-color="white" stop-opacity=".105"/></linearGradient>'
-    )
-    shapes.append(f'<path d="{borders[-1]}" fill="url(#{sheen})"/>')
+    split = height / 2
+    for name, strength, path in (
+        ("Upper", ".14", rect(3 * pixel, 0, body_right - 3 * pixel, split)),
+        ("Lower", ".08", caption_rim(3 * pixel, split, body_right, height - 3 * pixel, radius - 3 * pixel, 0) + "Z"),
+    ):
+        sheen = f"{prefix}{name}Sheen"
+        definitions.append(
+            f'<linearGradient id="{sheen}" x2="1" y2="0">'
+            '<stop offset=".04" stop-color="white" stop-opacity="0"/>'
+            f'<stop offset="1" stop-color="white" stop-opacity="{strength}"/></linearGradient>'
+        )
+        shapes.append(f'<path d="{path}" fill="url(#{sheen})"/>')
     edge = f"{prefix}Right"
     definitions.append(caption_gradient(edge, LARGE_ACTIVE_JOINED_EDGES["minimize"]["right"], height))
     shapes.append(f'<path d="{rect(width - pixel, 0, pixel, height)}" fill="url(#{edge})"/>')
@@ -764,7 +770,7 @@ def large_interaction_shading(kind, look, width, prefix, inset, corners):
     return "".join(definitions), "".join(shapes)
 
 
-def large_interaction_reflections(kind, look, width, prefix, pixel):
+def large_interaction_reflections(kind, look, width, prefix, pixel, radii):
     """The lower reflection and lip in the Windows 7 hover/held glass."""
     # The lip stays slightly transparent so the local backdrop still affects it.
     # These are colour ramps along the bevels, which follow the shape of the face.
@@ -778,7 +784,6 @@ def large_interaction_reflections(kind, look, width, prefix, pixel):
             (27, 2, core, "0.98"),
             (28, 2, lip, "0.97"),
         )
-        radii = (0, 3)
     else:
         lip = ("#458CB3", "#59C4E7", "#4089AD")
         core = ("#8CD4EF", "#17F9FF", "#8CD8F0")
@@ -790,7 +795,6 @@ def large_interaction_reflections(kind, look, width, prefix, pixel):
             (28, 1, lip, "0.95"),
             (29, 0, ("#74C6ED", "#67CEF9", "#82CDF1"), "0.97"),
         )
-        radii = (2, 0) if kind == "minimize" else (0, 0)
     definitions, shapes = [], []
     for row, inset, colours, alpha in reflections:
         gradient = f"{prefix}Reflection{row}"
@@ -850,6 +854,13 @@ def large_interaction_seams(kind, look, width, prefix, pixel):
     return "".join(definitions), "".join(shapes)
 
 
+def caption_corner_radii(kind, pixel, optical_close=False):
+    # The optical Close face joins Maximize with a straight left edge.
+    left = 3 + 2 * pixel if kind in ("minimize", "close") and not optical_close else 0
+    right = (3 if optical_close else 4) + 2 * pixel if kind == "close" else 0
+    return left, right
+
+
 def caption_surface(
     kind, face, width, prefix, large, *, optical_face=(), resting=False, disabled_close=False, interaction=None,
 ):
@@ -859,10 +870,8 @@ def caption_surface(
     height = palette.BUTTON_HEIGHT
     large_close = kind == "close" and bool(optical_face)
     active_large_close = large_close and not disabled_close
-    # The 144-DPI Close button meets Maximize along a square join.
-    left_radius = 2 if kind in ("minimize", "close") and not large_close else 0
-    right_radius = 2 if large_close else 3 if kind == "close" else 0
     stroke = 2 / 3 if large else 1
+    left_radius, right_radius = caption_corner_radii(kind, stroke, large_close)
     half = stroke / 2
     bottom, right = height - half, width - half
     face_kind = "maximize" if kind == "restore" else kind
@@ -979,7 +988,9 @@ def caption_surface(
             kind, interaction, width, prefix, stroke, (max(0, left_radius - stroke), max(0, right_radius - stroke)),
         )
         definitions += shading
-        reflection, highlight = large_interaction_reflections(kind, interaction, width, prefix, stroke)
+        reflection, highlight = large_interaction_reflections(
+            kind, interaction, width, prefix, stroke, (left_radius, right_radius),
+        )
         seams, joint = large_interaction_seams(kind, interaction, width, prefix, stroke)
         definitions += reflection + seams
         bevels.extend((highlight, joint))

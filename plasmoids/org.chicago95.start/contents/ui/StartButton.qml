@@ -204,8 +204,11 @@ Item {
                     ? (button.isXpClassic && !button.useXpStrike ? Font.PreferFullHinting : Font.PreferNoHinting)
                     : Font.PreferDefaultHinting
                 transform: Translate {
-                    x: button.nativeStartFont && !button.isXpClassic ? -1 / button.pixelScale : 0
-                    y: button.useXpStrike ? -1 / button.pixelScale : x
+                    // Leave the pressed XP label inside the right bevel at 96 DPI.
+                    readonly property bool insetXpLabel: button.isXpClassic && button.nativeStartFont
+                        && button.pixelScale === 1 && button.held
+                    x: insetXpLabel ? -2 : button.nativeStartFont && !button.isXpClassic ? -1 / button.pixelScale : 0
+                    y: button.useXpStrike || (button.nativeStartFont && !button.isXpClassic) ? -1 / button.pixelScale : 0
                 }
                 color: button.textColor
                 // A pixel font: drawn without smoothing, like the original's text.

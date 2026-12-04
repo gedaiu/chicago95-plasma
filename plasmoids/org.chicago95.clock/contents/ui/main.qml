@@ -1,5 +1,4 @@
 import QtQuick
-import "classicFonts.js" as ClassicFonts
 import QtQuick.Layouts
 import org.kde.plasma.plasmoid
 import org.kde.plasma.core as PlasmaCore
@@ -21,10 +20,6 @@ PlasmoidItem {
     readonly property bool isAero: Plasmoid.configuration.taskbarStyle === "aero"  // two lines, then Show desktop
     readonly property bool isXpClassic: Plasmoid.configuration.look === "2001"
     readonly property int cellWidth: isAero ? (aeroClock.face?.implicitWidth || 80) : isLuna ? 68 : Plasmoid.configuration.bevel === "2000" && !isXpClassic ? 69 : 60
-    readonly property string nativeFont: ClassicFonts.nativeFamily(Plasmoid.configuration.look,
-        root.Window.window?.devicePixelRatio ?? Screen.devicePixelRatio, Qt.fontFamilies())
-    // At the original sizes both imported faces place their baseline two rows lower in Qt.
-    readonly property int textTop: (isXpClassic ? 8 : 9) - (nativeFont && !isLuna ? 2 : 0)
     // Windows 7's Show desktop strip ends at the screen's edge: the clock reaches over the panel's last 4px.
     readonly property int panelMarginOverlap: isAero ? 4 : 0
     property date now: new Date()
@@ -72,44 +67,14 @@ PlasmoidItem {
         value: Plasmoid.configuration.hourFormat
     }
 
-    Text {
-        id: clockText
+    ClassicClockText {
+        look: Plasmoid.configuration.look
+        luna: root.isLuna
         visible: !root.isAero
         x: Math.round((root.width - implicitWidth) / 2)
-        y: root.textTop
-        // Locales put a narrow no-break space before AM and PM; the originals have a full space.
-        text: Qt.formatTime(root.now, ClockFormat.timeFormat(Plasmoid.configuration.hourFormat, Qt.locale().timeFormat(Locale.ShortFormat))).replace(/[\u00a0\u202f]/g, " ")
-        font.family: root.nativeFont || "MS W98 UI"
-        // Match the four-pixel gap before AM/PM in the XP Classic tray.
-        font.wordSpacing: root.isXpClassic && root.nativeFont && !root.isLuna ? -1 : 0
-        font.pixelSize: 11
-        color: Kirigami.Theme.textColor
-        renderType: Text.NativeRendering
-        antialiasing: Plasmoid.configuration.smoothText
-    }
-    Binding {
-        target: clockText
-        property: "font.family"
-        value: "Tahoma"
-        when: root.isLuna
-    }
-    Binding {
-        target: clockText
-        property: "color"
-        value: "#ffffff"
-        when: root.isLuna
-    }
-    Binding {
-        target: clockText
-        property: "renderType"
-        value: Text.QtRendering
-        when: root.isLuna
-    }
-    Binding {
-        target: clockText
-        property: "antialiasing"
-        value: true
-        when: root.isLuna
+        formattedTime: Qt.formatTime(root.now, ClockFormat.timeFormat(Plasmoid.configuration.hourFormat, Qt.locale().timeFormat(Locale.ShortFormat)))
+        color: root.isLuna ? "#ffffff" : Kirigami.Theme.textColor
+        antialiasing: root.isLuna || Plasmoid.configuration.smoothText
     }
 
     MouseArea {

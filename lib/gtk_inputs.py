@@ -727,7 +727,7 @@ def classic_radio_svg(look, *, disabled=False, checked=False, colours=None, gtk3
         face, border = ("#c0c0c0", "#000000") if look in ("1995", "1998") else ("#d4d0c8", "#404040")
         colours = face, "#808080", border, "#ffffff", "#000000"
     face, shade, border, base, ink = colours
-    inner_highlight = light or ("#dfdfdf" if look == "1995" else face)
+    inner_highlight = light or ("#dfdfdf" if look in ("1995", "1998") else face)
     rings = ((outline, face if disabled else base), (shadow, shade), (dark, border), (inset, inner_highlight))
     if look == "1995" or disabled:
         # Preserve the outer lower-right relief even when the interior is
@@ -757,6 +757,11 @@ def classic_radio_css(assets, look, *, gtk3=False, dpi=None):
     styles = []
     win95 = look == "1995"
     doubled = gtk3 and not win95
+    position = "1px 1px" if win95 else "0.8px 3.2px"
+    if doubled:
+        # At 125% GTK 3 places the indicator a device pixel left and three
+        # pixels above the native face. Move the artwork within its allocation.
+        position = "1px 2px" if dpi == 120 else "left top"
     for disabled, selected in ((False, False), (False, True), (True, False), (True, True)):
         state = ("-disabled" if disabled else "") + ("-checked" if selected else "")
         suffix = "@2x" if doubled else ""
@@ -770,7 +775,6 @@ def classic_radio_css(assets, look, *, gtk3=False, dpi=None):
         placement = f" background-size: {size}px {size}px; background-position: 1px 1px;" if win95 else ""
         if gtk3:
             extent = size if win95 else gtk3_artwork_extent(size, 120)[0]
-            position = "1px 1px" if win95 else "left top"
             placement = (
                 f" background-size: {extent}px {extent}px; background-position: {position};"
                 " background-repeat: no-repeat; background-color: transparent;"
@@ -784,7 +788,6 @@ def classic_radio_css(assets, look, *, gtk3=False, dpi=None):
     logical = gtk3_artwork_extent(size, 120)[0] if gtk3 else css_pixels(size, 120)
     # GTK 4 can move the artwork in whole device pixels at 125%, keeping its
     # antialiasing identical to the asset at the origin.
-    position = "left top" if gtk3 else "0.8px 3.2px"
     transform = (
         f" transform: {device_translate(120, -0.25, -0.25)};"
         if not gtk3 and dpi in (None, 120) else ""
