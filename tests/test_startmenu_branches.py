@@ -608,7 +608,7 @@ def test_signal_running_instance_signals_the_process_in_the_pid_file(startmenu, 
 
 
 def test_warm_start_button_click_can_toggle_without_loading_qt(startmenu, tmp_path):
-    # The panel runs the CLI even when the menu is already resident.
+    # CLI launchers still signal the resident menu directly.
     # -S excludes site packages, so this client cannot import PySide6.
     received = []
     previous = signal.signal(signal.SIGUSR1, lambda number, frame: received.append(number))
@@ -621,6 +621,27 @@ def test_warm_start_button_click_can_toggle_without_loading_qt(startmenu, tmp_pa
     finally:
         signal.signal(signal.SIGUSR1, previous)
     assert received == [signal.SIGUSR1]
+
+
+def test_panel_can_toggle_the_resident_menu_on_a_private_session_bus(startmenu, tmp_path):
+    script = r"""
+        "$1" --daemon &
+        daemon=$!
+        trap 'kill "$daemon"; wait "$daemon"' EXIT
+        gdbus wait --session --timeout 15 org.chicago95.StartMenu
+        for visible in true false true false; do
+            gdbus call --session --dest org.chicago95.StartMenu --object-path /StartMenu \
+                --method org.chicago95.StartMenu.toggle
+            owner=$(gdbus call --session --dest org.freedesktop.DBus --object-path /org/freedesktop/DBus \
+                --method org.freedesktop.DBus.NameHasOwner org.chicago95.StartMenu.Visible)
+            test "$owner" = "($visible,)"
+        done
+    """
+    subprocess.run(
+        ["dbus-run-session", "--", "sh", "-ec", script, "test", startmenu.__file__],
+        env={**os.environ, "HOME": str(tmp_path), "XDG_RUNTIME_DIR": str(tmp_path), "QT_QPA_PLATFORM": "offscreen"},
+        check=True, timeout=30,
+    )
 
 
 @pytest.mark.parametrize("content", [None, "not a pid", "99999999"])

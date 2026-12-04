@@ -62,7 +62,10 @@ PlasmoidItem {
     }
 
     function toggleMenu() {
-        runner.connectSource(root.menuCommand);
+        if (visibleMenu.item)
+            visibleMenu.item.toggle();
+        else
+            runner.connectSource(root.menuCommand);
     }
 
     Connections {
@@ -81,8 +84,8 @@ PlasmoidItem {
     }
     Loader {
         id: visibleMenu
-        active: root.opensMenuOnPress
         source: "StartMenuVisibility.qml"
+        onLoaded: item.launchRequested.connect(() => runner.connectSource(root.menuCommand))
     }
     Binding {
         target: button.item

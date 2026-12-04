@@ -476,6 +476,7 @@ PlasmoidItem {
             Behavior on x {
                 enabled: entry.slides && !root.bandCarried && Plasmoid.configuration.animateButtons !== false
                 NumberAnimation {
+                    id: slideAnimation
                     duration: 120
                 }
             }
@@ -562,12 +563,24 @@ PlasmoidItem {
                         const corner = button.mapToGlobal(0, 0);
                         tasksModel.requestPublishDelegateGeometry(entry.modelIndex, Qt.rect(corner.x, corner.y, button.width, button.height), button);
                     }
-                    Component.onCompleted: publishGeometry()
-                    onWidthChanged: publishGeometry()
+                    // KWin needs the resting minimize target. Coalesce relayouts and
+                    // publish once at the end of a slide instead of on every frame.
+                    function scheduleGeometry() {
+                        if (!slideAnimation.running)
+                            Qt.callLater(button.publishGeometry);
+                    }
+                    Component.onCompleted: scheduleGeometry()
+                    onWidthChanged: scheduleGeometry()
                     Connections {
                         target: entry
                         function onXChanged() {
-                            button.publishGeometry();
+                            button.scheduleGeometry();
+                        }
+                    }
+                    Connections {
+                        target: slideAnimation
+                        function onRunningChanged() {
+                            button.scheduleGeometry();
                         }
                     }
                     Loader {
@@ -595,6 +608,7 @@ PlasmoidItem {
                         target: face.item
                         property: "pressed"
                         value: entry.model.IsActive === true
+                               || ((taskArea.pressedButtons & Qt.LeftButton) !== 0 && taskArea.containsMouse && !taskArea.dragging)
                     }
                     Binding {
                         target: face.item
@@ -692,6 +706,7 @@ PlasmoidItem {
                             }
                         }
                         DragSortArea {
+                            id: taskArea
                             anchors.fill: parent
                             layoutParent: root
                             origin: root.tasksX

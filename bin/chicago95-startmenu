@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Chicago95 style cascading Start menu for Plasma.
 
-The first launch stays resident. Later launches signal it (SIGUSR1) to toggle the menu.
+The panel toggles the resident menu over D-Bus. Command-line launches use SIGUSR1.
 """
 
 import configparser
@@ -96,6 +96,7 @@ import chicago95animations
 import chicago95ui  # after the environment above, so its defaults do not override it
 from chicago95recent import recent_documents
 from PySide6.QtCore import (
+    ClassInfo,
     QEasingCurve,
     QEvent,
     QObject,
@@ -107,6 +108,7 @@ from PySide6.QtCore import (
     QStandardPaths,
     Qt,
     QTimer,
+    Slot,
 )
 from PySide6.QtDBus import QDBusConnection, QDBusMessage
 from PySide6.QtGui import (
@@ -1228,8 +1230,9 @@ def apply_retro_look(app):
     QIcon.setFallbackThemeName("hicolor")
 
 
+@ClassInfo(**{"D-Bus Interface": "org.chicago95.StartMenu"})
 class StartMenu(QObject):
-    """Resident controller: builds the menu once per show and toggles it on SIGUSR1."""
+    """Resident controller: builds the menu once per show for panel and command-line requests."""
 
     def __init__(self, app):
         super().__init__(app)
@@ -1263,6 +1266,7 @@ class StartMenu(QObject):
     def visible(self):
         return self.menu is not None and self.menu.isVisible()
 
+    @Slot()
     def toggle(self):
         self.hide() if self.visible() else self.show()
 
@@ -1365,6 +1369,9 @@ def main():
     previous_handlers = {s: signal.signal(s, lambda *_: None) for s in (signal.SIGUSR1, signal.SIGTERM)}
     try:
         PID_FILE.write_text(str(os.getpid()))
+        bus = QDBusConnection.sessionBus()
+        if bus.registerObject("/StartMenu", controller, QDBusConnection.ExportAllSlots):
+            bus.registerService("org.chicago95.StartMenu")
         if "--daemon" not in sys.argv:
             QTimer.singleShot(0, controller.show)
         return app.exec()
