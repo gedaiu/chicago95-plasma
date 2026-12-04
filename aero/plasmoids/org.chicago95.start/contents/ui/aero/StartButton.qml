@@ -37,18 +37,15 @@ Item {
     property point screenOrigin: Qt.point(0, 0)
     // The tray's "show hidden icons" button (the tray frame's aeroChevron), while it shows: Windows 7's darkening at the
     // notification area starts its width further left (win7peek.png against win7screenres.png).
-    property int hiddenIconsButtonWidth: 0
-    function shownChevron(item, depth) {
-        if (!item || !item.visible || depth > 30)
-            return null;
-        if (item.objectName === "aeroChevron")
-            return item;
-        for (let i = 0; i < item.children.length; i++) {
-            const found = shownChevron(item.children[i], depth + 1);
-            if (found)
-                return found;
+    readonly property real hiddenIconsButtonWidth: {
+        const panel = button.Window.window?.contentItem;
+        if (panel) {
+            for (const child of panel.children) {
+                if (child.objectName === "chicago95AeroChevronWidth" && child.width > 0)
+                    return child.width;
+            }
         }
-        return null;
+        return 0;
     }
     function measure() {
         const window = button.Window.window;
@@ -56,8 +53,6 @@ Item {
             return;
         const windowOrigin = button.mapFromItem(null, 0, 0);
         button.screenOrigin = Qt.point(windowOrigin.x, windowOrigin.y - (Screen.height - window.height));
-        const chevron = shownChevron(window.contentItem, 0);
-        button.hiddenIconsButtonWidth = chevron ? chevron.width : 0;
     }
     Timer {
         interval: 500
