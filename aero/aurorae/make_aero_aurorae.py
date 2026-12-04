@@ -770,20 +770,57 @@ def large_interaction_shading(kind, look, width, prefix, inset, corners):
     return "".join(definitions), "".join(shapes)
 
 
+# The 40-pixel Maximize cell has the same bottom highlight on hover and press.
+# Anchor the horizontal color ramp at the native pixel centers.
+LARGE_MAXIMIZE_RIM = (
+    "84CDF0 81CDF1 7ECEF2 7BCEF4 78CEF5 76CEF6 73CEF7 71CFF7 6ECFF8 6CCFF7 "
+    "6ACDF8 69CFF8 69CFF9 68CEF9 68CEF9 68CEF9 68CEF9 66CEF9 66CEF9 68CEF9 "
+    "68CEF9 67CEF9 66CFF9 68CFF9 68CEF9 68CEF9 69D0F9 6ACFF9 6ACEF8 6DD0F8 "
+    "6FD0F8 72D0F7 74D0F8 78D0F7 7BD0F6 7ED1F5 82D0F3 85D0F2 89D0F2 8DD2F1"
+).split()
+
+
+# Gradient anchors along the two straight, translucent bands of the 75px Close face.
+LARGE_CLOSE_BANDS = {
+    "hot": {
+        27: (
+            (7, "#F1B779"), (9, "#F2C178"), (16, "#F6D775"), (18, "#F5D774"), (20, "#F6DB74"),
+            (29, "#F6DB74"), (36, "#F6D774"), (45, "#F6D675"), (50, "#F6DB74"), (56, "#F6D875"),
+            (61, "#F5CD76"), (66, "#F1BA7A"),
+        ),
+        28: (
+            (7, "#B55F41"), (13, "#C86D48"), (17, "#CC6F4A"), (22, "#CE714A"), (49, "#CD714A"),
+            (50, "#CD6F4A"), (55, "#CB704B"), (58, "#C96F47"), (61, "#C36B45"), (63, "#BC6644"),
+            (66, "#B25E3E"),
+        ),
+    },
+    "pressed": {
+        27: (
+            (7, "#CDA163"), (8, "#D1A662"), (10, "#D8AB5C"), (13, "#E3B350"), (16, "#ECBA3D"),
+            (20, "#F3C029"), (24, "#F4C225"), (28, "#F4C225"), (33, "#F1BF2E"), (45, "#EDBB3D"),
+            (46, "#EDBB3C"), (50, "#F4C226"), (51, "#F2C127"), (54, "#F0BF2C"), (59, "#E8B74A"),
+            (63, "#D9AC5D"), (66, "#CEA464"),
+        ),
+        28: (
+            (7, "#AC6247"), (8, "#AF6447"), (10, "#BB6849"), (13, "#C66D49"), (17, "#CF7048"),
+            (18, "#CE7249"), (20, "#D27449"), (22, "#D27648"), (23, "#D17448"), (43, "#D0734A"),
+            (50, "#D17348"), (56, "#CE7349"), (58, "#CA7048"), (61, "#C16D48"), (66, "#A96144"),
+        ),
+    },
+}
+
+
 def large_interaction_reflections(kind, look, width, prefix, pixel, radii):
     """The lower reflection and lip in the Windows 7 hover/held glass."""
     # The lip stays slightly transparent so the local backdrop still affects it.
     # These are colour ramps along the bevels, which follow the shape of the face.
     if kind == "close":
-        core = ("#ED9972", "#F6DA74", "#EB9871")
-        lip = ("#AB593C", "#CA6F49", "#AC5B3D")
-        if look == "pressed":
-            core = ("#CE8964", "#F1BE30", "#C88A65")
-            lip = ("#9B5E47", "#CF7448", "#A25D45")
-        reflections = (
-            (27, 2, core, "0.98"),
-            (28, 2, lip, "0.97"),
-        )
+        warm_rim = ((0, "#DEB0AB"), (.09, "#E6A398"), (.24, "#EF9885"), (.32, "#F09783"),
+                    (.60, "#F09783"), (.72, "#F09785"), (.88, "#E8A699"), (1, "#E1B1A8"))
+        reflections = [(29, 0, warm_rim, "1")]
+        for row, alpha in ((27, "0.98"), (28, "0.97")):
+            stops = tuple(((column + 0.5) / 75, colour) for column, colour in LARGE_CLOSE_BANDS[look][row])
+            reflections.append((row, 2, stops, alpha))
     else:
         lip = ("#458CB3", "#59C4E7", "#4089AD")
         core = ("#8CD4EF", "#17F9FF", "#8CD8F0")
@@ -798,20 +835,36 @@ def large_interaction_reflections(kind, look, width, prefix, pixel, radii):
     definitions, shapes = [], []
     for row, inset, colours, alpha in reflections:
         gradient = f"{prefix}Reflection{row}"
-        left, centre, right = colours
-        stops = ((0, left), (0.26, centre), (0.74, centre), (1, right))
         margin = (inset + 0.5) * pixel
         # Only the horizontal part receives the reflected colour. The
         # existing curved rim retains its glass at the corner.
         start, end = max(margin, radii[0]), width - max(margin, radii[1])
+        # Keep the gradient in face coordinates as the outer corners grow.
+        # The rounded rim clips its ends without moving the central highlight.
+        gradient_start, gradient_end = start, end
+        if kind == "close":
+            gradient_start, gradient_end = 0, width
+            stops = colours
+        elif kind == "maximize" and row == 29:
+            gradient_start, gradient_end = 0, width
+            stops = tuple(
+                ((i + 0.5) / len(LARGE_MAXIMIZE_RIM), f"#{rgb}") for i, rgb in enumerate(LARGE_MAXIMIZE_RIM)
+            )
+            alpha = "1"
+        else:
+            left, centre, right = colours
+            stops = ((0, left), (0.26, centre), (0.74, centre), (1, right))
         definitions.append(
             f'<linearGradient id="{gradient}" gradientUnits="userSpaceOnUse" '
-            f'x1="{start:g}" x2="{end:g}" y1="0" y2="0">'
+            f'x1="{gradient_start:g}" x2="{gradient_end:g}" y1="0" y2="0">'
             + "".join(f'<stop offset="{x:g}" stop-color="{colour}" stop-opacity="{alpha}"/>' for x, colour in stops)
             + "</linearGradient>"
         )
         path = f"M{start:g} {(row + 0.5) * pixel:g}H{end:g}"
-        shapes.append(f'<path d="{path}" stroke="url(#{gradient})" stroke-width="{pixel:g}"/>')
+        if kind == "maximize" and row == 29:
+            shapes.append(f'<path d="{rect(0, row * pixel, width, pixel)}" fill="url(#{gradient})"/>')
+        else:
+            shapes.append(f'<path d="{path}" stroke="url(#{gradient})" stroke-width="{pixel:g}"/>')
     return "".join(definitions), "".join(shapes)
 
 

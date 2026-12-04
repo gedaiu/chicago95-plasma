@@ -255,9 +255,22 @@ def test_144dpi_resting_caption_over_native_glass(qt_app, exact_original, kind, 
         assert difference[[5, 22], 27:47].mean() < 4
 
 
+@pytest.mark.parametrize("state", ("hover", "pressed"))
+def test_close_highlight_and_lip_match_native_colors(qt_app, state):
+    import numpy as np
+
+    expected, glass = face_region(caption_reference("aero"), "aero", state, 2)
+    face = caption_pixels(REPO / "aero/aurorae/theme", "close", state, "aero", glass.resize(expected.size))
+    # Compare the straight part of both bands, between the rounded corners.
+    band = (7, 27, 67, 29)
+    error = np.abs(np.asarray(face.crop(band), dtype=int) - np.asarray(expected.crop(band), dtype=int))
+    assert error.max() <= 2
+
+
 @pytest.mark.parametrize("large", [False, True], ids=["96dpi", "144dpi"])
 def test_close_bevel_retains_glass_transparency_in_each_state(qt_app, large):
     from test_aero_imported_art import render
+    from test_caption_states_reference import caption_reference, face_region
 
     asset = REPO / "aero/aurorae/theme" / ("close-large.svg" if large else "close.svg")
     width, height = (75, 30) if large else (50, 20)
@@ -276,6 +289,11 @@ def test_close_bevel_retains_glass_transparency_in_each_state(qt_app, large):
         assert min(top[:3]) >= 248
         if state in ("active", "hover", "pressed"):
             assert top == (252, 252, 252, 255)
+        if large and state in ("hover", "pressed"):
+            # Both interaction states share the warm bottom reflection in the 144-DPI capture.
+            expected, _ = face_region(caption_reference("aero"), "aero", state, 2)
+            assert lower_rim == (*expected.getpixel((width // 2, height - 1)), 255)
+            continue
         red, green, blue, alpha = lower_rim
         assert max(red, green, blue) - min(red, green, blue) < 5
         if large and state == "active":

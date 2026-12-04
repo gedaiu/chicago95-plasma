@@ -85,27 +85,12 @@ def write_face(directory, kind, state, width, artwork, *, density=1, suffix=""):
     (directory / f"{kind}-{state}{suffix}.svg").write_text(svg)
 
 
-def close_highlight(width, look):
-    """Keep the optical Close highlight visible on GTK's client-side glass."""
+def disabled_close_highlight(width):
     pixel = FACE_HEIGHT / 30
-    if look == "disabled":
-        return (
-            f'<path d="M{2 * pixel:g} {pixel / 2:g}H{width - 2 * pixel:g}" '
-            f'stroke="#F5F7F9" stroke-width="{pixel:g}"/>'
-        )
-    if look in ("hot", "pressed"):
-        left, right = caption_corner_radii("close", pixel)
-        # GTK paints the header separately from the face. Supply the warm
-        # reflection that the outer glass receives from DWM's Close glow.
-        return (
-            '<defs><linearGradient id="warmRim" x2="1" y2="0">'
-            '<stop stop-color="#E2AAA1"/><stop offset=".26" stop-color="#F09783"/>'
-            '<stop offset=".74" stop-color="#F09783"/><stop offset="1" stop-color="#E3B2AA"/>'
-            '</linearGradient></defs>'
-            f'<rect x="{left:g}" y="{FACE_HEIGHT - pixel:g}" width="{width - left - right:g}" '
-            f'height="{pixel:g}" fill="url(#warmRim)"/>'
-        )
-    return ""
+    return (
+        f'<path d="M{2 * pixel:g} {pixel / 2:g}H{width - 2 * pixel:g}" '
+        f'stroke="#F5F7F9" stroke-width="{pixel:g}"/>'
+    )
 
 
 def disabled_close_glass(width):
@@ -148,12 +133,10 @@ def write_caption_faces(directory, gtk4=False, dpi=96):
                 kind, window, look, "face", large=True, cell_width=width, pixel_density=pixel_density,
                 crisp_glyph=gtk3_backing or (gtk4 and kind == "close" and look in ("hot", "pressed")),
             )
-            if (gtk4 or native) and kind == "close" and window == "active":
-                if look == "disabled":
-                    glass_defs, glass = disabled_close_glass(width)
-                    large_defs += glass_defs
-                    large_shapes = glass + large_shapes
-                large_shapes += close_highlight(width, look)
+            if (gtk4 or native) and kind == "close" and window == "active" and look == "disabled":
+                glass_defs, glass = disabled_close_glass(width)
+                large_defs += glass_defs
+                large_shapes = glass + large_shapes + disabled_close_highlight(width)
             if gtk3_backing:
                 # Align the bevel and glyph on the 2x GTK buffer before KWin samples it at 150%.
                 large_shapes = f'<g transform="translate(0.25 0.375)">{large_shapes}</g>'
