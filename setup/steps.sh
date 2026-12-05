@@ -2119,6 +2119,12 @@ step_plymouth() { # boot screen; system files and a rebuilt boot image, so it as
   if [ "${SETUP_DISTRO:-}" = fedora ]; then
     boot_commands=("sudo plymouth-set-default-theme $name" "Rebuild the default kernel's boot image with dracut and enable graphical boot with grubby")
   fi
+  local status_unit=chicago95-service-status.service
+  if [ "$name" = Chicago95-2000 ]; then
+    boot_commands+=("sudo systemctl enable /usr/share/plymouth/themes/$name/$status_unit")
+  elif [ -L "/etc/systemd/system/$status_unit" ]; then
+    boot_commands+=("sudo systemctl disable $status_unit")
+  fi
   if ! ui_sudo "To change the boot screen, Setup must copy the theme to a system folder and rebuild the boot image. That takes a minute or two." \
     "sudo rm -rf /usr/share/plymouth/themes/$name" "sudo cp -r $theme_src /usr/share/plymouth/themes/$name" \
     "sudo tee $PLYMOUTH_RETAIN_DROPIN" "${boot_commands[@]}"; then
@@ -2149,6 +2155,12 @@ step_plymouth() { # boot screen; system files and a rebuilt boot image, so it as
     fi
   else
     run sudo plymouth-set-default-theme -R "$name" >>"$SETUP_LOG" 2>&1 || return 1
+  fi
+  if [ "$name" = Chicago95-2000 ]; then
+    run sudo systemctl enable "/usr/share/plymouth/themes/$name/$status_unit" || return 1
+    record "plymouth-service-status"
+  elif [ -L "/etc/systemd/system/$status_unit" ]; then
+    run sudo systemctl disable "$status_unit" || return 1
   fi
   retain_boot_screen
   [ -z "$build" ] || run rm -rf "$build"

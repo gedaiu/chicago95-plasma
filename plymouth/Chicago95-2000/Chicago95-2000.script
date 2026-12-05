@@ -14,6 +14,44 @@ if (Plymouth.GetMode() == "shutdown" || Plymouth.GetMode() == "reboot")
 background = Sprite(picture.Scale(screen_width, screen_height));
 background.SetPosition(0, 0, 0);
 
+# Cover the baked-in footer only while a service job is running. Sample the
+# artwork so the overlay matches both the original and branded grey panels.
+footer_fill = Sprite(picture.Crop(0, picture.GetHeight() - 1, 1, 1).Scale(screen_width, Math.Max(1, Math.Int(30 * unit))));
+footer_fill.SetPosition(0, Math.Int(450 * unit), 1);
+footer_fill.SetOpacity(0);
+footer = Sprite();
+footer.SetOpacity(0);
+current_job = "";
+fun show_job(message)
+  {
+    if (String(message).SubString(0, 9) != "Starting " && String(message).SubString(0, 9) != "Stopping ")
+      return;
+    label = Image.Text(message, 0, 0, 0, 1, "Sans 10");
+    if (!label || label.GetHeight() < 1)
+      return;
+    global.current_job = message;
+    height = Math.Max(1, Math.Int(14 * unit));
+    width = Math.Max(1, Math.Int(label.GetWidth() * height / label.GetHeight()));
+    label = label.Scale(width, height);
+    if (width > screen_width)
+      label = label.Crop(0, 0, screen_width, height);
+    footer.SetImage(label);
+    footer.SetPosition((screen_width - label.GetWidth()) / 2, Math.Int(457 * unit), 2);
+    footer_fill.SetOpacity(1);
+    footer.SetOpacity(1);
+  }
+fun hide_job(message)
+  {
+    if (message == current_job)
+      {
+        global.current_job = "";
+        footer_fill.SetOpacity(0);
+        footer.SetOpacity(0);
+      }
+  }
+Plymouth.SetDisplayMessageFunction(show_job);
+Plymouth.SetHideMessageFunction(hide_job);
+
 animate_strip = 0;
 strip_tick = 0;
 strip_phase = 0;
@@ -44,14 +82,14 @@ if (booting)
     loader_x = (screen_width - 640 * loader_unit) / 2;
     loader_y = (screen_height - 480 * loader_unit) / 2;
     loader = Sprite(Image("loader.png").Scale(screen_width, screen_height));
-    loader.SetPosition(0, 0, 2);
+    loader.SetPosition(0, 0, 3);
     loader_block = Image("loader-block.png").Scale(Math.Max(1, Math.Int(9 * loader_unit)), Math.Max(1, Math.Int(16 * loader_unit)));
     for (i = 0; i < 72; i++)
       {
         loader_blocks[i] = Sprite(loader_block);
         if (i == 71)
           loader_blocks[i].SetImage(Image("loader-block.png").Scale(Math.Max(1, Math.Int(loader_unit)), Math.Max(1, Math.Int(16 * loader_unit))));
-        loader_blocks[i].SetPosition(loader_x + i * 9 * loader_unit, loader_y + 384 * loader_unit, 3);
+        loader_blocks[i].SetPosition(loader_x + i * 9 * loader_unit, loader_y + 384 * loader_unit, 4);
         loader_blocks[i].SetOpacity(0);
       }
   }
@@ -108,6 +146,7 @@ Plymouth.SetBootProgressFunction(progress_callback);
 fun quit_callback()
   {
     hide_loader();
+    hide_job(current_job);
     for (i = 0; i < 18; i++)
       blocks[i].SetOpacity(booting);
   }

@@ -1216,6 +1216,7 @@ def test_dry_run_of_the_2000_boot_screen_renders_our_loading_screen_into_a_plymo
         "/usr/share/plymouth/themes/Chicago95-2000" in log,
         "would: sudo plymouth-set-default-theme -R Chicago95-2000" in log,
     ) == (True, True, True, True)
+    assert "sudo systemctl enable /usr/share/plymouth/themes/Chicago95-2000/chicago95-service-status.service" in log
     assert "--text-loader --out" in log
     assert "/loader.png" in log
     assert any("--progress-strip" in line and "/Chicago95-2000.script" in line for line in log.splitlines())

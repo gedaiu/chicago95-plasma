@@ -295,7 +295,10 @@ image with `plymouth-set-default-theme -R`; with the 2000 boot style it
 instead renders our 2000 loading screen at the monitor's size
 (`bin/chicago95-splash-image`) and installs it as `Chicago95-2000`, a
 Plymouth script theme (`plymouth/Chicago95-2000`) that fills in the progress
-blocks as the system boots. Uninstall switches back to the previous theme.
+blocks as the system boots. During boot, shutdown, and reboot, the line
+beneath the bar shows one running systemd service job, such as
+`Stopping NetworkManager.service`. It returns to the configured footer
+between jobs. Uninstall switches back to the previous theme.
 
 The "Login screen" component asks for the administrator password on the
 Setup screen, installs the Chicago95 log on dialog from `sddm/Chicago95Plasma` (with the UI font, which the greeter cannot read from your home) and
