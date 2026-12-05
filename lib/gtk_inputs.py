@@ -29,6 +29,7 @@ TOGGLE_CHECKER_SHAPE = '<path d="M1 0h1v1H1z M0 1h1v1H0z" fill="#fff" shape-rend
 
 def bind_read_only_entry(entry):
     """Expose a GTK entry's editability to the theme without affecting sensitivity."""
+
     def sync(widget, _property=None):
         read_only = not widget.get_editable()
         if hasattr(widget, "add_css_class"):
@@ -105,7 +106,8 @@ def classic_gtk3_controls_css(assets, *, dpi=96, colours=DEFAULT_BEVEL, look="19
     status_frame = group.replace(":not(statusbar)", "statusbar")
     text_view = ":not(scrolledwindow) > textview.view"
     arrow = "combobox > box > button > box > arrow"
-    rules = [f"""headerbar.chicago95-caption .title {{
+    rules = [
+        f"""headerbar.chicago95-caption .title {{
   padding: 0;
   font-size: 11px;
   font-weight: bold;
@@ -251,7 +253,8 @@ progressbar.horizontal:dir(rtl) > trough {{ padding-left: 3px; padding-right: 2p
 }}
 {group}:dir(rtl) > border:not(.flat) {{ margin: -1px -7px 0 0; }}
 {group} > label {{ margin: 0; padding: 0 2px; }}
-"""]
+"""
+    ]
     if dpi == 120:
         entry = ":not(spinbutton) > entry:not(.flat)"
         if look in ("1995", "1998"):
@@ -270,16 +273,16 @@ progressbar.horizontal:dir(rtl) > trough {{ padding-left: 3px; padding-right: 2p
     if dpi == 96:
         # The artwork has a 17-pixel bevel. Stretching it into GTK 3's
         # square arrow slot blends the embossed glyph and both rim lines.
-        rules.append(
-            f"{disabled_arrow} {{ min-height: 17px; background-size: 16px 17px; }}\n"
+        rules.append(f"{disabled_arrow} {{ min-height: 17px; background-size: 16px 17px; }}\n")
+    rules.extend(
+        (
+            f'{arrow} {{ background-image: url("{normal.as_uri()}"); }}\n',
+            f'{disabled_arrow} {{ margin: 0; background-image: url("{disabled.as_uri()}"); }}\n',
+            win95_gtk3_spin_steppers(assets, dpi=dpi),
+            classic_gtk3_scrollbar_css(assets, toggle_fill, dpi=dpi),
+            classic_gtk3_notebook_css(assets, colours, dpi=dpi),
         )
-    rules.extend((
-        f'{arrow} {{ background-image: url("{normal.as_uri()}"); }}\n',
-        f'{disabled_arrow} {{ margin: 0; background-image: url("{disabled.as_uri()}"); }}\n',
-        win95_gtk3_spin_steppers(assets, dpi=dpi),
-        classic_gtk3_scrollbar_css(assets, toggle_fill, dpi=dpi),
-        classic_gtk3_notebook_css(assets, colours, dpi=dpi),
-    ))
+    )
     for expanded in (False, True):
         state = ":checked" if expanded else ":not(:checked)"
         node = "treeview.view.expander" + state
@@ -303,10 +306,7 @@ def classic_toggle_fill_asset(assets):
     """Write the white checks over a transparent tile so either toolkit can set the face color."""
     assets.mkdir(parents=True, exist_ok=True)
     path = assets.resolve() / "toggle-fill.svg"
-    path.write_text(
-        '<svg xmlns="http://www.w3.org/2000/svg" width="2" height="2">'
-        f'{TOGGLE_CHECKER_SHAPE}</svg>\n'
-    )
+    path.write_text(f'<svg xmlns="http://www.w3.org/2000/svg" width="2" height="2">{TOGGLE_CHECKER_SHAPE}</svg>\n')
     return path
 
 
@@ -320,7 +320,7 @@ def classic_toggle_button_fill(assets, tile, dpi, *, bevel=()):
         tile.write_text(
             '<svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 10 10">'
             '<defs><pattern id="checks" width="2" height="2" patternUnits="userSpaceOnUse">'
-            f'{TOGGLE_CHECKER_SHAPE}'
+            f"{TOGGLE_CHECKER_SHAPE}"
             '</pattern></defs><rect width="10" height="10" fill="url(#checks)"/></svg>\n'
         )
         period, position = 8, "1px 1px"
@@ -455,11 +455,13 @@ scrollbar > contents > button.down:active {{
 
 def win95_gtk3_spin_steppers(assets, *, dpi=96):
     """Draw Win95 stepper arrows inside GTK 3's horizontal action panels."""
-    rules = ["""spinbutton:not(.vertical) button {
+    rules = [
+        """spinbutton:not(.vertical) button {
   /* GtkSpinButton paints its built-in icon directly on the button node. */
   -gtk-icon-transform: scale(0.001);
 }
-"""]
+"""
+    ]
     for direction, glyph in (("up", "M7 6h1v1h1v1H6V7h1z"), ("down", "M6 7h3v1H8v1H7V8H6z")):
         for disabled, ink in ((False, "#000000"), (True, "#808080")):
             state = ":disabled" if disabled else ""
@@ -475,15 +477,17 @@ def win95_gtk3_spin_steppers(assets, *, dpi=96):
                 '<path d="M15 0h1v16H0v-1h15z" fill="#000000"/>'
                 f'{highlight}<path d="{glyph}" fill="{ink}"/></svg>\n'
             )
-            rules.append(f'spinbutton:not(.vertical){state} button.{direction} '
-                         f'{{ background-image: url("{path.as_uri()}"); }}\n')
+            rules.append(
+                f'spinbutton:not(.vertical){state} button.{direction} {{ background-image: url("{path.as_uri()}"); }}\n'
+            )
     return "".join(rules) + classic_stacked_spin_css(assets, dpi=dpi, gtk3=True)
 
 
 def classic_stacked_spin_css(assets, *, dpi=96, gtk3=False):
     widget = "box.chicago95-stacked-spin"
     stepper = f"{widget} > box > button"
-    rules = [f"""
+    rules = [
+        f"""
 {widget} {{
   padding: 2px;
   background-color: @theme_base_color;
@@ -514,7 +518,8 @@ def classic_stacked_spin_css(assets, *, dpi=96, gtk3=False):
   box-shadow: inset 0 0 0 1px @border_shade;
   background-position: calc(50% + 0.5px) calc(50% + 2px);
 }}
-"""]
+"""
+    ]
     for direction, original_glyph in (("up", "M1 0h1v1h1v1H0V1h1z"), ("down", "M0 0h3v1H2v1H1V1H0z")):
         glyph = original_glyph
         iw = ih = 4
@@ -596,8 +601,11 @@ def classic_combo_arrow_assets(assets, colours=DEFAULT_BEVEL, *, gtk3_120=False)
 def classic_checkbox_svg(look, state, disabled=False, *, dpi=96, colours=None, gtk3_2x=False):
     """Draw the square well and tick at the look's native device dimensions."""
     if colours is None:
-        colours = ({"face": "#d4d0c8", "dark": "#404040", "light": "#d4d0c8", "shadow": "#808080"}
-                   if look in ("2000", "2001") else DEFAULT_BEVEL)
+        colours = (
+            {"face": "#d4d0c8", "dark": "#404040", "light": "#d4d0c8", "shadow": "#808080"}
+            if look in ("2000", "2001")
+            else DEFAULT_BEVEL
+        )
     face, dark, light, shadow = (colours[role] for role in ("face", "dark", "light", "shadow"))
     # XP Classic scales the frame at 120 DPI, while 9x and 2000 keep it at 13 pixels.
     size = 16 if look == "2001" and dpi == 120 else 13
@@ -632,7 +640,7 @@ def classic_checkbox_svg(look, state, disabled=False, *, dpi=96, colours=None, g
     svg = (
         f'<svg xmlns="http://www.w3.org/2000/svg" width="{intrinsic}" height="{intrinsic}"'
         f' viewBox="0 0 {extent:g} {extent:g}" shape-rendering="crispEdges">'
-        f'{opening}'
+        f"{opening}"
         f'{pattern}<rect width="{size}" height="{size}" fill="white"/>'
         f'<rect x="1" y="1" width="{size - 2}" height="{size - 2}" fill="{light}"/>'
         f'<path d="M0 0h{size - 1}v1H1v{size - 2}H0z" fill="{shadow}"/>'
@@ -671,22 +679,29 @@ def classic_checkbox_css(assets, look, *, dpi=96, colours=None, gtk3=False):
         x = -1 if look == "2001" else -4
         if look == "1995":
             x = 0
-        rules.extend((
-            f"checkbutton:dir(ltr) > check + label {{ transform: {device_translate(dpi, x, -1)}; }}",
-            f"checkbutton:dir(rtl) > check + label {{ transform: {device_translate(dpi, -x, -1)}; }}",
-        ))
+        rules.extend(
+            (
+                f"checkbutton:dir(ltr) > check + label {{ transform: {device_translate(dpi, x, -1)}; }}",
+                f"checkbutton:dir(rtl) > check + label {{ transform: {device_translate(dpi, -x, -1)}; }}",
+            )
+        )
     if dpi == 120 and gtk3:
         # GTK3 lays out the character and indicator on an integer backing
         # grid. Redistribute its existing label margins instead of moving
         # the checkbox or reducing its hit target.
         inset = 2 if look == "2001" else 4
         if look != "1995":
-            rules.extend((
-                f"checkbutton:dir(ltr) > check + label {{ margin-left: -{inset}px; margin-right: {inset}px; }}",
-                f"checkbutton:dir(rtl) > check + label {{ margin-left: {inset}px; margin-right: -{inset}px; }}",
-            ))
-    states = {"off": ":not(:checked):not(:indeterminate)", "on": ":checked:not(:indeterminate)",
-              "mixed": ":indeterminate"}
+            rules.extend(
+                (
+                    f"checkbutton:dir(ltr) > check + label {{ margin-left: -{inset}px; margin-right: {inset}px; }}",
+                    f"checkbutton:dir(rtl) > check + label {{ margin-left: {inset}px; margin-right: -{inset}px; }}",
+                )
+            )
+    states = {
+        "off": ":not(:checked):not(:indeterminate)",
+        "on": ":checked:not(:indeterminate)",
+        "mixed": ":indeterminate",
+    }
     for insensitive in (False, True):
         sensitivity = ":disabled" if insensitive else ":not(:disabled)"
         for state, selector in states.items():
@@ -694,12 +709,12 @@ def classic_checkbox_css(assets, look, *, dpi=96, colours=None, gtk3=False):
             extent = css_pixels(size, dpi) if dpi == 120 else size
             if doubled:
                 extent = gtk3_artwork_extent(size, dpi)[0]
-            image = assets / f'checkbox-{state}{"-disabled" if insensitive else ""}{suffix}.svg'
+            image = assets / f"checkbox-{state}{'-disabled' if insensitive else ''}{suffix}.svg"
             image.write_text(svg)
             rules.append(
                 f'checkbutton > check{selector}{sensitivity} {{ background-image: url("{image.resolve().as_uri()}");'
-                f' background-size: {extent:g}px {extent:g}px; background-repeat: no-repeat;'
-                f' background-position: {position}; -gtk-icon-source: none; box-shadow: none; }}'
+                f" background-size: {extent:g}px {extent:g}px; background-repeat: no-repeat;"
+                f" background-position: {position}; -gtk-icon-source: none; box-shadow: none; }}"
             )
     return "\n".join(rules) + "\n"
 
@@ -734,8 +749,8 @@ def classic_radio_svg(look, *, disabled=False, checked=False, colours=None, gtk3
         # disabled. Both shapes are continuous stepped bevel outlines.
         highlight = (
             "M12 3H13V4H14V10H13V11H12V12H11V11H12V9H13V5H12Z M3 12H5V13H9V12H11V13H10V14H4V13H3Z"
-            if size == 14 else
-            "M10 2h1v2h1v4h-1v2h-1v1H8v1H4v-1H2v-1h2v1h4v-1h2V8h1V4h-1z"
+            if size == 14
+            else "M10 2h1v2h1v4h-1v2h-1v1H8v1H4v-1H2v-1h2v1h4v-1h2V8h1V4h-1z"
         )
         rings += ((highlight, base),)
     art = (*rings, (dot, shade if disabled else ink)) if checked else rings
@@ -779,19 +794,17 @@ def classic_radio_css(assets, look, *, gtk3=False, dpi=None):
                 f" background-size: {extent}px {extent}px; background-position: {position};"
                 " background-repeat: no-repeat; background-color: transparent;"
             )
-        styles.append(f'{selectors} {{ background-image: {image};{placement} -gtk-icon-source: none; }}')
+        styles.append(f"{selectors} {{ background-image: {image};{placement} -gtk-icon-source: none; }}")
     if win95:
         return (
             "radiobutton > radio, checkbutton > radio { background-repeat: no-repeat; box-shadow: none; }\n"
-            + "\n".join(styles) + "\n"
+            + "\n".join(styles)
+            + "\n"
         )
     logical = gtk3_artwork_extent(size, 120)[0] if gtk3 else css_pixels(size, 120)
     # GTK 4 can move the artwork in whole device pixels at 125%, keeping its
     # antialiasing identical to the asset at the origin.
-    transform = (
-        f" transform: {device_translate(120, -0.25, -0.25)};"
-        if not gtk3 and dpi in (None, 120) else ""
-    )
+    transform = f" transform: {device_translate(120, -0.25, -0.25)};" if not gtk3 and dpi in (None, 120) else ""
     return (
         "checkbutton > radio, radiobutton > radio { background-color: transparent;\n"
         f"  background-size: {logical:g}px {logical:g}px; "
@@ -894,12 +907,12 @@ combobox:active button, dropdown:active > button.toggle, spinbutton:not(.vertica
         # Compensate for the GTK 3 cell renderer and GTK 4 label's different baselines.
         if version == "3.0":
             rules.append("""combobox > box > button.combo:only-child cellview {
-  margin: 0 0 -2px -1px;
+  margin: -1px 0 -1px -1px;
 }""")
         else:
             rules.append("""dropdown > button.toggle > box > stack > row label {
-  margin-top: -1px;
-  margin-bottom: 1px;
+  margin-top: 1px;
+  margin-bottom: -1px;
 }""")
         for state, states in (
             ("rest", ("",)),

@@ -44,23 +44,73 @@ Item {
     Item {
         anchors.fill: parent
         visible: tip.previews
-        Rectangle { anchors.fill: parent; color: tip.face }
-        Rectangle { x: 0; y: 0; width: parent.width - 1; height: 1; color: tip.light }
-        Rectangle { x: 0; y: 0; width: 1; height: parent.height - 1; color: tip.light }
-        Rectangle { x: 1; y: 1; width: parent.width - 3; height: 1; color: "#FFFFFF" }
-        Rectangle { x: 1; y: 1; width: 1; height: parent.height - 3; color: "#FFFFFF" }
-        Rectangle { x: 0; y: parent.height - 1; width: parent.width; height: 1; color: tip.dark }
-        Rectangle { x: parent.width - 1; y: 0; width: 1; height: parent.height; color: tip.dark }
-        Rectangle { x: 1; y: parent.height - 2; width: parent.width - 2; height: 1; color: tip.shadow }
-        Rectangle { x: parent.width - 2; y: 1; width: 1; height: parent.height - 2; color: tip.shadow }
+        Rectangle {
+            anchors.fill: parent
+            color: tip.face
+        }
+        Rectangle {
+            x: 0
+            y: 0
+            width: parent.width - 1
+            height: 1
+            color: tip.light
+        }
+        Rectangle {
+            x: 0
+            y: 0
+            width: 1
+            height: parent.height - 1
+            color: tip.light
+        }
+        Rectangle {
+            x: 1
+            y: 1
+            width: parent.width - 3
+            height: 1
+            color: "#FFFFFF"
+        }
+        Rectangle {
+            x: 1
+            y: 1
+            width: 1
+            height: parent.height - 3
+            color: "#FFFFFF"
+        }
+        Rectangle {
+            x: 0
+            y: parent.height - 1
+            width: parent.width
+            height: 1
+            color: tip.dark
+        }
+        Rectangle {
+            x: parent.width - 1
+            y: 0
+            width: 1
+            height: parent.height
+            color: tip.dark
+        }
+        Rectangle {
+            x: 1
+            y: parent.height - 2
+            width: parent.width - 2
+            height: 1
+            color: tip.shadow
+        }
+        Rectangle {
+            x: parent.width - 2
+            y: 1
+            width: 1
+            height: parent.height - 2
+            color: tip.shadow
+        }
     }
     Text {
         id: label
         x: tip.frame + tip.padding
         y: tip.frame + tip.padding
         text: tip.title
-        font.family: ClassicFonts.nativeFamily(tip.look,
-            tip.Window.window?.devicePixelRatio ?? Screen.devicePixelRatio, Qt.fontFamilies()) || "MS W98 UI"
+        font.family: ClassicFonts.nativeFamily(tip.look, tip.Window.window?.devicePixelRatio ?? Screen.devicePixelRatio, Qt.fontFamilies()) || "MS W98 UI"
         font.pixelSize: 11
         color: "#000000"
         renderType: Text.NativeRendering
@@ -74,10 +124,34 @@ Item {
         width: tip.previewSize + 2
         height: tip.previewHeight + 2
         // Sunken 1px frame: shadow above and left, white below and right.
-        Rectangle { x: 0; y: 0; width: parent.width; height: 1; color: tip.shadow }
-        Rectangle { x: 0; y: 0; width: 1; height: parent.height; color: tip.shadow }
-        Rectangle { x: 0; y: parent.height - 1; width: parent.width; height: 1; color: "#FFFFFF" }
-        Rectangle { x: parent.width - 1; y: 0; width: 1; height: parent.height; color: "#FFFFFF" }
+        Rectangle {
+            x: 0
+            y: 0
+            width: parent.width
+            height: 1
+            color: tip.shadow
+        }
+        Rectangle {
+            x: 0
+            y: 0
+            width: 1
+            height: parent.height
+            color: tip.shadow
+        }
+        Rectangle {
+            x: 0
+            y: parent.height - 1
+            width: parent.width
+            height: 1
+            color: "#FFFFFF"
+        }
+        Rectangle {
+            x: parent.width - 1
+            y: 0
+            width: 1
+            height: parent.height
+            color: "#FFFFFF"
+        }
         // The stream starts only once the tooltip is on screen: a screencast item without a window gives up
         // ("Window not available"), and the tooltip's content exists long before it is shown.
         Loader {

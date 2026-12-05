@@ -51,8 +51,7 @@ Item {
     component FaceLayer: KSvg.SvgItem {
         // KSvg rasterizes the element at an integer item size. A 40-pixel
         // Maximize cell at 150% is 26⅔ logical pixels wide.
-        readonly property real rasterScale: Number.isInteger(face.width) && Number.isInteger(face.height)
-                                            ? 1 : face.outputScale
+        readonly property real rasterScale: Number.isInteger(face.width) && Number.isInteger(face.height) ? 1 : face.outputScale
         width: Math.round(face.width * rasterScale)
         height: Math.round(face.height * rasterScale)
         scale: 1 / rasterScale
@@ -61,8 +60,7 @@ Item {
         imagePath: face.scaledArtwork
     }
     FaceLayer {
-        elementId: (!face.enabled ? "deactivated" + face.suffix : face.held ? "pressed" + face.suffix
-                : face.activeWindow ? "active" : "inactive") + "-center"
+        elementId: (!face.enabled ? "deactivated" + face.suffix : face.held ? "pressed" + face.suffix : face.activeWindow ? "active" : "inactive") + "-center"
         // Compensate for the translucent hot face composited over this layer.
         opacity: (1 - face.highlight) / (1 - 0.85 * face.highlight)
     }

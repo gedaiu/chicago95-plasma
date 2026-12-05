@@ -12,9 +12,13 @@ function maxButtonWidth(configuredWidth, look) {
 
 const SUPERBAR_BUTTON_WIDTH = 60; // Windows 7's buttons are icons only: always one TASKITEM wide
 
-function styledButtonWidth(lookWidth, configuredWidth, taskbarStyle, referenceDpi) {
-  if (taskbarStyle === "aero") return SUPERBAR_BUTTON_WIDTH;
-  if (!(configuredWidth > 0) && referenceDpi === 120) return 128; // 160 device pixels in the 120-DPI guests
+const DPI_120 = 120;
+const DPI_120_BUTTON_WIDTH = 128; // 160 device pixels in the 120-DPI guests
 
-  return taskbarStyle === "luna" && !(configuredWidth > 0) ? LUNA_BUTTON_WIDTH : lookWidth;
+function styledButtonWidth(lookWidth, configuredWidth, taskbar) {
+  if (taskbar.style === "aero") return SUPERBAR_BUTTON_WIDTH;
+  if (configuredWidth > 0) return lookWidth;
+  if (taskbar.referenceDpi === DPI_120) return DPI_120_BUTTON_WIDTH;
+
+  return taskbar.style === "luna" ? LUNA_BUTTON_WIDTH : lookWidth;
 }

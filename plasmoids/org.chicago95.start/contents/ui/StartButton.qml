@@ -31,8 +31,7 @@ Item {
     readonly property bool win95DeviceGrid: look === "1995" && pixelScale === 1.25
     readonly property bool usesWin98Inset: look === "1998" && pixelScale === 1.25
     readonly property string xpStrikeFamily: "Chicago95 Windows XP Taskbar 120 DPI"
-    readonly property bool useXpStrike: isXpClassic && pixelScale === 1.25 && Qt.fontFamilies().includes(xpStrikeFamily)
-        && !/[^ -~\u00a0-\u00ff\u2026]/.test(text)
+    readonly property bool useXpStrike: isXpClassic && pixelScale === 1.25 && Qt.fontFamilies().includes(xpStrikeFamily) && !/[^ -~\u00a0-\u00ff\u2026]/.test(text)
     readonly property string nativeStartFont: {
         if (useXpStrike)
             return xpStrikeFamily;
@@ -46,16 +45,13 @@ Item {
     // At 120 DPI the XP Classic button is 26 pixels tall, one shorter than the Windows 2000 bevel.
     readonly property real buttonHeight: isXpClassic && pixelScale === 1.25 ? 22 - 1 / pixelScale : 22
     // The native 120 DPI taskbar leaves two full pixels below these bevels.
-    readonly property real bottomCorrection: win95DeviceGrid ? 1 / pixelScale : bevel === "2000"
-        ? (Math.round(2 * pixelScale) - Math.floor(2 * pixelScale)) / pixelScale
-        : 0
+    readonly property real bottomCorrection: win95DeviceGrid ? 1 / pixelScale : bevel === "2000" ? (Math.round(2 * pixelScale) - Math.floor(2 * pixelScale)) / pixelScale : 0
     readonly property int logoSize: 16
 
     readonly property int contentX: isXpClassic ? 2 : 4
     readonly property real trailingFace: useXpStrike ? 1 - label.leftPadding : bevel !== "2000" ? 0 : isXpClassic ? -2 : 1
     // The text's advance runs 3px past its last stroke: the original's face before the bevel.
-    implicitWidth: contentX + content.implicitWidth + (label.visible ? 0 : 3) + 2 + trailingFace
-        + (win95DeviceGrid ? -1 / pixelScale : usesWin98Inset && nativeStartFont ? 2 : 0)
+    implicitWidth: contentX + content.implicitWidth + (label.visible ? 0 : 3) + 2 + trailingFace + (win95DeviceGrid ? -1 / pixelScale : usesWin98Inset && nativeStartFont ? 2 : 0)
     implicitHeight: buttonHeight
 
     Item {
@@ -146,10 +142,22 @@ Item {
                 dashOffset: 1.5
                 startX: focusOutline.inset
                 startY: focusOutline.inset
-                PathLine { x: focusOutline.width - focusOutline.inset; y: focusOutline.inset }
-                PathLine { x: focusOutline.width - focusOutline.inset; y: focusOutline.height - focusOutline.inset }
-                PathLine { x: focusOutline.inset; y: focusOutline.height - focusOutline.inset }
-                PathLine { x: focusOutline.inset; y: focusOutline.inset }
+                PathLine {
+                    x: focusOutline.width - focusOutline.inset
+                    y: focusOutline.inset
+                }
+                PathLine {
+                    x: focusOutline.width - focusOutline.inset
+                    y: focusOutline.height - focusOutline.inset
+                }
+                PathLine {
+                    x: focusOutline.inset
+                    y: focusOutline.height - focusOutline.inset
+                }
+                PathLine {
+                    x: focusOutline.inset
+                    y: focusOutline.inset
+                }
             }
         }
 
@@ -164,22 +172,15 @@ Item {
             Image {
                 id: logoImage
                 visible: button.logoSource.toString() !== ""
-                readonly property bool win98Flag: button.usesWin98Inset
-                    && button.logoSource.toString() === Qt.resolvedUrl("../images/logo-flag-16.png").toString()
-                readonly property bool xpFlag: button.isXpClassic && button.pixelScale === 1.25
-                    && button.logoSource.toString() === Qt.resolvedUrl("../images/logo-xp-16.png").toString()
+                readonly property bool win98Flag: button.usesWin98Inset && button.logoSource.toString() === Qt.resolvedUrl("../images/logo-flag-16.png").toString()
+                readonly property bool xpFlag: button.isXpClassic && button.pixelScale === 1.25 && button.logoSource.toString() === Qt.resolvedUrl("../images/logo-xp-16.png").toString()
                 // Explorer dithers the flag and its shadow against the classic face in 16-bit colour.
                 readonly property bool nativeXpFace: xpFlag && Qt.colorEqual(button.face, "#d4d0c8")
-                source: nativeXpFace ? Qt.resolvedUrl("../images/logo-xp-20-rgb565.png")
-                    : xpFlag ? Qt.resolvedUrl("../images/logo-xp-20.png")
-                    : win98Flag ? Qt.resolvedUrl("../images/logo-flag-win98-20.png") : button.logoSource
+                source: nativeXpFace ? Qt.resolvedUrl("../images/logo-xp-20-rgb565.png") : xpFlag ? Qt.resolvedUrl("../images/logo-xp-20.png") : win98Flag ? Qt.resolvedUrl("../images/logo-flag-win98-20.png") : button.logoSource
                 // Align the native frame to the physical grid inside the centered row.
                 transform: Translate {
                     x: logoImage.win98Flag ? -1 / button.pixelScale : 0
-                    y: logoImage.nativeXpFace ? -0.5 / button.pixelScale : logoImage.xpFlag ? -2 / button.pixelScale
-                        : logoImage.win98Flag ? 0.5 / button.pixelScale
-                        : button.pixelScale === 1.25 && (button.win95DeviceGrid || button.look === "2000")
-                            ? -0.125 / button.pixelScale : 0
+                    y: logoImage.nativeXpFace ? -0.5 / button.pixelScale : logoImage.xpFlag ? -2 / button.pixelScale : logoImage.win98Flag ? 0.5 / button.pixelScale : button.pixelScale === 1.25 && (button.win95DeviceGrid || button.look === "2000") ? -0.125 / button.pixelScale : 0
                 }
                 Layout.preferredWidth: button.logoSize
                 Layout.preferredHeight: button.logoSize
@@ -200,13 +201,10 @@ Item {
                 font.pixelSize: 11
                 font.letterSpacing: button.nativeStartFont ? 0 : 0.5
                 leftPadding: button.useXpStrike ? 0.3 : button.win95DeviceGrid && button.nativeStartFont ? 0.125 : 0
-                font.hintingPreference: button.nativeStartFont
-                    ? (button.isXpClassic && !button.useXpStrike ? Font.PreferFullHinting : Font.PreferNoHinting)
-                    : Font.PreferDefaultHinting
+                font.hintingPreference: button.nativeStartFont ? (button.isXpClassic && !button.useXpStrike ? Font.PreferFullHinting : Font.PreferNoHinting) : Font.PreferDefaultHinting
                 transform: Translate {
                     // Leave the pressed XP label inside the right bevel at 96 DPI.
-                    readonly property bool insetXpLabel: button.isXpClassic && button.nativeStartFont
-                        && button.pixelScale === 1 && button.held
+                    readonly property bool insetXpLabel: button.isXpClassic && button.nativeStartFont && button.pixelScale === 1 && button.held
                     x: insetXpLabel ? -2 : button.nativeStartFont && !button.isXpClassic ? -1 / button.pixelScale : 0
                     y: button.useXpStrike || (button.nativeStartFont && !button.isXpClassic) ? -1 / button.pixelScale : 0
                 }

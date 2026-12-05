@@ -76,7 +76,10 @@ def grab_client(widget, reference_size):
     width, height = (
         wanted if painted == wanted + 1 and isclose(logical * ratio, wanted + 0.5) else painted
         for wanted, painted, logical in zip(
-            reference_size, (shot.width(), shot.height()), (widget.width(), widget.height()), strict=True,
+            reference_size,
+            (shot.width(), shot.height()),
+            (widget.width(), widget.height()),
+            strict=True,
         )
     )
     return shot.toImage().copy(0, 0, width, height)

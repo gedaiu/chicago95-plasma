@@ -28,7 +28,10 @@ EMPTY_POLICY = {"version": 1, "cases": {}}
 CHECKOUT = hashlib.sha256(os.fsencode(Path(__file__).resolve().parents[2])).hexdigest()[:12]
 LATEST = Path(gettempdir()) / f"chicago95-visual-{os.getuid()}-{CHECKOUT}"
 CAPTURE_FILES = (
-    "rendered.png", "comparison.png", "comparison-reference.png", "comparison-rendered.png",
+    "rendered.png",
+    "comparison.png",
+    "comparison-reference.png",
+    "comparison-rendered.png",
     "comparison.metrics.json",
 )
 
@@ -141,7 +144,8 @@ def collect(directories, *, embed=True):
                         part: base64.b64encode(value).decode("ascii")
                         for part, value in (
                             ((part, path.read_bytes()) for part, path in files.items())
-                            if geometry else (("panel", panel_bytes(files)),)
+                            if geometry
+                            else (("panel", panel_bytes(files)),)
                         )
                     }
                 except FileNotFoundError:
@@ -221,8 +225,10 @@ def valid_entry(entry, size):
         return False
     annotations = entry.get("annotations", [])
     if not isinstance(annotations, list) or any(
-        not valid_box(note, size) or not isinstance(note.get("text"), str)
-        or len(note["text"]) > 10_000 or not note["text"].strip()
+        not valid_box(note, size)
+        or not isinstance(note.get("text"), str)
+        or len(note["text"]) > 10_000
+        or not note["text"].strip()
         for note in annotations
     ):
         return False
@@ -240,10 +246,15 @@ def valid_revision(value):
 def valid_issue(issue):
     if not isinstance(issue, dict):
         return False
-    if (issue.get("category") not in tuple(ISSUE_CATEGORIES) or issue.get("status") not in tuple(ISSUE_STATUSES)
-            or issue.get("scope") not in ("capture", "selected", "family")
-            or not isinstance(issue.get("text"), str) or not 0 < len(issue["text"].strip()) <= 10000
-            or not isinstance(issue.get("resolution", ""), str) or len(issue.get("resolution", "")) > 10000):
+    if (
+        issue.get("category") not in tuple(ISSUE_CATEGORIES)
+        or issue.get("status") not in tuple(ISSUE_STATUSES)
+        or issue.get("scope") not in ("capture", "selected", "family")
+        or not isinstance(issue.get("text"), str)
+        or not 0 < len(issue["text"].strip()) <= 10000
+        or not isinstance(issue.get("resolution", ""), str)
+        or len(issue.get("resolution", "")) > 10000
+    ):
         return False
     targets = issue.get("targets")
     if not isinstance(targets, list) or not 0 < len(targets) <= 2000:
@@ -253,11 +264,16 @@ def valid_issue(issue):
         if not isinstance(target, dict):
             return False
         case, size = target.get("case"), target.get("size")
-        if (not isinstance(case, str) or case in seen or not valid_revision(target.get("revision"))
-                or not isinstance(size, list) or len(size) != 2
-                or any(type(v) is not int or v <= 0 for v in size)
-                or target.get("source") not in ("reference", "rendered", "difference")
-                or ("box" in target and not valid_box(target["box"], size))):
+        if (
+            not isinstance(case, str)
+            or case in seen
+            or not valid_revision(target.get("revision"))
+            or not isinstance(size, list)
+            or len(size) != 2
+            or any(type(v) is not int or v <= 0 for v in size)
+            or target.get("source") not in ("reference", "rendered", "difference")
+            or ("box" in target and not valid_box(target["box"], size))
+        ):
             return False
         seen.add(case)
     return issue["scope"] != "capture" or len(targets) == 1
@@ -284,11 +300,16 @@ def archive_capture(policy_path, key, case, revision):
         with Image.open(BytesIO(panel_bytes(case["files"]))) as panel:
             w, h = case["size"]
             for index, part in enumerate(("reference", "rendered", "difference")):
-                panel.crop((index*w, 0, (index+1)*w, h)).save(directory / f"{part}.png")
-    write_policy(directory / "metadata.json", {
-        "case": key, "revision": revision, "size": case["size"],
-        "renderedSize": case.get("renderedSize", case["size"]),
-    })
+                panel.crop((index * w, 0, (index + 1) * w, h)).save(directory / f"{part}.png")
+    write_policy(
+        directory / "metadata.json",
+        {
+            "case": key,
+            "revision": revision,
+            "size": case["size"],
+            "renderedSize": case.get("renderedSize", case["size"]),
+        },
+    )
 
 
 def write_policy(path, policy):
@@ -307,7 +328,8 @@ def render_page(captures, *, server):
     template = Path(__file__).with_suffix(".html").read_text()
     page = template.replace("/* CAPTURES */", json.dumps(captures).replace("<", "\\u003c"))
     return page.replace("/* SERVER */", json.dumps(server)).replace(
-        "/* EXPECTED */", json.dumps(sorted(expected_captures() - set(RETIRED_CASES))),
+        "/* EXPECTED */",
+        json.dumps(sorted(expected_captures() - set(RETIRED_CASES))),
     )
 
 
@@ -375,9 +397,13 @@ def serve(directories, policy_path, port):
                         flock(lock, LOCK_SH)
                         for key, entry in policy["cases"].items():
                             case = current.get(key)
-                            if (not case or not case["changed"] or "renderedSize" in case
-                                    or case["size"] != entry["size"]
-                                    or not (entry["regions"] or entry.get("approved_pixels"))):
+                            if (
+                                not case
+                                or not case["changed"]
+                                or "renderedSize" in case
+                                or case["size"] != entry["size"]
+                                or not (entry["regions"] or entry.get("approved_pixels"))
+                            ):
                                 continue
                             try:
                                 if str(case["metrics"].stat().st_mtime_ns) == case["revision"]:
@@ -419,8 +445,9 @@ def serve(directories, policy_path, port):
                     if not (directory / "metadata.json").is_file():
                         raise FileNotFoundError
                     name = "metadata.json" if part == "metadata" else f"{part}.png"
-                    self.respond(200, "application/json" if part == "metadata" else "image/png",
-                                 (directory / name).read_bytes())
+                    self.respond(
+                        200, "application/json" if part == "metadata" else "image/png", (directory / name).read_bytes()
+                    )
                 except (ValueError, KeyError, OSError):
                     self.send_error(404)
             elif url.path == "/api/policy":
@@ -454,8 +481,10 @@ def serve(directories, policy_path, port):
                     raise ValueError("Invalid capture")
                 if entry is not None and not valid_entry(entry, case["size"]):
                     raise ValueError("Invalid capture, painted pixels, or review")
-                if "renderedSize" in case and entry is not None and (
-                    entry.get("review", {}).get("status") != "rejected" or "approved_pixels" in entry
+                if (
+                    "renderedSize" in case
+                    and entry is not None
+                    and (entry.get("review", {}).get("status") != "rejected" or "approved_pixels" in entry)
                 ):
                     raise ValueError("Size mismatches may only be rejected")
             except (ValueError, KeyError, TypeError) as error:
@@ -467,7 +496,8 @@ def serve(directories, policy_path, port):
                     saved = policy["cases"].get(key)
                     if saved != previous and saved != entry:
                         self.json_response(
-                            409, {"error": "This capture changed in another tab. Reload to see the saved edits."},
+                            409,
+                            {"error": "This capture changed in another tab. Reload to see the saved edits."},
                         )
                         return
                     if saved != entry:
@@ -487,8 +517,11 @@ def serve(directories, policy_path, port):
 
         def save_issue(self, request):
             issue_id, issue, previous = (request[k] for k in ("id", "issue", "previous"))
-            if (not isinstance(issue_id, str) or not re.fullmatch(r"[a-zA-Z0-9-]{1,80}", issue_id)
-                    or not valid_issue(issue)):
+            if (
+                not isinstance(issue_id, str)
+                or not re.fullmatch(r"[a-zA-Z0-9-]{1,80}", issue_id)
+                or not valid_issue(issue)
+            ):
                 raise ValueError("Invalid issue")
             with writes:
                 policy = load_policy(policy_path)
@@ -504,8 +537,11 @@ def serve(directories, policy_path, port):
                         flock(lock, LOCK_SH)
                         for target in issue["targets"]:
                             case = captures.get(target["case"])
-                            size = case and (case.get("renderedSize", case["size"])
-                                             if target["source"] == "rendered" else case["size"])
+                            size = case and (
+                                case.get("renderedSize", case["size"])
+                                if target["source"] == "rendered"
+                                else case["size"]
+                            )
                             if size != target["size"]:
                                 raise ValueError("Capture size changed; reload.")
                             archive_capture(policy_path, target["case"], case, target["revision"])

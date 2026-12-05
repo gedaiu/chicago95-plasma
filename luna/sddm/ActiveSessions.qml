@@ -10,8 +10,11 @@ Item {
 
     function call(path, iface, member, args, success, failure) {
         DBus.SystemBus.asyncCall({
-            service: "org.freedesktop.login1", path: path,
-            iface: iface, member: member, arguments: args
+            service: "org.freedesktop.login1",
+            path: path,
+            iface: iface,
+            member: member,
+            arguments: args
         }, result => success(result.value), failure);
     }
 
@@ -21,13 +24,12 @@ Item {
     }
 
     function isDesktopSession(info) {
-        return (value(info.Type) === "wayland" || value(info.Type) === "x11")
-            && (value(info.Class) === "user" || value(info.Class) === "user-early")
-            && value(info.State) !== "closing" && !value(info.Remote);
+        return (value(info.Type) === "wayland" || value(info.Type) === "x11") && (value(info.Class) === "user" || value(info.Class) === "user-early") && value(info.State) !== "closing" && !value(info.Remote);
     }
 
     function refresh() {
-        if (refreshing) return;
+        if (refreshing)
+            return;
         refreshing = true;
         call("/org/freedesktop/login1", "org.freedesktop.login1.Manager", "ListSessions", [], sessions => {
             const next = {};
@@ -43,9 +45,9 @@ Item {
                 root.refreshing = false;
             }
             for (const session of sessions) {
-                call(String(value(session[4])), "org.freedesktop.DBus.Properties", "GetAll",
-                     ["org.freedesktop.login1.Session"], info => {
-                    if (root.isDesktopSession(info)) next[String(value(session[2]))] = true;
+                call(String(value(session[4])), "org.freedesktop.DBus.Properties", "GetAll", ["org.freedesktop.login1.Session"], info => {
+                    if (root.isDesktopSession(info))
+                        next[String(value(session[2]))] = true;
                     finished();
                 }, finished);
             }

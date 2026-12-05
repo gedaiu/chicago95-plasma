@@ -13,19 +13,21 @@ Rectangle {
         const folder = "chicago95/session/";
         const widthPixels = Math.round(width * Screen.devicePixelRatio);
         const heightPixels = Math.round(height * Screen.devicePixelRatio);
-        const version = widthPixels === 1024 && heightPixels === 768 ? "background-1024x768.jpg"
-            : Math.abs(width * 3 - height * 4) < 1 ? "background-4x3.jpg" : "";
+        const version = widthPixels === 1024 && heightPixels === 768 ? "background-1024x768.jpg" : Math.abs(width * 3 - height * 4) < 1 ? "background-4x3.jpg" : "";
         const fitted = version ? StandardPaths.locate(StandardPaths.GenericDataLocation, folder + version) : "";
         return fitted.toString() ? fitted : StandardPaths.locate(StandardPaths.GenericDataLocation, folder + "background");
     }
-    readonly property string uiFamily: Qt.fontFamilies().includes("Segoe UI") ? "Segoe UI"
-        : Qt.fontFamilies().includes("Selawik") ? "Selawik" : "sans-serif"
+    readonly property string uiFamily: Qt.fontFamilies().includes("Segoe UI") ? "Segoe UI" : Qt.fontFamilies().includes("Selawik") ? "Selawik" : "sans-serif"
     readonly property url strip: {
         const svg = StandardPaths.locate(StandardPaths.GenericDataLocation, "chicago95/session/spinner.svg");
         return svg.toString() ? svg : StandardPaths.locate(StandardPaths.GenericDataLocation, "chicago95/session/spinner.png");
     }
     color: "#196ba4"
-    Image { anchors.fill: parent; source: page.art; fillMode: Image.PreserveAspectCrop }
+    Image {
+        anchors.fill: parent
+        source: page.art
+        fillMode: Image.PreserveAspectCrop
+    }
     Row {
         x: page.shuttingDown ? Math.round(parent.width / 2) - 103 : (parent.width - width) / 2
         anchors.verticalCenter: parent.verticalCenter
@@ -34,10 +36,13 @@ Rectangle {
         spacing: page.shuttingDown ? 12 : 8
         Item {
             objectName: "sessionSpinner"
-            width: 20; height: 20; clip: true
+            width: 20
+            height: 20
+            clip: true
             anchors.verticalCenter: parent.verticalCenter
             Image {
-                width: 18 * parent.width; height: parent.height
+                width: 18 * parent.width
+                height: parent.height
                 x: -page.frame * parent.width
                 source: page.strip
             }

@@ -1,15 +1,22 @@
 .pragma library
 
+const DPI_120_SCALE = 1.25;
+const TWO_DIGIT_YEAR = -2;
+const DPI_SUFFIXES = new Map([
+  [1, ""],
+  [DPI_120_SCALE, " 120 DPI"],
+]);
+const SCALABLE_FAMILIES = { 2000: "Chicago95 Windows 2000 Tahoma", 2001: "Tahoma" };
+
 function nativeFamily(look, scale, families) {
-    let family;
-    if (look === "1995" || look === "1998") {
-        if (scale !== 1 && scale !== 1.25)
-            return "";
-        family = "Chicago95 Windows " + look.slice(-2) + (scale === 1.25 ? " 120 DPI" : "");
-    } else if (look === "2000") {
-        family = "Chicago95 Windows 2000 Tahoma";
-    } else if (look === "2001") {
-        family = "Tahoma";
-    }
-    return families.includes(family) ? family : "";
+  const family = look === "1995" || look === "1998" ? bitmapFamily(look, scale) : SCALABLE_FAMILIES[look];
+
+  return families.includes(family) ? family : "";
+}
+
+// The bitmap strikes exist only for the two measured scales.
+function bitmapFamily(look, scale) {
+  if (!DPI_SUFFIXES.has(scale)) return "";
+
+  return "Chicago95 Windows " + look.slice(TWO_DIGIT_YEAR) + DPI_SUFFIXES.get(scale);
 }

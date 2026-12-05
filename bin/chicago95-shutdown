@@ -466,8 +466,10 @@ class ClassicShutdownChoices(QStyledItemDelegate):
         pen.setCapStyle(Qt.FlatCap)
         pen.setDashPattern([1, 1])
         for x, y, end_x, end_y in (
-            (left, top, right, top), (left, bottom - 1, right, bottom - 1),
-            (left, top, left, bottom), (right - 1, top, right - 1, bottom),
+            (left, top, right, top),
+            (left, bottom - 1, right, bottom - 1),
+            (left, top, left, bottom),
+            (right - 1, top, right - 1, bottom),
         ):
             pen.setDashOffset(1 - (x - left + y - top) % 2)
             painter.setPen(pen)
@@ -524,9 +526,16 @@ class ClassicShutdownRadioStyle(chicago95ui.ClassicStyle):
         transform = painter.deviceTransform()
         bounds = transform.mapRect(QRectF(option.rect))
         palette = option.palette
-        colours = tuple(brush.color().name() for brush in (
-            palette.window(), palette.dark(), palette.shadow(), palette.base(), palette.text(),
-        ))
+        colours = tuple(
+            brush.color().name()
+            for brush in (
+                palette.window(),
+                palette.dark(),
+                palette.shadow(),
+                palette.base(),
+                palette.text(),
+            )
+        )
         artwork = self.artwork(bool(option.state & QStyle.State_On), not option.state & QStyle.State_Enabled, colours)
         size = artwork.defaultSize().width()
         inset = widget.property("indicatorOffset") if widget is not None else 0
@@ -599,7 +608,7 @@ class BrandBanner(QWidget):
 
     @staticmethod
     def font(size, bold=False, italic=False, spacing=0):
-        font = QFont("Arial")
+        font = chicago95ui.banner_font()
         font.setPixelSize(size)
         font.setBold(bold)
         font.setItalic(italic)

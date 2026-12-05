@@ -10,7 +10,7 @@ Item {
     property url desktopImage
     property int fadeMilliseconds: 500
     signal sessionRequested(string user)
-    signal desktopShown()
+    signal desktopShown
     readonly property var login: loginScreen
 
     function restart() {
@@ -30,24 +30,35 @@ Item {
         loginScreen.loadingStatus = "";
     }
     function authenticated() {
-        if (stage !== "login") return;
+        if (stage !== "login")
+            return;
         userName = loginScreen.selectedName;
         for (let i = 0; i < accounts.count; i++) {
             const account = accounts.itemAt(i);
-            if (account.model.name === userName) userPicture = account.model.icon || "";
+            if (account.model.name === userName)
+                userPicture = account.model.icon || "";
         }
         stage = "loading";
         sessionRequested(userName);
     }
-    function showLogoff() { stage = "logging-off"; }
-    function showShutdown() { stage = "shutting-down"; }
+    function showLogoff() {
+        stage = "logging-off";
+    }
+    function showShutdown() {
+        stage = "shutting-down";
+    }
     function desktopReady() {
-        if (stage !== "loading" || desktop.status !== Image.Ready) return false;
+        if (stage !== "loading" || desktop.status !== Image.Ready)
+            return false;
         stage = "fading";
         fade.start();
         return true;
     }
-    Rectangle { anchors.fill: parent; color: "black"; visible: root.stage === "powered-off" }
+    Rectangle {
+        anchors.fill: parent
+        color: "black"
+        visible: root.stage === "powered-off"
+    }
     Image {
         id: desktop
         anchors.fill: parent
@@ -62,8 +73,7 @@ Item {
         edition: config.edition || "Professional"
         brandText: config.brandText || ""
         company: config.company || ""
-        brandLogo: !config.brandLogo ? "" : String(config.brandLogo).indexOf("/") === 0
-                   ? config.brandLogo : Qt.resolvedUrl("../../" + config.brandLogo)
+        brandLogo: !config.brandLogo ? "" : String(config.brandLogo).indexOf("/") === 0 ? config.brandLogo : Qt.resolvedUrl("../../" + config.brandLogo)
     }
     LunaLogin {
         id: loginScreen
@@ -93,7 +103,9 @@ Item {
     Repeater {
         id: accounts
         model: userModel
-        delegate: Item { required property var model }
+        delegate: Item {
+            required property var model
+        }
     }
     NumberAnimation {
         id: fade
@@ -102,10 +114,15 @@ Item {
         from: 1
         to: 0
         duration: root.fadeMilliseconds
-        onFinished: { root.stage = "desktop"; root.desktopShown(); }
+        onFinished: {
+            root.stage = "desktop";
+            root.desktopShown();
+        }
     }
     Connections {
         target: sddm
-        function onLoginSucceeded() { root.authenticated(); }
+        function onLoginSucceeded() {
+            root.authenticated();
+        }
     }
 }

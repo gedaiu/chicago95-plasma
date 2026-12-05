@@ -8,10 +8,8 @@ SystemAurorae {
     id: frame
     readonly property real outputScale: decoration.client.scale || 1
     readonly property bool classicCaptionAt120Dpi: auroraeTheme.followsScheme && outputScale === 1.25
-    readonly property bool lunaCaptionAt120Dpi: auroraeTheme.alignCaptionPixels && outputScale === 1.25
-        && auroraeTheme.buttonSizeFactor === 1
-    readonly property var buttonGroups: children.filter(item =>
-        item.animate !== undefined && item.buttons !== undefined)
+    readonly property bool lunaCaptionAt120Dpi: auroraeTheme.alignCaptionPixels && outputScale === 1.25 && auroraeTheme.buttonSizeFactor === 1
+    readonly property var buttonGroups: children.filter(item => item.animate !== undefined && item.buttons !== undefined)
     readonly property var auroraeTheme: {
         const borderSize = decorationSettings.borderSize;
         const theme = Theme.metrics(borderSize, decoration.readConfig("ButtonSize", 1));
@@ -35,10 +33,8 @@ SystemAurorae {
         id: scheme
         deco: decoration
     }
-    readonly property Item caption: children.find(item => item.elide !== undefined
-                                                       && item.textFormat !== undefined) ?? null
-    readonly property bool classicRestoredCaption: auroraeTheme.followsScheme && (outputScale === 1 || classicCaptionAt120Dpi)
-        && !decoration.client.maximized && caption !== null
+    readonly property Item caption: children.find(item => item.elide !== undefined && item.textFormat !== undefined) ?? null
+    readonly property bool classicRestoredCaption: auroraeTheme.followsScheme && (outputScale === 1 || classicCaptionAt120Dpi) && !decoration.client.maximized && caption !== null
     Binding {
         target: frame.caption
         property: "anchors.leftMargin"
@@ -67,8 +63,7 @@ SystemAurorae {
             verticalAlignment: frame.caption.verticalAlignment
             textFormat: Text.PlainText
             renderType: Text.NativeRendering
-            color: decoration.client.active ? frame.auroraeTheme.activeTextShadowColor
-                                            : frame.auroraeTheme.inactiveTextShadowColor
+            color: decoration.client.active ? frame.auroraeTheme.activeTextShadowColor : frame.auroraeTheme.inactiveTextShadowColor
         }
     }
 
@@ -82,21 +77,19 @@ SystemAurorae {
             readonly property Item group: frame.buttonGroups[index] ?? null
             readonly property Item row: group?.children[0] ?? null
             readonly property var faces: {
-                const types = [DecorationOptions.DecorationButtonMinimize, DecorationOptions.DecorationButtonClose,
-                               DecorationOptions.DecorationButtonMaximizeRestore,
-                               DecorationOptions.DecorationButtonMaximizeRestore + 100]
-                const states = []
+                const types = [DecorationOptions.DecorationButtonMinimize, DecorationOptions.DecorationButtonClose, DecorationOptions.DecorationButtonMaximizeRestore, DecorationOptions.DecorationButtonMaximizeRestore + 100];
+                const states = [];
                 for (const item of row?.children ?? []) {
                     for (const control of item.buttonType === undefined ? item.children : [item]) {
                         if (types.includes(control.buttonType)) {
                             for (const child of control.children) {
                                 if (child instanceof KSvg.FrameSvgItem)
-                                    states.push(child)
+                                    states.push(child);
                             }
                         }
                     }
                 }
-                return states
+                return states;
             }
             Repeater {
                 model: groupDelegate.faces
@@ -105,13 +98,13 @@ SystemAurorae {
                     required property Item modelData
                     readonly property Item control: modelData.parent
                     readonly property point origin: {
-                        let left = 0
-                        let top = 0
+                        let left = 0;
+                        let top = 0;
                         for (let item = control; item && item !== frame; item = item.parent) {
-                            left += item.x
-                            top += item.y
+                            left += item.x;
+                            top += item.y;
                         }
-                        return Qt.point(left, top)
+                        return Qt.point(left, top);
                     }
                     Binding {
                         target: stateDelegate.modelData
@@ -131,9 +124,7 @@ SystemAurorae {
                         scale: rasterScale / frame.outputScale
                         transformOrigin: Item.TopLeft
                         smooth: false
-                        imagePath: deviceCanvas
-                            ? stateDelegate.modelData.imagePath.replace(/\.svg$/, "-120.svg")
-                            : stateDelegate.modelData.imagePath
+                        imagePath: deviceCanvas ? stateDelegate.modelData.imagePath.replace(/\.svg$/, "-120.svg") : stateDelegate.modelData.imagePath
                         elementId: stateDelegate.modelData.prefix + "-center"
                         opacity: stateDelegate.modelData.opacity * stateDelegate.control.opacity
                         visible: opacity > 0 && stateDelegate.control.visible
@@ -156,17 +147,14 @@ SystemAurorae {
                 delegate: Loader {
                     id: inputLoader
                     required property Item modelData
-                    readonly property int buttonType: modelData.buttonType
-                        ?? modelData.children[0]?.buttonType ?? DecorationOptions.DecorationButtonNone
+                    readonly property int buttonType: modelData.buttonType ?? modelData.children[0]?.buttonType ?? DecorationOptions.DecorationButtonNone
                     readonly property Item oldInput: modelData.children.find(item => item instanceof MouseArea) ?? null
                     parent: modelData
                     anchors.fill: parent
-                    active: oldInput !== null && [
-                        DecorationOptions.DecorationButtonMinimize,
-                        DecorationOptions.DecorationButtonMaximizeRestore,
-                        DecorationOptions.DecorationButtonClose
-                    ].includes(buttonType)
-                    sourceComponent: CaptionInput { buttonType: inputLoader.buttonType }
+                    active: oldInput !== null && [DecorationOptions.DecorationButtonMinimize, DecorationOptions.DecorationButtonMaximizeRestore, DecorationOptions.DecorationButtonClose].includes(buttonType)
+                    sourceComponent: CaptionInput {
+                        buttonType: inputLoader.buttonType
+                    }
                     Binding {
                         target: inputLoader.oldInput
                         property: "enabled"

@@ -99,6 +99,13 @@ def copy_screen_trees(luna_root, destination, *screens):
         shutil.copytree(Path(luna_root) / name, Path(destination) / name, dirs_exist_ok=True)
 
 
+def shared_task_icon(luna_root):
+    """The icon type every look's task button draws with: the checkout's beside luna/, else the installed applet's."""
+    part = "plasmoids/org.chicago95.tasks/contents/ui/PixelAlignedIcon.qml"
+    in_checkout = luna_root.parent / part
+    return in_checkout if in_checkout.exists() else Path.home() / ".local/share/plasma" / part
+
+
 def copy_panel_parts(luna_root, folder):
     """The Luna Start button and task button QML beside their images, and the Luna panel theme, in folder."""
     luna_root, folder = Path(luna_root), Path(folder)
@@ -108,6 +115,7 @@ def copy_panel_parts(luna_root, folder):
             plasmoids / f"org.chicago95.{plasmoid}/contents/ui/luna", folder / plasmoid / "contents/ui/luna"
         )
     shutil.copy(plasmoids / "family.js", folder / "tasks/contents/ui/luna/family.js")
+    shutil.copy(shared_task_icon(luna_root), folder / "tasks/contents/ui/PixelAlignedIcon.qml")
     (folder / "start/contents/images").mkdir(parents=True)
     shutil.copy(luna_root / "images/windows-xp-flag.svg", folder / "start/contents/images")
     shutil.copytree(luna_root / "plasma-style/theme", folder / "themes/Chicago95Luna")

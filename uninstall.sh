@@ -47,9 +47,11 @@ while IFS= read -r entry; do
   shortcut:*) kwriteconfig6 --file kglobalshortcutsrc --group services --group "${entry#shortcut:}" --key _launch --delete ;;
   display-manager:*)
     if [[ "$(readlink /etc/systemd/system/display-manager.service || true)" == */sddm.service ]]; then
-      if [ "$entry" = display-manager: ]; then sudo systemctl disable sddm.service
+      if [ "$entry" = display-manager: ]; then
+        sudo systemctl disable sddm.service
       else sudo systemctl enable --force "${entry#display-manager:}"; fi
-    fi ;;
+    fi
+    ;;
   rhgb:/boot/vmlinuz-*) [ ! -f "${entry#rhgb:}" ] || sudo grubby --update-kernel="${entry#rhgb:}" --remove-args=rhgb ;;
   root:*) sudo rm -f "${entry#root:}" ;;
   root-dir:/usr/share/sddm/themes/*) sudo rm -rf "${entry#root-dir:}" ;;

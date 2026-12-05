@@ -197,7 +197,9 @@ def test_run_history_mouse_hover_keeps_the_field_until_click(run, qt_app, style)
 
 @pytest.mark.parametrize(("style", "width"), (("1998", 293), ("2000", 256), ("2001", 256), ("luna", 256)))
 @pytest.mark.parametrize("initial_ratio", (1.0, 2.0))
-def test_run_uses_the_wayland_output_scale_before_its_first_frame(run, qt_app, monkeypatch, style, width, initial_ratio):
+def test_run_uses_the_wayland_output_scale_before_its_first_frame(
+    run, qt_app, monkeypatch, style, width, initial_ratio
+):
     from PySide6.QtWidgets import QApplication
 
     monkeypatch.setattr(QApplication, "platformName", lambda: "wayland")

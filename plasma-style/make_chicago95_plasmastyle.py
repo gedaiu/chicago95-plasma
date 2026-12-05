@@ -72,8 +72,16 @@ def pressed_task(prefix, x0, solid=False):
         )
 
     top, side = 3, 2
-    center = rect(x0 + side, top, 2, 2, HILIGHT) if solid else run_length_rows(
-        x0 + side, top, 2, 2, dither,
+    center = (
+        rect(x0 + side, top, 2, 2, HILIGHT)
+        if solid
+        else run_length_rows(
+            x0 + side,
+            top,
+            2,
+            2,
+            dither,
+        )
     )
     parts = [
         piece("topleft", 0, 0, side, top),
@@ -110,7 +118,7 @@ def panel_svg():
         '<defs><linearGradient id="panel-bevel" x1="0" y1="0" x2="0" y2="1">'
         f'<stop offset="0" stop-color="{LIGHT}"/><stop offset=".5" stop-color="{LIGHT}"/>'
         f'<stop offset=".5" stop-color="{HILIGHT}"/><stop offset="1" stop-color="{HILIGHT}"/>'
-        '</linearGradient></defs>'
+        "</linearGradient></defs>"
     )
     if args.panel_top_inset:
         # A 27-logical-pixel panel occupies 34 device rows. Reserve the

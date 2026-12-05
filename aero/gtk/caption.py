@@ -10,7 +10,13 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[2] / "lib"))
 from gtk_geometry import css_pixels, gtk3_caption_gaps  # noqa: E402
 from gtk_header import restored_csd, rule  # noqa: E402
 from make_aero_aurorae import (  # noqa: E402
-    AURORAE_STATES, BUTTON_FACES, button_state, caption_corner_radii, caption_rim, palette, rounded_path,
+    AURORAE_STATES,
+    BUTTON_FACES,
+    button_state,
+    caption_corner_radii,
+    caption_rim,
+    palette,
+    rounded_path,
 )
 
 FACE_HEIGHT = palette.BUTTON_HEIGHT
@@ -59,8 +65,13 @@ def frame_css(directory, gtk4, dpi):
     assets = directory if gtk4 else directory.parent
     return rule(
         frame,
-        margin="0", padding="0", border_radius="0", box_shadow="none",
-        border_style="solid", border_color="transparent", border_width=f"0 {width:.6g}px {width:.6g}px",
+        margin="0",
+        padding="0",
+        border_radius="0",
+        box_shadow="none",
+        border_style="solid",
+        border_color="transparent",
+        border_width=f"0 {width:.6g}px {width:.6g}px",
         background_clip="padding-box",
         border_image=f'url("{assets / "frame-active.svg"}") {sample} stretch',
     ) + rule(f"{frame}:backdrop", border_image_source=f'url("{assets / "frame-inactive.svg"}")')
@@ -87,10 +98,7 @@ def write_face(directory, kind, state, width, artwork, *, density=1, suffix=""):
 
 def disabled_close_highlight(width):
     pixel = FACE_HEIGHT / 30
-    return (
-        f'<path d="M{2 * pixel:g} {pixel / 2:g}H{width - 2 * pixel:g}" '
-        f'stroke="#F5F7F9" stroke-width="{pixel:g}"/>'
-    )
+    return f'<path d="M{2 * pixel:g} {pixel / 2:g}H{width - 2 * pixel:g}" stroke="#F5F7F9" stroke-width="{pixel:g}"/>'
 
 
 def disabled_close_glass(width):
@@ -100,7 +108,7 @@ def disabled_close_glass(width):
     return (
         '<linearGradient id="disabledGlass" x2="0" y2="1">'
         '<stop stop-color="#76A4C9"/><stop offset="1" stop-color="#6696BF"/>'
-        '</linearGradient>',
+        "</linearGradient>",
         f'<path d="{rim}" fill="url(#disabledGlass)"/>',
     )
 
@@ -130,7 +138,13 @@ def write_caption_faces(directory, gtk4=False, dpi=96):
                 defs, shapes = button_state(kind, window, look, "face", cell_width=width)
                 write_face(directory, kind, state, width, f"<defs>{defs}</defs>{shapes}")
             large_defs, large_shapes = button_state(
-                kind, window, look, "face", large=True, cell_width=width, pixel_density=pixel_density,
+                kind,
+                window,
+                look,
+                "face",
+                large=True,
+                cell_width=width,
+                pixel_density=pixel_density,
                 crisp_glyph=gtk3_backing or (gtk4 and kind == "close" and look in ("hot", "pressed")),
             )
             if (gtk4 or native) and kind == "close" and window == "active" and look == "disabled":
@@ -153,10 +167,15 @@ def write_caption_faces(directory, gtk4=False, dpi=96):
 
 def caption_css(directory, gtk4, dpi=96):
     rules = [
-        rule("headerbar, headerbar.titlebar, .titlebar.default-decoration",
-             background="linear-gradient(to bottom, #e5f2fc, #c3dbee 48%, #b1cfe5 50%, #dae9f5)",
-             color="#172836", border_bottom="1px solid #93aabe", border_radius="5px 5px 0 0",
-             box_shadow="inset 0 1px rgba(255,255,255,.85)", min_height=f"{CAPTION_HEIGHT}px"),
+        rule(
+            "headerbar, headerbar.titlebar, .titlebar.default-decoration",
+            background="linear-gradient(to bottom, #e5f2fc, #c3dbee 48%, #b1cfe5 50%, #dae9f5)",
+            color="#172836",
+            border_bottom="1px solid #93aabe",
+            border_radius="5px 5px 0 0",
+            box_shadow="inset 0 1px rgba(255,255,255,.85)",
+            min_height=f"{CAPTION_HEIGHT}px",
+        ),
         """
 headerbar:backdrop {
   background: linear-gradient(to bottom, #ecf1f5, #cad5de);
@@ -185,16 +204,16 @@ headerbar windowcontrols button:disabled, headerbar button.titlebutton:disabled 
 headerbar windowcontrols button > image, headerbar button.titlebutton > image {
   opacity: 0; padding: 0; margin: 0;
 }
-"""
+""",
     ]
     if gtk4:
-        rules.append(f"""
-headerbar windowcontrols {{ border-spacing: 0; }}
-headerbar windowcontrols button:hover, headerbar windowcontrols button:active {{ box-shadow: none; }}
-headerbar windowcontrols button > image {{ min-width: 0; min-height: 0; -gtk-icon-size: 1px; }}
-headerbar windowcontrols button, headerbar windowcontrols button:disabled {{
+        rules.append("""
+headerbar windowcontrols { border-spacing: 0; }
+headerbar windowcontrols button:hover, headerbar windowcontrols button:active { box-shadow: none; }
+headerbar windowcontrols button > image { min-width: 0; min-height: 0; -gtk-icon-size: 1px; }
+headerbar windowcontrols button, headerbar windowcontrols button:disabled {
   background-position: center 4px;
-}}
+}
 """)
         if dpi == NATIVE_CAPTION_DPI:
             # GtkWindowControls rounds the allocation of each button up to a
@@ -281,21 +300,35 @@ window.maximized:not(.nautilus-window) headerbar button.titlebutton.maximize {{
     # includes the caption in that allocation. Keep the client opaque even
     # for widgets such as GtkFixed that do not paint their own background.
     clear_band = f"transparent {CAPTION_HEIGHT}px, #f0f0f0 {CAPTION_HEIGHT}px" if gtk4 else "#f0f0f0, #f0f0f0"
-    rules.append(rule(window, background_color="transparent",
-                      background_image=f"linear-gradient(to bottom, {clear_band})"))
+    rules.append(
+        rule(window, background_color="transparent", background_image=f"linear-gradient(to bottom, {clear_band})")
+    )
     # Flat DWM glass over the black VM backdrop measures (9,15,20) and
     # (3,6,8). Use translucent Sky tints so the desktop still contributes.
     pixel = css_pixels(1, dpi)
-    for state, pseudo, tint in (("active", ":not(:backdrop)", "rgba(115,192,255,0.078431)"),
-                                ("inactive", ":backdrop", "rgba(96,192,255,0.031373)")):
+    for state, pseudo, tint in (
+        ("active", ":not(:backdrop)", "rgba(115,192,255,0.078431)"),
+        ("inactive", ":backdrop", "rgba(96,192,255,0.031373)"),
+    ):
         outer, highlight = (palette.FRAME_LINES[layer][state] for layer in ("outer", "highlight"))
-        rim = ", ".join(f"inset 0 {depth * pixel:.6f}px alpha({ink}, {alpha / 255:.6f})"
-                        for depth, (ink, alpha) in enumerate((outer, highlight), 1))
+        rim = ", ".join(
+            f"inset 0 {depth * pixel:.6f}px alpha({ink}, {alpha / 255:.6f})"
+            for depth, (ink, alpha) in enumerate((outer, highlight), 1)
+        )
         rules.append(rule(f"{window} > headerbar.titlebar{pseudo}", background=tint, box_shadow=rim))
     header = f"{window} > headerbar.titlebar"
     rules.append(rule(header, padding_left="0") if gtk4 else rule(header, padding="0"))
-    rules.append(rule(f"{header} .title", color="#101010", font_size="12px", font_weight="normal",
-                      margin="0", padding="0", text_shadow="0 0 3px white, 0 0 6px white, 0 0 9px white"))
+    rules.append(
+        rule(
+            f"{header} .title",
+            color="#101010",
+            font_size="12px",
+            font_weight="normal",
+            margin="0",
+            padding="0",
+            text_shadow="0 0 3px white, 0 0 6px white, 0 0 9px white",
+        )
+    )
     if gtk4:
         rules.append(rule(f"{header} windowcontrols button", background_position=f"center {GTK4_CAPTION_TOP}px"))
         if dpi == NATIVE_CAPTION_DPI:

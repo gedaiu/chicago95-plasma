@@ -615,8 +615,10 @@ def test_warm_start_button_click_can_toggle_without_loading_qt(startmenu, tmp_pa
     (tmp_path / "chicago95-startmenu.pid").write_text(str(os.getpid()))
     try:
         subprocess.run(
-            [sys.executable, "-S", startmenu.__file__], env={**os.environ, "XDG_RUNTIME_DIR": str(tmp_path)},
-            check=True, timeout=5,
+            [sys.executable, "-S", startmenu.__file__],
+            env={**os.environ, "XDG_RUNTIME_DIR": str(tmp_path)},
+            check=True,
+            timeout=5,
         )
     finally:
         signal.signal(signal.SIGUSR1, previous)
@@ -640,7 +642,8 @@ def test_panel_can_toggle_the_resident_menu_on_a_private_session_bus(startmenu, 
     subprocess.run(
         ["dbus-run-session", "--", "sh", "-ec", script, "test", startmenu.__file__],
         env={**os.environ, "HOME": str(tmp_path), "XDG_RUNTIME_DIR": str(tmp_path), "QT_QPA_PLATFORM": "offscreen"},
-        check=True, timeout=30,
+        check=True,
+        timeout=30,
     )
 
 

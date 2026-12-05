@@ -10,7 +10,9 @@ button {
   border-radius: 3.6px;
   background-clip: padding-box;
   background-image: linear-gradient(to bottom, #f7f7f7, #e8e8e8 49%, #dcdcdc 50%, #cfcfcf);
-  box-shadow: inset 0 0 0 1px #707070, inset 0 0 0 2px #fafafa;
+  box-shadow:
+    inset 0 0 0 1px #707070,
+    inset 0 0 0 2px #fafafa;
   color: #151515;
   text-shadow: none;
 }
@@ -21,24 +23,32 @@ button.text-button:not(.flat) {
   padding-bottom: 2px;
 }
 button.text-button.default:not(.flat):not(:active):not(:checked) {
-  box-shadow: inset 0 0 0 1px #3c7fb1, inset 0 0 0 2px #40d7fc,
-              inset 0 0 0 3px #d2eef6;
+  box-shadow:
+    inset 0 0 0 1px #3c7fb1,
+    inset 0 0 0 2px #40d7fc,
+    inset 0 0 0 3px #d2eef6;
   background-image: linear-gradient(to bottom, #f0f3f5, #e8edf0 49%, #d6e2e9 50%, #c8d5dd);
 }
 button.text-button:active:not(.flat),
 button.text-button:checked:not(.flat) {
   background-color: transparent;
   border-color: transparent;
-  box-shadow: inset 0 0 0 1px #2c628b, inset 0 0 0 2px #9eb0ba;
+  box-shadow:
+    inset 0 0 0 1px #2c628b,
+    inset 0 0 0 2px #9eb0ba;
   background-image: linear-gradient(to bottom, #e5f4fc, #c4e5f6 51%, #98d2ef 52%, #68b3db);
 }
 button:hover {
-  box-shadow: inset 0 0 0 1px #3c7fb1, inset 0 0 0 2px #e9f6ff;
+  box-shadow:
+    inset 0 0 0 1px #3c7fb1,
+    inset 0 0 0 2px #e9f6ff;
   background-image: linear-gradient(to bottom, #eaf6fd, #d9effc 49%, #bee5fc 50%, #a7d9f5);
 }
 button:active,
 button:checked {
-  box-shadow: inset 0 0 0 1px #2c628b, inset 0 0 0 2px #c4e5f6;
+  box-shadow:
+    inset 0 0 0 1px #2c628b,
+    inset 0 0 0 2px #c4e5f6;
   background-image: linear-gradient(to bottom, #c4e5f6, #98d2ef);
 }
 entry,
@@ -126,7 +136,8 @@ menubar {
   background: linear-gradient(to bottom, #fefeff, #e5eaf5 31%, #d3daed 31%, #d3daed 49%, #e1e6f6);
   border-bottom: 1px solid #b6bccc;
 }
-menubar > menuitem, menubar > item {
+menubar > menuitem,
+menubar > item {
   padding-top: 1px;
   padding-bottom: 1px;
   min-height: 0;
@@ -138,8 +149,15 @@ statusbar {
 .statusbar,
 statusbar > box {
   background-color: #f1eded;
-  background-image: linear-gradient(to bottom,
-    #919191 3.8%, white 3.8%, white 6.7%, #f1eded 6.7%, #f1eded 96.7%, white 96.7%);
+  background-image: linear-gradient(
+    to bottom,
+    #919191 3.8%,
+    white 3.8%,
+    white 6.7%,
+    #f1eded 6.7%,
+    #f1eded 96.7%,
+    white 96.7%
+  );
 }
 /* GtkStatusbar's built-in outer and message-area margins are widget properties. */
 statusbar > frame {
@@ -147,7 +165,10 @@ statusbar > frame {
   border: none;
   border-radius: 0;
   background-color: #f1eded;
-  box-shadow: inset 0 2px white, inset 0 1px #919191, inset 0 -1px white;
+  box-shadow:
+    inset 0 2px white,
+    inset 0 1px #919191,
+    inset 0 -1px white;
 }
 statusbar > frame > box {
   margin: -2px -2px -3px;
@@ -171,12 +192,15 @@ row:selected {
   background-color: #3399ff;
   color: white;
 }
-toolbar, .toolbar {
+toolbar,
+.toolbar {
   padding: 0;
   background: #f0f0f0;
   border: none;
 }
-toolbar button.flat, headerbar button.flat, .toolbar button.flat {
+toolbar button.flat,
+headerbar button.flat,
+.toolbar button.flat {
   background: transparent;
   box-shadow: none;
   border: 1px solid transparent;
@@ -196,21 +220,28 @@ scale slider {
   min-height: 18px;
   padding: 0;
 }
-toolbar button.flat:hover, headerbar button.flat:hover, .toolbar button.flat:hover {
+toolbar button.flat:hover,
+headerbar button.flat:hover,
+.toolbar button.flat:hover {
   background: linear-gradient(to bottom, #f1f8fe, #d9eaf7);
   border-color: #a6c7df;
 }
-.view:selected, .navigation-sidebar row:selected {
+.view:selected,
+.navigation-sidebar row:selected {
   background-color: #cce8ff;
   color: #152e40;
 }
 /* Explorer's toolbar and Places pane use coloured icons, including the arrows inside the navigation orbs. */
-toolbar image, headerbar image, placessidebar image, .navigation-sidebar image {
+toolbar image,
+headerbar image,
+placessidebar image,
+.navigation-sidebar image {
   -gtk-icon-style: regular;
 }
 
 checkbutton > check,
-checkbutton > check:checked, checkbutton > check:indeterminate {
+checkbutton > check:checked,
+checkbutton > check:indeterminate {
   min-width: 11px;
   min-height: 11px;
   padding: 0;
@@ -219,7 +250,9 @@ checkbutton > check:checked, checkbutton > check:indeterminate {
   box-shadow: inset 0 0 0 1px #f4f4f4;
   -gtk-icon-source: none;
 }
-checkbutton > check { border-radius: 0; }
+checkbutton > check {
+  border-radius: 0;
+}
 checkbutton:hover > check,
 checkbutton:hover > check:checked,
 checkbutton:hover > check:indeterminate {
@@ -232,8 +265,12 @@ checkbutton:active > check:indeterminate {
   background: linear-gradient(135deg, #5eb6f7, #b4e3fc 55%, #e0f4fe);
   border-color: #2c628b;
 }
-checkbutton > check:checked { -gtk-icon-source: url("gtk-4.0/indicators/check.svg"); }
-checkbutton > check:indeterminate { -gtk-icon-source: url("gtk-4.0/indicators/mixed.svg"); }
+checkbutton > check:checked {
+  -gtk-icon-source: url("gtk-4.0/indicators/check.svg");
+}
+checkbutton > check:indeterminate {
+  -gtk-icon-source: url("gtk-4.0/indicators/mixed.svg");
+}
 checkbutton:disabled > check,
 checkbutton:disabled > check:checked,
 checkbutton:disabled > check:indeterminate {
@@ -241,34 +278,55 @@ checkbutton:disabled > check:indeterminate {
   border-color: #b1b1b1;
 }
 /* The 12px circular well is offset inside a 13px Windows radio-button cell. */
-checkbutton > radio, radiobutton > radio {
-  min-width: 13px; min-height: 13px; border: 0; padding: 0;
-  border-radius: 0; box-shadow: none; -gtk-icon-source: none;
-  background: transparent -gtk-scaled(url("gtk-4.0/indicators/radio-normal.svg"), url("gtk-4.0/indicators/radio-normal@2x.svg")) center / 13px 13px no-repeat;
+checkbutton > radio,
+radiobutton > radio {
+  min-width: 13px;
+  min-height: 13px;
+  border: 0;
+  padding: 0;
+  border-radius: 0;
+  box-shadow: none;
+  -gtk-icon-source: none;
+  background: transparent -gtk-scaled(
+      url("gtk-4.0/indicators/radio-normal.svg"),
+      url("gtk-4.0/indicators/radio-normal@2x.svg")
+    ) center / 13px 13px no-repeat;
 }
-checkbutton:hover > radio, radiobutton:hover > radio {
+checkbutton:hover > radio,
+radiobutton:hover > radio {
   background-image: url("gtk-4.0/indicators/radio-hover.svg");
 }
-checkbutton:active > radio, radiobutton:active > radio {
+checkbutton:active > radio,
+radiobutton:active > radio {
   background-image: url("gtk-4.0/indicators/radio-pressed.svg");
 }
-checkbutton:disabled > radio, radiobutton:disabled > radio {
+checkbutton:disabled > radio,
+radiobutton:disabled > radio {
   background-image: url("gtk-4.0/indicators/radio-disabled.svg");
 }
-checkbutton > radio:checked, radiobutton > radio:checked {
-  -gtk-icon-source: none; color: transparent;
-  background-image: -gtk-scaled(url("gtk-4.0/indicators/radio-checked-normal.svg"), url("gtk-4.0/indicators/radio-checked-normal@2x.svg"));
+checkbutton > radio:checked,
+radiobutton > radio:checked {
+  -gtk-icon-source: none;
+  color: transparent;
+  background-image: -gtk-scaled(
+    url("gtk-4.0/indicators/radio-checked-normal.svg"),
+    url("gtk-4.0/indicators/radio-checked-normal@2x.svg")
+  );
 }
-checkbutton:hover > radio:checked, radiobutton:hover > radio:checked {
+checkbutton:hover > radio:checked,
+radiobutton:hover > radio:checked {
   background-image: url("gtk-4.0/indicators/radio-checked-hover.svg");
 }
-checkbutton:active > radio:checked, radiobutton:active > radio:checked {
+checkbutton:active > radio:checked,
+radiobutton:active > radio:checked {
   background-image: url("gtk-4.0/indicators/radio-checked-pressed.svg");
 }
-checkbutton:disabled > radio:checked, radiobutton:disabled > radio:checked {
+checkbutton:disabled > radio:checked,
+radiobutton:disabled > radio:checked {
   background-image: url("gtk-4.0/indicators/radio-checked-disabled.svg");
 }
-button:disabled, entry:disabled {
+button:disabled,
+entry:disabled {
   color: #838383;
   background: #f4f4f4;
   border-color: #adb2b5;
@@ -278,7 +336,9 @@ button:disabled, entry:disabled {
 button:disabled {
   border-color: transparent;
   background-clip: padding-box;
-  box-shadow: inset 0 0 0 1px #adb2b5, inset 0 0 0 2px #fcfcfc;
+  box-shadow:
+    inset 0 0 0 1px #adb2b5,
+    inset 0 0 0 2px #fcfcfc;
 }
 entry:disabled {
   background: #f0f0f0;
@@ -300,11 +360,26 @@ progressbar progress {
   border-radius: 0;
   background: linear-gradient(to bottom, #cdffcd, #9ceeac 49%, #00d328 50%, #1ce233);
 }
-progressbar.horizontal trough, progressbar.horizontal progress { min-height: 12px; min-width: 0; }
-progressbar.vertical trough, progressbar.vertical progress { min-width: 12px; min-height: 0; }
-progressbar.vertical trough { background-image: linear-gradient(to right, #fcfcfc, #dbdbdb 49%, #cacaca 50%, #eaeaea); }
-progressbar.vertical progress { background-image: linear-gradient(to right, #cdffcd, #9ceeac 49%, #00d328 50%, #1ce233); }
-notebook > header { background: #f0f0f0; box-shadow: none; }
+progressbar.horizontal trough,
+progressbar.horizontal progress {
+  min-height: 12px;
+  min-width: 0;
+}
+progressbar.vertical trough,
+progressbar.vertical progress {
+  min-width: 12px;
+  min-height: 0;
+}
+progressbar.vertical trough {
+  background-image: linear-gradient(to right, #fcfcfc, #dbdbdb 49%, #cacaca 50%, #eaeaea);
+}
+progressbar.vertical progress {
+  background-image: linear-gradient(to right, #cdffcd, #9ceeac 49%, #00d328 50%, #1ce233);
+}
+notebook > header {
+  background: #f0f0f0;
+  box-shadow: none;
+}
 notebook > header > tabs > tab {
   min-height: 19px;
   padding: 0 7px;
@@ -315,52 +390,87 @@ notebook > header > tabs > tab {
   background: linear-gradient(#fcfcfc, #ebebeb 49%, #ddd 50%, #cfcfcf);
   box-shadow: inset 0 0 0 1px #ffffff;
 }
-notebook > header > tabs > tab:hover { border-color: #3c7fb1; background: linear-gradient(#eaf6fd, #bee5fc); }
-notebook > header > tabs > tab:checked { background: white; box-shadow: none; }
-notebook > header.top > tabs > tab:checked { border-bottom-color: white; }
-notebook > header.bottom > tabs > tab:checked { border-top-color: white; }
-notebook > header.left > tabs > tab:checked { border-right-color: white; }
-notebook > header.right > tabs > tab:checked { border-left-color: white; }
-notebook > header > tabs > tab:disabled { color: #838383; background: #f4f4f4; }
+notebook > header > tabs > tab:hover {
+  border-color: #3c7fb1;
+  background: linear-gradient(#eaf6fd, #bee5fc);
+}
+notebook > header > tabs > tab:checked {
+  background: white;
+  box-shadow: none;
+}
+notebook > header.top > tabs > tab:checked {
+  border-bottom-color: white;
+}
+notebook > header.bottom > tabs > tab:checked {
+  border-top-color: white;
+}
+notebook > header.left > tabs > tab:checked {
+  border-right-color: white;
+}
+notebook > header.right > tabs > tab:checked {
+  border-left-color: white;
+}
+notebook > header > tabs > tab:disabled {
+  color: #838383;
+  background: #f4f4f4;
+}
 
 /* The Windows thumb reserves one pixel outside the rim. The transverse
    gradient paints the two bevel highlights and the split in the glossy face. */
-scrollbar trough { background: #f0f0f0; border-radius: 0; }
-scrollbar slider {
-  margin: 1px; padding: 0; border: 1px solid #969696; border-radius: 2.5px;
-  background-position: center; background-repeat: no-repeat;
-  background-size: auto, 100% 100%;
-  background-origin: padding-box; background-clip: padding-box;
+scrollbar trough {
+  background: #f0f0f0;
+  border-radius: 0;
 }
-scrollbar slider:hover { border-color: #3c7fb1 #356f9b #346e99 #3c7fb1; }
-scrollbar slider:active { border-color: #18598a; }
+scrollbar slider {
+  margin: 1px;
+  padding: 0;
+  border: 1px solid #969696;
+  border-radius: 2.5px;
+  background-position: center;
+  background-repeat: no-repeat;
+  background-size:
+    auto,
+    100% 100%;
+  background-origin: padding-box;
+  background-clip: padding-box;
+}
+scrollbar slider:hover {
+  border-color: #3c7fb1 #356f9b #346e99 #3c7fb1;
+}
+scrollbar slider:active {
+  border-color: #18598a;
+}
 scrollbar.horizontal slider {
-  min-height: 13px; min-width: 15px;
-  box-shadow: inset 1px 0 #f2f2f2, inset -1px 0 #eaeaea;
-  background-image: url("gtk-4.0/indicators/grip-horizontal.svg"),
-    url("gtk-4.0/indicators/thumb-horizontal.svg");
+  min-height: 13px;
+  min-width: 15px;
+  box-shadow:
+    inset 1px 0 #f2f2f2,
+    inset -1px 0 #eaeaea;
+  background-image: url("gtk-4.0/indicators/grip-horizontal.svg"), url("gtk-4.0/indicators/thumb-horizontal.svg");
 }
 scrollbar.horizontal slider:hover {
-  box-shadow: inset 1px 0 #fbfdfe, inset -1px 0 #dbdddf;
-  background-image: url("gtk-4.0/indicators/grip-horizontal.svg"),
-    url("gtk-4.0/indicators/thumb-horizontal-hover.svg");
+  box-shadow:
+    inset 1px 0 #fbfdfe,
+    inset -1px 0 #dbdddf;
+  background-image: url("gtk-4.0/indicators/grip-horizontal.svg"), url("gtk-4.0/indicators/thumb-horizontal-hover.svg");
 }
 scrollbar.horizontal slider:active {
-  background-image: url("gtk-4.0/indicators/grip-horizontal.svg"),
-    url("gtk-4.0/indicators/thumb-horizontal-active.svg");
+  background-image: url("gtk-4.0/indicators/grip-horizontal.svg"), url("gtk-4.0/indicators/thumb-horizontal-active.svg");
 }
 scrollbar.vertical slider {
-  min-width: 13px; min-height: 15px;
-  box-shadow: inset 0 1px #f2f2f2, inset 0 -1px #eaeaea;
-  background-image: url("gtk-4.0/indicators/grip-vertical.svg"),
-    url("gtk-4.0/indicators/thumb-vertical.svg");
+  min-width: 13px;
+  min-height: 15px;
+  box-shadow:
+    inset 0 1px #f2f2f2,
+    inset 0 -1px #eaeaea;
+  background-image: url("gtk-4.0/indicators/grip-vertical.svg"), url("gtk-4.0/indicators/thumb-vertical.svg");
 }
 scrollbar.vertical slider:hover {
-  box-shadow: inset 0 1px #fbfdfe, inset 0 -1px #dbdddf;
-  background-image: url("gtk-4.0/indicators/grip-vertical.svg"),
-    url("gtk-4.0/indicators/thumb-vertical-hover.svg");
+  box-shadow:
+    inset 0 1px #fbfdfe,
+    inset 0 -1px #dbdddf;
+  background-image: url("gtk-4.0/indicators/grip-vertical.svg"), url("gtk-4.0/indicators/thumb-vertical-hover.svg");
 }
 scrollbar.vertical slider:active {
-  background-image: url("gtk-4.0/indicators/grip-vertical.svg"),
-    url("gtk-4.0/indicators/thumb-vertical-active.svg");
+  background-image: url("gtk-4.0/indicators/grip-vertical.svg"), url("gtk-4.0/indicators/thumb-vertical-active.svg");
 }

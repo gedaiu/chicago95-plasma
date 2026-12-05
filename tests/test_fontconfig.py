@@ -66,7 +66,8 @@ def test_smoothing_can_override_native_xp_tahoma_without_affecting_other_fonts(t
     def match(family, environment):
         return subprocess.check_output(
             ["fc-match", "-f", "%{family[0]}|%{antialias}|%{rgba}", f"{family}:pixelsize=11"],
-            env=environment, text=True,
+            env=environment,
+            text=True,
         )
 
     environment = fontconfig_environment(tmp_path, native)
@@ -88,8 +89,11 @@ def test_thunar_monochrome_hinting_only_applies_to_small_tahoma(tmp_path):
         )
 
     small = "Tahoma:prgname=thunar:pixelsize=17"
-    controls = ("Tahoma:prgname=other:pixelsize=17", "Tahoma:prgname=thunar:pixelsize=30",
-                "DejaVu Sans:prgname=thunar:pixelsize=17")
+    controls = (
+        "Tahoma:prgname=other:pixelsize=17",
+        "Tahoma:prgname=thunar:pixelsize=30",
+        "DejaVu Sans:prgname=thunar:pixelsize=17",
+    )
     env = fontconfig_environment(tmp_path)
     if not match(small).startswith("Tahoma|"):
         pytest.skip("Requires the imported Tahoma font")

@@ -39,14 +39,22 @@ Rectangle {
         booting = true;
         textBoot = !luna && !postXp;
         textBootProgress = 0;
-        if (textBoot) textFill.start();
-        else bitmapTimer.start();
+        if (textBoot)
+            textFill.start();
+        else
+            bitmapTimer.start();
     }
     NumberAnimation {
         id: textFill
-        target: root; property: "textBootProgress"
-        from: 0; to: 1; duration: root.textBootDuration
-        onFinished: { root.textBoot = false; bitmapTimer.start(); }
+        target: root
+        property: "textBootProgress"
+        from: 0
+        to: 1
+        duration: root.textBootDuration
+        onFinished: {
+            root.textBoot = false;
+            bitmapTimer.start();
+        }
     }
     Timer {
         id: bitmapTimer
@@ -68,7 +76,11 @@ Rectangle {
         anchors.verticalCenterOffset: -parent.height * 0.14
         scale: Math.min(root.sessionScale, parent.width / (width + 12), parent.height / (height + 12))
         sourceComponent: Component {
-            StartupStatus { statusText: root.sessionStatus; banner: root.statusBanner; stripPhase: root.statusStripPhase }
+            StartupStatus {
+                statusText: root.sessionStatus
+                banner: root.statusBanner
+                stripPhase: root.statusStripPhase
+            }
         }
     }
 
@@ -83,14 +95,11 @@ Rectangle {
     }
 
     readonly property bool modern: booting && Settings.style === "2000"
-    readonly property bool stock2000: modern && Settings.brandText === "Windows 2000"
-        && Settings.company === "Microsoft" && !Settings.companyLogo
-        && (!Settings.brandLogo || /(?:waving-flag|logo-flag-16)\.png$/.test(Settings.brandLogo))
+    readonly property bool stock2000: modern && Settings.brandText === "Windows 2000" && Settings.company === "Microsoft" && !Settings.companyLogo && (!Settings.brandLogo || /(?:waving-flag|logo-flag-16)\.png$/.test(Settings.brandLogo))
     readonly property bool luna: booting && Settings.style === "luna"
     readonly property bool postXp: booting && ["vista", "7", "8", "8.1", "10", "11"].indexOf(Settings.style) !== -1
     readonly property bool classic: booting && !modern && !luna && !postXp
-    readonly property bool win95Picture: Settings.picture === "images/background.png"
-        || Settings.picture.endsWith("/chicago95.splashscreen/contents/splash/images/background.png")
+    readonly property bool win95Picture: Settings.picture === "images/background.png" || Settings.picture.endsWith("/chicago95.splashscreen/contents/splash/images/background.png")
     readonly property bool welcome: !booting && Settings.logonStyle === "luna"
     readonly property real unit: height / 480
     readonly property real layoutX: (width - 640 * unit) / 2  // the 640-wide layout, centred ("left" is taken by Item)
@@ -411,12 +420,13 @@ Rectangle {
             height: win2000Artwork.height * (10 / 480)
             clip: true
             property real phase: 0
-            readonly property int step: root.bootStripStep >= 0 ? root.bootStripStep % 160
-                : Math.min(159, Math.floor(phase * 160))
+            readonly property int step: root.bootStripStep >= 0 ? root.bootStripStep % 160 : Math.min(159, Math.floor(phase * 160))
 
             SequentialAnimation {
                 running: win2000BootStrip.visible && root.bootStripStep < 0
-                PauseAnimation { duration: 328 }
+                PauseAnimation {
+                    duration: 328
+                }
                 NumberAnimation {
                     target: win2000BootStrip
                     property: "phase"

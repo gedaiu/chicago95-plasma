@@ -75,10 +75,11 @@ def radio_capture_layout(radio, colour):
     if V4:
         marker.add_css_class("capture-marker")
         provider = Gtk.CssProvider()
-        css = ".capture-marker { background: #%02x%02x%02x; }" % colour
+        css = ".capture-marker {{ background: #{:02x}{:02x}{:02x}; }}".format(*colour)
         provider.load_from_data(css.encode())
         marker.get_style_context().add_provider(provider, Gtk.STYLE_PROVIDER_PRIORITY_USER)
     else:
+
         def draw_marker(_widget, painter):
             painter.set_source_rgb(*(channel / 255 for channel in colour))
             painter.paint()
@@ -800,9 +801,16 @@ def main():
         cancellation = evidence
         button.connect("clicked", lambda *_: evidence.update(clicked=True))
         subprocess_args = [
-            sys.executable, str(Path(__file__).with_name("eis_pointer.py")),
-            f"move:{x},{y}", "wait:0.3", "press:left", "wait:0.6",
-            f"move:{away_x},{away_y}", "wait:0.4", "release:left", "wait:0.5",
+            sys.executable,
+            str(Path(__file__).with_name("eis_pointer.py")),
+            f"move:{x},{y}",
+            "wait:0.3",
+            "press:left",
+            "wait:0.6",
+            f"move:{away_x},{away_y}",
+            "wait:0.4",
+            "release:left",
+            "wait:0.5",
         ]
         pointer = subprocess.Popen(subprocess_args)
         deadline = time.monotonic() + 15
@@ -816,8 +824,11 @@ def main():
                 pointer.wait()
             flags = button.get_state_flags()
             evidence["cancelled"] = bool(
-                pointer.returncode == 0 and evidence["pressed"] and not evidence["clicked"]
-                and window.get_mapped() and not window.is_maximized()
+                pointer.returncode == 0
+                and evidence["pressed"]
+                and not evidence["clicked"]
+                and window.get_mapped()
+                and not window.is_maximized()
                 and not flags & (Gtk.StateFlags.ACTIVE | Gtk.StateFlags.PRELIGHT)
             )
             if not evidence["cancelled"]:
@@ -949,7 +960,9 @@ def main():
                     if time.monotonic() < caption_deadline:
                         return True
                     loop.quit()
-                    raise RuntimeError(f"The compositor did not present the GTK window for {label}. Last frame: {screen}")
+                    raise RuntimeError(
+                        f"The compositor did not present the GTK window for {label}. Last frame: {screen}"
+                    )
                 caption_crops[label]["compositor"] = screen.name
                 caption_crops[label]["marker"] = "#{:02x}{:02x}{:02x}".format(*marker)
                 if CANCELLATION_CAPTURES:

@@ -108,7 +108,10 @@ def test_kwin_restored_frame_uses_vm_margins_at_144_dpi(qt_app, tmp_path):
     frame = call(engine, "metrics", 3, 1, scale)
     left, top = native["client"][:2]
     assert [frame[key] * scale for key in ("borderLeft", "borderRight", "borderBottom", "borderTop")] == [
-        left, left, left, top
+        left,
+        left,
+        left,
+        top,
     ]
     assert frame["borderLeftMaximized"] == 0
     assert call(engine, "metrics", 0, 1, scale)["borderLeft"] == 0

@@ -172,7 +172,9 @@ class LunaAppearancePreview(QWidget):
         if self.property_sheet:
             painter.setPen(QColor("#b4b3a4"))
             painter.drawRect(self.rect().adjusted(0, 0, -1, -1))
-        inactive, active, message = self.SHEET_WINDOWS if self.property_sheet else (self.INACTIVE, self.ACTIVE, self.MESSAGE)
+        inactive, active, message = (
+            self.SHEET_WINDOWS if self.property_sheet else (self.INACTIVE, self.ACTIVE, self.MESSAGE)
+        )
         self.window(painter, inactive, "Inactive Window", PALETTE["title_inactive"], 3, False)
         self.active_title = self.window(painter, active, "Active Window", PALETTE["title_active"], 3, True)
         if self.property_sheet:
@@ -260,7 +262,9 @@ class LunaAppearancePreview(QWidget):
         if self.property_sheet:
             option.rect = QRect(rect.left() + 29, rect.top() + 42, 62, 22)
         else:
-            painter.drawText(rect.adjusted(10, PREVIEW_TITLE_HEIGHT + 6, 0, 0), Qt.AlignTop | Qt.AlignLeft, "Message Text")
+            painter.drawText(
+                rect.adjusted(10, PREVIEW_TITLE_HEIGHT + 6, 0, 0), Qt.AlignTop | Qt.AlignLeft, "Message Text"
+            )
             option.rect = QRect(rect.center().x() - 37, rect.bottom() - 30, 75, 23)
         option.state = QStyle.State_Enabled
         option.features = QStyleOptionButton.DefaultButton

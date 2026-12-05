@@ -1,4 +1,5 @@
 """GTK3 paints artwork on the integer backing grid before compositing."""
+
 from xml.etree import ElementTree
 
 import pytest
@@ -14,14 +15,17 @@ def test_fractional_checkbox_backing_phase(look, y, state):
     group = root.find("{http://www.w3.org/2000/svg}g")
     assert group.get("transform") == f"translate({gtk3_backing_half_pixel(120):g} {y:g})"
     _, single_density = classic_checkbox_svg(look, state, dpi=120)
-    assert 'translate(0.3125' not in single_density
+    assert "translate(0.3125" not in single_density
 
 
-@pytest.mark.parametrize("theme,dpi,shade,width", [
-    ("Chicago95", 120, "@border_shade", "0.625px"),
-    ("Chicago95Luna", 120, "#aca899", "0.8px"),
-    ("Chicago95Aero", 144, "#a0a0a0", "0.5px"),
-])
+@pytest.mark.parametrize(
+    "theme,dpi,shade,width",
+    [
+        ("Chicago95", 120, "@border_shade", "0.625px"),
+        ("Chicago95Luna", 120, "#aca899", "0.8px"),
+        ("Chicago95Aero", 144, "#a0a0a0", "0.5px"),
+    ],
+)
 def test_fractional_etched_separator(theme, dpi, shade, width):
     from gtk_geometry import gtk3_etched_separator_css
 
@@ -56,7 +60,7 @@ def test_fractional_combo_arrow_has_native_strokes_and_separate_canvas(tmp_path)
     assert normal not in original and disabled not in original
     root = ElementTree.parse(normal).getroot()
     assert (root.get("width"), root.get("height"), root.get("viewBox")) == ("32", "34", "0 0 20 21.25")
-    assert 'translate(0.625 0.3125)' in normal.read_text()
+    assert "translate(0.625 0.3125)" in normal.read_text()
     assert normal.as_uri() in classic_gtk3_controls_css(tmp_path, dpi=120)
     assert normal.as_uri() not in classic_gtk3_controls_css(tmp_path, dpi=96)
 

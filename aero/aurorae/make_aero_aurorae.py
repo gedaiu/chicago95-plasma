@@ -207,7 +207,7 @@ def glyph_markup(kind, colours, prefix="g", origin=(0, 0), *, optical=False):
     if optical:
         first, shades = CAPTION_INK_96[kind]
         knots = "".join(
-            f'<stop offset="{(row + .5) / height:g}" stop-color="#{shade:02x}{shade:02x}{shade:02x}"/>'
+            f'<stop offset="{(row + 0.5) / height:g}" stop-color="#{shade:02x}{shade:02x}{shade:02x}"/>'
             for row, shade in enumerate(shades, first)
         )
         start = 0
@@ -390,7 +390,9 @@ def decoration_svg(*, native_glass=False):
             mask(4 * step),
         ]
     )
-    return f'<svg xmlns="http://www.w3.org/2000/svg" width="{5 * step}" height="{FRAME_H}">\n{definitions}{body}\n</svg>\n'
+    return (
+        f'<svg xmlns="http://www.w3.org/2000/svg" width="{5 * step}" height="{FRAME_H}">\n{definitions}{body}\n</svg>\n'
+    )
 
 
 # Aurorae's button states, each a (window, Windows 7 state) of the atlas.
@@ -520,25 +522,52 @@ def caption_rim(left, top, right, bottom, left_radius, right_radius, *, left_edg
 # Row indices refer to the 30-pixel native face before scaling.
 LARGE_ACTIVE_FACE = {
     "minimize": (
-        (0, "#FCFCFC", 255), (1, "#F4F4F4", 157), (3, "#F4F4F4", 156),
-        (6, "#DEDEDF", 133), (9, "#D3D3D3", 123), (12, "#CFCFCF", 119),
-        (13, "#B0B0B0", 99), (14, "#7F7F7F", 77), (15, "#323132", 58),
-        (17, "#1B1A1B", 53), (21, "#131319", 52), (24, "#52566D", 68),
-        (26, "#888FA7", 77), (27, "#E5E7EF", 146), (28, "#010101", 154),
+        (0, "#FCFCFC", 255),
+        (1, "#F4F4F4", 157),
+        (3, "#F4F4F4", 156),
+        (6, "#DEDEDF", 133),
+        (9, "#D3D3D3", 123),
+        (12, "#CFCFCF", 119),
+        (13, "#B0B0B0", 99),
+        (14, "#7F7F7F", 77),
+        (15, "#323132", 58),
+        (17, "#1B1A1B", 53),
+        (21, "#131319", 52),
+        (24, "#52566D", 68),
+        (26, "#888FA7", 77),
+        (27, "#E5E7EF", 146),
+        (28, "#010101", 154),
         (29, "#FDFDFD", 164),
     ),
     "maximize": (
-        (0, "#FCFCFC", 255), (1, "#F6F6F6", 174), (3, "#F5F5F5", 174),
-        (7, "#E2E2E2", 153), (12, "#DADADA", 145), (13, "#C7C7C7", 127),
-        (14, "#AAAAAA", 108), (15, "#7E7E7E", 89), (21, "#6C6D70", 79),
-        (23, "#737687", 85), (26, "#A8ADBF", 99), (27, "#EDEEF2", 160),
-        (28, "#262627", 183), (29, "#FDFDFD", 177),
+        (0, "#FCFCFC", 255),
+        (1, "#F6F6F6", 174),
+        (3, "#F5F5F5", 174),
+        (7, "#E2E2E2", 153),
+        (12, "#DADADA", 145),
+        (13, "#C7C7C7", 127),
+        (14, "#AAAAAA", 108),
+        (15, "#7E7E7E", 89),
+        (21, "#6C6D70", 79),
+        (23, "#737687", 85),
+        (26, "#A8ADBF", 99),
+        (27, "#EDEEF2", 160),
+        (28, "#262627", 183),
+        (29, "#FDFDFD", 177),
     ),
     "close": (
-        (0, "#FCFCFC", 255), (1, "#FDAFA1", 222), (6, "#F08A77", 221),
-        (9, "#ED816E", 221), (12, "#EC7F6B", 221), (15, "#D53418", 221),
-        (17, "#D43217", 221), (21, "#D3361A", 221), (23, "#D44C2E", 221),
-        (26, "#E17C5C", 221), (27, "#F4B8A6", 221), (28, "#582C23", 249),
+        (0, "#FCFCFC", 255),
+        (1, "#FDAFA1", 222),
+        (6, "#F08A77", 221),
+        (9, "#ED816E", 221),
+        (12, "#EC7F6B", 221),
+        (15, "#D53418", 221),
+        (17, "#D43217", 221),
+        (21, "#D3361A", 221),
+        (23, "#D44C2E", 221),
+        (26, "#E17C5C", 221),
+        (27, "#F4B8A6", 221),
+        (28, "#582C23", 249),
         (29, "#FEFEFE", 196),
     ),
 }
@@ -548,49 +577,88 @@ LARGE_ACTIVE_FACE = {
 LARGE_ACTIVE_JOINED_EDGES = {
     "minimize": {
         "right": (
-            (0, "#828282", 215), (1, "#808080", 210), (12, "#616161", 186),
-            (15, "#262625", 151), (21, "#1C1E1E", 146), (27, "#45454A", 157),
-            (28, "#232325", 181), (29, "#FDFDFD", 175),
+            (0, "#828282", 215),
+            (1, "#808080", 210),
+            (12, "#616161", 186),
+            (15, "#262625", 151),
+            (21, "#1C1E1E", 146),
+            (27, "#45454A", 157),
+            (28, "#232325", 181),
+            (29, "#FDFDFD", 175),
         ),
     },
     "maximize": {
         "left": (
-            (0, "#FCFCFC", 255), (1, "#FDFDFD", 215), (12, "#F2F2F2", 200),
-            (15, "#DFDEDF", 172), (21, "#DDDDDF", 169), (27, "#F8F8FA", 208),
-            (28, "#232325", 181), (29, "#FEFEFE", 175),
+            (0, "#FCFCFC", 255),
+            (1, "#FDFDFD", 215),
+            (12, "#F2F2F2", 200),
+            (15, "#DFDEDF", 172),
+            (21, "#DDDDDF", 169),
+            (27, "#F8F8FA", 208),
+            (28, "#232325", 181),
+            (29, "#FEFEFE", 175),
         ),
         "right": (
-            (0, "#FCFCFC", 255), (1, "#FAFBFA", 204), (12, "#ECECEC", 190),
-            (15, "#CECECF", 159), (21, "#CCCBCD", 155), (27, "#EEEFF4", 177),
-            (28, "#343434", 196), (29, "#FEFEFE", 190),
+            (0, "#FCFCFC", 255),
+            (1, "#FAFBFA", 204),
+            (12, "#ECECEC", 190),
+            (15, "#CECECF", 159),
+            (21, "#CCCBCD", 155),
+            (27, "#EEEFF4", 177),
+            (28, "#343434", 196),
+            (29, "#FEFEFE", 190),
         ),
     },
 }
 
 # The dark red divider is straight where Close meets Maximize.
 LARGE_CLOSE_DIVIDER = (
-    (0, "#946A61", 247), (1, "#94675E", 250), (6, "#8B4F44", 249), (12, "#89473C", 248),
-    (15, "#791907", 245), (21, "#781807", 245), (26, "#7E3023", 246), (27, "#883729", 246),
-    (28, "#5F2216", 248), (29, "#FEFEFE", 190),
+    (0, "#946A61", 247),
+    (1, "#94675E", 250),
+    (6, "#8B4F44", 249),
+    (12, "#89473C", 248),
+    (15, "#791907", 245),
+    (21, "#781807", 245),
+    (26, "#7E3023", 246),
+    (27, "#883729", 246),
+    (28, "#5F2216", 248),
+    (29, "#FEFEFE", 190),
 )
 
 # The red bevel inside the outer grey rim turns into the dark lower lip.
 LARGE_CLOSE_INNER_BEVEL = (
-    (0, "#5B4743", 255), (1, "#58433E", 253), (12, "#492D27", 251),
-    (15, "#380D04", 249), (21, "#370E05", 249), (25, "#491904", 247),
-    (28, "#582B23", 249), (29, "#582B23", 249),
+    (0, "#5B4743", 255),
+    (1, "#58433E", 253),
+    (12, "#492D27", 251),
+    (15, "#380D04", 249),
+    (21, "#370E05", 249),
+    (25, "#491904", 247),
+    (28, "#582B23", 249),
+    (29, "#582B23", 249),
 )
 
 LARGE_CLOSE_INNER_HIGHLIGHTS = (
     (
-        (0, "#FCFCFC", 255), (1, "#F3D8D3", 221), (6, "#EAC4BF", 221),
-        (12, "#E7BFB9", 220), (15, "#D59A92", 220), (21, "#D79992", 219),
-        (26, "#E1B9B2", 218), (27, "#F0DAD5", 218), (28, "#4D1F16", 248), (29, "#FDFDFD", 192),
+        (0, "#FCFCFC", 255),
+        (1, "#F3D8D3", 221),
+        (6, "#EAC4BF", 221),
+        (12, "#E7BFB9", 220),
+        (15, "#D59A92", 220),
+        (21, "#D79992", 219),
+        (26, "#E1B9B2", 218),
+        (27, "#F0DAD5", 218),
+        (28, "#4D1F16", 248),
+        (29, "#FDFDFD", 192),
     ),
     (
-        (0, "#FCFCFC", 255), (1, "#F1CFC9", 223), (6, "#E4B7B0", 224),
-        (12, "#E0B0A9", 222), (15, "#CC8279", 222), (21, "#CD8378", 223),
-        (26, "#A78E8D", 219), (29, "#FFFFFF", 132),
+        (0, "#FCFCFC", 255),
+        (1, "#F1CFC9", 223),
+        (6, "#E4B7B0", 224),
+        (12, "#E0B0A9", 222),
+        (15, "#CC8279", 222),
+        (21, "#CD8378", 223),
+        (26, "#A78E8D", 219),
+        (29, "#FFFFFF", 132),
     ),
 )
 
@@ -598,29 +666,54 @@ LARGE_CLOSE_INNER_HIGHLIGHTS = (
 # shown and hidden over three solid backgrounds. Each entry is a gradient
 # anchor at a physical row, with the glass colour and its opacity separated.
 LARGE_DISABLED_CLOSE_FACE = (
-    (0, "#FAFBFB", 166), (1, "#FBA89A", 121), (6, "#EC7E6B", 121),
-    (12, "#E87360", 121), (15, "#CC2305", 121), (19, "#CC2102", 121),
-    (21, "#CC2507", 121), (26, "#DA714F", 121), (27, "#F1B29F", 121),
-    (28, "#55271F", 222), (29, "#FDFDFD", 170),
+    (0, "#FAFBFB", 166),
+    (1, "#FBA89A", 121),
+    (6, "#EC7E6B", 121),
+    (12, "#E87360", 121),
+    (15, "#CC2305", 121),
+    (19, "#CC2102", 121),
+    (21, "#CC2507", 121),
+    (26, "#DA714F", 121),
+    (27, "#F1B29F", 121),
+    (28, "#55271F", 222),
+    (29, "#FDFDFD", 170),
 )
 LARGE_DISABLED_CLOSE_DIVIDER = (
-    (0, "#946A61", 224), (6, "#8A4E41", 223), (12, "#874637", 221),
-    (16, "#751101", 217), (21, "#761303", 217), (27, "#853426", 219), (28, "#5D2014", 222),
+    (0, "#946A61", 224),
+    (6, "#8A4E41", 223),
+    (12, "#874637", 221),
+    (16, "#751101", 217),
+    (21, "#761303", 217),
+    (27, "#853426", 219),
+    (28, "#5D2014", 222),
 )
 LARGE_DISABLED_CLOSE_BEVEL = (
-    (0, "#57423F", 225), (6, "#4C2F2B", 225), (12, "#472B25", 225),
-    (16, "#330900", 222), (22, "#340C04", 222), (25, "#481D17", 219),
+    (0, "#57423F", 225),
+    (6, "#4C2F2B", 225),
+    (12, "#472B25", 225),
+    (16, "#330900", 222),
+    (22, "#340C04", 222),
+    (25, "#481D17", 219),
     (28, "#55271F", 222),
 )
 LARGE_DISABLED_CLOSE_HIGHLIGHTS = (
     (
-        (0, "#FBFBFA", 164), (1, "#F4D5D1", 120), (6, "#EBC1B9", 120),
-        (12, "#E5B9B1", 121), (16, "#D39289", 121), (21, "#D39289", 121),
-        (26, "#DEB3AD", 122), (27, "#F0D7D3", 121),
+        (0, "#FBFBFA", 164),
+        (1, "#F4D5D1", 120),
+        (6, "#EBC1B9", 120),
+        (12, "#E5B9B1", 121),
+        (16, "#D39289", 121),
+        (21, "#D39289", 121),
+        (26, "#DEB3AD", 122),
+        (27, "#F0D7D3", 121),
     ),
     (
-        (0, "#FAFBFB", 166), (1, "#F1CAC4", 121), (6, "#E4B1A9", 121),
-        (12, "#E0A8A0", 120), (16, "#C3766C", 121), (21, "#C8786E", 121),
+        (0, "#FAFBFB", 166),
+        (1, "#F1CAC4", 121),
+        (6, "#E4B1A9", 121),
+        (12, "#E0A8A0", 120),
+        (16, "#C3766C", 121),
+        (21, "#C8786E", 121),
         (25, "#CB9E97", 121),
     ),
 )
@@ -642,7 +735,11 @@ def large_disabled_close_glyph(x, *, crisp=False):
 def caption_gradient(gradient_id, profile, height, *, keep_anchors=False):
     anchors, colours, alphas = zip(*profile, strict=True)
     return vertical_gradient(
-        gradient_id, list(zip(colours, alphas, strict=True)), anchors, height=height, keep_anchors=keep_anchors,
+        gradient_id,
+        list(zip(colours, alphas, strict=True)),
+        anchors,
+        height=height,
+        keep_anchors=keep_anchors,
     )
 
 
@@ -651,14 +748,25 @@ def caption_gradient(gradient_id, profile, height, *, keep_anchors=False):
 LARGE_MINIMIZE_BEVEL = (
     ((0, "#FDFDFD", 173), (3, "#FDFDFD", 175), (24, "#FDFDFD", 170), (29, "#FDFDFD", 175)),
     (
-        (0, "#0E0E0E", 162), (6, "#090909", 159), (12, "#050505", 156),
-        (21, "#020202", 155), (28, "#010101", 154), (29, "#010101", 154),
+        (0, "#0E0E0E", 162),
+        (6, "#090909", 159),
+        (12, "#050505", 156),
+        (21, "#020202", 155),
+        (28, "#010101", 154),
+        (29, "#010101", 154),
     ),
     (
-        (0, "#FCFCFC", 255), (1, "#FAFAFA", 198), (3, "#FAFAFA", 198),
-        (6, "#F2F2F2", 184), (12, "#EBEBEB", 176), (15, "#CBCBCB", 136),
-        (21, "#C5C5C8", 132), (26, "#DADEE3", 146), (27, "#EBEDF2", 157),
-        (28, "#0B0B0A", 159), (29, "#FDFDFD", 175),
+        (0, "#FCFCFC", 255),
+        (1, "#FAFAFA", 198),
+        (3, "#FAFAFA", 198),
+        (6, "#F2F2F2", 184),
+        (12, "#EBEBEB", 176),
+        (15, "#CBCBCB", 136),
+        (21, "#C5C5C8", 132),
+        (26, "#DADEE3", 146),
+        (27, "#EBEDF2", 157),
+        (28, "#0B0B0A", 159),
+        (29, "#FDFDFD", 175),
     ),
 )
 
@@ -670,9 +778,14 @@ def large_minimize_surface(width, prefix):
     radius = 7.85 * pixel
     borders = [
         caption_rim(
-            inset * pixel, 0, body_right if inset == 3 else width - pixel,
-            height - inset * pixel, radius - inset * pixel, 0,
-        ) + "Z"
+            inset * pixel,
+            0,
+            body_right if inset == 3 else width - pixel,
+            height - inset * pixel,
+            radius - inset * pixel,
+            0,
+        )
+        + "Z"
         for inset in range(4)
     ]
     paths = [outer + inner for outer, inner in zip(borders[:-1], borders[1:], strict=True)] + borders[-1:]
@@ -708,8 +821,8 @@ def large_maximize_sheen(width, prefix):
     pixel = height / 30
     definitions, shapes = [], []
     for name, top, bottom, shadow, shine, colour in (
-        ("Upper", pixel, height / 2, .008, .075, "#FFFFFF"),
-        ("Lower", height / 2, height - pixel, .025, .137, "#E4E5E3"),
+        ("Upper", pixel, height / 2, 0.008, 0.075, "#FFFFFF"),
+        ("Lower", height / 2, height - pixel, 0.025, 0.137, "#E4E5E3"),
     ):
         gradient = f"{prefix}{name}Sheen"
         definitions.append(
@@ -718,9 +831,7 @@ def large_maximize_sheen(width, prefix):
             f'<stop offset=".22" stop-color="{colour}" stop-opacity="0"/>'
             f'<stop offset="1" stop-color="{colour}" stop-opacity="{shine}"/></linearGradient>'
         )
-        shapes.append(
-            f'<path d="{rect(pixel, top, width - 2 * pixel, bottom - top)}" fill="url(#{gradient})"/>'
-        )
+        shapes.append(f'<path d="{rect(pixel, top, width - 2 * pixel, bottom - top)}" fill="url(#{gradient})"/>')
     rim = f"{prefix}RimSheen"
     definitions.append(
         f'<linearGradient id="{rim}" x2="1" y2="0">'
@@ -784,27 +895,69 @@ LARGE_MAXIMIZE_RIM = (
 LARGE_CLOSE_BANDS = {
     "hot": {
         27: (
-            (7, "#F1B779"), (9, "#F2C178"), (16, "#F6D775"), (18, "#F5D774"), (20, "#F6DB74"),
-            (29, "#F6DB74"), (36, "#F6D774"), (45, "#F6D675"), (50, "#F6DB74"), (56, "#F6D875"),
-            (61, "#F5CD76"), (66, "#F1BA7A"),
+            (7, "#F1B779"),
+            (9, "#F2C178"),
+            (16, "#F6D775"),
+            (18, "#F5D774"),
+            (20, "#F6DB74"),
+            (29, "#F6DB74"),
+            (36, "#F6D774"),
+            (45, "#F6D675"),
+            (50, "#F6DB74"),
+            (56, "#F6D875"),
+            (61, "#F5CD76"),
+            (66, "#F1BA7A"),
         ),
         28: (
-            (7, "#B55F41"), (13, "#C86D48"), (17, "#CC6F4A"), (22, "#CE714A"), (49, "#CD714A"),
-            (50, "#CD6F4A"), (55, "#CB704B"), (58, "#C96F47"), (61, "#C36B45"), (63, "#BC6644"),
+            (7, "#B55F41"),
+            (13, "#C86D48"),
+            (17, "#CC6F4A"),
+            (22, "#CE714A"),
+            (49, "#CD714A"),
+            (50, "#CD6F4A"),
+            (55, "#CB704B"),
+            (58, "#C96F47"),
+            (61, "#C36B45"),
+            (63, "#BC6644"),
             (66, "#B25E3E"),
         ),
     },
     "pressed": {
         27: (
-            (7, "#CDA163"), (8, "#D1A662"), (10, "#D8AB5C"), (13, "#E3B350"), (16, "#ECBA3D"),
-            (20, "#F3C029"), (24, "#F4C225"), (28, "#F4C225"), (33, "#F1BF2E"), (45, "#EDBB3D"),
-            (46, "#EDBB3C"), (50, "#F4C226"), (51, "#F2C127"), (54, "#F0BF2C"), (59, "#E8B74A"),
-            (63, "#D9AC5D"), (66, "#CEA464"),
+            (7, "#CDA163"),
+            (8, "#D1A662"),
+            (10, "#D8AB5C"),
+            (13, "#E3B350"),
+            (16, "#ECBA3D"),
+            (20, "#F3C029"),
+            (24, "#F4C225"),
+            (28, "#F4C225"),
+            (33, "#F1BF2E"),
+            (45, "#EDBB3D"),
+            (46, "#EDBB3C"),
+            (50, "#F4C226"),
+            (51, "#F2C127"),
+            (54, "#F0BF2C"),
+            (59, "#E8B74A"),
+            (63, "#D9AC5D"),
+            (66, "#CEA464"),
         ),
         28: (
-            (7, "#AC6247"), (8, "#AF6447"), (10, "#BB6849"), (13, "#C66D49"), (17, "#CF7048"),
-            (18, "#CE7249"), (20, "#D27449"), (22, "#D27648"), (23, "#D17448"), (43, "#D0734A"),
-            (50, "#D17348"), (56, "#CE7349"), (58, "#CA7048"), (61, "#C16D48"), (66, "#A96144"),
+            (7, "#AC6247"),
+            (8, "#AF6447"),
+            (10, "#BB6849"),
+            (13, "#C66D49"),
+            (17, "#CF7048"),
+            (18, "#CE7249"),
+            (20, "#D27449"),
+            (22, "#D27648"),
+            (23, "#D17448"),
+            (43, "#D0734A"),
+            (50, "#D17348"),
+            (56, "#CE7349"),
+            (58, "#CA7048"),
+            (61, "#C16D48"),
+            (66, "#A96144"),
         ),
     },
 }
@@ -815,8 +968,16 @@ def large_interaction_reflections(kind, look, width, prefix, pixel, radii):
     # The lip stays slightly transparent so the local backdrop still affects it.
     # These are colour ramps along the bevels, which follow the shape of the face.
     if kind == "close":
-        warm_rim = ((0, "#DEB0AB"), (.09, "#E6A398"), (.24, "#EF9885"), (.32, "#F09783"),
-                    (.60, "#F09783"), (.72, "#F09785"), (.88, "#E8A699"), (1, "#E1B1A8"))
+        warm_rim = (
+            (0, "#DEB0AB"),
+            (0.09, "#E6A398"),
+            (0.24, "#EF9885"),
+            (0.32, "#F09783"),
+            (0.60, "#F09783"),
+            (0.72, "#F09785"),
+            (0.88, "#E8A699"),
+            (1, "#E1B1A8"),
+        )
         reflections = [(29, 0, warm_rim, "1")]
         for row, alpha in ((27, "0.98"), (28, "0.97")):
             stops = tuple(((column + 0.5) / 75, colour) for column, colour in LARGE_CLOSE_BANDS[look][row])
@@ -842,22 +1003,21 @@ def large_interaction_reflections(kind, look, width, prefix, pixel, radii):
         # Keep the gradient in face coordinates as the outer corners grow.
         # The rounded rim clips its ends without moving the central highlight.
         gradient_start, gradient_end = start, end
+        opacity = alpha
         if kind == "close":
             gradient_start, gradient_end = 0, width
             stops = colours
         elif kind == "maximize" and row == 29:
             gradient_start, gradient_end = 0, width
-            stops = tuple(
-                ((i + 0.5) / len(LARGE_MAXIMIZE_RIM), f"#{rgb}") for i, rgb in enumerate(LARGE_MAXIMIZE_RIM)
-            )
-            alpha = "1"
+            stops = tuple(((i + 0.5) / len(LARGE_MAXIMIZE_RIM), f"#{rgb}") for i, rgb in enumerate(LARGE_MAXIMIZE_RIM))
+            opacity = "1"
         else:
             left, centre, right = colours
             stops = ((0, left), (0.26, centre), (0.74, centre), (1, right))
         definitions.append(
             f'<linearGradient id="{gradient}" gradientUnits="userSpaceOnUse" '
             f'x1="{gradient_start:g}" x2="{gradient_end:g}" y1="0" y2="0">'
-            + "".join(f'<stop offset="{x:g}" stop-color="{colour}" stop-opacity="{alpha}"/>' for x, colour in stops)
+            + "".join(f'<stop offset="{x:g}" stop-color="{colour}" stop-opacity="{opacity}"/>' for x, colour in stops)
             + "</linearGradient>"
         )
         path = f"M{start:g} {(row + 0.5) * pixel:g}H{end:g}"
@@ -872,29 +1032,33 @@ def large_interaction_seams(kind, look, width, prefix, pixel):
     """Preserve the thin bevels at the joins independently of the glass fill."""
     pressed = look == "pressed"
     cool_inset = (
-        ("#B8CBDA", "#98AEC4", "#5C738A", "#6A8096") if pressed
-        else ("#CCDFF0", "#B8D4E7", "#629FCA", "#73ACD0")
+        ("#B8CBDA", "#98AEC4", "#5C738A", "#6A8096") if pressed else ("#CCDFF0", "#B8D4E7", "#629FCA", "#73ACD0")
     )
     if kind == "minimize":
-        dark = (("#3C4851", "#172A39", "#05111D", "#0A1D2C") if pressed
-                else ("#405564", "#274355", "#032942", "#0D304B"))
+        dark = ("#3C4851", "#172A39", "#05111D", "#0A1D2C") if pressed else ("#405564", "#274355", "#032942", "#0D304B")
         seams = (
             (0, ("#94D6F4", "#86D4F6", "#86D1F7", "#8ED3F6"), 244),
-            (1, dark, 250), (2, cool_inset, 248), (-2, cool_inset, 241),
+            (1, dark, 250),
+            (2, cool_inset, 248),
+            (-2, cool_inset, 241),
             (-1, ("#68B1D0", "#62BAE2", "#58B0DA", "#4D9FC6"), 246),
         )
     elif kind == "maximize":
         seams = ((0, cool_inset, 248), (-1, cool_inset, 240))
     else:
-        divider = (("#9A6554", "#A96551", "#8C4330", "#7C3D2A") if pressed
-                   else ("#8C4C3D", "#9E503E", "#984230", "#893C29"))
-        warm_inset = (("#E0C7BA", "#D3B1A1", "#AD897D", "#B28C7F") if pressed
-                      else ("#F8CBC4", "#EFB5A9", "#D98E82", "#E39F8D"))
-        dark = (("#48392D", "#381A0F", "#240805", "#291108") if pressed
-                else ("#65413B", "#5F2C25", "#480D06", "#551D0E"))
+        divider = (
+            ("#9A6554", "#A96551", "#8C4330", "#7C3D2A") if pressed else ("#8C4C3D", "#9E503E", "#984230", "#893C29")
+        )
+        warm_inset = (
+            ("#E0C7BA", "#D3B1A1", "#AD897D", "#B28C7F") if pressed else ("#F8CBC4", "#EFB5A9", "#D98E82", "#E39F8D")
+        )
+        dark = ("#48392D", "#381A0F", "#240805", "#291108") if pressed else ("#65413B", "#5F2C25", "#480D06", "#551D0E")
         seams = (
-            (0, divider, 248), (1, warm_inset, 249), (-3, warm_inset, 243),
-            (-2, dark, 251), (-1, ("#E3BAB7", "#E8AFA7", "#E7AEA7", "#E2B9B6"), 249),
+            (0, divider, 248),
+            (1, warm_inset, 249),
+            (-3, warm_inset, 243),
+            (-2, dark, 251),
+            (-1, ("#E3BAB7", "#E8AFA7", "#E7AEA7", "#E2B9B6"), 249),
         )
     definitions, shapes = [], []
     for index, (column, colours, alpha) in enumerate(seams):
@@ -902,8 +1066,9 @@ def large_interaction_seams(kind, look, width, prefix, pixel):
         profile = tuple((row, colour, alpha) for row, colour in zip((1, 11, 16, 24), colours, strict=True))
         definitions.append(caption_gradient(gradient, profile, palette.BUTTON_HEIGHT))
         x = pixel * column + (width if column < 0 else 0)
-        shapes.append(f'<rect x="{x:g}" y="{pixel:g}" width="{pixel:g}" height="{24 * pixel:g}" '
-                      f'fill="url(#{gradient})"/>')
+        shapes.append(
+            f'<rect x="{x:g}" y="{pixel:g}" width="{pixel:g}" height="{24 * pixel:g}" fill="url(#{gradient})"/>'
+        )
     return "".join(definitions), "".join(shapes)
 
 
@@ -915,7 +1080,16 @@ def caption_corner_radii(kind, pixel, optical_close=False):
 
 
 def caption_surface(
-    kind, face, width, prefix, large, *, optical_face=(), resting=False, disabled_close=False, interaction=None,
+    kind,
+    face,
+    width,
+    prefix,
+    large,
+    *,
+    optical_face=(),
+    resting=False,
+    disabled_close=False,
+    interaction=None,
 ):
     """Paint the glass face and bevels with independently translucent gradients."""
     if kind == "minimize" and optical_face:
@@ -934,8 +1108,14 @@ def caption_surface(
         # starts with one translucent light pixel at both densities.
         joined = {"left": LARGE_ACTIVE_JOINED_EDGES["maximize"]["left"]}
     edge = caption_rim(
-        stroke + half if active_large_close else half, half, right, bottom, left_radius, right_radius,
-        left_edge="left" not in joined and not large_close, right_edge="right" not in joined,
+        stroke + half if active_large_close else half,
+        half,
+        right,
+        bottom,
+        left_radius,
+        right_radius,
+        left_edge="left" not in joined and not large_close,
+        right_edge="right" not in joined,
     )
     # Keep the body inside the stroke. The two translucent paints should not
     # stack on straight edges and make the lower highlight opaque.
@@ -1033,16 +1213,34 @@ def caption_surface(
     if active_large_close:
         # Keep the side tint below the solid top highlight. The bevels paint
         # the two narrow cutouts over the tint.
-        shaded_surface = caption_rim(
-            stroke, stroke, width - stroke, height - stroke, 0, right_radius - half,
-        ) + "Z"
+        shaded_surface = (
+            caption_rim(
+                stroke,
+                stroke,
+                width - stroke,
+                height - stroke,
+                0,
+                right_radius - half,
+            )
+            + "Z"
+        )
     if interaction:
         shading, shaded_face = large_interaction_shading(
-            kind, interaction, width, prefix, stroke, (max(0, left_radius - stroke), max(0, right_radius - stroke)),
+            kind,
+            interaction,
+            width,
+            prefix,
+            stroke,
+            (max(0, left_radius - stroke), max(0, right_radius - stroke)),
         )
         definitions += shading
         reflection, highlight = large_interaction_reflections(
-            kind, interaction, width, prefix, stroke, (left_radius, right_radius),
+            kind,
+            interaction,
+            width,
+            prefix,
+            stroke,
+            (left_radius, right_radius),
         )
         seams, joint = large_interaction_seams(kind, interaction, width, prefix, stroke)
         definitions += reflection + seams
@@ -1054,15 +1252,23 @@ def caption_surface(
         shaded_face = f'<path d="{shaded_surface}" fill="url(#{shade})"{fill_rule}/>'
     return definitions, (
         f'<path d="{surface}" fill="url(#{body})"{fill_rule}/>'
-        + shaded_face +
-        f'<path d="{edge}" {rim_paint} stroke-width="{stroke:g}" '
-        'stroke-linecap="square" fill="none"/>'
-        + "".join(bevels)
+        + shaded_face
+        + f'<path d="{edge}" {rim_paint} stroke-width="{stroke:g}" '
+        'stroke-linecap="square" fill="none"/>' + "".join(bevels)
     )
 
 
 def button_state(
-    kind, window, look, prefix, x0=0, large=False, *, cell_width=None, pixel_density=None, crisp_glyph=False,
+    kind,
+    window,
+    look,
+    prefix,
+    x0=0,
+    large=False,
+    *,
+    cell_width=None,
+    pixel_density=None,
+    crisp_glyph=False,
 ):
     face_name = BUTTON_FACES[kind]
     original_width = palette.BUTTON_WIDTHS["maximize" if kind == "restore" else kind]
@@ -1087,8 +1293,15 @@ def button_state(
         optical_face = LARGE_DISABLED_CLOSE_FACE
     interaction = look if large and window == "active" and look in ("hot", "pressed") and kind != "restore" else None
     face_definitions, face_shapes = caption_surface(
-        kind, face, width, f"f{prefix}", large, optical_face=optical_face, resting=resting,
-        disabled_close=disabled_close, interaction=interaction,
+        kind,
+        face,
+        width,
+        f"f{prefix}",
+        large,
+        optical_face=optical_face,
+        resting=resting,
+        disabled_close=disabled_close,
+        interaction=interaction,
     )
     face_shapes = f'<g transform="translate({x0} 0)">{face_shapes}</g>'
     if disabled_close:
@@ -1096,11 +1309,19 @@ def button_state(
         return face_definitions, face_shapes + ink
     if large:
         glyph_gradient, glyph_shapes = large_caption_glyph(
-            kind, stops.GLYPHS[kind][look], prefix, x0 + (width - original_width) / 2, pixel_density, crisp=crisp_glyph,
+            kind,
+            stops.GLYPHS[kind][look],
+            prefix,
+            x0 + (width - original_width) / 2,
+            pixel_density,
+            crisp=crisp_glyph,
         )
     else:
         glyph_gradient, glyph_shapes = glyph_markup(
-            kind, stops.GLYPHS[kind][look], f"g{prefix}", (x0 + glyph_x, glyph_y),
+            kind,
+            stops.GLYPHS[kind][look],
+            f"g{prefix}",
+            (x0 + glyph_x, glyph_y),
             optical=kind in CAPTION_INK_96 and look != "disabled",
         )
     return face_definitions + glyph_gradient, face_shapes + glyph_shapes

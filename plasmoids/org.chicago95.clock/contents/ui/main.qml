@@ -80,7 +80,9 @@ PlasmoidItem {
     MouseArea {
         width: root.isAero && aeroClock.face ? root.cellWidth - aeroClock.face.stripWidth : root.width
         height: parent.height
-        onClicked: if (root.isAero) aeroClock.face?.toggleCalendar()
-        onDoubleClicked: if (!root.isAero) runner.connectSource("systemd-run --user --quiet --collect kcmshell6 kcm_clock")
+        onClicked: if (root.isAero)
+            aeroClock.face?.toggleCalendar()
+        onDoubleClicked: if (!root.isAero)
+            runner.connectSource("systemd-run --user --quiet --collect kcmshell6 kcm_clock")
     }
 }

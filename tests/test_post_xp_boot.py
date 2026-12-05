@@ -151,7 +151,9 @@ def test_preview_options_and_setup_options_are_identical_and_quoted(qt_app, tmp_
     preview = panel.LoadingPreview.settings_js(values)
     assignments = "; ".join(f"SETUP_{key}='a \"quoted\" value'" for key in FIELDS)
     (tmp_path / "splash").mkdir()
-    install = run_bash_with_steps_result(tmp_path, "apply_look aero; " + assignments + '; write_splash_settings "$HOME/splash"')
+    install = run_bash_with_steps_result(
+        tmp_path, "apply_look aero; " + assignments + '; write_splash_settings "$HOME/splash"'
+    )
     assert install.returncode == 0, install.stderr
     emitted = (tmp_path / "splash/settings.js").read_text()
     shell_line = next(line for line in emitted.splitlines() if line.startswith("var postXp = "))

@@ -45,11 +45,17 @@ def test_idle_app_ignores_sigterm_with_a_handler_but_no_wakeup_slot():
     assert run_idle_app_and_send_sigterm(setup) == "still running 3 s after SIGTERM"
 
 
-@pytest.mark.parametrize(("look", "family", "scale"), [
-    ("1995", "Chicago95 Windows 95", 1), ("1998", "Chicago95 Windows 98", 1),
-    ("1995", "Chicago95 Windows 95 120 DPI", 1.25), ("1998", "Chicago95 Windows 98 120 DPI", 1.25),
-    ("2000", "Chicago95 Windows 2000 Tahoma", 1), ("2001", "Tahoma", 1),
-])
+@pytest.mark.parametrize(
+    ("look", "family", "scale"),
+    [
+        ("1995", "Chicago95 Windows 95", 1),
+        ("1998", "Chicago95 Windows 98", 1),
+        ("1995", "Chicago95 Windows 95 120 DPI", 1.25),
+        ("1998", "Chicago95 Windows 98 120 DPI", 1.25),
+        ("2000", "Chicago95 Windows 2000 Tahoma", 1),
+        ("2001", "Tahoma", 1),
+    ],
+)
 def test_classic_dialog_popups_and_start_menu_use_the_look_font(qt_app, tmp_path, look, family, scale):
     from PySide6.QtGui import QFontDatabase
 
@@ -185,8 +191,13 @@ label.setAutoFillBackground(True)
 assert label.grab().save(sys.argv[1])
 """
     output = tmp_path / "label.png"
-    env = {**os.environ, "PYTHONPATH": str(REPO / "lib"), "XDG_CONFIG_HOME": str(tmp_path),
-           "QT_QPA_PLATFORM": "offscreen", "QT_SCALE_FACTOR": "1.25"}
+    env = {
+        **os.environ,
+        "PYTHONPATH": str(REPO / "lib"),
+        "XDG_CONFIG_HOME": str(tmp_path),
+        "QT_QPA_PLATFORM": "offscreen",
+        "QT_SCALE_FACTOR": "1.25",
+    }
     subprocess.run([sys.executable, "-c", script, str(output)], env=env, check=True)
     native = REPO / "tests/references/themes/win98/widget-gallery"
     geometry = json.loads((native / "geometry.json").read_text())

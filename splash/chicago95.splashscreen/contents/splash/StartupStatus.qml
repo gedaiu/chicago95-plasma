@@ -11,26 +11,62 @@ Rectangle {
     height: 127
     color: "#d4d0c8"
     border.color: "#404040"
-    Rectangle { x: 1; y: 1; width: parent.width - 3; height: 1; color: "white" }
-    Rectangle { x: 1; y: 1; width: 1; height: parent.height - 3; color: "white" }
     Rectangle {
-        x: 3; y: 3; width: parent.width - 6; height: 18
+        x: 1
+        y: 1
+        width: parent.width - 3
+        height: 1
+        color: "white"
+    }
+    Rectangle {
+        x: 1
+        y: 1
+        width: 1
+        height: parent.height - 3
+        color: "white"
+    }
+    Rectangle {
+        x: 3
+        y: 3
+        width: parent.width - 6
+        height: 18
         gradient: Gradient {
             orientation: Gradient.Horizontal
-            GradientStop { position: 0; color: "#0a246a" }
-            GradientStop { position: 1; color: "#a6caf0" }
+            GradientStop {
+                position: 0
+                color: "#0a246a"
+            }
+            GradientStop {
+                position: 1
+                color: "#a6caf0"
+            }
         }
-        Text { x: 2; anchors.verticalCenter: parent.verticalCenter; text: "Please wait..."
-            color: "white"; font.family: "MS W98 UI"; font.pixelSize: 11; font.bold: true }
+        Text {
+            x: 2
+            anchors.verticalCenter: parent.verticalCenter
+            text: "Please wait..."
+            color: "white"
+            font.family: "MS W98 UI"
+            font.pixelSize: 11
+            font.bold: true
+        }
     }
     Image {
-        x: 3; y: 22; width: parent.width - 6; height: 61; source: root.banner
-        fillMode: Image.PreserveAspectCrop; mipmap: true
+        x: 3
+        y: 22
+        width: parent.width - 6
+        height: 61
+        source: root.banner
+        fillMode: Image.PreserveAspectCrop
+        mipmap: true
     }
     Item {
         id: strip
         objectName: "sessionStatusStrip"
-        x: 3; y: 79; width: parent.width - 6; height: 4
+        x: 3
+        y: 79
+        width: parent.width - 6
+        height: 4
         clip: true
         property real travel: 0
         readonly property real phase: root.stripPhase >= 0 ? root.stripPhase : travel
@@ -51,17 +87,45 @@ Rectangle {
                 x: (index - 1 + strip.phase) * width
                 gradient: Gradient {
                     orientation: Gradient.Horizontal
-                    GradientStop { position: 0; color: "#003452" }
-                    GradientStop { position: 0.16; color: "#00598c" }
-                    GradientStop { position: 0.32; color: "#63aade" }
-                    GradientStop { position: 0.5; color: "#9cc3de" }
-                    GradientStop { position: 0.68; color: "#63aade" }
-                    GradientStop { position: 0.84; color: "#00598c" }
-                    GradientStop { position: 1; color: "#003452" }
+                    GradientStop {
+                        position: 0
+                        color: "#003452"
+                    }
+                    GradientStop {
+                        position: 0.16
+                        color: "#00598c"
+                    }
+                    GradientStop {
+                        position: 0.32
+                        color: "#63aade"
+                    }
+                    GradientStop {
+                        position: 0.5
+                        color: "#9cc3de"
+                    }
+                    GradientStop {
+                        position: 0.68
+                        color: "#63aade"
+                    }
+                    GradientStop {
+                        position: 0.84
+                        color: "#00598c"
+                    }
+                    GradientStop {
+                        position: 1
+                        color: "#003452"
+                    }
                 }
             }
         }
     }
-    Text { objectName: "sessionStatusText"; x: 14; y: 96; text: root.statusText
-        color: "black"; font.family: "MS W98 UI"; font.pixelSize: 11 }
+    Text {
+        objectName: "sessionStatusText"
+        x: 14
+        y: 96
+        text: root.statusText
+        color: "black"
+        font.family: "MS W98 UI"
+        font.pixelSize: 11
+    }
 }

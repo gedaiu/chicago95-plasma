@@ -61,17 +61,26 @@ for arg in "$@"; do
   --font=*) OPT_FONT="${arg#*=}" ;;
   --font-scope=*) OPT_FONT_SCOPE="${arg#*=}" ;;
   --font-smoothing=yes | --font-smoothing=no) OPT_FONT_SMOOTHING="${arg#*=}" ;;
-  --font-smoothing=*) echo "Expected --font-smoothing=yes or no" >&2; exit 2 ;;
+  --font-smoothing=*)
+    echo "Expected --font-smoothing=yes or no" >&2
+    exit 2
+    ;;
   --start-text=*) OPT_START_TEXT="${arg#*=}" ;;
   --start-logo=*) OPT_START_LOGO="${arg#*=}" ;;
   --banner-text=*) OPT_BANNER_TEXT="${arg#*=}" ;;
   --look=*) OPT_LOOK="${arg#*=}" ;;
   --wobbly=blurred | --wobbly=yes | --wobbly=no) OPT_WOBBLY="${arg#*=}" ;;
-  --wobbly=*) echo "Expected --wobbly=blurred, yes or no" >&2; exit 2 ;;
+  --wobbly=*)
+    echo "Expected --wobbly=blurred, yes or no" >&2
+    exit 2
+    ;;
   --icons=*) OPT_ICONS="${arg#*=}" ;;
   --decoration=*) OPT_DECORATION="${arg#*=}" ;;
   --control-panel-style=auto | --control-panel-style=classic | --control-panel-style=luna | --control-panel-style=aero) OPT_CONTROL_PANEL_STYLE="${arg#*=}" ;;
-  --control-panel-style=*) echo "Expected --control-panel-style=auto, classic, luna or aero" >&2; exit 2 ;;
+  --control-panel-style=*)
+    echo "Expected --control-panel-style=auto, classic, luna or aero" >&2
+    exit 2
+    ;;
   --widget-style=*) OPT_WIDGET_STYLE="${arg#*=}" ;;
   --taskbar-style=*) OPT_TASKBAR_STYLE="${arg#*=}" ;;
   --start-menu-style=*) OPT_START_MENU_STYLE="${arg#*=}" ;;

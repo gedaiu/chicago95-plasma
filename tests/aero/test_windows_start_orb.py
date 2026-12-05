@@ -1,4 +1,6 @@
-from conftest import REPO, run_bash_with_steps
+import chicago95appliers
+from chicago95setup import Setup
+from conftest import REPO
 from PIL import Image
 from PySide6.QtCore import QUrl
 from PySide6.QtGui import QColor
@@ -44,10 +46,11 @@ def test_orb_displays_the_middle_40_rows_of_each_frame_without_recolouring(qt_ap
 def test_setup_recognises_saved_copies_of_windows_logos_and_keeps_custom_art(tmp_path):
     saved = tmp_path / "start-logo.png"
     saved.write_bytes((REPO / "plasmoids/org.chicago95.start/contents/images/logo-xp-16.png").read_bytes())
-    command = 'SETUP_TASKBAR_STYLE=aero SETUP_START_LOGO="$HOME/start-logo.png" panel_start_logo'
-    assert run_bash_with_steps(tmp_path, command) == ["xp"]
+    setup = Setup({"TASKBAR_STYLE": "aero", "START_LOGO": str(saved)}, repo=REPO, home=tmp_path, environment={})
+    as_saved_copy = chicago95appliers.panel_start_logo(setup)
     saved.write_bytes(b"custom")
-    assert run_bash_with_steps(tmp_path, command) == [str(saved)]
+
+    assert (as_saved_copy, chicago95appliers.panel_start_logo(setup)) == ("xp", str(saved))
 
 
 def test_vector_orb_stays_centered_in_each_state(qt_app):

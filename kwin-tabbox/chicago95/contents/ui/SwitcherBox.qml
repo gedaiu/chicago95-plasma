@@ -64,7 +64,9 @@ Item {
     }
     Connections {
         target: lunaLoader.item
-        function onActivated(index) { box.activated(index); }
+        function onActivated(index) {
+            box.activated(index);
+        }
     }
 
     Item {
@@ -77,11 +79,26 @@ Item {
             radius: 7
             border.color: "#536a79"
             gradient: Gradient {
-                GradientStop { position: 0; color: "#e1bad5e8" }
-                GradientStop { position: 0.48; color: "#db88a7ba" }
-                GradientStop { position: 1; color: "#db58778d" }
+                GradientStop {
+                    position: 0
+                    color: "#e1bad5e8"
+                }
+                GradientStop {
+                    position: 0.48
+                    color: "#db88a7ba"
+                }
+                GradientStop {
+                    position: 1
+                    color: "#db58778d"
+                }
             }
-            Rectangle { anchors.fill: parent; anchors.margins: 1; radius: 6; color: "transparent"; border.color: "#baffffff" }
+            Rectangle {
+                anchors.fill: parent
+                anchors.margins: 1
+                radius: 6
+                color: "transparent"
+                border.color: "#baffffff"
+            }
         }
         Item {
             anchors.fill: parent
@@ -91,15 +108,62 @@ Item {
                 color: box.face
             }
             // Raised frame: light and white along the top and left, dark and shadow along the bottom and right.
-            Rectangle { x: 0; y: 0; width: parent.width - 1; height: 1; color: box.light }
-            Rectangle { x: 0; y: 0; width: 1; height: parent.height - 1; color: box.light }
-            Rectangle { x: 1; y: 1; width: parent.width - 3; height: 1; color: "#FFFFFF" }
-            Rectangle { x: 1; y: 1; width: 1; height: parent.height - 3; color: "#FFFFFF" }
-            Rectangle { x: 0; y: parent.height - 1; width: parent.width; height: 1; color: box.dark }
-            Rectangle { x: parent.width - 1; y: 0; width: 1; height: parent.height; color: box.dark }
-            Rectangle { x: 1; y: parent.height - 2; width: parent.width - 2; height: 1; color: box.shadow }
-            Rectangle { x: parent.width - 2; y: 1; width: 1; height: parent.height - 2; color: box.shadow }
-
+            Rectangle {
+                x: 0
+                y: 0
+                width: parent.width - 1
+                height: 1
+                color: box.light
+            }
+            Rectangle {
+                x: 0
+                y: 0
+                width: 1
+                height: parent.height - 1
+                color: box.light
+            }
+            Rectangle {
+                x: 1
+                y: 1
+                width: parent.width - 3
+                height: 1
+                color: "#FFFFFF"
+            }
+            Rectangle {
+                x: 1
+                y: 1
+                width: 1
+                height: parent.height - 3
+                color: "#FFFFFF"
+            }
+            Rectangle {
+                x: 0
+                y: parent.height - 1
+                width: parent.width
+                height: 1
+                color: box.dark
+            }
+            Rectangle {
+                x: parent.width - 1
+                y: 0
+                width: 1
+                height: parent.height
+                color: box.dark
+            }
+            Rectangle {
+                x: 1
+                y: parent.height - 2
+                width: parent.width - 2
+                height: 1
+                color: box.shadow
+            }
+            Rectangle {
+                x: parent.width - 2
+                y: 1
+                width: 1
+                height: parent.height - 2
+                color: box.shadow
+            }
         }
 
         GridView {
@@ -149,10 +213,34 @@ Item {
                     width: box.previewSize
                     height: box.previewHeight
                     // Sunken 1px frame: shadow above and left, white below and right.
-                    Rectangle { x: 0; y: 0; width: parent.width; height: 1; color: box.shadow }
-                    Rectangle { x: 0; y: 0; width: 1; height: parent.height; color: box.shadow }
-                    Rectangle { x: 0; y: parent.height - 1; width: parent.width; height: 1; color: "#FFFFFF" }
-                    Rectangle { x: parent.width - 1; y: 0; width: 1; height: parent.height; color: "#FFFFFF" }
+                    Rectangle {
+                        x: 0
+                        y: 0
+                        width: parent.width
+                        height: 1
+                        color: box.shadow
+                    }
+                    Rectangle {
+                        x: 0
+                        y: 0
+                        width: 1
+                        height: parent.height
+                        color: box.shadow
+                    }
+                    Rectangle {
+                        x: 0
+                        y: parent.height - 1
+                        width: parent.width
+                        height: 1
+                        color: "#FFFFFF"
+                    }
+                    Rectangle {
+                        x: parent.width - 1
+                        y: 0
+                        width: 1
+                        height: parent.height
+                        color: "#FFFFFF"
+                    }
                     KWin.WindowThumbnail {
                         anchors.fill: parent
                         anchors.margins: 1
@@ -198,14 +286,62 @@ Item {
             y: grid.y + grid.height + box.captionGap
             width: box.width - 2 * box.captionInset
             height: box.captionHeight
-            Rectangle { x: 0; y: 0; width: parent.width; height: 1; color: box.shadow }
-            Rectangle { x: 0; y: 0; width: 1; height: parent.height; color: box.shadow }
-            Rectangle { x: 1; y: 1; width: parent.width - 2; height: 1; color: box.dark }
-            Rectangle { x: 1; y: 1; width: 1; height: parent.height - 2; color: box.dark }
-            Rectangle { x: 0; y: parent.height - 1; width: parent.width; height: 1; color: "#FFFFFF" }
-            Rectangle { x: parent.width - 1; y: 0; width: 1; height: parent.height; color: "#FFFFFF" }
-            Rectangle { x: 1; y: parent.height - 2; width: parent.width - 2; height: 1; color: box.light }
-            Rectangle { x: parent.width - 2; y: 1; width: 1; height: parent.height - 2; color: box.light }
+            Rectangle {
+                x: 0
+                y: 0
+                width: parent.width
+                height: 1
+                color: box.shadow
+            }
+            Rectangle {
+                x: 0
+                y: 0
+                width: 1
+                height: parent.height
+                color: box.shadow
+            }
+            Rectangle {
+                x: 1
+                y: 1
+                width: parent.width - 2
+                height: 1
+                color: box.dark
+            }
+            Rectangle {
+                x: 1
+                y: 1
+                width: 1
+                height: parent.height - 2
+                color: box.dark
+            }
+            Rectangle {
+                x: 0
+                y: parent.height - 1
+                width: parent.width
+                height: 1
+                color: "#FFFFFF"
+            }
+            Rectangle {
+                x: parent.width - 1
+                y: 0
+                width: 1
+                height: parent.height
+                color: "#FFFFFF"
+            }
+            Rectangle {
+                x: 1
+                y: parent.height - 2
+                width: parent.width - 2
+                height: 1
+                color: box.light
+            }
+            Rectangle {
+                x: parent.width - 2
+                y: 1
+                width: 1
+                height: parent.height - 2
+                color: box.light
+            }
             Text {
                 x: 4
                 y: 9

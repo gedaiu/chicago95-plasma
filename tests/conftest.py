@@ -45,6 +45,17 @@ def close_windows_left_open():
             widget.close()
 
 
+@pytest.fixture(autouse=True)
+def forget_shared_session_bus():
+    """dbus-python hands every caller one session bus: a test that opens it without a main loop breaks the next
+    test that needs signals on it."""
+    yield
+    dbus = sys.modules.get("dbus")
+    for bus in list(dbus.Bus._shared_instances.values()) if dbus is not None else []:
+        bus.set_exit_on_disconnect(False)  # libdbus ends the process when a session bus closes
+        bus.close()
+
+
 def run_bash_with_steps(tmp_path, script):
     """The output lines of a script that has setup/steps.sh's functions, in a home of its own."""
     return run_bash_with_steps_result(tmp_path, script).stdout.splitlines()
@@ -61,6 +72,12 @@ def run_bash_with_steps_result(tmp_path, script):
         cwd=tmp_path,  # a relative path in the script lands in the test's home, never in the checkout
         check=False,
     )
+
+
+def installed_menus_qss(home, choices):
+    """plasmashell's menu style sheet as Setup's shell_menu applier installs it into home, for these choices."""
+    run_bash_with_steps(home, f"{choices} SETUP_DRY_RUN=0 apply_shell_menu")
+    return (home / ".local/share/chicago95/plasmashell-menus.qss").read_text()
 
 
 def load_script(name):

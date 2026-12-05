@@ -467,11 +467,13 @@ def test_pinned_program_jump_list_groups_and_opens_its_recent_document(desktops,
         "luna", **reference_session(launchers=2, pointer_steps=["move:89,748", "click:right", "wait:1.2"])
     )
     opened.save(tmp_path / "jump-list.png")
-    # The application's long action label makes the menu wider than the built-in Unpin action.
-    rows = (np.asarray(opened)[640:730, :600].min(axis=2) > 160).sum(axis=1)
-    assert rows.max() > 245
-    # The two short headings each sit above a full-width entry in the reference-sized panel.
     pixels = np.asarray(opened)
+    # The application's long action label makes the menu wider than the built-in Unpin action: alone, that
+    # label ends some 33px before its menu does, whatever font the menus are set in.
+    menu_width = (pixels[640:730, :600].min(axis=2) > 160).sum(axis=1).max()
+    unpin_label_end = np.flatnonzero((pixels[708:722, 99:325].min(axis=2) < 210).any(axis=0))[-1]
+    assert menu_width - unpin_label_end > 60
+    # The two short headings each sit above a full-width entry in the reference-sized panel.
     for y, minimum, maximum in ((619, 15, 55), (640, 160, 225), (661, 15, 55), (682, 160, 225)):
         text_columns = np.flatnonzero((pixels[y : y + 12, 99:325].min(axis=2) < 210).any(axis=0))
         assert minimum < text_columns[-1] < maximum

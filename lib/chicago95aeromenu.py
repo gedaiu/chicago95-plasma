@@ -185,9 +185,9 @@ class MenuGlass(QFrame):
         # The bevel belongs on the glass, outside the program pane's hit area.
         rim = QLinearGradient(0, opening.top() - 1, 0, opening.bottom())
         rim.setColorAt(0, QColor(166, 195, 212, 88))
-        rim.setColorAt(.013, QColor(48, 58, 70, 147))
-        rim.setColorAt(.82, QColor(48, 58, 70, 110))
-        rim.setColorAt(.88, QColor(48, 58, 70, 0))
+        rim.setColorAt(0.013, QColor(48, 58, 70, 147))
+        rim.setColorAt(0.82, QColor(48, 58, 70, 110))
+        rim.setColorAt(0.88, QColor(48, 58, 70, 0))
         painter.setBrush(rim)
         painter.drawRoundedRect(opening.adjusted(-1, -1, 1, 1), 5, 5)
 
@@ -288,10 +288,10 @@ class AeroMenu(QWidget):
         self.search.installEventFilter(self)
         self.search.setPlaceholderText("Search programs and files")
         lens = QPixmap()
-        lens.loadFromData(b'''<svg xmlns="http://www.w3.org/2000/svg" width="16" height="16">
+        lens.loadFromData(b"""<svg xmlns="http://www.w3.org/2000/svg" width="16" height="16">
             <path d="M7 9l-4 4" stroke="#345677" stroke-width="2.5"/>
             <circle cx="10" cy="6" r="3.6" fill="white" stroke="#3387bc" stroke-width="2"/>
-        </svg>''')
+        </svg>""")
         self.search.addAction(QIcon(lens), QLineEdit.TrailingPosition)
         self.search.setFixedHeight(22)
 

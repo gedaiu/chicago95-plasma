@@ -61,7 +61,12 @@ def test_1995_shows_suspend_on_supported_machines(startmenu, qt_app, monkeypatch
 def test_1998_has_aligned_update_and_favorites_rows_with_its_log_off_user(root_items):
     programs, *remaining = ROOT_LABELS_CLASSIC
     assert labels(root_items("1998")) == [
-        "Windows Update", programs, "Favorites", *remaining[:-2], f"Log Off {getpass.getuser()}...", remaining[-1]
+        "Windows Update",
+        programs,
+        "Favorites",
+        *remaining[:-2],
+        f"Log Off {getpass.getuser()}...",
+        remaining[-1],
     ]
 
 

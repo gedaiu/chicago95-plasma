@@ -32,8 +32,11 @@ def aero_style(app):
     (theme / "Windows7Aero.svg").symlink_to(artwork)
     subprocess.run(
         [
-            sys.executable, str(REPO / "aero/vector_art.py"), "kvantum-config",
-            str(existing_config), str(theme / existing_config.name),
+            sys.executable,
+            str(REPO / "aero/vector_art.py"),
+            "kvantum-config",
+            str(existing_config),
+            str(theme / existing_config.name),
         ],
         check=True,
     )
@@ -305,7 +308,10 @@ def capture_shutdown(app, metadata, component, output, scale, size):
             return
         if component == "shutdown-cancel-states":
             capture_shutdown_buttons(
-                dialog, {"cancel": metadata["shutdown_cancel_crop"]}, output, 0,
+                dialog,
+                {"cancel": metadata["shutdown_cancel_crop"]},
+                output,
+                0,
                 buttons={"cancel": dialog.cancel_button},
             )
             return
@@ -453,8 +459,11 @@ def render(manifest, component, output, width, height, scale_override=None):
                 capture_category_press(window, output)
                 return
             if component in (
-                "control-panel", "control-panel-end", "control-panel-selection",
-                "control-panel-category", "control-panel-category-link",
+                "control-panel",
+                "control-panel-end",
+                "control-panel-selection",
+                "control-panel-category",
+                "control-panel-category-link",
             ):
                 window.resize(round(int(width) / scale), round(int(height) / scale))
                 window.show()
@@ -480,7 +489,7 @@ def render(manifest, component, output, width, height, scale_override=None):
                     app.processEvents()
                     selection = metadata["control_panel_selection"]
                     view = window.icon_view
-                    item, = view.findItems(selection, Qt.MatchExactly)
+                    (item,) = view.findItems(selection, Qt.MatchExactly)
                     QTest.mouseClick(view.viewport(), Qt.LeftButton, pos=view.visualItemRect(item).center())
                     assert item.isSelected()
             elif look == "aero":

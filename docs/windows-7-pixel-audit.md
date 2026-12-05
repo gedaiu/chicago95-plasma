@@ -20,12 +20,12 @@ Rotate Left, Rotate Right and Rotate 180° now use triangular faces and a curved
 
 At 96 DPI, the minimize, maximize and close buttons occupy 20 painted rows. The last two rows are a dark outline and a bright highlight. The earlier theme compressed the face and glyph together into 18 rows. The revised decoration keeps the glyph at its native pixel size. The comparison uses the same regions and reference captures for both revisions.
 
-| Region | Earlier mean RGB error (0–255) | Revised |
-| --- | ---: | ---: |
-| Active caption buttons | 31.32 | 17.16 |
-| Inactive caption buttons | 19.52 | 14.79 |
-| Active top-right corner | 34.68 | 23.65 |
-| Inactive top-right corner | 18.12 | 15.75 |
+| Region                    | Earlier mean RGB error (0–255) | Revised |
+| ------------------------- | -----------------------------: | ------: |
+| Active caption buttons    |                          31.32 |   17.16 |
+| Inactive caption buttons  |                          19.52 |   14.79 |
+| Active top-right corner   |                          34.68 |   23.65 |
+| Inactive top-right corner |                          18.12 |   15.75 |
 
 The original audit crop ends above the bottom outline. An additional test samples all three buttons through the outline and highlight and checks their row positions in both focus states. The active glass around the buttons is still darker than the reference. [Windows 7, previous theme and revised theme at 2×](compare/aero-caption-buttons.png)
 
@@ -41,30 +41,30 @@ In live renders at 150%, the entire three-button crop averages 14.30 RGB levels 
 
 The Windows 7 SP1 Aero VM held an active Notepad window in the same position over dark, light and blue backgrounds. The SVG gradients now use colour and opacity measured against the glass immediately beside the buttons. KWin and both GTK caption generators share those gradients for their high-density resting artwork.
 
-| Button | Dark backdrop | Light backdrop | Blue backdrop |
-|---|---:|---:|---:|
-| Minimize | 19.29 → 11.62 | 12.53 → 8.31 | 16.80 → 10.32 |
-| Maximize | 25.70 → 6.81 | 10.92 → 3.79 | 20.07 → 5.58 |
-| Close | 18.34 → 7.13 | 10.69 → 6.46 | 15.43 → 6.89 |
+| Button   | Dark backdrop | Light backdrop | Blue backdrop |
+| -------- | ------------: | -------------: | ------------: |
+| Minimize | 19.29 → 11.62 |   12.53 → 8.31 | 16.80 → 10.32 |
+| Maximize |  25.70 → 6.81 |   10.92 → 3.79 |  20.07 → 5.58 |
+| Close    |  18.34 → 7.13 |   10.69 → 6.46 |  15.43 → 6.89 |
 
 The table reports mean absolute RGB error out of 255 over the whole button. In all nine comparisons, the reference and SVG use the same adjacent glass colour for each row. The dark edge of Minimize and the translucent highlights on either side of Maximize now average 1.57–3.53 levels of error across the three backdrops. The three columns at the right edge of Close now average 9.25–15.80 levels, down from 45.29–50.23 before the inset bevel and highlights. Strict comparison still fails on all nine faces. Visible differences remain in the outer rim, lower corners and side shading. [Native, previous and revised renders](compare/win7-caption-controlled-glass.png) · [Visual test](../tests/aero/test_aero_buttons.py)
 
 The next revision separates the Minimize bevel into three nested curves and brightens the glass towards the shared seam. Maximize's square ring now lands on the 40-pixel cell's grid. Its four-pixel-wide bright stems match the guest RGB samples exactly. Close has a thinner glyph outline and a brighter lower reflection along its neutral rim. All nine whole-face comparisons still differ at zero tolerance. [Visual tests](../tests/aero/test_aero_buttons.py)
 
-| Button | Dark backdrop | Light backdrop | Blue backdrop |
-|---|---:|---:|---:|
-| Minimize | 11.62 → 3.40 | 8.31 → 2.26 | 10.32 → 2.86 |
-| Maximize | 6.81 → 5.24 | 3.79 → 1.66 | 5.58 → 3.89 |
-| Close | 7.13 → 5.62 | 6.46 → 5.40 | 6.89 → 5.56 |
+| Button   | Dark backdrop | Light backdrop | Blue backdrop |
+| -------- | ------------: | -------------: | ------------: |
+| Minimize |  11.62 → 3.40 |    8.31 → 2.26 |  10.32 → 2.86 |
+| Maximize |   6.81 → 5.24 |    3.79 → 1.66 |   5.58 → 3.89 |
+| Close    |   7.13 → 5.62 |    6.46 → 5.40 |   6.89 → 5.56 |
 
 At framebuffer coordinate (780, 189), increasing the solid backdrop from RGB (24, 24, 24) to (232, 232, 232) changes the native glass from (27, 35, 43) to (168, 200, 232). A constant tint with a single SVG opacity would change all three channels by the same amount. Reproducing that response across backgrounds requires a change in how the backdrop is composited.
 
 The live 144-DPI KWin test uses those same desktop colours. The Aero blur effect now supplies the tint for active, restored windows. Setup fits its colorization parameters to the three VM mattes and turns off the effect's added corner glow. With the built-in blur, the fallback SVG supplies the tint. [Exact live comparisons and regression limits](../tests/visual/parity.py)
 
-| Live KWin region | Dark backdrop | Light backdrop | Blue backdrop |
-|---|---:|---:|---:|
-| Glass beside buttons | 63.92 → 2.57 | 31.59 → 7.66 | 29.13 → 3.59 |
-| Complete button group | 22.33 → 5.45 | 10.04 → 5.41 | 11.87 → 5.28 |
+| Live KWin region      | Dark backdrop | Light backdrop | Blue backdrop |
+| --------------------- | ------------: | -------------: | ------------: |
+| Glass beside buttons  |  63.92 → 2.57 |   31.59 → 7.66 |  29.13 → 3.59 |
+| Complete button group |  22.33 → 5.45 |   10.04 → 5.41 |  11.87 → 5.28 |
 
 All six live crops still differ at zero tolerance. In an inactive-window check over the `#4395D1` desktop, changing the blur alone raised the sampled caption error from 7.32 to 14.89. The native-blur SVG now uses a cooler caption tint with a short gradient into the side borders. The caption error fell to 0.76, the right border fell from 22.20 to 19.66, and the bottom border fell from 20.58 to 15.46. [Inactive-window regression](../tests/aero/test_aero_caption.py)
 
@@ -75,11 +75,11 @@ The cross-theme caption test includes 144-DPI Aero captures while the pointer re
 Three fresh 60 Hz trials per control from the Windows 7 SP1 VM show a fast hover entry and a slower fade on exit. The earlier decoration switched both instantly. The Aero caption now animates each button independently and draws the coloured halo beyond its edges. The live KWin test checks the halo's falloff against the original Close button. Custom groups containing additional KDE controls use Aurorae's standard renderer.
 
 | Caption control | Windows hover entry | Revised entry | Windows hover exit | Revised exit |
-| --- | ---: | ---: | ---: | ---: |
-| Close | 16–33 ms | 33 ms | 117–150 ms | 130 ms |
-| Maximize | 50–67 ms | 65 ms | 116–133 ms | 130 ms |
-| Restore | 50–83 ms | 65 ms | 116–134 ms | 131 ms |
-| Minimize | 50–84 ms | 65 ms | 117–133 ms | 131 ms |
+| --------------- | ------------------: | ------------: | -----------------: | -----------: |
+| Close           |            16–33 ms |         33 ms |         117–150 ms |       130 ms |
+| Maximize        |            50–67 ms |         65 ms |         116–133 ms |       130 ms |
+| Restore         |            50–83 ms |         65 ms |         116–134 ms |       131 ms |
+| Minimize        |            50–84 ms |         65 ms |         117–133 ms |       131 ms |
 
 Times measure the 10–90% change in displayed button RGB. The revised figures come from rendering the installed decoration's QML component with the project artwork. Both focus directions reached their final face in the first changed frame on both systems. The automated comparisons allow 25 ms for sampling hover transitions and require a visible intermediate frame. They do not measure input latency. [Native capture details and timestamps](../tests/references/SOURCES.md) · [Visual timing tests](../tests/aero/test_aero_caption_motion.py)
 
@@ -87,12 +87,12 @@ Times measure the 10–90% change in displayed button RGB. The revised figures c
 
 Three trials followed Notepad from its original bounds to maximized or minimized and back. A clean installation of the Aero preset in nested KWin repeated those actions on a light Qt window of the same size. Both desktops were 1024 × 768. Times below measure the 10–90% RGB change across the workspace above the taskbar. A one-frame result means both thresholds crossed in the same displayed frame. [Windows 7, previous and revised filmstrips](compare/aero-window-motion.png) · [All 36 timings](compare/aero-window-motion.csv)
 
-| Action | Windows 7 SP1 | Previous KWin Aero | Revised KWin Aero |
-| --- | ---: | ---: | ---: |
-| Maximize | One frame | 117–150 ms | One frame |
-| Restore from maximized | One frame | 117–150 ms | One frame |
-| Minimize to taskbar | 116–117 ms | 100–133 ms | 100–133 ms |
-| Restore from taskbar | 33–50 ms | 100–133 ms | 33–50 ms |
+| Action                 | Windows 7 SP1 | Previous KWin Aero | Revised KWin Aero |
+| ---------------------- | ------------: | -----------------: | ----------------: |
+| Maximize               |     One frame |         117–150 ms |         One frame |
+| Restore from maximized |     One frame |         117–150 ms |         One frame |
+| Minimize to taskbar    |    116–117 ms |         100–133 ms |        100–133 ms |
+| Restore from taskbar   |      33–50 ms |         100–133 ms |          33–50 ms |
 
 The Windows window began shrinking and becoming transparent together. KWin's original Squash effect held the large, opaque window longer and accelerated at the end. The Aero minimize effect now fades and shrinks the window together and accelerates when restoring. The taskbar button's position determines the destination. Windows and Plasma had different taskbar layouts in these recordings. Display samples were about 17 ms apart on Windows and typically 17–33 ms apart during transitions on KWin. One KWin maximize-restore interval was 50 ms. The captures cannot establish sub-frame equality.
 
@@ -120,38 +120,38 @@ At 144 DPI, the System and Security highlight disappeared in one visible frame i
 
 The Run button positions, Advanced System Properties action row and six-window Alt+Tab bottom inset pass their original-layout comparisons after correction. The figures below describe the earlier renders. The five Start-menu RGB crops still differ after the search field, power menu and glass changes.
 
-| Start menu sample | Earlier mean RGB error | Revised mean RGB error |
-| --- | ---: | ---: |
-| All Programs search well | 25.37 | 9.42 |
-| Initial search well | 25.65 | 9.73 |
-| Right-hand glass | 9.55 | 5.88 |
-| Shut down split button | 43.30 | 22.68 |
-| Shut down options menu | 28.69 | 18.70 |
+| Start menu sample        | Earlier mean RGB error | Revised mean RGB error |
+| ------------------------ | ---------------------: | ---------------------: |
+| All Programs search well |                  25.37 |                   9.42 |
+| Initial search well      |                  25.65 |                   9.73 |
+| Right-hand glass         |                   9.55 |                   5.88 |
+| Shut down split button   |                  43.30 |                  22.68 |
+| Shut down options menu   |                  28.69 |                  18.70 |
 
 ## What the Aero VM confirmed
 
-| Surface | Comparison with the installed theme |
-| --- | --- |
-| Device Manager | Windows 7 uses a toolbar above the tree and a status bar below it. The project's Aero view now puts commands there and tests their centres at two widths. The blue navigation arrows and their grey disabled states, both pane commands, the Help book and Scan use SVGs. Tests render the six enabled commands at 100%, 150% and 200% and compare them with the command resources from the installed VM on light and dark backgrounds. Mean RGB error in the 170×23 Aero crop fell from 16.82 to 3.54, with 2,262 of 3,910 pixels differing. The aligned Basic crop averages 6.00. Its guest toolbar omits Scan in the captured state. [Original Device Manager](../tests/references/win7-sp1-aero-device-manager.png) · [Toolbar comparison](compare/aero-device-manager-toolbar.png) |
-| Display Properties | All five project tabs fit without either scrollbar at 100% and 150% scale. The native Windows 7 Display applet opens Screen Resolution. The multi-tab project sheet retains settings for the other desktop styles. [Native Screen Resolution](compare/win7-sp1-screen-resolution.png) · [Project Appearance tab](compare/aero-display-appearance.png) |
-| Taskbar settings | The icon-only Windows 7 taskbar hides its sizing controls and button-width preview. The properties sheet has separate comparisons for tab and action positions. [Native sheet](../tests/references/win7-sp1-aero-taskbar-properties.png) |
-| Start and hover | In both keyboard and mouse captures, the white program pane is fully visible in the first frame in which it appears. The default theme now reproduces that change. The original orb took about 217 ms to go from 10% to 90% of its hover colour change. A rendered animation test compares the same area and allows three frames for sampling. [Start opening samples](../tests/references/win7-sp1-start-opening.png) · [Orb hover samples](../tests/references/win7-sp1-start-orb-hover.png) |
-| Lock screen | The credential field now lands within two pixels of all four original bounds at both tested resolutions. Across its top edge and the adjoining background the mean RGB error is 1.85 at 1024 × 768 and 0.79 at 800 × 600. [Original locked session](../tests/references/themes/win7/lock-screen/1024x768.png) |
-| Calendar | The 336 × 247 client, analog clock span and settings footer match their geometry or colour checks. The fixed rim crop still differs at 466 of 560 pixels. [Original calendar](../tests/references/win7-sp1-aero-calendar.png) |
+| Surface            | Comparison with the installed theme                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                     |
+| ------------------ | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Device Manager     | Windows 7 uses a toolbar above the tree and a status bar below it. The project's Aero view now puts commands there and tests their centres at two widths. The blue navigation arrows and their grey disabled states, both pane commands, the Help book and Scan use SVGs. Tests render the six enabled commands at 100%, 150% and 200% and compare them with the command resources from the installed VM on light and dark backgrounds. Mean RGB error in the 170×23 Aero crop fell from 16.82 to 3.54, with 2,262 of 3,910 pixels differing. The aligned Basic crop averages 6.00. Its guest toolbar omits Scan in the captured state. [Original Device Manager](../tests/references/win7-sp1-aero-device-manager.png) · [Toolbar comparison](compare/aero-device-manager-toolbar.png) |
+| Display Properties | All five project tabs fit without either scrollbar at 100% and 150% scale. The native Windows 7 Display applet opens Screen Resolution. The multi-tab project sheet retains settings for the other desktop styles. [Native Screen Resolution](compare/win7-sp1-screen-resolution.png) · [Project Appearance tab](compare/aero-display-appearance.png)                                                                                                                                                                                                                                                                                                                                                                                                                                   |
+| Taskbar settings   | The icon-only Windows 7 taskbar hides its sizing controls and button-width preview. The properties sheet has separate comparisons for tab and action positions. [Native sheet](../tests/references/win7-sp1-aero-taskbar-properties.png)                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                |
+| Start and hover    | In both keyboard and mouse captures, the white program pane is fully visible in the first frame in which it appears. The default theme now reproduces that change. The original orb took about 217 ms to go from 10% to 90% of its hover colour change. A rendered animation test compares the same area and allows three frames for sampling. [Start opening samples](../tests/references/win7-sp1-start-opening.png) · [Orb hover samples](../tests/references/win7-sp1-start-orb-hover.png)                                                                                                                                                                                                                                                                                          |
+| Lock screen        | The credential field now lands within two pixels of all four original bounds at both tested resolutions. Across its top edge and the adjoining background the mean RGB error is 1.85 at 1024 × 768 and 0.79 at 800 × 600. [Original locked session](../tests/references/themes/win7/lock-screen/1024x768.png)                                                                                                                                                                                                                                                                                                                                                                                                                                                                           |
+| Calendar           | The 336 × 247 client, analog clock span and settings footer match their geometry or colour checks. The fixed rim crop still differs at 466 of 560 pixels. [Original calendar](../tests/references/win7-sp1-aero-calendar.png)                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                           |
 
 ## Shutdown from the desktop to power-off
 
 The original spent about half a second showing only the desktop wallpaper after its windows closed. A brief black interval followed, then the blue screen showed **Logging off...** for one or two capture intervals before changing to **Shutting down...**. In Plasma, the panel stayed visible until the black handoff, and Plymouth opened directly on **Shutting down...**. [Side-by-side shutdown recording](compare/win7-sp1-shutdown-comparison.webm)
 
-| Measurement | Windows 7 Professional SP1 | Fedora KDE 44 with revised Plymouth theme |
-| --- | ---: | ---: |
-| Final click to desktop disappearing | 1.03–1.20 s | 2.40–2.44 s |
-| Black handoff before the first blue status screen | 0.20–0.23 s | 0.20 s |
-| Final click to first blue status screen | 1.23–1.40 s | 2.60–2.63 s |
-| Final click to “Shutting down...” | 1.30–1.47 s | 2.60–2.63 s |
-| Time on the blue background, including both Windows captions | 1.20–3.67 s | 1.13–2.85 s |
-| Median time for one spinner revolution in each trial | 0.834 s | 0.834–0.866 s |
-| Final click to hypervisor-reported power-off | 2.52–4.95 s | 3.73–5.48 s |
+| Measurement                                                  | Windows 7 Professional SP1 | Fedora KDE 44 with revised Plymouth theme |
+| ------------------------------------------------------------ | -------------------------: | ----------------------------------------: |
+| Final click to desktop disappearing                          |                1.03–1.20 s |                               2.40–2.44 s |
+| Black handoff before the first blue status screen            |                0.20–0.23 s |                                    0.20 s |
+| Final click to first blue status screen                      |                1.23–1.40 s |                               2.60–2.63 s |
+| Final click to “Shutting down...”                            |                1.30–1.47 s |                               2.60–2.63 s |
+| Time on the blue background, including both Windows captions |                1.20–3.67 s |                               1.13–2.85 s |
+| Median time for one spinner revolution in each trial         |                    0.834 s |                             0.834–0.866 s |
+| Final click to hypervisor-reported power-off                 |                2.52–4.95 s |                               3.73–5.48 s |
 
 The original 18-pose spinner was faster than the theme's earlier 15 fps setting (a nominal 1.20 s per revolution). Plymouth at 21 fps reproduced the Windows period to within one captured frame. The shutdown caption previously began at y=376 on the 1024 × 768 export. It now begins at y=326, the original position. Tests also check the 800 × 600 layout. The configured font affects the horizontal lettering bounds. [Caption and spinner comparison at native scale](compare/win7-sp1-shutdown-position.png)
 
@@ -182,7 +182,7 @@ GTK 3 and GTK 4 paint each thumb face from an SVG gradient. The grip uses three 
 | Control Panel and Explorer | Windows 7 combines circular navigation arrows and breadcrumbs on glass. The project's Control Panel has labelled actions and a separate address row. Thunar has a menu button, chevrons and a home button. The two 1× navigation crops average 61.84 and 65.39 respectively.                                                                                                                                                          |
 | Alt+Tab                    | With six previews at 160 px, the space below the thumbnail image occupies 20.2% of the panel height. Microsoft's six-preview illustration measures 10.8%, with about 2.7 percentage points of measurement uncertainty.                                                                                                                                                                                                                |
 | Run and System Properties  | In Run, the first action starts at 33.9% of the client width against 27.3% in the Windows 7 figure. The other two actions also start farther right. The original Advanced System Properties sheet has OK, Cancel and Apply. The rendered sheet has OK and Cancel.                                                                                                                                                                     |
-| GTK and Firefox            | All 15 tested GTK checkbox and radio states differ from the original sprites. A normal checkbox averages 5.60 levels of error and a checked, pressed radio averages 7.77. The fixed corners of both push-button states, both entry states, the horizontal progress track and both scroll-thumb orientations also differ. Firefox's button is much closer. Its 10 × 21 left edge averages 2.44.                                       |
+| GTK and Firefox            | All 15 tested GTK checkbox and radio states differ from the original sprites. A normal checkbox averages 5.60 levels of error and a checked, pressed radio averages 7.77. The fixed corners of both push-button states, both entry states, the horizontal progress track and both scroll-thumb orientations also differ. Firefox's button is much closer. Its 10 × 21 left edge averages 2.44.                                        |
 | Notification balloon       | Microsoft's Windows Update example shows a wrench beside Close. The rendered file-completion balloon has a single Close control in this corner. The 44 × 23 action crop averages 13.89 levels of error. Sender content and the balloon tail are outside the crop.                                                                                                                                                                     |
 
 The sampled plain blue wallpaper matches exactly. Including that sample, 30 comparisons have mean absolute RGB error at or below 1/255. The simplified gradient fits introduce small rounding differences in the grouped-task stack sprites and middle caption faces that previously matched exactly. The face tests exclude the glyph. Separately, the boot test reproduces both lettering crops of the supplied 1080p video frame exactly. In the 4:3 sign-in comparison, the password field centres at 63.87% of screen height against 63.86% in the published figure.
@@ -193,30 +193,30 @@ Windows XP offered both Category View and Classic View. The latter exposed apple
 
 ## Scope across the installer
 
-| Installer component | Visual evidence and coverage limit                                                                                                                                                                                                                                      |
-| ------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Base                | GTK indicators and selected widget corners have Microsoft sprite comparisons. The icon collection, aliases and cursor frames are rendered against their imported source packs.                                                                                          |
-| Look                | Active and inactive Aurorae frames, button faces and glyphs have original comparisons. The 117 embedded Kvantum controls have source-art comparisons. Font substitution and application layouts can still change the result.                                            |
-| Animations          | Nested KWin captures cover stationary and moving glass. A source screenshot constrains blur width. The Start program pane, orb hover and Control Panel category highlight have frame comparisons from the Aero VM. Other transitions lack paired timing measurements.                                                                                         |
-| Taskbar             | Nested Plasma covers the panel, orb, buttons, grouping, tray, clock, calendar, Peek and Jump Lists. The numeric original comparisons cover selected collapsed regions and sprites. The calendar flyout geometry and clock rim also have SP1 comparisons. Clock text, unlocked spacing and paging layout have partial coverage. |
-| Start menu          | Original shell captures cover fixed chrome on the initial page, All Programs and the power menu. Search results, application identities and confirmations have project portraits and interaction tests.                                                                 |
-| Notifications       | The original balloon action area, project portrait and dismissal/expiry tests cover appearance and behavior for the tested examples.                                                                                                                                    |
-| Clippy              | The Office Assistant has its own original idle-frame and balloon comparisons. It is an optional Office component.                                                                                                                                                       |
-| Extras              | Advanced System Properties and Run have original layout checks. The other System Properties pages have project portraits. Device Manager has native Basic and Aero client and toolbar checks. Other utilities still lack complete matched captures.                                                         |
-| Control Panel       | Navigation, Category View layout, category hover and the Taskbar properties sheet have original comparisons. The Display sheet has two-scale fit checks. Project-specific settings have different content.                                                                                                                                    |
-| Sounds              | The installer and sound-mapping tests cover this component. Sound playback has no pixel output.                                                                                                                                                                         |
-| Background          | The plain blue reference matched exactly. Stock wallpaper selection, image scaling and custom wallpapers are separate cases.                                                                                                                                            |
-| Desktop             | Desktop tests cover shortcut configuration and destinations. Icon-pack tests cover artwork. A desktop with matching shortcuts and label rasterization remains unverified.                                                                                               |
-| Switcher            | A six-window render has a proportional comparison against Microsoft's Windows Flip illustration. The reduced source supports layout measurements only.                                                                                                                  |
-| Screensaver         | Selection and invocation of XScreenSaver hacks have behavior tests. Animation frames lack a matching stock Windows 7 reference for the selected hack.                                                                                                                   |
-| Winamp              | The optional qmmp integration has sizing and docking tests. Its application skin has no stock Windows 7 counterpart.                                                                                                                                                    |
-| Explorer            | Thunar now draws the Explorer breadcrumb triangle after each directory. The live GTK 3 test compares all four separators in /usr/share/icons at 100% and 150% with the Windows glyph. [Explorer and Thunar breadcrumbs](compare/aero-thunar-breadcrumbs.png) GTK Files has separate visual tests. A complete Dolphin or Thunar window with matching folder contents remains unverified.                                                                        |
-| Mouse               | Converted cursors have source-art comparisons, hotspot checks and animation-frame checks. Button mapping, acceleration and double-click timing are behavioral.                                                                                                          |
-| Lock screen         | The actual lock QML is rendered with simulated authentication. Portrait, submit, failure and switch-user states have artwork or placement checks. Native full-screen lock captures at two resolutions constrain the password field. The complete backdrop and account artwork are outside the field comparison.                                                                  |
-| Splash              | Welcome and the session spinner have rendered-frame and source-art checks. The session handoff lacks a synchronized Windows sequence.                                                                                                                                   |
-| Plymouth            | Boot lettering has the two exact video crops. Animation tests cover frames and timing, and export tests check preview parity. VM recordings cover desktop teardown, the shutdown screen and power-off. Physical display and firmware behaviour remain unmeasured.                                                        |
-| SDDM                | The sign-in field position matches the published 4:3 layout within measurement uncertainty. Six full-screen comparisons cover sign-in, rejected credentials and lock. The complete screen, password field and power menu still differ in strict RGB comparisons. |
-| Firefox             | Headless Firefox renders a fixture using the stylesheet installed by Setup. The left button edge has a native Windows control reference. Whole browser chrome is outside this comparison.                                                                               |
+| Installer component | Visual evidence and coverage limit                                                                                                                                                                                                                                                                                                                                                      |
+| ------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Base                | GTK indicators and selected widget corners have Microsoft sprite comparisons. The icon collection, aliases and cursor frames are rendered against their imported source packs.                                                                                                                                                                                                          |
+| Look                | Active and inactive Aurorae frames, button faces and glyphs have original comparisons. The 117 embedded Kvantum controls have source-art comparisons. Font substitution and application layouts can still change the result.                                                                                                                                                            |
+| Animations          | Nested KWin captures cover stationary and moving glass. A source screenshot constrains blur width. The Start program pane, orb hover and Control Panel category highlight have frame comparisons from the Aero VM. Other transitions lack paired timing measurements.                                                                                                                   |
+| Taskbar             | Nested Plasma covers the panel, orb, buttons, grouping, tray, clock, calendar, Peek and Jump Lists. The numeric original comparisons cover selected collapsed regions and sprites. The calendar flyout geometry and clock rim also have SP1 comparisons. Clock text, unlocked spacing and paging layout have partial coverage.                                                          |
+| Start menu          | Original shell captures cover fixed chrome on the initial page, All Programs and the power menu. Search results, application identities and confirmations have project portraits and interaction tests.                                                                                                                                                                                 |
+| Notifications       | The original balloon action area, project portrait and dismissal/expiry tests cover appearance and behavior for the tested examples.                                                                                                                                                                                                                                                    |
+| Clippy              | The Office Assistant has its own original idle-frame and balloon comparisons. It is an optional Office component.                                                                                                                                                                                                                                                                       |
+| Extras              | Advanced System Properties and Run have original layout checks. The other System Properties pages have project portraits. Device Manager has native Basic and Aero client and toolbar checks. Other utilities still lack complete matched captures.                                                                                                                                     |
+| Control Panel       | Navigation, Category View layout, category hover and the Taskbar properties sheet have original comparisons. The Display sheet has two-scale fit checks. Project-specific settings have different content.                                                                                                                                                                              |
+| Sounds              | The installer and sound-mapping tests cover this component. Sound playback has no pixel output.                                                                                                                                                                                                                                                                                         |
+| Background          | The plain blue reference matched exactly. Stock wallpaper selection, image scaling and custom wallpapers are separate cases.                                                                                                                                                                                                                                                            |
+| Desktop             | Desktop tests cover shortcut configuration and destinations. Icon-pack tests cover artwork. A desktop with matching shortcuts and label rasterization remains unverified.                                                                                                                                                                                                               |
+| Switcher            | A six-window render has a proportional comparison against Microsoft's Windows Flip illustration. The reduced source supports layout measurements only.                                                                                                                                                                                                                                  |
+| Screensaver         | Selection and invocation of XScreenSaver hacks have behavior tests. Animation frames lack a matching stock Windows 7 reference for the selected hack.                                                                                                                                                                                                                                   |
+| Winamp              | The optional qmmp integration has sizing and docking tests. Its application skin has no stock Windows 7 counterpart.                                                                                                                                                                                                                                                                    |
+| Explorer            | Thunar now draws the Explorer breadcrumb triangle after each directory. The live GTK 3 test compares all four separators in /usr/share/icons at 100% and 150% with the Windows glyph. [Explorer and Thunar breadcrumbs](compare/aero-thunar-breadcrumbs.png) GTK Files has separate visual tests. A complete Dolphin or Thunar window with matching folder contents remains unverified. |
+| Mouse               | Converted cursors have source-art comparisons, hotspot checks and animation-frame checks. Button mapping, acceleration and double-click timing are behavioral.                                                                                                                                                                                                                          |
+| Lock screen         | The actual lock QML is rendered with simulated authentication. Portrait, submit, failure and switch-user states have artwork or placement checks. Native full-screen lock captures at two resolutions constrain the password field. The complete backdrop and account artwork are outside the field comparison.                                                                         |
+| Splash              | Welcome and the session spinner have rendered-frame and source-art checks. The session handoff lacks a synchronized Windows sequence.                                                                                                                                                                                                                                                   |
+| Plymouth            | Boot lettering has the two exact video crops. Animation tests cover frames and timing, and export tests check preview parity. VM recordings cover desktop teardown, the shutdown screen and power-off. Physical display and firmware behaviour remain unmeasured.                                                                                                                       |
+| SDDM                | The sign-in field position matches the published 4:3 layout within measurement uncertainty. Six full-screen comparisons cover sign-in, rejected credentials and lock. The complete screen, password field and power menu still differ in strict RGB comparisons.                                                                                                                        |
+| Firefox             | Headless Firefox renders a fixture using the stylesheet installed by Setup. The left button edge has a native Windows control reference. Whole browser chrome is outside this comparison.                                                                                                                                                                                               |
 
 ## Reproduce
 
@@ -236,7 +236,6 @@ An earlier run of the normal visual runner passed **402 tests** across two runs,
 ### GNOME Boxes guest title bar
 
 The GTK 3 test loads the display toolbar from the installed GNOME Boxes binary and renders it at 1× and 2×. It measures the caption buttons' widths and checks that their edges touch. It compares the rendered close glyph with the SVG rasterized at the same density and measures the close button's hover and leave transitions against Windows 7 SP1 recordings. The back, fullscreen, keyboard and menu actions belong to Boxes itself. [2× toolbar capture](compare/aero-boxes-gtk3-header.png) · [Visual comparison tests](../tests/aero/test_aero_gtk.py)
-
 
 ## High-DPI caption artwork
 

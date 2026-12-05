@@ -1,5 +1,4 @@
-import shutil
-
+from chicago95lunapreviews import copy_screen_trees
 from conftest import REPO
 from login_theme import render_login
 from PIL import ImageChops
@@ -11,8 +10,7 @@ CLASSIC_TEAL = (0, 128, 128)
 
 
 def theme_with_luna_trees(folder):
-    for tree in ("qml", "sddm"):
-        shutil.copytree(REPO / "luna" / tree, folder / "theme/luna" / tree)
+    copy_screen_trees(REPO / "luna", folder / "theme/luna", "sddm")
 
 
 def differing_pixels(first, second):

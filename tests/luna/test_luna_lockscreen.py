@@ -39,8 +39,11 @@ def welcome_reference():
 @pytest.fixture(scope="module")
 def ours(qt_app):
     image = render_qml(
-        qt_app, "LunaLockScreenHarness.qml", (800, 600),
-        {"lockAuthenticator": Authenticator()}, properties={"selectAccount": True},
+        qt_app,
+        "LunaLockScreenHarness.qml",
+        (800, 600),
+        {"lockAuthenticator": Authenticator()},
+        properties={"selectAccount": True},
     )
     PREVIEW_DIR.mkdir(parents=True, exist_ok=True)
     image.save(PREVIEW_DIR / "lockscreen.png")
@@ -122,7 +125,8 @@ def test_typed_characters_show_as_dots_in_the_password_field(qt_app):
 
 def test_lock_screen_ui_loads_the_luna_screen_only_when_the_look_is_luna():
     assert (
-        'source: lockScreenUi.luna ? "luna/lockscreen/LunaLockScreen.qml" : lockScreenUi.aero ? "classic/AeroLockScreen.qml" : "classic/ClassicLockScreen.qml"'
+        'source: lockScreenUi.luna ? "luna/lockscreen/LunaLockScreen.qml" '
+        ': lockScreenUi.aero ? "classic/AeroLockScreen.qml" : "classic/ClassicLockScreen.qml"'
         in LOCK_SCREEN_UI.read_text()
     )
 

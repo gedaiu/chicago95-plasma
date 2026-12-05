@@ -1,4 +1,5 @@
 """Drop the leading flat transparent/black/white frames from Xcursor busy animations."""
+
 import struct
 import sys
 
@@ -15,7 +16,9 @@ def drop_leading_flat_frames(data):
     chunks = []
     for index in range(count):
         kind, size, offset = struct.unpack_from("<III", data, 16 + 12 * index)
-        length = 36 + 4 * struct.unpack_from("<I", data, offset + 16)[0] * struct.unpack_from("<I", data, offset + 20)[0]
+        length = (
+            36 + 4 * struct.unpack_from("<I", data, offset + 16)[0] * struct.unpack_from("<I", data, offset + 20)[0]
+        )
         chunks.append((kind, size, data[offset : offset + length]))
     started, kept = set(), []
     for kind, size, chunk in chunks:

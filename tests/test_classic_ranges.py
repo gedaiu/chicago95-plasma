@@ -263,8 +263,7 @@ def test_classic_qt_button_bevel_matches_native_120_dpi(qt_app, theme, look, sta
     if look != "1998":
         actual = rgb565(actual)
     width, height = expected.size
-    edges = ((0, 0, width, 4), (0, height - 4, width, height), (0, 4, 8, height - 4),
-             (width - 8, 4, width, height - 4))
+    edges = ((0, 0, width, 4), (0, height - 4, width, height), (0, 4, 8, height - 4), (width - 8, 4, width, height - 4))
     for edge in edges:
         assert ImageChops.difference(actual.crop(edge), expected.crop(edge)).getbbox() is None
 
@@ -295,10 +294,15 @@ def test_classic_gtk4_stepper_art_matches_native_at_120_dpi(qt_app, tmp_path, th
     expected, *_ = native_control(theme, f"scrollbar/{axis}", views=disabled)
     with themed(qt_app, look):
         palette = qt_app.palette()
-        colours = {role: brush.color().name() for role, brush in (
-            ("face", palette.button()), ("light", palette.midlight()),
-            ("shadow", palette.dark()), ("dark", palette.shadow()),
-        )}
+        colours = {
+            role: brush.color().name()
+            for role, brush in (
+                ("face", palette.button()),
+                ("light", palette.midlight()),
+                ("shadow", palette.dark()),
+                ("dark", palette.shadow()),
+            )
+        }
     css = classic_gtk4_scrollbar_css(tmp_path, tmp_path / "checker.svg", dpi=120, colours=colours)
     vertical = axis == "vertical"
     directions = ("up", "down") if vertical else ("left", "right")
@@ -335,8 +339,10 @@ def test_enlarged_classic_slider_tip_has_straight_sides(horizontal):
     # on either side, including scanlines between the original pixel centres.
     edges = []
     for row in range(21 * scale, 25 * scale):
-        ink = [col for col in range(13 * scale)
-               if image.pixelColor(col if horizontal else row, row if horizontal else col).alpha() >= 128]
+        ink = [
+            col
+            for col in range(13 * scale)
+            if image.pixelColor(col if horizontal else row, row if horizontal else col).alpha() >= 128
+        ]
         edges.append((ink[0], ink[-1]))
-    assert all((left + 1, right - 1) == following
-               for (left, right), following in pairwise(edges))
+    assert all((left + 1, right - 1) == following for (left, right), following in pairwise(edges))

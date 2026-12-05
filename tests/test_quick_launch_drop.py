@@ -71,7 +71,9 @@ def test_quick_launch_cells_show_the_programs_name_and_icon_as_a_tooltip():
 
     tooltip = qml_block(launcher_cell, "PlasmaCore.ToolTipArea {")
 
-    assert ("mainText: entry.model.display" in tooltip, "icon: entry.model.decoration" in tooltip) == (True, True)
+    assert 'readonly property string displayTitle: model.display ?? ""' in main_qml
+    assert "mainText: entry.displayTitle" in tooltip
+    assert "icon: entry.model.decoration" in tooltip
 
 
 def test_quick_launch_cells_hover_reaches_the_tooltip_through_the_click_area_inside_it():

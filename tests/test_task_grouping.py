@@ -4,6 +4,7 @@ taskbar buttons" setting does: always, when the taskbar is full, or never."""
 import pytest
 from conftest import REPO
 from js_library import call, load_js_library
+from test_install import taskbar_script_written
 
 
 @pytest.fixture(scope="module")
@@ -55,9 +56,7 @@ def test_clicking_a_combined_button_focuses_the_window_after_the_focused_one(gro
 
 @pytest.mark.parametrize("option", ["auto", "always", "full", "never"])
 def test_setup_writes_the_grouping_option_into_the_task_list(tmp_path, option):
-    from test_quick_launch import written_by_apply_taskbar
-
-    written = written_by_apply_taskbar(tmp_path, SETUP_START_MENU_STYLE=1995, SETUP_TASK_GROUPING=option)
+    written = taskbar_script_written(tmp_path, f"SETUP_START_MENU_STYLE=1995 SETUP_TASK_GROUPING={option}")
 
     assert f"widget.writeConfig('grouping', \"{option}\")" in written
 

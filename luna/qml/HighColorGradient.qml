@@ -29,11 +29,13 @@ Item {
         onPaint: {
             const ctx = getContext("2d");
             ctx.clearRect(0, 0, width, height);
-            if (!brushWidth || !brushHeight) return;
+            if (!brushWidth || !brushHeight)
+                return;
             const tile = ctx.createImageData(brushWidth, 4);
             const pixels = tile.data;
             const phase = [[5, 15, 7, 13], [10, 0, 8, 2], [6, 12, 4, 14], [9, 3, 11, 1]];
-            for (let i = 3; i < pixels.length; i += 4) pixels[i] = 255;
+            for (let i = 3; i < pixels.length; i += 4)
+                pixels[i] = 255;
             for (let channel = 0; channel < 3; ++channel) {
                 const name = ["r", "g", "b"][channel];
                 const first = Math.round(gradient.startColor[name] * 255);

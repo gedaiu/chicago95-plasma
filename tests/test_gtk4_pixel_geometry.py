@@ -39,7 +39,6 @@ def test_fractional_checkbox_and_radio_snap_the_fixed_indicator(tmp_path):
     assert "transform: translate(" not in classic_radio_css(tmp_path, "1998", dpi=120, gtk3=True)
 
 
-
 def test_fractional_scrollbar_assets_use_native_device_dimensions(tmp_path):
     from gtk_scrollbars import classic_gtk4_scrollbar_css
 
@@ -49,7 +48,6 @@ def test_fractional_scrollbar_assets_use_native_device_dimensions(tmp_path):
     assert 'width="10" height="10"' in (tmp_path / "scrollbar-checker-120.svg").read_text()
     assert "8px 8px" in css and "inset 1.6px" in css
     assert ", -0.2px 0px;" in css and ", 0px -0.2px;" in css
-
 
 
 def test_modern_fixed_indicators_are_snapped_only_at_native_dpi():

@@ -364,7 +364,10 @@ def test_applying_classic_frames_where_the_look_was_never_installed_installs_the
     )
 
 
-def test_applying_the_classic_boot_style_of_1998_without_the_chicago95_checkout_skips_the_boot_screen(tmp_path):
-    calls, _ = apply_for_real(tmp_path, {"BOOT_STYLE": "classic"}, saved={"LOOK": "1998"}, boot_theme="bgrt")
+def test_applying_the_classic_boot_style_of_1998_without_the_chicago95_checkout_fails_asking_for_its_theme(tmp_path):
+    theme = tmp_path / "src/Chicago95/Plymouth/Chicago95"
 
-    assert "sudo plymouth-set-default-theme" not in calls
+    with pytest.raises(AssertionError, match=f"Boot screen installation requires the Chicago95 theme at {theme}"):
+        apply_for_real(tmp_path, {"BOOT_STYLE": "classic"}, saved={"LOOK": "1998"}, boot_theme="bgrt")
+
+    assert "sudo plymouth-set-default-theme" not in (tmp_path / "calls").read_text()

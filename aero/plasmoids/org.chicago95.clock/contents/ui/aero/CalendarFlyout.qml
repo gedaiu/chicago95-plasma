@@ -6,7 +6,7 @@ Rectangle {
     id: calendar
     property date now: new Date()
     property date month: new Date(now.getFullYear(), now.getMonth(), 1)
-    signal settingsRequested()
+    signal settingsRequested
     implicitWidth: 336
     implicitHeight: 247
     color: "white"
@@ -41,7 +41,10 @@ Rectangle {
                 Accessible.name: qsTr("Previous month")
                 onClicked: calendar.month = new Date(calendar.month.getFullYear(), calendar.month.getMonth() - 1, 1)
             }
-            Label { Layout.fillWidth: true; text: Qt.formatDate(calendar.month, "MMMM, yyyy") }
+            Label {
+                Layout.fillWidth: true
+                text: Qt.formatDate(calendar.month, "MMMM, yyyy")
+            }
             Controls.ToolButton {
                 text: "▸"
                 font.pixelSize: 13
@@ -75,9 +78,18 @@ Rectangle {
         radius: width / 2
         border.color: "#949ba5"
         gradient: Gradient {
-            GradientStop { position: 0; color: "#f9faff" }
-            GradientStop { position: 0.51; color: "#c0c6cd" }
-            GradientStop { position: 1; color: "#9da6b0" }
+            GradientStop {
+                position: 0
+                color: "#f9faff"
+            }
+            GradientStop {
+                position: 0.51
+                color: "#c0c6cd"
+            }
+            GradientStop {
+                position: 1
+                color: "#9da6b0"
+            }
         }
         Rectangle {
             anchors.fill: parent
@@ -85,10 +97,22 @@ Rectangle {
             radius: width / 2
             border.color: "#a8b2ba"
             gradient: Gradient {
-                GradientStop { position: 0; color: "#dce3e6" }
-                GradientStop { position: 0.54; color: "#f1f5f6" }
-                GradientStop { position: 0.55; color: "#d3dcdf" }
-                GradientStop { position: 1; color: "#f5f8f9" }
+                GradientStop {
+                    position: 0
+                    color: "#dce3e6"
+                }
+                GradientStop {
+                    position: 0.54
+                    color: "#f1f5f6"
+                }
+                GradientStop {
+                    position: 0.55
+                    color: "#d3dcdf"
+                }
+                GradientStop {
+                    position: 1
+                    color: "#f5f8f9"
+                }
             }
         }
         Repeater {
@@ -107,8 +131,7 @@ Rectangle {
             }
         }
         Repeater {
-            model: [calendar.now.getHours() * 30 + calendar.now.getMinutes() / 2,
-                    calendar.now.getMinutes() * 6, calendar.now.getSeconds() * 6]
+            model: [calendar.now.getHours() * 30 + calendar.now.getMinutes() / 2, calendar.now.getMinutes() * 6, calendar.now.getSeconds() * 6]
             Item {
                 required property real modelData
                 required property int index
@@ -123,7 +146,13 @@ Rectangle {
                 }
             }
         }
-        Rectangle { anchors.centerIn: parent; width: 5; height: 5; radius: 3; color: "#27434c" }
+        Rectangle {
+            anchors.centerIn: parent
+            width: 5
+            height: 5
+            radius: 3
+            color: "#27434c"
+        }
     }
     Label {
         anchors.horizontalCenter: dial.horizontalCenter
@@ -137,9 +166,18 @@ Rectangle {
         anchors.bottom: parent.bottom
         height: 43
         gradient: Gradient {
-            GradientStop { position: 0; color: "#ccd9ea" }
-            GradientStop { position: 0.13; color: "#f1f5fb" }
-            GradientStop { position: 1; color: "#f1f5fb" }
+            GradientStop {
+                position: 0
+                color: "#ccd9ea"
+            }
+            GradientStop {
+                position: 0.13
+                color: "#f1f5fb"
+            }
+            GradientStop {
+                position: 1
+                color: "#f1f5fb"
+            }
         }
         Controls.ToolButton {
             anchors.centerIn: parent

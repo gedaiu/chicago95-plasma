@@ -66,9 +66,12 @@ Bevel {
                 target: input
                 function onCursorPositionChanged() {
                     caret.lit = true;
-                    if (blink.running) blink.restart();
+                    if (blink.running)
+                        blink.restart();
                 }
-                function onCursorVisibleChanged() { caret.lit = true; }
+                function onCursorVisibleChanged() {
+                    caret.lit = true;
+                }
             }
         }
     }

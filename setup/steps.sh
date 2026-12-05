@@ -106,8 +106,11 @@ python_applier() {
   (
     export REPO HOME PANEL_HEIGHT STATE_DIR MANIFEST BACKUP_DIR UI_PLAIN SHELL_CHANGED GLASS_EFFECT_CHANGED AERO_FRAME_CHANGED \
       CAPTION_RELOAD TASKBAR_CHANGED START_MENU_CHANGED SHELL_MENU_DONE LOOK_STEP_DONE "${!SETUP_@}"
-    export COMPONENTS="${COMPONENTS:-}" COPIED="${COPIED:-0}" TO_COPY="${TO_COPY:-0}" APPLY_INTO="$into"
-    python3 "$REPO/lib/chicago95apply.py" --environment --report="$report" --appliers="$(IFS=,; printf '%s' "$*")"
+    COMPONENTS="${COMPONENTS:-}" COPIED="${COPIED:-0}" TO_COPY="${TO_COPY:-0}" APPLY_INTO="$into" \
+      python3 "$REPO/lib/chicago95apply.py" --environment --report="$report" --appliers="$(
+      IFS=,
+      printf '%s' "$*"
+    )"
   ) || status=$?
   while IFS='=' read -r key value; do
     case "$key" in
@@ -354,8 +357,8 @@ import_gtk_progress() {
   local thunar_rule=62-chicago95-thunar-tahoma.conf thunar_tahoma=""
   local fontconfig_dir="${XDG_CONFIG_HOME:-$HOME/.config}/fontconfig/conf.d"
   case "$1:${SETUP_LOOK:-}:${SETUP_DPI:-96}" in
-    Chicago95:2000:120 | Chicago95:2001:120) thunar_tahoma=$SETUP_LOOK ;;
-    Chicago95Luna:*:120) thunar_tahoma=luna ;;
+  Chicago95:2000:120 | Chicago95:2001:120) thunar_tahoma=$SETUP_LOOK ;;
+  Chicago95Luna:*:120) thunar_tahoma=luna ;;
   esac
   if [ -n "$thunar_tahoma" ]; then
     put_file "$REPO/config/fontconfig/$thunar_rule" "$fontconfig_dir/$thunar_rule"
@@ -786,7 +789,7 @@ apply_icon_set() {
   select_desktop_icons Chicago95-Toolbar
   # Classic Explorer's toolbar icons turn to colour on hover. XP draws them in colour at rest.
   local effect=togray
-  case "${SETUP_START_MENU_STYLE:-}" in 2001|luna) effect=none ;; esac
+  case "${SETUP_START_MENU_STYLE:-}" in 2001 | luna) effect=none ;; esac
   for group in MainToolbarIcons ToolbarIcons; do
     kconf kdeglobals "$group" DefaultEffect "$effect"
     kconf kdeglobals "$group" DefaultValue 1
@@ -830,9 +833,12 @@ install_se98_taskbar_icons() {
 install_toolbar_icons() { # install_toolbar_icons <icon set it inherits>
   local dest=~/.local/share/icons/Chicago95-Toolbar buttons=1995 release=95 directory=actions/22
   local size sizes=(22)
-  if [ "${SETUP_BEVEL:-1995}" = 2000 ]; then buttons=2000; release=2000; fi
+  if [ "${SETUP_BEVEL:-1995}" = 2000 ]; then
+    buttons=2000
+    release=2000
+  fi
   case "${SETUP_START_MENU_STYLE:-}" in
-  2001|luna)
+  2001 | luna)
     release=XP
     directory=actions/16,actions/24
     sizes=(16 24)
@@ -927,13 +933,17 @@ default_panel_height() {
   # pixels high. Plasma stores logical heights as whole pixels.
   if [[ "${SETUP_SCALE:-1}" =~ ^1\.250*$ ]]; then
     case "$SETUP_TASKBAR_STYLE" in
-      classic)
-        case "${SETUP_LOOK:-}" in
-          1995|1998|2000) echo 27 ;;
-          *) echo 26 ;;
-        esac
-        return ;;
-      luna) echo 27; return ;;
+    classic)
+      case "${SETUP_LOOK:-}" in
+      1995 | 1998 | 2000) echo 27 ;;
+      *) echo 26 ;;
+      esac
+      return
+      ;;
+    luna)
+      echo 27
+      return
+      ;;
     esac
   fi
   case "$SETUP_TASKBAR_STYLE" in
@@ -1274,17 +1284,10 @@ step_look() { # decoration, Plasma style, colours, widget style, DPI
 theme_wine() { python_applier wine; }
 
 # Wine and Steam draw their own interfaces and follow neither Xft.dpi nor the desktop's scale: Wine keeps its own DPI
-# (96 unless set) in its registry, and Steam reads its scale from its environment. Wine 11 reads the DPI from the
-# machine's current configuration (what winecfg's Graphics tab sets); older Wines read the user's desktop settings.
+# in its registry, and Steam reads its scale from its environment.
 scale_x11_programs() {
-  local steam_env=~/.config/environment.d/chicago95-scale.conf key prefix
-  while IFS= read -r prefix; do
-    [ -n "$prefix" ] || continue
-    for key in 'HKCC\Software\Fonts' 'HKCU\Control Panel\Desktop'; do
-      run env WINEPREFIX="$prefix" WINEDEBUG=-all wine reg add "$key" /v LogPixels /t REG_DWORD /d "$SETUP_DPI" /f >>"${SETUP_LOG:-/dev/null}" 2>&1 ||
-        wine_failed "$prefix"
-    done
-  done <<<"$(wine_prefixes)"
+  local steam_env=~/.config/environment.d/chicago95-scale.conf
+  python_applier wine_dpi
   backup "$steam_env"
   if [ "${SETUP_DRY_RUN:-0}" != 1 ]; then
     mkdir -p "$(dirname "$steam_env")"
@@ -1335,7 +1338,7 @@ install_nt_task_fonts() {
     dest="$root/Windows$edition/Taskbar-120-Bold.ttf"
     [ -f "$source" ] || continue
     if [[ "$dest" -nt "$source" && "$dest" -nt "$REPO/setup/make_nt_task_font.py" &&
-          "$dest" -nt "$REPO/setup/font_strikes.py" && "$dest" -nt "$REPO/setup/tahoma-bold-taskbar-strikes.json" ]]; then
+      "$dest" -nt "$REPO/setup/font_strikes.py" && "$dest" -nt "$REPO/setup/tahoma-bold-taskbar-strikes.json" ]]; then
       continue
     fi
     if run python3 "$REPO/setup/make_nt_task_font.py" "$source" "$dest" "$edition" &&
@@ -1843,10 +1846,10 @@ SDDM_FONT="$HOME/.local/share/fonts/MSW98UI-Regular.otf"
 native_sddm_font() {
   [ "$SETUP_LOGIN_STYLE" = classic ] && [ -z "${OPT_FONT:-}" ] || return 0
   case "${SETUP_LOOK:-}" in
-    1995|1998)
-      local source="$HOME/.local/share/fonts/Chicago95/Windows${SETUP_LOOK:2}/MS-Sans-Serif-96-Regular.ttf"
-      [ ! -r "$source" ] || printf '%s' "$source"
-      ;;
+  1995 | 1998)
+    local source="$HOME/.local/share/fonts/Chicago95/Windows${SETUP_LOOK:2}/MS-Sans-Serif-96-Regular.ttf"
+    [ ! -r "$source" ] || printf '%s' "$source"
+    ;;
   esac
 }
 # sddm.conf.d is read in name order and the last file wins, so zz- beats leftovers such as
@@ -2193,7 +2196,7 @@ clock_hours() { case "${SETUP_CLOCK_HOURS:-}" in locale | 12 | 24) printf '%s' "
 panel_layout_script() { # panel_layout_script <layout file>   the layout with this run's height, look and task button width
   local width hiding hours edits=(-e "s/^panel.height = 28;/panel.height = $PANEL_HEIGHT;/" -e "s/^const look = \"1995\";/const look = \"$SETUP_START_MENU_STYLE\";/" -e "s/^const taskbarStyle = \"classic\";/const taskbarStyle = \"$SETUP_TASKBAR_STYLE\";/" -e "s/^const bevel = \"1995\";/const bevel = \"${SETUP_BEVEL:-1995}\";/")
   width=$(only_digits "${SETUP_TASK_BUTTON_WIDTH:-}")
-  edits+=(-e "s/^tasks.writeConfig(\"referenceDpi\", 96);/tasks.writeConfig(\"referenceDpi\", ${SETUP_DPI:-96});/")
+  edits+=(-e "s/^const referenceDpi = 96;/const referenceDpi = ${SETUP_DPI:-96};/")
   if [ "${SETUP_FONT_SMOOTHING:-no}" = yes ]; then
     edits+=(-e '/^tasks.writeConfig("referenceDpi"/a tasks.writeConfig("smoothText", true);'
       -e '/^clock.writeConfig("look"/a clock.writeConfig("smoothText", true);')
@@ -2398,14 +2401,14 @@ step_fonts() { # SETUP_FONT_SCOPE: everywhere (all programs), desktop (title bar
   fi
   if [[ "$SETUP_WIDGET_STYLE" == classic && "$family" == "MS W98 UI" && -z "${OPT_FONT:-}" ]]; then
     case "${SETUP_START_MENU_STYLE:-}" in
-      1995|1998)
-        case "${SETUP_DPI:-96}" in
-          96) native="Chicago95 Windows ${SETUP_START_MENU_STYLE:2}" ;;
-          120) native="Chicago95 Windows ${SETUP_START_MENU_STYLE:2} 120 DPI" ;;
-        esac
-        ;;
-      2000) native="Chicago95 Windows 2000 Tahoma" ;;
-      2001) native="Tahoma" ;;
+    1995 | 1998)
+      case "${SETUP_DPI:-96}" in
+      96) native="Chicago95 Windows ${SETUP_START_MENU_STYLE:2}" ;;
+      120) native="Chicago95 Windows ${SETUP_START_MENU_STYLE:2} 120 DPI" ;;
+      esac
+      ;;
+    2000) native="Chicago95 Windows 2000 Tahoma" ;;
+    2001) native="Tahoma" ;;
     esac
     if [ -n "${native:-}" ] && fc-list -f '%{family[0]}\n' "$native" | grep -Fx "$native" >/dev/null; then
       family="$native"

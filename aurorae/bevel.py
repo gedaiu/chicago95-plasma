@@ -63,8 +63,19 @@ def run_length_rows(x0, y0, w, h, color_at):
 
 
 def nine_slice(
-    prefix, x0, y0, size, border, rings, interior, margin, tile_center=False, interior_size=None, center_fill=None,
-    *, edge_fills=None,
+    prefix,
+    x0,
+    y0,
+    size,
+    border,
+    rings,
+    interior,
+    margin,
+    tile_center=False,
+    interior_size=None,
+    center_fill=None,
+    *,
+    edge_fills=None,
 ):
     """Emit FrameSvg pieces for a square `size` frame with `border` px edges.
 

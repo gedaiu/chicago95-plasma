@@ -8,8 +8,10 @@ from tempfile import NamedTemporaryFile
 from xml.etree import ElementTree
 
 TYPES = {
-    "last-location-bar": "string", "last-menubar-visible": "bool",
-    "last-toolbar-items": "string", "misc-small-toolbar-icons": "bool",
+    "last-location-bar": "string",
+    "last-menubar-visible": "bool",
+    "last-toolbar-items": "string",
+    "misc-small-toolbar-icons": "bool",
 }
 AERO = {
     "last-location-bar": "ThunarLocationButtons",
@@ -48,8 +50,11 @@ def navigation_changes(style, current, look=""):
         changes.update(profile)
     elif previous and style != "aero":
         changes["last-toolbar-items"] = None
-    if ("misc-small-toolbar-icons" in previous and "misc-small-toolbar-icons" not in profile
-            and current.get("misc-small-toolbar-icons") == previous["misc-small-toolbar-icons"]):
+    if (
+        "misc-small-toolbar-icons" in previous
+        and "misc-small-toolbar-icons" not in profile
+        and current.get("misc-small-toolbar-icons") == previous["misc-small-toolbar-icons"]
+    ):
         changes["misc-small-toolbar-icons"] = None
     return {name: value for name, value in changes.items() if current.get(name) != value}
 

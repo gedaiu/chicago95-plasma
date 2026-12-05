@@ -5,8 +5,7 @@ def triangle_rows(width, *, upward=False):
     """Return (row, inset, span) of a centered, odd-width triangular arrow."""
     depth = (width + 1) // 2
     return tuple(
-        (row, inset, width - 2 * inset)
-        for row, inset in enumerate(reversed(range(depth)) if upward else range(depth))
+        (row, inset, width - 2 * inset) for row, inset in enumerate(reversed(range(depth)) if upward else range(depth))
     )
 
 

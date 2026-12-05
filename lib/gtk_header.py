@@ -74,13 +74,14 @@ SPLIT_ARROW = f"{STRIP} splitbutton > menubutton > button"
 
 def gtk3_nt_raised_maximize(face, shadow):
     """The NT raised Maximize face on GTK 3's 32×30 backing surface at 120 DPI."""
+
     def edge_colour(target, neighbour, coverage):
         # The output samples this backing strip together with its neighbour.
         # Solve the linear blend for the strip's colour, retaining the scheme.
         channels = []
         for offset in (1, 3, 5):
-            value = int(target[offset:offset + 2], 16)
-            other = int(neighbour[offset:offset + 2], 16)
+            value = int(target[offset : offset + 2], 16)
+            other = int(neighbour[offset : offset + 2], 16)
             channels.append(min(255, max(0, round(other + (value - other) / coverage))))
         return "#" + bytes(channels).hex()
 
@@ -103,8 +104,10 @@ def gtk3_nt_raised_maximize(face, shadow):
         rect(8, 10, 14, 1, edge_colour(face, ink, 238 / 255)),
         rect(8, 21, 14, 1, edge_colour(face, ink, 218 / 255)),
     )
-    body = (f'<g shape-rendering="crispEdges">{rect(0, 0, 20, 18, face)}'
-            f'<g transform="scale(0.625)">{"".join(bands)}</g></g>')
+    body = (
+        f'<g shape-rendering="crispEdges">{rect(0, 0, 20, 18, face)}'
+        f'<g transform="scale(0.625)">{"".join(bands)}</g></g>'
+    )
     return svg(32, 30, body, view_size=(20, 18.75))
 
 
@@ -134,8 +137,7 @@ def gtk3_classic_caption_120(kind, colours, pressed, disabled):
     inner_x = 1.25 if sharpen_maximize or sharpen_pressed else 1 + bevel_x
     inner_y = 1 + y
     rim = (
-        f'<path d="M{left:g} 0H20V{inner_y:g}H{inner_x:g}V{bottom:g}H{left:g}z"'
-        f' fill="{dark if pressed else HILIGHT}"/>'
+        f'<path d="M{left:g} 0H20V{inner_y:g}H{inner_x:g}V{bottom:g}H{left:g}z" fill="{dark if pressed else HILIGHT}"/>'
     )
     if sharpen_maximize:
         # Compensate for the two backing samples KWin blends across each bevel.
@@ -148,8 +150,7 @@ def gtk3_classic_caption_120(kind, colours, pressed, disabled):
         )
     elif sharpen_raised:
         rim += (
-            '<path d="M18.75 1.25H20V18H18.75Z" fill="#808080"/>'
-            '<path d="M0.75 17.375H18.75V18H0.75Z" fill="#797979"/>'
+            '<path d="M18.75 1.25H20V18H18.75Z" fill="#808080"/><path d="M0.75 17.375H18.75V18H0.75Z" fill="#797979"/>'
         )
     elif sharpen_pressed:
         # Give the pressed black edge and inset shadow separate backing samples.
@@ -192,9 +193,7 @@ def gtk3_classic_caption_120(kind, colours, pressed, disabled):
         # Otherwise the dark samples extend into the first row of the opening
         # and the gap below the glyph after fractional compositor scaling.
         glyph = (
-            '<path d="M7 4h9v7h-3v3.625H4V8h3z'
-            'M8 6v2h5v2h2V6z'
-            'M5 9.625V14h7V9.625z" fill="#000000" fill-rule="evenodd"/>'
+            '<path d="M7 4h9v7h-3v3.625H4V8h3zM8 6v2h5v2h2V6zM5 9.625V14h7V9.625z" fill="#000000" fill-rule="evenodd"/>'
         )
     else:
         glyph = caption_glyph_120(kind, "#000000", int(pressed))
@@ -255,8 +254,7 @@ def face_url(kind, colours, pressed, disabled, assets, high_dpi, gtk4):
         artwork = svg(CAPTION_W_120, CAPTION_H_120, body)
     else:
         glyph = (
-            disabled_caption_glyph(kind, colours[2], 0, 0)
-            if disabled else caption_glyph(kind, "#000000", shift, shift)
+            disabled_caption_glyph(kind, colours[2], 0, 0) if disabled else caption_glyph(kind, "#000000", shift, shift)
         )
         artwork = svg(CAPTION_W, CAPTION_H, caption_face(0, 0, colours, pressed) + glyph)
     if assets is not None:
@@ -627,8 +625,11 @@ def main():
     else:
         sys.stdout.write(
             without_gtk4_properties(sheet)
-            + (gtk3_frame_css(args.face, args.light, args.shadow, args.dark, dpi=args.dpi)
-               if args.dpi in (96, 120) else "")
+            + (
+                gtk3_frame_css(args.face, args.light, args.shadow, args.dark, dpi=args.dpi)
+                if args.dpi in (96, 120)
+                else ""
+            )
             + unified_frame_css(args.face, args.light, args.shadow, args.dark)
         )
 

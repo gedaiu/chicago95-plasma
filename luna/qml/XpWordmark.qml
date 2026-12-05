@@ -20,6 +20,8 @@ Item {
     readonly property real nameLeft: 44
     readonly property real nameBaseline: 44
     readonly property real brandedWidth: 220  // room for a name like "Windows2026" at full size
+    // How far the drawing reaches: a branded name ends where its font puts it, short of the room it has.
+    readonly property real inkWidth: branded ? brandName.x + brandName.contentWidth : width
 
     implicitWidth: (branded ? brandedWidth : fullWidth) * unit
     // Branded: down to the edition line's foot, wherever the font puts it.

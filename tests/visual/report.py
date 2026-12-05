@@ -6,11 +6,12 @@ from collections import defaultdict
 from pathlib import Path
 from statistics import mean
 
-
-RETIRED_CASES = frozenset({
-    "win95/file-manager/gtk4/navigation",
-    "win98/file-manager/gtk4/navigation",
-})
+RETIRED_CASES = frozenset(
+    {
+        "win95/file-manager/gtk4/navigation",
+        "win98/file-manager/gtk4/navigation",
+    }
+)
 
 
 def measurements(directory):
@@ -40,8 +41,7 @@ def row(label, cases):
         return f"| {label} | 0/{count} | {count} | — | — |"
     matches = [1 - case["changed_pixels"] / case["compared_pixels"] for case in same_size]
     return (
-        f"| {label} | {exact}/{count} | {count - len(same_size)} "
-        f"| {percent(mean(matches))} | {percent(min(matches))} |"
+        f"| {label} | {exact}/{count} | {count - len(same_size)} | {percent(mean(matches))} | {percent(min(matches))} |"
     )
 
 

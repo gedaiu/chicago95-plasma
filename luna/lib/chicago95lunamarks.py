@@ -103,7 +103,6 @@ def radio_face(size, state):
     return definitions, f'{outline} stroke="{border}" fill="{fill}"/>{inner}'
 
 
-
 def radio_face_svg(size, state, physical):
     definitions, shapes = radio_face(size, state)
     return (
@@ -125,24 +124,22 @@ def checkbox_120_svg(state, selection, *, include_mark=True, gtk3_2x=False):
         # Continuous diagonal ramps fitted to the native 120-DPI resource.
         # The selected face has a slightly different midtone transition.
         normal = (
-            ((.22, "#dcdcd7"), (.5, "#eeeeeb"), (.76, "#fdfdfd")) if selection == "off" else
-            ((.17, "#e0e0da"), (.455, "#f0efeb"), (.615, "#f8f7f6"), (.75, "#fefcfc"))
+            ((0.22, "#dcdcd7"), (0.5, "#eeeeeb"), (0.76, "#fdfdfd"))
+            if selection == "off"
+            else ((0.17, "#e0e0da"), (0.455, "#f0efeb"), (0.615, "#f8f7f6"), (0.75, "#fefcfc"))
         )
         ramp = {
             "normal": normal,
-            "pressed": ((.14, "#b0b0a7"), (.5, "#d7d5c8"), (.86, "#f1efdf")),
-            "hover": ((.14, "#fff0cf"), (.5, "#fdd889"), (.86, "#f8b330")),
+            "pressed": ((0.14, "#b0b0a7"), (0.5, "#d7d5c8"), (0.86, "#f1efdf")),
+            "hover": ((0.14, "#fff0cf"), (0.5, "#fdd889"), (0.86, "#f8b330")),
         }[state]
         stops = "".join(f'<stop offset="{at:g}" stop-color="{colour}"/>' for at, colour in ramp)
         definitions = (
             '<linearGradient id="face" gradientUnits="userSpaceOnUse" x1=".5" y1=".5" x2="15.5" y2="15.5">'
-            f'{stops}</linearGradient>'
+            f"{stops}</linearGradient>"
         )
         fill = "url(#face)"
-    shapes = (
-        f'<rect width="16" height="16" fill="{border}"/>'
-        f'<rect x="1" y="1" width="14" height="14" fill="{fill}"/>'
-    )
+    shapes = f'<rect width="16" height="16" fill="{border}"/><rect x="1" y="1" width="14" height="14" fill="{fill}"/>'
     if state == "hover":
         shapes += '<rect x="3" y="3" width="10" height="10" fill="#f4f4f2"/>'
     ink = "#cac8bb" if disabled else "#21a121"
@@ -181,7 +178,10 @@ def checkbox_120_svg(state, selection, *, include_mark=True, gtk3_2x=False):
 PROGRESS_120_PERIOD = 8
 PROGRESS_120_CHUNK = 6
 PROGRESS_120_RAMP = (
-    (0, "#b6f0b9"), (.35, "#28d32f"), (.73, "#28d02f"), (1, "#95ea94"),
+    (0, "#b6f0b9"),
+    (0.35, "#28d32f"),
+    (0.73, "#28d02f"),
+    (1, "#95ea94"),
 )
 
 
@@ -214,7 +214,7 @@ def progress_120_tile_svg(vertical=False, *, gtk3_2x=False):
 # steppers. Their white rim, blue bevel and dark chevron are distinct shapes.
 SCROLL_120_CROSS = 23
 SCROLL_120_STEPPER = 21
-SCROLL_120_TROUGH = ((0, "#f0f0e8"), (.4, "#f8f8f3"), (.75, "#f8fcfe"))
+SCROLL_120_TROUGH = ((0, "#f0f0e8"), (0.4, "#f8f8f3"), (0.75, "#f8fcfe"))
 SCROLL_120_FACES = {
     "normal": ("#d8e1fb", "#bfd1fb", "#abd0fc"),
     "hover": ("#eff5ff", "#d9e5ff", "#c1d5ff"),
@@ -226,13 +226,10 @@ SCROLL_120_FACES = {
 def scroll_120_gradient(name, colours, *, diagonal=False, weight=None):
     stops = "".join(f'<stop offset="{at:g}" stop-color="{colour}"/>' for at, colour in colours)
     if weight is None:
-        weight = .5 if diagonal else 0
-    denominator = weight ** 2 + (1 - weight) ** 2
+        weight = 0.5 if diagonal else 0
+    denominator = weight**2 + (1 - weight) ** 2
     x2, y2 = weight / denominator * 100, (1 - weight) / denominator * 100
-    return (
-        f'<linearGradient id="{name}" x2="{x2:g}%" y2="{y2:g}%">'
-        f'{stops}</linearGradient>'
-    )
+    return f'<linearGradient id="{name}" x2="{x2:g}%" y2="{y2:g}%">{stops}</linearGradient>'
 
 
 def scroll_120_svg(length, horizontal, definitions, shapes, *, gtk3_2x=False):
@@ -242,14 +239,13 @@ def scroll_120_svg(length, horizontal, definitions, shapes, *, gtk3_2x=False):
     return (
         f'<svg xmlns="http://www.w3.org/2000/svg" width="{physical[0]}" height="{physical[1]}" '
         f'viewBox="0 0 {width} {height}" preserveAspectRatio="none">'
-        f'<defs>{definitions}</defs><g{transform}>{shapes}</g></svg>\n'
+        f"<defs>{definitions}</defs><g{transform}>{shapes}</g></svg>\n"
     )
 
 
 def scrollbar_120_trough_svg(horizontal, *, gtk3_2x=False):
     gradient = scroll_120_gradient("trough", SCROLL_120_TROUGH)
-    shapes = ('<rect width="1" height="23" fill="#eeede7"/>'
-              '<rect y="1" width="1" height="21" fill="url(#trough)"/>')
+    shapes = '<rect width="1" height="23" fill="#eeede7"/><rect y="1" width="1" height="21" fill="url(#trough)"/>'
     return scroll_120_svg(1, horizontal, gradient, shapes, gtk3_2x=gtk3_2x)
 
 
@@ -258,11 +254,11 @@ def scrollbar_120_face(length, state, *, thumb=False):
     border = "#e9e6da" if disabled else "#bdcbf7"
     shadow = "#c9cbb6" if disabled else "#86a4d6"
     colours = SCROLL_120_FACES[state]
-    weight, mid = (.575, .55) if disabled else (.525, .5) if state == "normal" else (.5, .5)
+    weight, mid = (0.575, 0.55) if disabled else (0.525, 0.5) if state == "normal" else (0.5, 0.5)
     if thumb:
         weight = 0
         if state == "normal":
-            colours, mid = ("#ced8fc", "#bed3fb", "#b0ccfb"), .75
+            colours, mid = ("#ced8fc", "#bed3fb", "#b0ccfb"), 0.75
     gradient = scroll_120_gradient("face", tuple(zip((0, mid, 1), colours, strict=True)), weight=weight)
     shapes = (
         f'<rect x="1" y="2" width="{length - 1}" height="21" rx="2" fill="{shadow}"/>'
@@ -292,37 +288,42 @@ def scrollbar_120_stepper_svg(horizontal, forward, state, *, include_arrow=True,
     return scroll_120_svg(SCROLL_120_STEPPER, horizontal, gradient, shapes, gtk3_2x=gtk3_2x)
 
 
+def scrollbar_120_ridges(left, top):
+    """Four dark ridges over one light bar: ridges drawn edge to edge would show seams at a fractional scale."""
+    ridges = "".join(f"M{left + offset} {top}h1v9h-1z" for offset in range(1, 8, 2))
+    return f'<rect x="{left}" y="{top}" width="8" height="9" fill="#edf5ff"/><path d="{ridges}" fill="#8db2ff"/>'
+
+
 def scrollbar_120_thumb_svg(length, horizontal, state, *, include_grip=True, gtk3_2x=False):
     length = max(6, length)
     gradient, shapes = scrollbar_120_face(length, state, thumb=True)
     if include_grip and length >= 14:
-        start = (length - 8) // 2
-        for offset in range(0, 8, 2):
-            shapes += (f'<rect x="{start + offset}" y="7" width="1" height="9" fill="#edf5ff"/>'
-                       f'<rect x="{start + offset + 1}" y="7" width="1" height="9" fill="#8db2ff"/>')
+        shapes += scrollbar_120_ridges((length - 8) // 2, 7)
     return scroll_120_svg(length, horizontal, gradient, shapes, gtk3_2x=gtk3_2x)
 
 
 def scrollbar_120_grip_svg(horizontal, *, gtk3_2x=False):
     width, height = (8, 9) if horizontal else (9, 8)
     transform = "" if horizontal else ' transform="matrix(0 1 1 0 0 0)"'
-    shapes = "".join(
-        f'<rect x="{offset}" width="1" height="9" fill="#edf5ff"/>'
-        f'<rect x="{offset + 1}" width="1" height="9" fill="#8db2ff"/>'
-        for offset in range(0, 8, 2)
-    )
+    shapes = scrollbar_120_ridges(0, 0)
     return (
         f'<svg xmlns="http://www.w3.org/2000/svg" width="{round(width * 1.6) if gtk3_2x else width}" '
         f'height="{round(height * 1.6) if gtk3_2x else height}" viewBox="0 0 {width} {height}">'
-        f'<g{transform}>{shapes}</g></svg>\n'
+        f"<g{transform}>{shapes}</g></svg>\n"
     )
 
 
-BUTTON_120_NORMAL = ((0, "#ffffff"), (.12, "#fffcfc"), (.21, "#f7f7f7"),
-                     (.45, "#f7f7f7"), (.49, "#f7f3ef"), (.86, "#f7f3ef"),
-                     (.93, "#e7dfd6"), (1, "#d1cec0"))
-BUTTON_120_PRESSED = ((0, "#d3ccc2"), (.12, "#e7e7de"), (.2, "#e7e3de"),
-                      (.88, "#e7e3de"), (1, "#f7f3ef"))
+BUTTON_120_NORMAL = (
+    (0, "#ffffff"),
+    (0.12, "#fffcfc"),
+    (0.21, "#f7f7f7"),
+    (0.45, "#f7f7f7"),
+    (0.49, "#f7f3ef"),
+    (0.86, "#f7f3ef"),
+    (0.93, "#e7dfd6"),
+    (1, "#d1cec0"),
+)
+BUTTON_120_PRESSED = ((0, "#d3ccc2"), (0.12, "#e7e7de"), (0.2, "#e7e3de"), (0.88, "#e7e3de"), (1, "#f7f3ef"))
 
 
 def button_120_stops(state):
@@ -331,20 +332,22 @@ def button_120_stops(state):
 
 def button_120_svg(width, height, state, *, density=1, region=None):
     """Luna's 120-DPI push-button face, with fixed-radius corners and a scalable body."""
+
     # The original has a one-device-pixel outer bevel and outline. The
     # coloured default/hot rim has two nested contours instead of a shadow.
     def gradient(name, stops, *, face=False):
         body = "".join(f'<stop offset="{offset:g}" stop-color="{colour}"/>' for offset, colour in stops)
-        bounds = (f' gradientUnits="userSpaceOnUse" x1="0" y1="2" x2="0" y2="{height - 2}"'
-                  if face else ' x2="0" y2="1"')
+        bounds = f' gradientUnits="userSpaceOnUse" x1="0" y1="2" x2="0" y2="{height - 2}"' if face else ' x2="0" y2="1"'
         return f'<linearGradient id="{name}"{bounds}>{body}</linearGradient>'
 
     def rect(inset, radius, fill):
-        return (f'<rect x="{inset}" y="{inset}" width="{width - 2 * inset}" '
-                f'height="{height - 2 * inset}" rx="{radius}" fill="{fill}"/>')
+        return (
+            f'<rect x="{inset}" y="{inset}" width="{width - 2 * inset}" '
+            f'height="{height - 2 * inset}" rx="{radius}" fill="{fill}"/>'
+        )
 
     disabled = state == "disabled"
-    definitions = gradient("bevel", ((0, "#e7dfce"), (.15, "#e7dfd6"), (.85, "#e7dfd6"), (1, "#fff7f7")))
+    definitions = gradient("bevel", ((0, "#e7dfce"), (0.15, "#e7dfd6"), (0.85, "#e7dfd6"), (1, "#fff7f7")))
     shapes = "" if disabled else rect(0, 3, "url(#bevel)")
     shapes += rect(1, 2.75 if disabled else 3, "#cec7bd" if disabled else "#003c73")
     if disabled:
@@ -356,18 +359,28 @@ def button_120_svg(width, height, state, *, density=1, region=None):
         if state in ("hover", "default"):
             outer, inner = (
                 (("#fff3ce", "#e79600"), ("#ffdb8c", "#ffb231"))
-                if state == "hover" else
-                (("#cee7ff", "#6b82ef"), ("#bdd7f7", "#8caee7"))
+                if state == "hover"
+                else (("#cee7ff", "#6b82ef"), ("#bdd7f7", "#8caee7"))
             )
             # The outer rim has bright end caps, but its long sides follow
             # the same gradient as the inner rim.
             cap = 1 / max(2, height - 4)
-            definitions += gradient("rim", ((0, outer[0]), (cap * .55, outer[0]),
-                (cap * 1.5, inner[0]), (1 - cap * 1.5, inner[1]),
-                (1 - cap * .55, outer[1]), (1, outer[1])))
+            definitions += gradient(
+                "rim",
+                (
+                    (0, outer[0]),
+                    (cap * 0.55, outer[0]),
+                    (cap * 1.5, inner[0]),
+                    (1 - cap * 1.5, inner[1]),
+                    (1 - cap * 0.55, outer[1]),
+                    (1, outer[1]),
+                ),
+            )
             definitions += gradient("inner", ((0, inner[0]), (1, inner[1])))
             shapes += rect(2, 2, "url(#rim)") + rect(3, 2, "url(#inner)")
             shapes += rect(4, 1, "url(#face)")
     x, y, w, h = region or (0, 0, width, height)
-    return (f'<svg xmlns="http://www.w3.org/2000/svg" width="{round(w * density)}" height="{round(h * density)}" '
-            f'viewBox="{x} {y} {w} {h}" preserveAspectRatio="none"><defs>{definitions}</defs>{shapes}</svg>\n')
+    return (
+        f'<svg xmlns="http://www.w3.org/2000/svg" width="{round(w * density)}" height="{round(h * density)}" '
+        f'viewBox="{x} {y} {w} {h}" preserveAspectRatio="none"><defs>{definitions}</defs>{shapes}</svg>\n'
+    )

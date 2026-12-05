@@ -18,7 +18,9 @@ def test_fedora_login_installs_sddm_and_selects_it_after_copying_the_theme(tmp_p
     )
     assert result.returncode == 0, result.stderr
     commands = (tmp_path / "commands").read_text().splitlines()
-    assert commands.index("dnf install -y sddm sddm-wayland-plasma") < commands.index("tee /etc/sddm.conf.d/zz-chicago95.conf")
+    assert commands.index("dnf install -y sddm sddm-wayland-plasma") < commands.index(
+        "tee /etc/sddm.conf.d/zz-chicago95.conf"
+    )
     assert commands[-1] == "systemctl enable --force sddm.service"
     assert "display-manager:gdm.service" in (tmp_path / ".local/share/chicago95/installed-files.txt").read_text()
 

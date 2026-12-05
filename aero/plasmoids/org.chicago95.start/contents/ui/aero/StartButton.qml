@@ -142,6 +142,10 @@ Item {
         antialiasing: true
         opacity: button.engaged ? 1 : 0
         color: "#40102d43"
-        Behavior on opacity { NumberAnimation { duration: 85 } }
+        Behavior on opacity {
+            NumberAnimation {
+                duration: 85
+            }
+        }
     }
 }

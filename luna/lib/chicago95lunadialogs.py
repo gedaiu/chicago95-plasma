@@ -72,8 +72,14 @@ LARGE_POWER_CANCEL = QRect(257, 165, 66, 21)
 LARGE_POWER_FLAG = QRectF(292, 9, 31, 27)
 WHITE = QColor("#FFFFFF")
 POWER_DIVIDER_STOPS = (
-    (0, "#3c64b5"), (.02, "#3c64b5"), (.25, "#b9cdee"), (.38, "#dae7fb"),
-    (.49, "#dae7fb"), (.68, "#cbdcf5"), (.77, "#aec4e7"), (.95, "#5276bf"),
+    (0, "#3c64b5"),
+    (0.02, "#3c64b5"),
+    (0.25, "#b9cdee"),
+    (0.38, "#dae7fb"),
+    (0.49, "#dae7fb"),
+    (0.68, "#cbdcf5"),
+    (0.77, "#aec4e7"),
+    (0.95, "#5276bf"),
     (1, "#355bb5"),
 )
 POWER_BUTTON_COLOURS = {
@@ -185,8 +191,10 @@ def paint_title(painter, title, large_power, power_chooser=False):
     font = title_font(18 if large_power else TITLE_PIXEL_SIZE)
     x, y = (12 if large_power else TITLE_ORIGIN[0]), TITLE_ORIGIN[1]
     if (
-        power_chooser and not large_power
-        and not QFontDatabase.hasFamily("Trebuchet MS") and QFontDatabase.hasFamily("Cantarell")
+        power_chooser
+        and not large_power
+        and not QFontDatabase.hasFamily("Trebuchet MS")
+        and QFontDatabase.hasFamily("Cantarell")
     ):
         # Cantarell's lowercase shapes match the guest at this size, with a slightly higher baseline.
         font.setFamilies(["Cantarell"])
@@ -274,19 +282,25 @@ def paint_large_power_cancel(painter, option):
     painter.setRenderHint(QPainter.Antialiasing)
     painter.setPen(Qt.NoPen)
     rim = smooth_gradient("#173e91", "#bccce7", bounds.height())
-    rim.setColorAt(.85, QColor("#315eaa"))
+    rim.setColorAt(0.85, QColor("#315eaa"))
     painter.setBrush(rim)
-    painter.drawRoundedRect(outline.adjusted(-.85, -.6, 1, .45), 3, 3)
+    painter.drawRoundedRect(outline.adjusted(-0.85, -0.6, 1, 0.45), 3, 3)
 
     painter.setBrush(QColor("#003c74" if enabled else "#a7a69c"))
     painter.drawRoundedRect(outline, 2.8, 2.8)
-    face_rect = outline.adjusted(.8, .8, -.8, -.8)
+    face_rect = outline.adjusted(0.8, 0.8, -0.8, -0.8)
     face = QLinearGradient(0, face_rect.top(), 0, face_rect.bottom())
     stops = (
-        ((0, "#d4ccc0"), (.21, "#e9e6e1"), (.79, "#e6e3dd"), (1, "#f6f2ed"))
+        ((0, "#d4ccc0"), (0.21, "#e9e6e1"), (0.79, "#e6e3dd"), (1, "#f6f2ed"))
         if pressed
-        else ((0, "#ffffff"), (.13, "#ffffff"), (.25, "#f7f7f7"), (.58, "#f7f3ef"),
-              (.82, "#f7f3ef"), (1, "#d3cec1"))
+        else (
+            (0, "#ffffff"),
+            (0.13, "#ffffff"),
+            (0.25, "#f7f7f7"),
+            (0.58, "#f7f3ef"),
+            (0.82, "#f7f3ef"),
+            (1, "#d3cec1"),
+        )
     )
     for position, colour in stops:
         face.setColorAt(position, QColor(colour))
@@ -296,16 +310,16 @@ def paint_large_power_cancel(painter, option):
     if hovered:
         hover = QLinearGradient(0, outline.top(), 0, outline.bottom())
         hover.setColorAt(0, QColor("#fff3ce"))
-        hover.setColorAt(.17, QColor("#ffdf9c"))
-        hover.setColorAt(.85, QColor("#ffb631"))
+        hover.setColorAt(0.17, QColor("#ffdf9c"))
+        hover.setColorAt(0.85, QColor("#ffb631"))
         hover.setColorAt(1, QColor("#e79600"))
         painter.setPen(QPen(hover, 1.6))
-        painter.drawRoundedRect(face_rect.adjusted(.6, 1, -.6, -.9), 1.3, 1.3)
+        painter.drawRoundedRect(face_rect.adjusted(0.6, 1, -0.6, -0.9), 1.3, 1.3)
     elif pressed or (option.state & QStyle.State_HasFocus and option.state & QStyle.State_KeyboardFocusChange):
-        focus_rect = face_rect.adjusted(1.4, 1.4, -.6, -1.35)
+        focus_rect = face_rect.adjusted(1.4, 1.4, -0.6, -1.35)
         focus = QLinearGradient(0, focus_rect.top(), 0, focus_rect.bottom())
         focus.setColorAt(0, QColor("#313b10" if pressed else "#513629"))
-        focus.setColorAt(.5, QColor("#313408" if pressed else "#493032"))
+        focus.setColorAt(0.5, QColor("#313408" if pressed else "#493032"))
         focus.setColorAt(1, QColor("#050928" if pressed else "#654638"))
         pen = QPen(focus, 0)
         pen.setDashPattern((1, 1))
@@ -331,7 +345,8 @@ def power_icon_renderer(command, pressed, hot, enabled):
     gradients = {
         "rim": (rim, "#ffffff", "#ffffff", rim),
         "bevel": (edge, top, QColor(top).lighter(113).name())
-        if pressed else (QColor(top).lighter(114).name(), middle, edge),
+        if pressed
+        else (QColor(top).lighter(114).name(), middle, edge),
         "face": (edge, top, top) if pressed else (top, middle, top),
         "gleam": (lit, lit, lit),
         "gloss": (gloss, gloss),
@@ -372,7 +387,7 @@ def paint_icon(painter, spec, pressed=False, hot=False, enabled=True):
         top, bottom = top.lighter(120), bottom.lighter(120)
     painter.setPen(QPen(QColor("#FFFFFF" if not pressed else "#C4C9D5"), 1))
     painter.setBrush(smooth_gradient(top, bottom, 31))
-    painter.drawRoundedRect(QRectF(.5, .5, 31, 31), 3.5, 3.5)
+    painter.drawRoundedRect(QRectF(0.5, 0.5, 31, 31), 3.5, 3.5)
     gloss = QRadialGradient(QPointF(7, 5), 24)
     gloss.setColorAt(0, QColor(255, 255, 255, 15 if pressed else 65))
     gloss.setColorAt(1, QColor(255, 255, 255, 0))
@@ -480,8 +495,10 @@ class LunaDialog(QDialog):
         self.setPalette(luna_palette())
         self.setFont(luna_font())
         icon_extent = ICON_SIZE + 1 if self.IS_POWER_CHOOSER else ICON_SIZE
-        rects = LARGE_POWER_ICON_RECTS if self.large_power else (
-            QRect(spec.centre - ICON_SIZE // 2, ICON_TOP, icon_extent, icon_extent) for spec in self.SPECS
+        rects = (
+            LARGE_POWER_ICON_RECTS
+            if self.large_power
+            else (QRect(spec.centre - ICON_SIZE // 2, ICON_TOP, icon_extent, icon_extent) for spec in self.SPECS)
         )
         self.buttons = {
             spec.command: self.add_icon_button(spec, rect) for spec, rect in zip(self.SPECS, rects, strict=True)

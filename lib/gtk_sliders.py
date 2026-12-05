@@ -286,14 +286,15 @@ def classic_plain_track_css(orientation, version, assets, colours, dpi):
     span = f"calc(100% - {px(2 * inset)})"
     one, two, three, four = (px(n) for n in range(1, 5))
     sizes = (
-        f"{one} {three}, {one} {three}, {one} {one}, {span} {four}" if horizontal
+        f"{one} {three}, {one} {three}, {one} {one}, {span} {four}"
+        if horizontal
         else f"{three} {one}, {three} {one}, {one} {one}, {four} {span}"
     )
     end, inner_end = f"calc(100% - {px(inset)})", f"calc(100% - {px(inset + 1)})"
     positions = (
         f"{px(inset)} {px(top)}, {end} {px(top)}, {inner_end} {px(top + 1)}, {px(inset)} {px(top)}"
-        if horizontal else
-        f"{px(top)} {px(inset)}, {px(top)} {end}, {px(top + 1)} {inner_end}, {px(top)} {px(inset)}"
+        if horizontal
+        else f"{px(top)} {px(inset)}, {px(top)} {end}, {px(top + 1)} {inner_end}, {px(top)} {px(inset)}"
     )
     selector = f"scale.{orientation}:not(.marks-before):not(.marks-after)"
     # GTK3 reserves half the thumb inside the trough in its range calculation.
@@ -308,7 +309,8 @@ def classic_plain_track_css(orientation, version, assets, colours, dpi):
         # widget or changing its range-axis allocation.
         padding = f"{round(css_pixels(leading, dpi))}px 4px {round(css_pixels(trailing, dpi))}px 0"
     minimum = "  min-height: 22px;\n" if device_track and horizontal else ""
-    rules = [f"""{selector} {{
+    rules = [
+        f"""{selector} {{
   padding: {padding};
 {minimum}
   background-image: linear-gradient(@border_shade, @border_shade),
@@ -318,7 +320,8 @@ def classic_plain_track_css(orientation, version, assets, colours, dpi):
   background-size: {sizes};
   background-position: {positions};
 }}
-"""]
+"""
+    ]
     if assets is not None:
         assets.mkdir(parents=True, exist_ok=True)
         width, height = (THUMB_WIDTH_120, THUMB_HEIGHT_120) if high_dpi else (11, 21)

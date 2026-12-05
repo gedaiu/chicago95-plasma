@@ -19,8 +19,15 @@ from reference import qimage_to_pil  # noqa: E402
 
 def render_aero_power_menu(app, folder, size, steps, account, brand):
     with login_view(
-        app, folder, size=size, user=account, users=(account,),
-        loginStyle="aero", brandText=brand, can_sleep=False, can_hibernate=True,
+        app,
+        folder,
+        size=size,
+        user=account,
+        users=(account,),
+        loginStyle="aero",
+        brandText=brand,
+        can_sleep=False,
+        can_hibernate=True,
     ) as view:
         root = view.rootObject()
         button = root.findChild(QObject, "aeroPowerOptions")
@@ -40,7 +47,13 @@ def render_aero_power_menu(app, folder, size, steps, account, brand):
 
 def render_aero_entry(app, folder, size, account, brand, state):
     with login_view(
-        app, folder, size=size, user=account, users=(account,), loginStyle="aero", brandText=brand,
+        app,
+        folder,
+        size=size,
+        user=account,
+        users=(account,),
+        loginStyle="aero",
+        brandText=brand,
     ) as view:
         field = view.rootObject().findChild(QObject, "aeroPassword")
         assert field.hasActiveFocus()
@@ -59,7 +72,13 @@ def render_aero_entry(app, folder, size, account, brand, state):
 
 def render_aero_submit(app, folder, size, account, brand, state):
     with login_view(
-        app, folder, size=size, user=account, users=(account,), loginStyle="aero", brandText=brand,
+        app,
+        folder,
+        size=size,
+        user=account,
+        users=(account,),
+        loginStyle="aero",
+        brandText=brand,
     ) as view:
         go = view.rootObject().findChild(QObject, "aeroSubmit")
         greeter = view.rootContext().contextProperty("sddm")
@@ -148,8 +167,15 @@ def render(manifest, component, state, destination):
             actual = render_aero_entry(app, output.parent, size, account, brand, capture["entry"])
         else:
             actual = render_login(
-                app, output.parent, size=size, user=account, users=(account,),
-                loginStyle="aero", brandText=brand, edition=edition, brandLogo=logo,
+                app,
+                output.parent,
+                size=size,
+                user=account,
+                users=(account,),
+                loginStyle="aero",
+                brandText=brand,
+                edition=edition,
+                brandLogo=logo,
                 failed=capture.get("failed", False),
             )
     elif look == "luna":
@@ -168,14 +194,24 @@ def render(manifest, component, state, destination):
 
         with themed(app, look):
             actual = render_classic_lock(
-                output.parent, size, look=look, typed=capture.get("entry") == "typed",
-                rejected=capture.get("failed", False), caret_visible=capture.get("caret_visible"),
+                output.parent,
+                size,
+                look=look,
+                typed=capture.get("entry") == "typed",
+                rejected=capture.get("failed", False),
+                caret_visible=capture.get("caret_visible"),
             )
     elif look in ("1995", "1998"):
         native = Path.home() / ".local/share/fonts/Chicago95" / f"Windows{look[-2:]}" / "MS-Sans-Serif-96-Regular.ttf"
         actual = render_login(
-            app, output.parent, size=size, user="Jim Midnite", users=(), loginStyle="classic",
-            loginTitle="Welcome to Windows", loginMessage="Type a user name and password to log on to Windows.",
+            app,
+            output.parent,
+            size=size,
+            user="Jim Midnite",
+            users=(),
+            loginStyle="classic",
+            loginTitle="Welcome to Windows",
+            loginMessage="Type a user name and password to log on to Windows.",
             titleActive="#000080" if look == "1995" else "#000080,#1084d0",
             loginFont=native.as_uri() if native.is_file() else "",
         )
@@ -197,15 +233,22 @@ def render(manifest, component, state, destination):
         }
         assert shutdown.render_login_banner(
             branding if component == "post-login" else {"style": look, "osName": name, "osCompany": "Microsoft"},
-            banner, status=component == "post-login", lock=component == "lock-screen",
+            banner,
+            status=component == "post-login",
+            lock=component == "lock-screen",
         )
         if component == "post-login":
             from PySide6.QtCore import QUrl
             from test_loading_screen_reference import splash_view
 
             with splash_view(
-                app, output.parent / "splash", booting=False, size=size, stage=3,
-                logonStyle="2000", desktopColor="#3a6ea5",
+                app,
+                output.parent / "splash",
+                booting=False,
+                size=size,
+                stage=3,
+                logonStyle="2000",
+                desktopColor="#3a6ea5",
             ) as view:
                 view.rootObject().setProperty("statusBanner", QUrl.fromLocalFile(str(banner)))
                 view.rootObject().setProperty("statusStripPhase", capture["strip_phase"])
@@ -216,13 +259,26 @@ def render(manifest, component, state, destination):
 
             with themed(app, look):
                 actual = render_classic_lock(
-                    output.parent, size, banner, typed=capture.get("entry") == "typed",
-                    rejected=capture.get("failed", False), look=look, caret_visible=capture.get("caret_visible"),
+                    output.parent,
+                    size,
+                    banner,
+                    typed=capture.get("entry") == "typed",
+                    rejected=capture.get("failed", False),
+                    look=look,
+                    caret_visible=capture.get("caret_visible"),
                 )
         else:
             actual = render_login(
-                app, output.parent, size=size, user="ref", users=("ref",), banner=banner,
-                loginStyle="2000", loginTitle="Log On to Windows", titleActive="#0A246A,#A6CAF0", scale=scale,
+                app,
+                output.parent,
+                size=size,
+                user="ref",
+                users=("ref",),
+                banner=banner,
+                loginStyle="2000",
+                loginTitle="Log On to Windows",
+                titleActive="#0A246A,#A6CAF0",
+                scale=scale,
                 desktopColor="#000000" if look == "2001" else "",
             )
     if "bounds" in capture:

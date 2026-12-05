@@ -17,8 +17,10 @@ Item {
     property bool shuttingDown: false
 
     function focusPassword() {
-        if (welcome.selectedName) welcome.openLockedAccount(userName, "");
-        else root.forceActiveFocus();
+        if (welcome.selectedName)
+            welcome.openLockedAccount(userName, "");
+        else
+            root.forceActiveFocus();
     }
 
     focus: true
@@ -69,7 +71,10 @@ Item {
         }
     }
 
-    onUserNameChanged: users.set(0, {"name": userName, "realName": userName})
+    onUserNameChanged: users.set(0, {
+        "name": userName,
+        "realName": userName
+    })
     onUserPictureChanged: users.setProperty(0, "icon", userPicture.toString())
 
     Connections {
@@ -89,8 +94,7 @@ Item {
         selectedName: ""
         sessionIndex: 0
         shuttingDown: root.shuttingDown
-        displayScale: root.configuredScale % 1 && Screen.devicePixelRatio % 1 === 0
-            ? root.configuredScale : Screen.devicePixelRatio
+        displayScale: root.configuredScale % 1 && Screen.devicePixelRatio % 1 === 0 ? root.configuredScale : Screen.devicePixelRatio
         locked: true
     }
 }

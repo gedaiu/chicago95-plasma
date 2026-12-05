@@ -56,8 +56,21 @@ Bevel {
             Item {
                 required property int index
                 x: 2 * index
-                Rectangle { x: 1; visible: parent.x + x < focusFrame.width; width: 1; height: 1; color: "black" }
-                Rectangle { x: focusFrame.height % 2; y: focusFrame.height - 1; visible: parent.x + x < focusFrame.width; width: 1; height: 1; color: "black" }
+                Rectangle {
+                    x: 1
+                    visible: parent.x + x < focusFrame.width
+                    width: 1
+                    height: 1
+                    color: "black"
+                }
+                Rectangle {
+                    x: focusFrame.height % 2
+                    y: focusFrame.height - 1
+                    visible: parent.x + x < focusFrame.width
+                    width: 1
+                    height: 1
+                    color: "black"
+                }
             }
         }
         Repeater {
@@ -65,8 +78,21 @@ Bevel {
             Item {
                 required property int index
                 y: 2 * index
-                Rectangle { y: 1; visible: parent.y + y < focusFrame.height; width: 1; height: 1; color: "black" }
-                Rectangle { x: focusFrame.width - 1; y: focusFrame.width % 2; visible: parent.y + y < focusFrame.height; width: 1; height: 1; color: "black" }
+                Rectangle {
+                    y: 1
+                    visible: parent.y + y < focusFrame.height
+                    width: 1
+                    height: 1
+                    color: "black"
+                }
+                Rectangle {
+                    x: focusFrame.width - 1
+                    y: focusFrame.width % 2
+                    visible: parent.y + y < focusFrame.height
+                    width: 1
+                    height: 1
+                    color: "black"
+                }
             }
         }
     }

@@ -21,8 +21,7 @@ Rectangle {
     readonly property real layoutY: (height - 480 * unit) / 2
     readonly property real wordmarkScale: 1.85
     readonly property bool stockBrand: brandText === ""
-    readonly property bool nativeStock: stockBrand && edition === "" && footer === "Copyright © Microsoft Corporation"
-        && family === "Trebuchet MS" && unit === 1 && Screen.devicePixelRatio === 1
+    readonly property bool nativeStock: stockBrand && edition === "" && footer === "Copyright © Microsoft Corporation" && family === "Trebuchet MS" && unit === 1 && Screen.devicePixelRatio === 1
     readonly property int sweepMilliseconds: 1688
     readonly property int step: Math.min(17, Math.floor(phase * 18))
 

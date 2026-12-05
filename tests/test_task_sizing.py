@@ -39,4 +39,4 @@ def test_tasks_applet_sizes_its_buttons_with_the_sizing_library():
 
 @pytest.mark.parametrize("configured", [0, 220])
 def test_superbar_buttons_are_sixty_pixels_whatever_width_is_configured(sizing, configured):
-    assert call(sizing, "styledButtonWidth", 160, configured, "aero") == 60
+    assert call(sizing, "styledButtonWidth", 160, configured, {"style": "aero"}) == 60

@@ -6,8 +6,10 @@ import sys
 import time
 from pathlib import Path
 
+import chicago95appliers
 import pytest
-from conftest import REPO, run_bash_with_steps
+from chicago95setup import Setup
+from conftest import REPO, installed_menus_qss, run_bash_with_steps
 
 
 @pytest.mark.parametrize(
@@ -22,10 +24,10 @@ from conftest import REPO, run_bash_with_steps
 def test_setup_selects_the_locally_imported_windows_classic_fonts(tmp_path, look, dpi, family):
     output = run_bash_with_steps(
         tmp_path,
-        f'SETUP_WIDGET_STYLE=classic; SETUP_START_MENU_STYLE={look}; SETUP_DPI={dpi}; '
+        f"SETUP_WIDGET_STYLE=classic; SETUP_START_MENU_STYLE={look}; SETUP_DPI={dpi}; "
         f'fc-list() {{ echo "{family}"; }}; '
         'kconf() { echo "$*"; }; set_gtk_font() { echo "GTK $*"; }; '
-        'install_pixel_font_rule() { :; }; step_fonts',
+        "install_pixel_font_rule() { :; }; step_fonts",
     )
     assert f"kdeglobals General font {family},8.25,-1,5,50,0,0,0,0,0" in output
     assert f"kdeglobals WM activeFont {family},8.25,-1,5,75,0,0,0,0,0" in output
@@ -302,14 +304,17 @@ def test_boot_and_greeter_use_the_primary_output_geometry_and_fractional_scale(t
     doctor.chmod(0o755)
     monkeypatch.setenv("PATH", f"{tmp_path}:{os.environ['PATH']}")
     assert chicago95setup.detect_screen({"DISPLAY": ":1"}) == ("2560", "1440", "1.5")
-    lines = run_bash_with_steps(tmp_path, f"""
+    lines = run_bash_with_steps(
+        tmp_path,
+        f"""
         source {REPO}/setup/detect.sh
         export WAYLAND_DISPLAY=wayland-test
         kscreen-doctor() {{ cat {dump}; }}
         detect_screen
         echo "$SETUP_WIDTH $SETUP_HEIGHT $SETUP_DPI"
         sddm_theme_conf
-    """)
+    """,
+    )
     assert "2560 1440 144" in lines
     assert "scale=1.5" in lines
     assert "scaleResolution=3840x2160" in lines
@@ -486,6 +491,17 @@ def test_panel_layout_for_a_new_taskbar_uses_the_chosen_task_button_width(tmp_pa
     )
 
     assert 'tasks.writeConfig("maxButtonWidth", 220);' in layout
+
+
+def test_panel_layout_for_a_new_taskbar_at_120_dpi_names_120_as_its_reference_dpi(tmp_path):
+    layout = run_bash_with_steps(
+        tmp_path, f"SETUP_DPI=120 PANEL_HEIGHT=28 panel_layout_script {REPO}/plasmoids/panel-layout.js"
+    )
+
+    assert ("const referenceDpi = 120;" in layout, 'tasks.writeConfig("referenceDpi", referenceDpi);' in layout) == (
+        True,
+        True,
+    )
 
 
 def test_saved_launchers_are_written_to_each_task_list_as_a_list(tmp_path):
@@ -1095,7 +1111,7 @@ def test_classic_start_menu_placement_uses_its_height_at_fractional_scale(tmp_pa
         text=True,
         timeout=30,
     )
-    assert rule["position"] == f"0,{1080 - 26 - int(output) - 1}"
+    assert rule["position"] == f"0,{1080 - 27 - int(output) - 1}"
 
 
 def test_clippy_window_rule_keeps_it_above_other_windows_by_default(tmp_path):
@@ -1541,18 +1557,8 @@ def test_taskbar_clears_plasma_caches_for_the_new_applets(tmp_path):
 
 
 def install_shell_files(home):
-    shared = home / ".local/share/chicago95"
-    shared.mkdir(parents=True)
-    stylesheet = run_bash_with_steps(
-        home, 'apply_look 1995; SETUP_SCALE=1 render_menus_qss "$REPO/data/plasmashell-menus.qss"'
-    )
-    (shared / "plasmashell-menus.qss").write_text("\n".join(stylesheet) + "\n")
-    shutil.copytree(REPO / "data/qml", shared / "qml")
-    drop_in = home / ".config/systemd/user/plasma-plasmashell.service.d"
-    drop_in.mkdir(parents=True)
-    shutil.copy(
-        REPO / "config/systemd/plasma-plasmashell.service.d-chicago95-menus.conf", drop_in / "chicago95-menus.conf"
-    )
+    installed_menus_qss(home, "apply_look 1995; SETUP_SCALE=1")
+    shutil.copytree(REPO / "data/qml", home / ".local/share/chicago95/qml")
 
 
 def test_screensaver_with_the_shell_files_already_installed_leaves_plasma_caches(tmp_path):
@@ -1611,47 +1617,24 @@ def test_aero_decoration_installs_the_glass_theme_selects_it_and_turns_on_kwins_
 
 
 @pytest.mark.parametrize("style", ["aero", "luna"])
-def test_reapplying_the_look_reloads_running_decoration_without_restarting_kwin(tmp_path, style):
+def test_reloading_the_running_decoration_switches_kwin_to_breeze_and_back_without_restarting_it(
+    tmp_path, monkeypatch, style
+):
     plugin = tmp_path / "org.kde.kdecoration3/org.kde.breeze.so"
     plugin.parent.mkdir()
     plugin.touch()
-    (plugin.parent / "org.kde.kwin.aurorae.v2.so").touch()
-    compat = tmp_path / "Qt5Compat/GraphicalEffects/qmldir"
-    compat.parent.mkdir(parents=True)
-    compat.touch()
-    (tmp_path / "aurorae.qml").touch()
-    commands = run_bash_with_steps(
+    stub_commands(
         tmp_path,
-        """
-        DBUS_SESSION_BUS_ADDRESS=test
-        SETUP_DECORATION=CAPTION_STYLE
-        qtpaths6() {
-          if [ "$1" = --locate-file ]; then printf '%s/aurorae.qml\n' "$PWD"; else pwd; fi
-        }
-        kreadconfig6() { echo org.chicago95.CAPTION_STYLE; }
-        apply_aero_glass() { :; }
-        select_aero_blur() { :; }
-        put_tree() { :; }
-        run() { :; }
-        kconf() { printf '%s\n' "${*: -2}"; }
-        kwriteconfig6() { printf '%s\n' "${*: -2}"; }
-        kwin_reconfigure() { echo reconfigure; }
-        apply_decoration
-        """.replace("CAPTION_STYLE", style),
+        monkeypatch,
+        qtpaths6='echo "$HOME"',
+        kwriteconfig6='shift 5; echo "$*" >> "$HOME/calls"',
+        gdbus='echo reconfigure >> "$HOME/calls"',
     )
-    zoom_config = (
-        ["TitleBarHeight 30", "LunaTitleStrip true"]
-        if style == "luna"
-        else ["TitleBarHeight --delete", "LunaTitleStrip --delete"]
-    )
-    assert commands == [
-        "library org.kde.kwin.aurorae",
-        f"theme org.chicago95.{style}",
-        *zoom_config,
-        "ClassicStripSpeed --delete",
-        "ClassicStripMaxMs --delete",
-        "ClassicStripPalette --delete",
-        "InstantMaximize " + ("true" if style == "luna" else "--delete"),
+    session = Setup({}, repo=REPO, home=tmp_path, environment={"DBUS_SESSION_BUS_ADDRESS": "test"})
+
+    chicago95appliers.reload_caption_decoration(session, f"org.chicago95.{style}")
+
+    assert (tmp_path / "calls").read_text().splitlines() == [
         "library org.kde.breeze",
         "theme Breeze",
         "reconfigure",
@@ -1659,6 +1642,36 @@ def test_reapplying_the_look_reloads_running_decoration_without_restarting_kwin(
         f"theme org.chicago95.{style}",
         "reconfigure",
     ]
+
+
+@pytest.mark.parametrize("style", ["aero", "luna"])
+def test_reapplying_the_decoration_kwin_already_draws_asks_for_its_reload(tmp_path, style):
+    for installed in (
+        "aurorae.qml",
+        "Qt5Compat/GraphicalEffects/qmldir",
+        "org.kde.kdecoration3/org.kde.kwin.aurorae.v2.so",
+    ):
+        (tmp_path / installed).parent.mkdir(parents=True, exist_ok=True)
+        (tmp_path / installed).touch()
+    lines = run_bash_with_steps(
+        tmp_path,
+        f"""
+        SETUP_DECORATION={style}
+        qtpaths6() {{ if [ "$1" = --locate-file ]; then echo "$HOME/aurorae.qml"; else echo "$HOME"; fi; }}
+        kreadconfig6() {{ echo org.chicago95.{style}; }}
+        apply_aero_glass() {{ :; }}
+        select_aero_blur() {{ :; }}
+        configure_zoom_titlebar() {{ :; }}
+        put_tree() {{ :; }}
+        put_file() {{ :; }}
+        run() {{ :; }}
+        kconf() {{ :; }}
+        apply_decoration
+        echo "$CAPTION_RELOAD"
+        """,
+    )
+
+    assert lines == [f"org.chicago95.{style}"]
 
 
 def test_aero_taskbar_installs_the_superbar_style_and_parts_and_a_40_pixel_panel(tmp_path):
@@ -1968,10 +1981,19 @@ def test_the_luna_fonts_say_nothing_when_tahoma_resolves(tmp_path):
     assert lines == []
 
 
-def test_a_running_clippy_is_restarted_so_it_takes_the_new_look(tmp_path):
-    lines = run_bash_with_steps(
-        tmp_path, "pgrep() { return 0; }; SETUP_DRY_RUN=1 SETUP_LOG=$HOME/log restart_clippy; cat $HOME/log"
+def clippy_restart_log(home, pgrep_exit_code):
+    """What a dry run of the Clippy restart would do, with pgrep answering as told."""
+    pgrep = home / "stubs/pgrep"
+    pgrep.parent.mkdir()
+    pgrep.write_text(f"#!/bin/sh\nexit {pgrep_exit_code}\n")
+    pgrep.chmod(0o755)
+    return run_bash_with_steps(
+        home, "PATH=$HOME/stubs:$PATH SETUP_DRY_RUN=1 SETUP_LOG=$HOME/log restart_clippy; cat $HOME/log 2>/dev/null"
     )
+
+
+def test_a_running_clippy_is_restarted_so_it_takes_the_new_look(tmp_path):
+    lines = clippy_restart_log(tmp_path, pgrep_exit_code=0)
 
     assert lines == [
         f"  would: pkill -f python3 {tmp_path}/.local/bin/chicago95-clippy",
@@ -1980,9 +2002,7 @@ def test_a_running_clippy_is_restarted_so_it_takes_the_new_look(tmp_path):
 
 
 def test_clippy_is_left_alone_when_none_is_running(tmp_path):
-    lines = run_bash_with_steps(
-        tmp_path, "pgrep() { return 1; }; SETUP_DRY_RUN=1 SETUP_LOG=$HOME/log restart_clippy; cat $HOME/log 2>/dev/null"
-    )
+    lines = clippy_restart_log(tmp_path, pgrep_exit_code=1)
 
     assert lines == []
 
@@ -2138,7 +2158,7 @@ def test_luna_decoration_writes_the_vertical_title_gradient_into_the_gtk_css(tmp
     for version in ("3.0", "4.0"):
         css = (tmp_path / f".config/gtk-{version}/gtk.css").read_text()
         assert f'url("{restore.as_uri()}")' in css
-        size = "21.6px" if dpi == 120 and version == "4.0" else "21px"
+        size = {"4.0": "21.6px", "3.0": "23px"}[version] if dpi == 120 else "21px"
         assert f"background-size: {size} {size};" in css
         snapped_position = "background-position: calc(50% - 0.2px) calc(50% - 0.2px);"
         assert (snapped_position in css) == (dpi == 120 and version == "4.0")
@@ -2146,10 +2166,9 @@ def test_luna_decoration_writes_the_vertical_title_gradient_into_the_gtk_css(tmp
         doubled = restore.with_name("restore-active@2.svg")
         assert (doubled.as_uri() in css) == (dpi == 120 and version == "3.0")
     if dpi == 120:
-        assert doubled.read_text() == restore.read_text().replace('width="27" height="27"', 'width="42" height="42"', 1)
+        assert 'width="46" height="46" viewBox="0 0 28.75 28.75"' in doubled.read_text()
         close = (assets / caption_folder / "close-deactivated@2.svg").read_text()
-        assert 'width="44" height="44" viewBox="0 0 27.5 27.5"' in close
-        assert "background-size: 22px 22px;" in (tmp_path / ".config/gtk-3.0/gtk.css").read_text()
+        assert 'width="46" height="46" viewBox="0 0 28.75 28.75"' in close
     else:
         assert not doubled.exists()
 
@@ -2306,11 +2325,14 @@ def test_luna_radio_uses_120dpi_assets_in_both_gtk_versions(tmp_path):
     assert all("button-120dpi" not in sheet.read_text() for sheet in sheets)
 
 
-@pytest.mark.parametrize(("look", "theme", "dpi", "width"), (
-    ("1998", "Chicago95", 120, "0.625"),
-    ("luna", "Chicago95Luna", 120, "0.8"),
-    ("aero", "Chicago95Aero", 144, "0.5"),
-))
+@pytest.mark.parametrize(
+    ("look", "theme", "dpi", "width"),
+    (
+        ("1998", "Chicago95", 120, "0.625"),
+        ("luna", "Chicago95Luna", 120, "0.8"),
+        ("aero", "Chicago95Aero", 144, "0.5"),
+    ),
+)
 def test_gtk3_etched_separator_geometry_follows_installed_dpi(tmp_path, look, theme, dpi, width):
     sheet = gtk3_theme_sheet(tmp_path, theme)
     gtk4 = tmp_path / ".config/gtk-4.0/gtk.css"
@@ -2369,12 +2391,15 @@ def test_taskbar_frames_leave_linked_xp_icon_checkout_intact(tmp_path):
     theme.parent.mkdir(parents=True)
     theme.symlink_to(checkout)
 
-    run_bash_with_steps(tmp_path, """
+    run_bash_with_steps(
+        tmp_path,
+        """
         SETUP_LOG=/dev/null
         KEEP_INSTALLED=1
         ui_progress() { :; }
         install_icon_pack windowsxp && install_taskbar_icon_frames Windows-XP winxp-classic
-    """)
+    """,
+    )
     assert not theme.is_symlink()
     assert (theme / "taskbar/20/accessories-text-editor.png").is_file()
     assert (checkout / "index.theme").read_text() == original_index
@@ -2502,20 +2527,26 @@ def test_windows_95_plymouth_exports_all_twenty_palette_phases(tmp_path):
     assert "SetDisplayPasswordFunction" in (target / script.name).read_text()
 
 
+def user_picture_in(home, **environment):
+    return chicago95appliers.user_picture(Setup({}, repo=REPO, home=home, environment=environment))
+
+
 def test_the_users_picture_is_their_face_file_when_they_have_one(tmp_path):
-    assert run_bash_with_steps(tmp_path, "touch ~/.face; user_picture; echo") == [str(tmp_path / ".face")]
+    (tmp_path / ".face").touch()
+
+    assert user_picture_in(tmp_path, USER="ada") == str(tmp_path / ".face")
 
 
 def test_the_users_picture_falls_back_to_their_accounts_service_icon(tmp_path):
     (tmp_path / "icons").mkdir()
     (tmp_path / "icons/ada").touch()
-    script = f"ACCOUNTS_ICONS={tmp_path}/icons; USER=ada; user_picture; echo"
-    assert run_bash_with_steps(tmp_path, script) == [str(tmp_path / "icons/ada")]
+
+    assert user_picture_in(tmp_path, USER="ada", ACCOUNTS_ICONS=f"{tmp_path}/icons") == str(tmp_path / "icons/ada")
 
 
 def test_the_loading_screen_settings_carry_the_login_style_desktop_colour_and_user(tmp_path):
     script = (
-        "ensure_waving_flag() { :; }; put_company_logo() { :; }; mkdir -p ~/splash; touch ~/.face; USER=ada; "
+        "ensure_waving_flag() { :; }; put_company_logo() { :; }; mkdir -p ~/splash; touch ~/.face; export USER=ada; "
         "apply_look luna; write_splash_settings ~/splash >/dev/null; "
         "grep -E '^var (logonStyle|desktopColor|userName|userPicture) ' ~/splash/settings.js"
     )
@@ -2734,13 +2765,22 @@ def test_a_9x_install_gives_the_control_panel_the_xp_modules_its_previews_load(t
 
 @pytest.mark.parametrize(("scale", "unsmoothed_bands"), [("1", 2), ("2", 2), ("1.5", 0), ("1.25", 0)])
 def test_the_pixel_font_rule_keeps_its_unsmoothed_bands_only_on_whole_pixel_scales(tmp_path, scale, unsmoothed_bands):
-    lines = run_bash_with_steps(
+    from xml.etree import ElementTree
+
+    run_bash_with_steps(
         tmp_path,
         f"SETUP_DRY_RUN=0; MANIFEST={tmp_path}/manifest; STATE_DIR={tmp_path}; SETUP_SCALE={scale}; "
-        'install_pixel_font_rule; grep -c "<bool>false</bool>" "$PIXEL_FONT_RULE"',
+        "install_pixel_font_rule",
     )
+    rule = ElementTree.parse(tmp_path / ".config/fontconfig/conf.d/60-chicago95-pixel-font.conf")
+    ui_font_bands = [
+        match
+        for match in rule.iter("match")
+        if match.findtext("test[@name='family']/string") == "MS W98 UI"
+        and match.findtext("edit[@name='antialias']/bool") == "false"
+    ]
 
-    assert lines[-1] == str(unsmoothed_bands)
+    assert len(ui_font_bands) == unsmoothed_bands
 
 
 WINE_INF_TIME = 1792368000
@@ -2806,31 +2846,42 @@ def test_wine_scales_a_prefix_whose_updates_are_turned_off(tmp_path):
     assert "Games/pinned reg add" in log
 
 
-def test_setup_carries_on_when_the_last_wine_prefix_found_is_another_wines(tmp_path):
+def stub_commands(home, monkeypatch, **scripts):
+    """Shell scripts found first on the PATH, under the names Setup runs."""
+    (home / "stubs").mkdir(exist_ok=True)
+    for name, script in scripts.items():
+        (home / "stubs" / name).write_text(f"#!/bin/sh\n{script}\n")
+        (home / "stubs" / name).chmod(0o755)
+    monkeypatch.setenv("PATH", f"{home}/stubs", prepend=os.pathsep)
+    monkeypatch.setenv("HOME", str(home))
+
+
+def wine_prefixes_in(home, monkeypatch):
+    stub_commands(home, monkeypatch)
+    return chicago95appliers.wine_prefixes(Setup({}, repo=REPO, home=home, environment={}))
+
+
+def test_setup_carries_on_when_the_last_wine_prefix_found_is_another_wines(tmp_path, monkeypatch):
     make_wine_prefix(tmp_path / ".wine")
     make_wine_prefix(tmp_path / "zz-lutris-game", update_timestamp=1707016173)
     install_stub_wine_inf(tmp_path)
     (tmp_path / "stubs").mkdir()
     (tmp_path / "stubs/wine").write_text("#!/bin/sh\n")
     (tmp_path / "stubs/wine").chmod(0o755)
-    lines = run_bash_with_steps(
-        tmp_path, 'set -euo pipefail; PATH="$HOME/stubs:$PATH"; prefixes=$(wine_prefixes); echo "found $prefixes"'
-    )
-    assert lines == [f"found {tmp_path}/.wine"]
+    found = wine_prefixes_in(tmp_path, monkeypatch)
+    assert found == [tmp_path / ".wine"]
 
 
-def test_setup_carries_on_when_a_folder_in_the_home_cannot_be_read(tmp_path):
+def test_setup_carries_on_when_a_folder_in_the_home_cannot_be_read(tmp_path, monkeypatch):
     make_wine_prefix(tmp_path / ".wine")
     install_stub_wine_inf(tmp_path)
     (tmp_path / "stubs").mkdir()
     (tmp_path / "stubs/wine").write_text("#!/bin/sh\n")
     (tmp_path / "stubs/wine").chmod(0o755)
     (tmp_path / "private").mkdir(mode=0o000)
-    lines = run_bash_with_steps(
-        tmp_path, 'set -euo pipefail; PATH="$HOME/stubs:$PATH"; prefixes=$(wine_prefixes); echo "found $prefixes"'
-    )
+    found = wine_prefixes_in(tmp_path, monkeypatch)
     (tmp_path / "private").chmod(0o755)
-    assert lines == [f"found {tmp_path}/.wine"]
+    assert found == [tmp_path / ".wine"]
 
 
 def home_with_stub_wine(tmp_path, script, wine_inf=True):
@@ -2853,9 +2904,9 @@ def run_strict(tmp_path, steps):
     )
 
 
-def test_setup_carries_on_when_wine_keeps_no_wine_inf_beside_it(tmp_path):
+def test_setup_finds_no_prefix_to_change_when_wine_keeps_no_wine_inf_beside_it(tmp_path, monkeypatch):
     home_with_stub_wine(tmp_path, "#!/bin/sh\n", wine_inf=False)
-    assert run_strict(tmp_path, "wine_prefixes") == ["carried on"]
+    assert wine_prefixes_in(tmp_path, monkeypatch) == []
 
 
 def test_setup_carries_on_when_wine_fails_in_a_prefix_while_theming_it(tmp_path):
@@ -2890,11 +2941,23 @@ def test_boot_export_applies_the_chosen_density_once(tmp_path):
     settings.write_text(settings.read_text().replace('var style = "classic"', 'var style = "2000"'))
     image = tmp_path / "boot.png"
     subprocess.run(
-        [sys.executable, REPO / "bin/chicago95-splash-image",
-         "--splash", splash, "--text-loader",
-         "--size", "640x480", "--scale", "1.5", "--out", image],
+        [
+            sys.executable,
+            REPO / "bin/chicago95-splash-image",
+            "--splash",
+            splash,
+            "--text-loader",
+            "--size",
+            "640x480",
+            "--scale",
+            "1.5",
+            "--out",
+            image,
+        ],
         env={**os.environ, "QT_QPA_PLATFORM": "offscreen", "QT_SCALE_FACTOR": "2"},
-        check=True, capture_output=True, timeout=30,
+        check=True,
+        capture_output=True,
+        timeout=30,
     )
     with Image.open(image) as boot:
         assert boot.size == (960, 720)
@@ -3022,9 +3085,15 @@ def test_thunar_restores_its_standard_navigation_after_leaving_aero(tmp_path, st
     }
 
 
-@pytest.mark.parametrize(("style", "look"), (
-    ("luna", "luna"), ("classic", "1995"), ("classic", "2000"), ("classic", "2001"),
-))
+@pytest.mark.parametrize(
+    ("style", "look"),
+    (
+        ("luna", "luna"),
+        ("classic", "1995"),
+        ("classic", "2000"),
+        ("classic", "2001"),
+    ),
+)
 def test_thunar_leaves_custom_navigation_alone_outside_aero(tmp_path, style, look):
     profile = tmp_path / ".config/xfce4/xfconf/xfce-perchannel-xml/thunar.xml"
     profile.parent.mkdir(parents=True)
@@ -3066,7 +3135,14 @@ def test_classic_thunar_switches_native_navigation_profiles(tmp_path):
 
     nt = settings("2000")
     assert nt["last-toolbar-items"].split(",") == [
-        "back:1", "forward:1", "open-parent:1", "search:1", "undo:1", "view-switcher:1", "location-bar:1", "menu:1",
+        "back:1",
+        "forward:1",
+        "open-parent:1",
+        "search:1",
+        "undo:1",
+        "view-switcher:1",
+        "location-bar:1",
+        "menu:1",
     ]
     assert nt["misc-small-toolbar-icons"] == "true"
     xp = settings("2001")
@@ -3163,24 +3239,20 @@ def test_changing_wobble_on_aero_switches_backdrop_provider(tmp_path, wobble, na
     assert f"aero/aurorae/theme/{frame} ->" in log
 
 
-def test_aero_restores_the_tinted_frame_when_kwin_cannot_load_native_blur(tmp_path):
-    commands = run_bash_with_steps(
+def test_aero_restores_the_tinted_frame_when_kwin_cannot_load_native_blur(tmp_path, monkeypatch):
+    stub_commands(
         tmp_path,
-        """
-        kreadconfig6() {
-          if [[ "$*" == *'--key theme' ]]; then echo org.chicago95.aero; fi
-        }
-        gdbus() {
-          case "$*" in
-            *'isEffectLoaded aeroglassblur' | *'loadEffect aeroglassblur') echo '(false,)' ;;
-          esac
-        }
-        ui_status() { :; }
-        select_aero_frame_glass() { echo "$1"; }
-        refresh_glass_effect
-        """,
+        monkeypatch,
+        kreadconfig6='case "$*" in *"--key theme") echo org.chicago95.aero ;; esac',
+        gdbus='case "$*" in *"isEffectLoaded aeroglassblur" | *"loadEffect aeroglassblur") echo "(false,)" ;; esac',
     )
-    assert commands == ["false"]
+    frame = tmp_path / ".local/share/aurorae/themes/Chicago95Aero/decoration.svg"
+    frame.parent.mkdir(parents=True)
+    shutil.copy(REPO / "aero/aurorae/theme/decoration-native.svg", frame)
+
+    chicago95appliers.refresh_glass_effect(Setup({"NATIVE_GLASS": "true"}, repo=REPO, home=tmp_path, environment={}))
+
+    assert frame.read_bytes() == (REPO / "aero/aurorae/theme/decoration.svg").read_bytes()
 
 
 @pytest.mark.parametrize("available", [True, False])

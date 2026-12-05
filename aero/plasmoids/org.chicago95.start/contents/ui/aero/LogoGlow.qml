@@ -14,11 +14,14 @@ Canvas {
     implicitHeight: 40
     opacity: active ? (pressed ? 0.66 : 1) : 0
     Behavior on opacity {
-        NumberAnimation { duration: 150 }
+        NumberAnimation {
+            duration: 150
+        }
     }
 
     function updateSource() {
-        if (source.toString()) loadImage(source);
+        if (source.toString())
+            loadImage(source);
         requestPaint();
     }
     onSourceChanged: updateSource()
@@ -36,7 +39,9 @@ Canvas {
         const size = 16;
         ctx.drawImage(source, 0, 0, size, size);
         const sample = ctx.getImageData(0, 0, size, size).data;
-        const quadrants = Array.from({length: 4}, () => [0, 0, 0, 0]);
+        const quadrants = Array.from({
+            length: 4
+        }, () => [0, 0, 0, 0]);
         for (let y = 0; y < size; ++y) {
             for (let x = 0; x < size; ++x) {
                 const i = 4 * (y * size + x);
@@ -50,7 +55,8 @@ Canvas {
         ctx.clearRect(0, 0, width, height);
         quadrants.forEach((area, index) => {
             const peak = Math.max(area[0], area[1], area[2]);
-            if (!peak) return;
+            if (!peak)
+                return;
             const intensity = Math.min(1, peak / (170 * area[3])) * Math.min(1, area[3] / 24);
             const colour = alpha => Qt.rgba(area[0] / peak, area[1] / peak, area[2] / peak, alpha * intensity);
             const offset = logoSize * 0.25;

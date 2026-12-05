@@ -13,17 +13,23 @@
   --accent-bg-color: #cce8ff;
   --accent-fg-color: #152e40;
 }
-.nautilus-window .navigation-sidebar, .nautilus-window placessidebar {
+.nautilus-window .navigation-sidebar,
+.nautilus-window placessidebar {
   background-color: #f5f9fc;
   color: #172836;
 }
-.nautilus-window .view, .nautilus-window listview.view, .nautilus-window gridview.view {
+.nautilus-window .view,
+.nautilus-window listview.view,
+.nautilus-window gridview.view {
   background-color: white;
   color: #151515;
 }
 /* Files places two independent AdwToolbarViews side by side. Give their top bars
    the same allocation, including when the file pane also hosts a tab strip. */
-.nautilus-window toolbarview > .top-bar .collapse-spacing { padding-top: 0; padding-bottom: 0; }
+.nautilus-window toolbarview > .top-bar .collapse-spacing {
+  padding-top: 0;
+  padding-bottom: 0;
+}
 .nautilus-window .top-bar headerbar {
   min-height: 42px;
   background: linear-gradient(to bottom, #7cbced 1px, #61aee7 55%, #5aa6e1);
@@ -42,8 +48,14 @@
   padding-bottom: 0;
 }
 /* The header's 6px end padding supplies the Aero caption group's outer inset. */
-.nautilus-window headerbar windowcontrols.end { margin-top: 6px; margin-bottom: 6px; }
-.nautilus-window.maximized headerbar windowcontrols.end { margin-top: 8px; margin-bottom: 4px; }
+.nautilus-window headerbar windowcontrols.end {
+  margin-top: 6px;
+  margin-bottom: 6px;
+}
+.nautilus-window.maximized headerbar windowcontrols.end {
+  margin-top: 8px;
+  margin-bottom: 4px;
+}
 /* Nautilus puts Back and Forward in the history stack on the start side of
    the header. Use the same navigation artwork as the installed GTK 3 theme. */
 .nautilus-window headerbar box.start > stack > widget > box > button.image-button {
@@ -73,7 +85,7 @@
   filter: brightness(1.18);
 }
 .nautilus-window headerbar box.start > stack > widget > box > button.image-button:active {
-  filter: brightness(.82);
+  filter: brightness(0.82);
   transition-duration: 0ms;
 }
 .nautilus-window headerbar box.start > stack > widget > box > button.image-button:first-child:disabled {
@@ -120,7 +132,9 @@
   font-size: 11px;
   font-weight: normal;
 }
-.nautilus-window .nautilus-pathbar .dim-label { opacity: 1; }
+.nautilus-window .nautilus-pathbar .dim-label {
+  opacity: 1;
+}
 .nautilus-window .nautilus-pathbar viewport > box > box > label.dim-label {
   color: transparent;
   min-width: 8px;
@@ -159,11 +173,20 @@
 .nautilus-window headerbar stack > box.linked > entry:focus-within + button {
   border-color: #3c7fb1;
 }
-.nautilus-window headerbar stack > box.linked > entry + button:hover { background: #d9eaf7; }
+.nautilus-window headerbar stack > box.linked > entry + button:hover {
+  background: #d9eaf7;
+}
 
-checkbutton > check, checkbutton > radio { -gtk-icon-size: 11px; }
-checkbutton:disabled > check { filter: grayscale(1) opacity(.75); }
-scrollbar:disabled slider { opacity: .5; }
+checkbutton > check,
+checkbutton > radio {
+  -gtk-icon-size: 11px;
+}
+checkbutton:disabled > check {
+  filter: grayscale(1) opacity(0.75);
+}
+scrollbar:disabled slider {
+  opacity: 0.5;
+}
 
 .nautilus-window gridview.view > child:selected,
 .nautilus-window listview.view > row:selected {

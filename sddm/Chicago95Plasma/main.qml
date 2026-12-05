@@ -19,11 +19,11 @@ Rectangle {
     readonly property real screenPixels: {
         const configured = Number(config.scale);
         if (configured > 0) {
-            if (!config.scaleResolution) return configured;
+            if (!config.scaleResolution)
+                return configured;
             const [w, h] = String(config.scaleResolution).split("x").map(Number);
             // Fractional output scales round the logical window size to whole pixels.
-            if (Math.abs(width * screenScale - w) <= screenScale &&
-                Math.abs(height * screenScale - h) <= screenScale)
+            if (Math.abs(width * screenScale - w) <= screenScale && Math.abs(height * screenScale - h) <= screenScale)
                 return Math.max(configured, screenScale);
         }
         return Math.max(screenScale, Math.floor(Math.min(width * screenScale / 640, height * screenScale / 720)));
@@ -761,15 +761,22 @@ Rectangle {
         height: parent.height / root.pixelScale
         scale: root.pixelScale
         active: root.aero
-        sourceComponent: AeroLogin {
-            greeter: root.greeter
-            users: root.userNames
-            sessions: root.sessionNames
-            lastSession: root.sessionIndex
+        // By name: the page imports Plasma modules the other looks' screens must not need.
+        Component.onCompleted: setSource("AeroLogin.qml", {
+            greeter: root.greeter,
+            users: root.userNames,
+            sessions: root.sessionNames,
+            lastSession: root.sessionIndex,
             lastUser: root.users?.lastUser || ""
-            brandText: root.theme.brandText || ""
-            brandEdition: root.theme.edition || ""
-            brandLogo: root.theme.brandLogo ? Qt.resolvedUrl(root.theme.brandLogo) : ""
+        })
+        onLoaded: {
+            item.users = Qt.binding(() => root.userNames);
+            item.sessions = Qt.binding(() => root.sessionNames);
+            item.lastSession = Qt.binding(() => root.sessionIndex);
+            item.lastUser = Qt.binding(() => root.users?.lastUser || "");
+            item.brandText = Qt.binding(() => root.theme.brandText || "");
+            item.brandEdition = Qt.binding(() => root.theme.edition || "");
+            item.brandLogo = Qt.binding(() => root.theme.brandLogo ? Qt.resolvedUrl(root.theme.brandLogo) : "");
         }
     }
 

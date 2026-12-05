@@ -186,9 +186,7 @@ def test_an_auto_choice_takes_the_looks_own_icons():
 def test_every_control_panel_choice_is_one_setup_understands():
     control_panel = load_script("chicago95-control-panel")
 
-    assert [
-        chosen(DESKTOP_ICONS=value) for _label, value in control_panel.DESKTOP_ICON_CHOICES
-    ] == [
+    assert [chosen(DESKTOP_ICONS=value) for _label, value in control_panel.DESKTOP_ICON_CHOICES] == [
         ["computer", "inbox", "recycle"],
         [],
         ["computer", "inbox", "recycle"],

@@ -11,7 +11,6 @@ from pathlib import Path
 import numpy as np
 from PIL import Image
 
-
 DEFAULT_POLICY = Path(__file__).resolve().parent / "visual/tolerance-policy.json"
 
 
@@ -38,12 +37,16 @@ def tolerance_map(size, rules):
         limit = rule["max_channel_delta"]
         if (
             any(type(value) is not int for value in (x, y, columns, rows, limit))
-            or x < 0 or y < 0 or columns < 1 or rows < 1
-            or x + columns > width or y + rows > height
+            or x < 0
+            or y < 0
+            or columns < 1
+            or rows < 1
+            or x + columns > width
+            or y + rows > height
             or not 0 <= limit <= 255
         ):
             raise ValueError(f"Invalid visual tolerance region {rule!r} for {width}×{height}")
-        tolerance[y:y + rows, x:x + columns] = limit
+        tolerance[y : y + rows, x : x + columns] = limit
     return tolerance
 
 

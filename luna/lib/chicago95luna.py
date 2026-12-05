@@ -469,7 +469,7 @@ def paint_check_box(painter, option):
         )
         transform = painter.deviceTransform()
         bounds = transform.mapRect(QRectF(option.rect))
-        left = floor(bounds.right() + .5) - 16 if option.direction == Qt.RightToLeft else floor(bounds.left() + .5)
+        left = floor(bounds.right() + 0.5) - 16 if option.direction == Qt.RightToLeft else floor(bounds.left() + 0.5)
         top = floor(bounds.center().y() - 8 + 1 + bool(getattr(option, "text", "")))
         rect = transform.inverted()[0].mapRect(QRectF(left, top, 16, 16))
         painter.drawImage(rect, checkbox_120_image(indicator_state(option), selection))
@@ -812,7 +812,7 @@ def paint_spin_box(painter, option):
 
 
 def progress_120_dpi(painter):
-    return abs(painter.device().devicePixelRatioF() - 1.25) < .001
+    return abs(painter.device().devicePixelRatioF() - 1.25) < 0.001
 
 
 def paint_progress_groove(painter, option):
@@ -1023,8 +1023,12 @@ class LunaStyle(QProxyStyle):
         painter_for(painter, option)
 
     def drawControl(self, element, option, painter, widget=None):
-        if (element == QStyle.CE_PushButtonLabel and option.text and option.icon.isNull()
-                and abs(painter.deviceTransform().m11() - 1.25) < .001):
+        if (
+            element == QStyle.CE_PushButtonLabel
+            and option.text
+            and option.icon.isNull()
+            and abs(painter.deviceTransform().m11() - 1.25) < 0.001
+        ):
             from chicago95ui import begin_device_pixel_paint, caption_ink_width, device_grid_font
 
             rect = begin_device_pixel_paint(painter, option.rect)
@@ -1033,9 +1037,15 @@ class LunaStyle(QProxyStyle):
             ink = caption_ink_width(option.text.replace("&&", "\0").replace("&", "").replace("\0", "&"), font)
             # The stock strike has a one-pixel left side bearing. Centre the ink.
             left = (rect.width() - ink - 1) // 2
-            self.drawItemText(painter, QRect(left, 0, rect.width() - left, rect.height()),
-                              Qt.AlignLeft | Qt.AlignVCenter | Qt.TextShowMnemonic, option.palette,
-                              bool(option.state & QStyle.State_Enabled), option.text, QPalette.ButtonText)
+            self.drawItemText(
+                painter,
+                QRect(left, 0, rect.width() - left, rect.height()),
+                Qt.AlignLeft | Qt.AlignVCenter | Qt.TextShowMnemonic,
+                option.palette,
+                bool(option.state & QStyle.State_Enabled),
+                option.text,
+                QPalette.ButtonText,
+            )
             painter.restore()
             return
         if element == QStyle.CE_CheckBoxLabel:

@@ -283,8 +283,9 @@ def gtk_gallery(version):
                 # controls. Natural minimum sizes still have to fit in the theme.
                 widget.set_size_request(-1, -1)
                 if modern:
-                    minimum = tuple(widget.measure(axis, -1)[0] for axis in (Gtk.Orientation.HORIZONTAL,
-                                                                           Gtk.Orientation.VERTICAL))
+                    minimum = tuple(
+                        widget.measure(axis, -1)[0] for axis in (Gtk.Orientation.HORIZONTAL, Gtk.Orientation.VERTICAL)
+                    )
                 else:
                     minimum = widget.get_preferred_width()[0], widget.get_preferred_height()[0]
                 x, y, width, height = fit_control((x, y, width, height), targets[key], origin, scale, minimum)
@@ -296,6 +297,7 @@ def gtk_gallery(version):
 
     if scale != 1:
         if views and native:
+
             def fit_menu():
                 origin_y = client_offset()[1] - menu.get_allocated_height() - box.get_spacing()
                 target_height = native["controls"]["menu-bar/rest"][3]
@@ -502,12 +504,14 @@ def qt_gallery():
         origin = window.mapTo(root, QPoint(0, 0))
         for key, widget in widgets.items():
             if key != "menu-bar/rest":
-                widget.setGeometry(*fit_control(
-                    control_rect(key, layout["controls"][key]),
-                    native["controls"][key],
-                    (origin.x(), origin.y()),
-                    scale,
-                ))
+                widget.setGeometry(
+                    *fit_control(
+                        control_rect(key, layout["controls"][key]),
+                        native["controls"][key],
+                        (origin.x(), origin.y()),
+                        scale,
+                    )
+                )
 
     def record_client():
         boxes = {}
@@ -516,11 +520,13 @@ def qt_gallery():
             boxes[key] = [pos.x(), pos.y(), widget.width(), widget.height()]
         origin = window.mapTo(root, QPoint(0, 0))
         Path("gallery-qt-client.json").write_text(
-            json.dumps({
-                "size": [window.width(), window.height()],
-                "origin": [origin.x(), origin.y()],
-                "controls": boxes,
-            })
+            json.dumps(
+                {
+                    "size": [window.width(), window.height()],
+                    "origin": [origin.x(), origin.y()],
+                    "controls": boxes,
+                }
+            )
         )
 
     def select_text():

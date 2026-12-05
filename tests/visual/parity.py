@@ -111,7 +111,14 @@ def installed():
 
     @cache
     def prepare(
-        look, setup_scale=1, *, aero_background="#4395D1", screen=(1024, 768), components=(), launchers=0, settings=(),
+        look,
+        setup_scale=1,
+        *,
+        aero_background="#4395D1",
+        screen=(1024, 768),
+        components=(),
+        launchers=0,
+        settings=(),
     ):
         missing = missing_programs()
         assert not missing, f"Missing live-render dependencies: {', '.join(missing)}"
@@ -125,8 +132,14 @@ def installed():
         if background and "background" not in components:
             components = (*components, "background")
         return install(
-            look, folder, screen=screen, launchers=launchers, setup_scale=setup_scale, components=components,
-            settings=(*background, *settings), font_smoothing="no",
+            look,
+            folder,
+            screen=screen,
+            launchers=launchers,
+            setup_scale=setup_scale,
+            components=components,
+            settings=(*background, *settings),
+            font_smoothing="no",
         )
 
     yield prepare
@@ -327,7 +340,9 @@ def live_gtk(installed, visual_output):
                 if component.startswith("caption"):
                     # Preserve the failed compositor frame so a missing marker can be diagnosed.
                     capture_folder = session.work / f"{component}-gtk-{version}"
-                    screenshots = sorted(capture_folder.glob("*-compositor.png"), key=lambda image: image.stat().st_mtime)
+                    screenshots = sorted(
+                        capture_folder.glob("*-compositor.png"), key=lambda image: image.stat().st_mtime
+                    )
                     if screenshots:
                         shutil.copyfile(screenshots[-1], logs / f"gtk-{version}-last-frame.png")
                 pytest.fail(f"GTK {version} capture incomplete. See {logs}")
@@ -370,12 +385,16 @@ def kwin_face(capture, theme, look, scale, state, index):
     aero_scale = scale if decoration == "org.chicago95.aero" else 1
     if state == "restore":
         left, top = 0, 0
-        model = kwin_maximized_window(theme, look, round(screen.width / scale), round(screen.height / scale), aero_scale)
+        model = kwin_maximized_window(
+            theme, look, round(screen.width / scale), round(screen.height / scale), aero_scale
+        )
     elif decoration in ("org.chicago95.luna", "org.chicago95.classic") and scale == 1.25:
         # KWin can snap the resized frame to a different width during a click.
         title = (
-            DISABLED_TITLE if state.startswith("disabled")
-            else PRESS_TITLES[index] if state in ("pressed", "cancelled")
+            DISABLED_TITLE
+            if state.startswith("disabled")
+            else PRESS_TITLES[index]
+            if state in ("pressed", "cancelled")
             else PRESS_TITLES[0]
         )
         left, top, right, bottom = bounds[path.stem, title]
@@ -639,7 +658,9 @@ def native_caption_cluster_spacing(folder, highlight):
     return np.diff(starts)
 
 
-@pytest.mark.parametrize("theme", [name for name, (_, metadata) in THEMES.items() if "caption_cluster_scale" in metadata])
+@pytest.mark.parametrize(
+    "theme", [name for name, (_, metadata) in THEMES.items() if "caption_cluster_scale" in metadata]
+)
 def test_classic_gtk3_caption_button_spacing_matches_windows(theme, live_gtk):
     folder, metadata = THEMES[theme]
     scale = metadata["caption_cluster_scale"]
@@ -685,10 +706,15 @@ def exact(expected, actual, directory, mask=None, *, assert_match=True, scale=No
     actual.save(directory / "rendered.png")
     try:
         compare(
-            expected, actual, directory / "comparison.png", mask, record_metrics=True,
+            expected,
+            actual,
+            directory / "comparison.png",
+            mask,
+            record_metrics=True,
             tolerance=tolerance_for(directory, expected.size),
             approval=approval_for(directory, expected),
-            assert_match=assert_match, dpi=(round(scale * 96),) * 2 if scale is not None else None,
+            assert_match=assert_match,
+            dpi=(round(scale * 96),) * 2 if scale is not None else None,
         )
     finally:
         if os.environ.get("CHICAGO95_LIVE_CAPTURES") == "1":
@@ -734,7 +760,8 @@ def compare_gallery_frame(native, actual, scale, part, directory, *, assert_matc
         gallery.frame_crop(native, scale, part),
         gallery.frame_crop(actual, scale, part),
         directory / part,
-        assert_match=assert_match, scale=scale,
+        assert_match=assert_match,
+        scale=scale,
     )
 
 
@@ -748,9 +775,9 @@ def gallery_pair(theme, installed, visual_output, *, views=False):
     scale = geometry["dpi"] / 96
     native = {}
     native_rgb565 = metadata.get("widget_gallery_rgb565", False)
-    for state in (("views",) if views else ("active", "inactive", "interaction")):
-        with Image.open(reference / f"{state}.png") as image:
-            image = image.convert("RGB")
+    for state in ("views",) if views else ("active", "inactive", "interaction"):
+        with Image.open(reference / f"{state}.png") as capture:
+            image = capture.convert("RGB")
             if native_rgb565:
                 # The guest's screenshot already contains the expanded 5:6:5 channel values.
                 assert ImageChops.difference(image, rgb565(image)).getbbox() is None
@@ -767,9 +794,11 @@ def gallery_pair(theme, installed, visual_output, *, views=False):
         if native_rgb565:
             frame.image = rgb565(frame.image)
         exact(
-            native[state].image, frame.image,
+            native[state].image,
+            frame.image,
             visual_output / theme / "widget-gallery" / renderer / state,
-            assert_match=False, scale=scale,
+            assert_match=False,
+            scale=scale,
         )
         if state in ("active", "inactive"):
             decoration = "kwin" if renderer == "qt" else renderer
@@ -1592,7 +1621,7 @@ def test_run_history_wayland_uses_the_120dpi_field_and_popup(installed, visual_o
         "#!/bin/sh\nset -eu\n"
         '"$HOME/.local/bin/chicago95-run" --dry-run >"$WORK/run-history-app.log" 2>&1 &\n'
         "for attempt in 1 2 3 4 5 6; do\n"
-        '    sleep 1\n'
+        "    sleep 1\n"
         '    spectacle -b -n -f -o "$WORK/run-history-closed.png"\n'
         "    python3 -c 'from PIL import Image; import sys; "
         'sys.exit(Image.open("run-history-closed.png").convert("RGB").getbbox() is None)\' && break\n'
@@ -1679,13 +1708,25 @@ def start_button_states(installed):
         away = f"move:{screen_size[0] * 3 // 4},{screen_size[1] // 4}"
         session = installed(metadata["look"], scale, screen=screen_size, components=("startmenu",))
         frame = show(
-            session, windows=[], scale=scale,
+            session,
+            windows=[],
+            scale=scale,
             pointer_steps=(
-                away, "wait:0.4", "snapshot:start-idle",
-                f"move:{x},{y}", "press:left", "wait:0.4",
-                away, "wait:0.4", "snapshot:start-held-outside",
-                "release:left", "wait:0.4", "snapshot:start-released-outside",
-                "click:left", "wait:0.6", "snapshot:start-dismissed",
+                away,
+                "wait:0.4",
+                "snapshot:start-idle",
+                f"move:{x},{y}",
+                "press:left",
+                "wait:0.4",
+                away,
+                "wait:0.4",
+                "snapshot:start-held-outside",
+                "release:left",
+                "wait:0.4",
+                "snapshot:start-released-outside",
+                "click:left",
+                "wait:0.6",
+                "snapshot:start-dismissed",
             ),
         )
         assert frame.size == tuple(spec["screen"])
@@ -1774,11 +1815,19 @@ def desktop_scenes(installed, visual_output):
             image = Image.new("RGB", (width, height), "#305068")
             image.paste("#007060", (width // 18, 0, width, height))
             image.save(backdrop_file)
-            settings = (("BACKGROUND_MODE", "image"), ("BACKGROUND_IMAGE", str(backdrop_file)),
-                        ("BACKGROUND_FILL", "stretch"))
+            settings = (
+                ("BACKGROUND_MODE", "image"),
+                ("BACKGROUND_IMAGE", str(backdrop_file)),
+                ("BACKGROUND_FILL", "stretch"),
+            )
         session = installed(
-            look, scale, aero_background=backdrop, screen=(width, height),
-            components=components, launchers=tuple(spec["launchers"]), settings=settings,
+            look,
+            scale,
+            aero_background=backdrop,
+            screen=(width, height),
+            components=components,
+            launchers=tuple(spec["launchers"]),
+            settings=settings,
         )
         focus_computer = ("move:40,18", "click:left", "move:400,300", "wait:0.5")
         if scene in ("menu", "hover"):
@@ -1790,7 +1839,9 @@ def desktop_scenes(installed, visual_output):
                 physical_row = {"1995": 33, "1998": 94, "2000": 89, "2001": 35, "luna": 36, "aero": 170}[look]
                 row_offset = round(physical_row * (1 if look == "aero" else 0.8))
                 hovered = show(
-                    session, windows=[], scale=scale,
+                    session,
+                    windows=[],
+                    scale=scale,
                     pointer_steps=(*opening, *hover_steps((x + 60, y + row_offset))),
                 )
                 hovered.save(output / "hover-screen.png")
@@ -1813,12 +1864,17 @@ def desktop_scenes(installed, visual_output):
             history.write_text(spec["run"]["text"] + "\n")
             left, top, right, bottom = (round(value / scale) for value in spec["run"]["bounds"])
             result = show(
-                session, windows=[("Run", "run", (left, top, right - 1, bottom - 1))], scale=scale,
-                active_window="", window_state=True, pointer_steps=focus_computer,
+                session,
+                windows=[("Run", "run", (left, top, right - 1, bottom - 1))],
+                scale=scale,
+                active_window="",
+                window_state=True,
+                pointer_steps=focus_computer,
             )
             windows = [
                 json.loads(line.split("c95-window ", 1)[1])
-                for line in result.info["kwin_log"].splitlines() if "c95-window " in line
+                for line in result.info["kwin_log"].splitlines()
+                if "c95-window " in line
             ]
             assert any(window["phase"] == "after" and window["title"] == "Run" for window in windows), (
                 "The native reference contains Run, but the live scene did not open it."
@@ -1826,7 +1882,9 @@ def desktop_scenes(installed, visual_output):
         elif scene in ("focused-desktop", "focused-wallpaper"):
             before_focus = ("move:400,300", "wait:0.5", "snapshot:before-focus") if scene == "focused-wallpaper" else ()
             result = show(
-                session, windows=[], scale=scale,
+                session,
+                windows=[],
+                scale=scale,
                 pointer_steps=(*before_focus, *focus_computer),
             )
             if scene == "focused-wallpaper":
@@ -1916,13 +1974,16 @@ def test_luna_taskbar_label_uses_the_native_white_ink(desktop_scenes):
     assert ink(expected) == ink(actual) == {(255, 255, 255)}
 
 
-@pytest.mark.parametrize(("left", "top", "size"), [
-    pytest.param(6, 7, 20, id="start-flag"),
-    pytest.param(82, 9, 16, id="show-desktop"),
-    pytest.param(105, 9, 16, id="internet-explorer"),
-    pytest.param(128, 9, 16, id="outlook-express"),
-    pytest.param(167, 8, 20, id="notepad"),
-])
+@pytest.mark.parametrize(
+    ("left", "top", "size"),
+    [
+        pytest.param(6, 7, 20, id="start-flag"),
+        pytest.param(82, 9, 16, id="show-desktop"),
+        pytest.param(105, 9, 16, id="internet-explorer"),
+        pytest.param(128, 9, 16, id="outlook-express"),
+        pytest.param(167, 8, 20, id="notepad"),
+    ],
+)
 def test_win98_populated_taskbar_icon(desktop_scenes, left, top, size):
     assert_taskbar_region(desktop_scenes, "win98", (left, top, left + size, top + size))
 
@@ -1943,9 +2004,13 @@ def test_win2k_quick_launch_band(desktop_scenes):
     assert_taskbar_region(desktop_scenes, "win2k", (70, 3, 166, 32))
 
 
-@pytest.mark.parametrize(("theme", "bounds"), [
-    ("win2k", (165, 3, 327, 32)), ("winxp-classic", (68, 3, 230, 31)),
-])
+@pytest.mark.parametrize(
+    ("theme", "bounds"),
+    [
+        ("win2k", (165, 3, 327, 32)),
+        ("winxp-classic", (68, 3, 230, 31)),
+    ],
+)
 def test_nt_classic_active_task_button_placement(desktop_scenes, theme, bounds):
     # Compare the entire installed button, including the title and the face just outside its edges.
     assert_taskbar_region(desktop_scenes, theme, bounds)
@@ -1955,6 +2020,7 @@ def test_xp_classic_start_label_and_frame_geometry(desktop_scenes):
     expected, actual = populated_taskbar_pair(desktop_scenes, "winxp-classic")
     # Verify the ink stays in its native position and leaves room at the trailing bevel.
     label = (25, 8, 62, 26)
+
     def ink_bounds(image):
         return image.crop(label).convert("L").point(lambda value: 255 if value < 32 else 0).getbbox()
 
@@ -1987,21 +2053,30 @@ def test_win9x_desktop_computer_has_native_size_and_no_shadow(theme, scene, desk
     bounds = (0, 0, 96, 36)
     with Image.open(folder / "desktop.png") as expected:
         exact(
-            expected.convert("RGB").crop(bounds), actual.crop(bounds),
+            expected.convert("RGB").crop(bounds),
+            actual.crop(bounds),
             visual_output / theme / "desktop/plasma/idle/my-computer-icon",
         )
 
 
-@pytest.mark.parametrize(("icon", "top", "bottom"), (
-    ("my-documents", 0, 36), ("my-computer", 92, 129), ("my-network-places", 187, 223),
-))
+@pytest.mark.parametrize(
+    ("icon", "top", "bottom"),
+    (
+        ("my-documents", 0, 36),
+        ("my-computer", 92, 129),
+        ("my-network-places", 187, 223),
+    ),
+)
 def test_win2k_desktop_icons_match_native_pixels(icon, top, bottom, desktop_scenes, visual_output):
     folder, _ = THEMES["win2k"]
     bounds = (0, top, 80, bottom)
     actual = rgb565(desktop_scenes("win2k", "menu")[0])
     with Image.open(folder / "desktop.png") as expected:
-        exact(expected.convert("RGB").crop(bounds), actual.crop(bounds),
-              visual_output / "win2k/desktop/plasma/idle" / f"{icon}-icon")
+        exact(
+            expected.convert("RGB").crop(bounds),
+            actual.crop(bounds),
+            visual_output / "win2k/desktop/plasma/idle" / f"{icon}-icon",
+        )
 
 
 def test_win95_desktop_computer_label_has_focus_without_a_shadow(desktop_scenes):
@@ -2014,8 +2089,8 @@ def test_win95_desktop_computer_label_has_focus_without_a_shadow(desktop_scenes)
     top, bottom = rows.min(), rows.max()
     left, right = columns.min(), columns.max()
     assert right - left > 75 and bottom - top > 12
-    assert outline[[top, bottom], left:right + 1].all()
-    assert outline[top:bottom + 1, [left, right]].all()
+    assert outline[[top, bottom], left : right + 1].all()
+    assert outline[top : bottom + 1, [left, right]].all()
     assert np.all(label[~outline] >= wallpaper)
     np.testing.assert_array_equal(actual[58:90, :96], np.broadcast_to(wallpaper, (32, 96, 3)))
 
@@ -2034,7 +2109,8 @@ def test_win95_desktop_inbox_icon_is_in_the_second_slot(desktop_scenes, visual_o
     actual = desktop_scenes("win95", "focused-desktop").crop(bounds)
     with Image.open(folder / "desktop.png") as expected:
         exact(
-            expected.convert("RGB").crop(bounds), actual,
+            expected.convert("RGB").crop(bounds),
+            actual,
             visual_output / "win95/desktop/plasma/idle/inbox-icon",
         )
 
@@ -2054,7 +2130,8 @@ def test_win95_desktop_label_matches_vm(qt_app, desktop_scenes, visual_output, l
     actual = desktop_scenes("win95", "focused-desktop")
     with Image.open(folder / "desktop.png") as expected:
         exact(
-            lettering(expected), lettering(actual),
+            lettering(expected),
+            lettering(actual),
             visual_output / f"win95/desktop/plasma/idle/{label}-label",
         )
 
@@ -2071,10 +2148,13 @@ def test_classic_desktop_menu_face_matches_the_vm(theme, desktop_scenes):
         assert face(rgb565(rendered)) == face(expected)
 
 
-@pytest.mark.parametrize(("theme", "bands"), [
-    ("win95", ((3, 43), (54, 95), (105, 126), (136, 156))),
-    ("win98", ((4, 21), (35, 52), (55, 72), (86, 103), (117, 134), (137, 154), (168, 185), (199, 216))),
-])
+@pytest.mark.parametrize(
+    ("theme", "bands"),
+    [
+        ("win95", ((3, 43), (54, 95), (105, 126), (136, 156))),
+        ("win98", ((4, 21), (35, 52), (55, 72), (86, 103), (117, 134), (137, 154), (168, 185), (199, 216))),
+    ],
+)
 def test_win9x_desktop_menu_lettering_matches_vm(theme, bands, qt_app, desktop_scenes):
     from PySide6.QtGui import QFontDatabase
 
@@ -2230,9 +2310,19 @@ def test_taskbar_single_active_button_width(theme, desktop_scenes):
         assert abs(width - expected) <= 2, (width, expected)
 
 
-def render_device_manager(look, scale, output, size=(), *,
-                          refresh_states=False, console_tree_states=False, console_tree_origin=(),
-                          aero_branches=False, root_context=False, scan_states=False):
+def render_device_manager(
+    look,
+    scale,
+    output,
+    size=(),
+    *,
+    refresh_states=False,
+    console_tree_states=False,
+    console_tree_origin=(),
+    aero_branches=False,
+    root_context=False,
+    scan_states=False,
+):
     subprocess.run(
         [
             sys.executable,
@@ -2278,8 +2368,12 @@ def device_manager_command_band(request, tmp_path_factory):
 
 def test_device_manager(device_manager_command_band, visual_output):
     theme, expected, actual = device_manager_command_band
-    exact(expected, actual, visual_output / theme / "device-manager" / "qt",
-          scale=THEMES[theme][1]["device_manager_scale"])
+    exact(
+        expected,
+        actual,
+        visual_output / theme / "device-manager" / "qt",
+        scale=THEMES[theme][1]["device_manager_scale"],
+    )
 
 
 @pytest.mark.parametrize("device_manager_command_band", ("winxp",), indirect=True)
@@ -2363,7 +2457,7 @@ def test_device_manager_aero_toolbar_interior(device_manager_command_band, visua
     mask = np.zeros((expected.height, expected.width), dtype=bool)
     mask[23:46, 200:777] = True
     for left in (49, 80, 134):
-        mask[23:46, left:left + 2] = True
+        mask[23:46, left : left + 2] = True
     exact(expected, actual, visual_output / theme / "device-manager" / "qt" / "toolbar-interior", mask)
 
 
@@ -2394,14 +2488,18 @@ def test_device_manager_mmc_command_icon(device_manager_command_band, command, o
     exact(expected.crop(box), actual.crop(box), output)
 
 
-@pytest.fixture(scope="module", params=[theme for theme, (_, m) in THEMES.items() if m.get("device_manager_actions_scale")])
+@pytest.fixture(
+    scope="module", params=[theme for theme, (_, m) in THEMES.items() if m.get("device_manager_actions_scale")]
+)
 def device_manager_actions(request, tmp_path_factory):
     theme = request.param
     folder, metadata = THEMES[theme]
     output = tmp_path_factory.mktemp(f"{theme}-device-manager-actions")
     render_device_manager(
-        metadata["look"], metadata["device_manager_actions_scale"],
-        output / "actions-120dpi.png", refresh_states=True,
+        metadata["look"],
+        metadata["device_manager_actions_scale"],
+        output / "actions-120dpi.png",
+        refresh_states=True,
     )
     return theme, folder / "device-manager", output
 
@@ -2422,23 +2520,29 @@ def test_device_manager_actions(device_manager_actions, state, face_only, visual
         # Keep the full bevels, focus frames, and gaps. Captions still have their full comparison above.
         if state == "refresh-states":
             for left in range(0, expected.width, 112):
-                mask[5:23, left + 28:left + 84] = False
+                mask[5:23, left + 28 : left + 84] = False
         else:
             for left in range(0, expected.width, 120):
-                mask[5:23, left + 10:left + 102] = False
+                mask[5:23, left + 10 : left + 102] = False
         folder = folder.with_name(f"{state}-face")
     exact(expected, actual, folder, mask)
 
 
-@pytest.fixture(scope="module", params=[theme for theme, (_, m) in THEMES.items() if m.get("device_manager_console_states")])
+@pytest.fixture(
+    scope="module", params=[theme for theme, (_, m) in THEMES.items() if m.get("device_manager_console_states")]
+)
 def device_manager_console_states(request, tmp_path_factory):
     theme = request.param
     folder, metadata = THEMES[theme]
     settings = metadata["device_manager_console_states"]
     path = tmp_path_factory.mktemp(f"{theme}-console-tree-states") / "console-tree-states.png"
     render_device_manager(
-        metadata["look"], settings["scale"], path, settings.get("client_size", ()),
-        console_tree_states=True, console_tree_origin=settings.get("origin", ()),
+        metadata["look"],
+        settings["scale"],
+        path,
+        settings.get("client_size", ()),
+        console_tree_states=True,
+        console_tree_origin=settings.get("origin", ()),
     )
     with Image.open(folder / "device-manager" / path.name) as original, Image.open(path) as render:
         expected = original.convert("RGB")
@@ -2452,8 +2556,7 @@ def test_device_manager_console_tree_return_to_idle(device_manager_console_state
     pointer_free_height = min(top for _, top, _, _ in cursor)
     for strip in (expected, actual):
         idle, hover, pressed, held_outside, cancelled, checked, restored = [
-            strip.crop((left, 0, left + 27, strip.height)).tobytes()
-            for left in range(0, strip.width, 27)
+            strip.crop((left, 0, left + 27, strip.height)).tobytes() for left in range(0, strip.width, 27)
         ]
         assert idle == held_outside == cancelled == restored
         limit = 27 * pointer_free_height * 3
@@ -2467,7 +2570,7 @@ def test_device_manager_console_tree_return_to_idle(device_manager_console_state
 def toolbar_pointer_mask(image, cursor):
     mask = np.ones((image.height, image.width), dtype=bool)
     for tile, (left, top, right, bottom) in zip((1, 2), cursor, strict=True):
-        mask[top:bottom, 27 * tile + left:27 * tile + right] = False
+        mask[top:bottom, 27 * tile + left : 27 * tile + right] = False
     return mask
 
 
@@ -2494,8 +2597,8 @@ def test_device_manager_console_tree_bevels(device_manager_console_states, visua
     theme, expected, actual, cursor = device_manager_console_states
     mask = np.zeros((expected.height, expected.width), dtype=bool)
     for left in range(0, expected.width, 27):
-        mask[1:23, left + 4:left + 27] = True
-        mask[6:19, left + 8:left + 23] = False  # The glyph has its own full-state comparison.
+        mask[1:23, left + 4 : left + 27] = True
+        mask[6:19, left + 8 : left + 23] = False  # The glyph has its own full-state comparison.
     mask &= toolbar_pointer_mask(expected, cursor)
     exact(expected, actual, visual_output / theme / "device-manager" / "qt" / "console-tree-bevels", mask)
 
@@ -2551,7 +2654,9 @@ def test_device_manager_scan_progress(device_manager_scan_reference, region, bou
     exact(expected, actual, visual_output / "win7" / "device-manager" / "qt" / "scan-progress" / region, mask)
 
 
-@pytest.fixture(scope="module", params=[theme for theme, (_, m) in THEMES.items() if m.get("device_manager_tree_frame")])
+@pytest.fixture(
+    scope="module", params=[theme for theme, (_, m) in THEMES.items() if m.get("device_manager_tree_frame")]
+)
 def device_manager_tree(request, tmp_path_factory):
     theme = request.param
     folder, metadata = THEMES[theme]
@@ -2667,7 +2772,12 @@ def start_menu_interactions(tmp_path_factory):
         folder, _metadata = THEMES[theme]
         output = tmp_path_factory.mktemp(f"start-menu-{theme}")
         subprocess.run(
-            [sys.executable, str(REPO / "tests/visual/render_start_menu.py"), str(folder / "manifest.json"), str(output)],
+            [
+                sys.executable,
+                str(REPO / "tests/visual/render_start_menu.py"),
+                str(folder / "manifest.json"),
+                str(output),
+            ],
             check=True,
             timeout=30,
         )
@@ -2690,8 +2800,12 @@ def test_start_menu_interaction(theme, state, start_menu_interactions, visual_ou
         Image.open(folder / "start-menu" / f"{state}.png") as native,
         Image.open(start_menu_interactions(theme) / f"{state}.png") as rendered,
     ):
-        exact(native.convert("RGB"), rendered.convert("RGB"), visual_output / theme / "start-menu" / state,
-              scale=_metadata["start_menu_interaction"]["scale"])
+        exact(
+            native.convert("RGB"),
+            rendered.convert("RGB"),
+            visual_output / theme / "start-menu" / state,
+            scale=_metadata["start_menu_interaction"]["scale"],
+        )
 
 
 def render_properties(folder, component, output, size, *, scale=None):
@@ -2758,7 +2872,9 @@ def test_win95_display_properties_captions(qt_app, tmp_path):
         "Cancel": (328, 486, 389, 505),
     }.items():
         np.testing.assert_array_equal(
-            np.asarray(actual.crop(bounds)), np.asarray(expected.crop(bounds)), err_msg=caption,
+            np.asarray(actual.crop(bounds)),
+            np.asarray(expected.crop(bounds)),
+            err_msg=caption,
         )
 
 
@@ -2768,8 +2884,12 @@ def test_win95_display_properties_captions(qt_app, tmp_path):
 )
 def test_display_properties_tabs(theme, page, tmp_path, visual_output):
     expected, actual = display_page_images(theme, page, tmp_path)
-    exact(expected, actual, visual_output / theme / "display-properties" / "qt" / page,
-          scale=THEMES[theme][1]["properties_scale"])
+    exact(
+        expected,
+        actual,
+        visual_output / theme / "display-properties" / "qt" / page,
+        scale=THEMES[theme][1]["properties_scale"],
+    )
 
 
 def test_win7_taskbar_properties(tmp_path, visual_output):
@@ -2907,7 +3027,9 @@ def test_control_panel_end(theme, tmp_path, visual_output):
     exact(expected, actual, visual_output / theme / "control-panel" / "qt" / "end")
 
 
-@pytest.fixture(scope="module", params=[theme for theme, (_, data) in THEMES.items() if data.get("control_panel_category")])
+@pytest.fixture(
+    scope="module", params=[theme for theme, (_, data) in THEMES.items() if data.get("control_panel_category")]
+)
 def xp_category_render(request, tmp_path_factory):
     theme = request.param
     folder, metadata = THEMES[theme]
@@ -2990,7 +3112,10 @@ def test_display_resolution_picker(theme, state, tmp_path, visual_output):
         expected = sheet.crop((0, top, sheet.width, top + height)).convert("RGB")
     output = tmp_path / f"{state}.png"
     render_properties(
-        folder, f"display-resolution-picker-{state}", output, expected.size,
+        folder,
+        f"display-resolution-picker-{state}",
+        output,
+        expected.size,
         scale=metadata["display_resolution_picker"]["scale"],
     )
     with Image.open(output) as actual:
@@ -3131,18 +3256,23 @@ def test_shutdown_button_frames_match_native_pixels(theme, label, columns, tmp_p
 def test_shutdown_classic_buttons_keep_their_idle_appearance_on_hover(theme, tmp_path):
     for sheet in shutdown_button_state_images(theme, tmp_path):
         width = sheet.width // 3
-        assert sheet.crop((0, 0, width, sheet.height)).tobytes() == sheet.crop(
-            (width, 0, 2 * width, sheet.height)
-        ).tobytes()
+        assert (
+            sheet.crop((0, 0, width, sheet.height)).tobytes()
+            == sheet.crop((width, 0, 2 * width, sheet.height)).tobytes()
+        )
 
 
-@pytest.mark.parametrize("theme", [theme for theme, (_, metadata) in THEMES.items() if "shutdown_radio_states" in metadata])
+@pytest.mark.parametrize(
+    "theme", [theme for theme, (_, metadata) in THEMES.items() if "shutdown_radio_states" in metadata]
+)
 def test_shutdown_radio_states(theme, tmp_path, visual_output):
     folder, metadata = THEMES[theme]
     with Image.open(folder / "shutdown/radio-states.png") as frame:
         expected = frame.convert("RGB")
     output = tmp_path / "radio-states.png"
-    render_properties(folder, "shutdown-radio-states", output, expected.size, scale=metadata["shutdown_radio_states"]["scale"])
+    render_properties(
+        folder, "shutdown-radio-states", output, expected.size, scale=metadata["shutdown_radio_states"]["scale"]
+    )
     with Image.open(output) as frame:
         actual = rgb565(frame) if metadata.get("shutdown_rgb565") else frame.convert("RGB")
     exact(expected, actual, visual_output / theme / "shutdown" / "qt" / "radio-states")
@@ -3153,7 +3283,9 @@ def test_shutdown_win98_radio_indicators_match_native_pixels(tmp_path, visual_ou
     with Image.open(folder / "shutdown/radio-states.png") as reference:
         expected = reference.convert("RGB")
     output = tmp_path / "radio-states.png"
-    render_properties(folder, "shutdown-radio-states", output, expected.size, scale=metadata["shutdown_radio_states"]["scale"])
+    render_properties(
+        folder, "shutdown-radio-states", output, expected.size, scale=metadata["shutdown_radio_states"]["scale"]
+    )
     with Image.open(output) as frame:
         actual = frame.convert("RGB")
     # The first 20 columns contain the three native radio indicators in every keyboard state.
@@ -3194,7 +3326,8 @@ def test_shutdown_9x_icon_matches_native_pixels(theme, dpi, source, tmp_path, vi
     expected, actual = shutdown_chooser_images(theme, tmp_path, source, dpi / 96)
     bounds = (12, 38, 50, 74) if dpi == 96 else (15, 46, 56, 84)
     exact(
-        expected.crop(bounds), actual.crop(bounds),
+        expected.crop(bounds),
+        actual.crop(bounds),
         visual_output / theme / "shutdown/qt" / f"computer-icon-{dpi}dpi",
     )
 
@@ -3204,13 +3337,17 @@ def shutdown_combo_state_images(theme, state, tmp_path):
     with Image.open(folder / "shutdown" / f"{state}.png") as frame:
         expected = frame.convert("RGB")
     output = tmp_path / f"{state}.png"
-    render_properties(folder, f"shutdown-{state}", output, expected.size, scale=metadata["shutdown_combo_states"]["scale"])
+    render_properties(
+        folder, f"shutdown-{state}", output, expected.size, scale=metadata["shutdown_combo_states"]["scale"]
+    )
     with Image.open(output) as frame:
         actual = rgb565(frame) if metadata.get("shutdown_rgb565") else frame.convert("RGB")
     return expected, actual
 
 
-@pytest.mark.parametrize("theme", [theme for theme, (_, metadata) in THEMES.items() if "shutdown_combo_states" in metadata])
+@pytest.mark.parametrize(
+    "theme", [theme for theme, (_, metadata) in THEMES.items() if "shutdown_combo_states" in metadata]
+)
 @pytest.mark.parametrize("state", ["dropdown", "choices"])
 def test_shutdown_combo_states(theme, state, tmp_path, visual_output):
     expected, actual = shutdown_combo_state_images(theme, state, tmp_path)
@@ -3230,10 +3367,7 @@ def test_shutdown_nt_dropdown_labels_start_on_the_native_column(theme, tmp_path)
     rows = tuple(range(1, images[0].height - 1, 16))
     for row, y in enumerate(rows):
         ink = (255, 255, 255) if row == 1 else (0, 0, 0)
-        bounds = [
-            bounding_box(image.crop((2, y + 2, 90, y + 15)), lambda rgb, ink=ink: rgb == ink)
-            for image in images
-        ]
+        bounds = [bounding_box(image.crop((2, y + 2, 90, y + 15)), lambda rgb, ink=ink: rgb == ink) for image in images]
         assert all(bounds), (row, bounds)
         assert bounds[0][0] == bounds[1][0], (row, bounds)
 
@@ -3340,7 +3474,9 @@ def test_control_panel_hover_exit(theme, tmp_path, visual_output):
         exact(expected, actual, visual_output / theme / "control-panel" / "qt" / "hover-exit")
 
 
-@pytest.fixture(scope="module", params=[theme for theme, (_, m) in THEMES.items() if m.get("control_panel_category_press")])
+@pytest.fixture(
+    scope="module", params=[theme for theme, (_, m) in THEMES.items() if m.get("control_panel_category_press")]
+)
 def category_press(request, tmp_path_factory):
     theme = request.param
     folder, _metadata = THEMES[theme]
@@ -3489,8 +3625,12 @@ def radio_frames(theme, version, state, live_gtk):
 )
 def test_radio_indicator(theme, version, state, live_gtk, visual_output):
     expected, actual = radio_frames(theme, version, state, live_gtk)
-    exact(expected, actual, visual_output / theme / "widget-controls" / f"gtk{version[0]}" / state,
-          scale=THEMES[theme][1]["radio_scale"])
+    exact(
+        expected,
+        actual,
+        visual_output / theme / "widget-controls" / f"gtk{version[0]}" / state,
+        scale=THEMES[theme][1]["radio_scale"],
+    )
 
 
 def test_win98_gtk3_radio_selection_mark_matches_vm(live_gtk):
@@ -3555,33 +3695,33 @@ def capture_gtk3_navigation(theme, installed, visual_output, *, menu_visible=Fal
     script = session.work / "file-manager.sh"
     destination = "/usr/share/icons" if look == "aero" else "/"
     show_menu = (
-        'xfconf-query -c thunar -p /last-menubar-visible -s true\n'
+        "xfconf-query -c thunar -p /last-menubar-visible -s true\n"
         "trap 'xfconf-query -c thunar -p /last-menubar-visible -s false' EXIT\n"
-        if menu_visible else ""
+        if menu_visible
+        else ""
     )
     script.write_text(
-        '#!/bin/sh\nset -eu\n'
-        'capture_toolbar() {\n'
-        '  for attempt in 1 2 3 4 5 6; do\n'
+        "#!/bin/sh\nset -eu\n"
+        "capture_toolbar() {\n"
+        "  for attempt in 1 2 3 4 5 6; do\n"
         '    spectacle -b -n -f -o "$WORK/file-manager.png"\n'
         "    python3 -c 'from PIL import Image; import sys; "
         'toolbar = Image.open("file-manager.png").convert("RGB").crop((0, 0, 170, 24)); '
-        'sys.exit(toolbar.getbbox() != (0, 0, *toolbar.size) or toolbar.getcolors(8) is not None)\' && return\n'
-        '    sleep 0.5\n'
-        '  done\n'
+        "sys.exit(toolbar.getbbox() != (0, 0, *toolbar.size) or toolbar.getcolors(8) is not None)' && return\n"
+        "    sleep 0.5\n"
+        "  done\n"
         '  rm -f "$WORK/file-manager.png"\n'
-        '  return 1\n'
-        '}\n'
+        "  return 1\n"
+        "}\n"
         f'{show_menu}thunar {destination} >"$WORK/thunar.log" 2>&1 &\n'
-        'gdbus wait --session --timeout 15 org.xfce.Thunar\n'
-        'capture_toolbar\n'
+        "gdbus wait --session --timeout 15 org.xfce.Thunar\n"
+        "capture_toolbar\n"
     )
     if look == "aero" and not menu_visible:
         # The Explorer reference has Back enabled. Visit a parent breadcrumb to build that history.
         with script.open("a") as stream:
             stream.write(
-                'python3 "$WORK/eis_pointer.py" move:211,15 click:left move:980,670 wait:0.6\n'
-                'capture_toolbar\n'
+                'python3 "$WORK/eis_pointer.py" move:211,15 click:left move:980,670 wait:0.6\ncapture_toolbar\n'
             )
     environment = {
         **session.environment,
@@ -3601,8 +3741,10 @@ def capture_gtk3_navigation(theme, installed, visual_output, *, menu_visible=Fal
     thunar_log = session.work / "thunar.log"
     if thunar_log.is_file():
         shutil.copyfile(thunar_log, output / thunar_log.name)
-    native = "file-manager/menu-visible.png" if menu_visible else metadata.get(
-        "file_manager_gtk3_reference", "file-manager/navigation.png"
+    native = (
+        "file-manager/menu-visible.png"
+        if menu_visible
+        else metadata.get("file_manager_gtk3_reference", "file-manager/navigation.png")
     )
     with Image.open(folder / native) as reference:
         expected = reference.convert("RGB")
@@ -3738,21 +3880,21 @@ def gtk4_file_manager(installed, visual_output):
             "gsettings set org.gnome.nautilus.preferences click-policy single\n"
             f'nautilus {start} >"$WORK/nautilus.log" 2>&1 &\n'
             "gdbus wait --session --timeout 15 org.gnome.Nautilus\n"
-            'for attempt in 1 2 3 4 5 6; do\n'
-            '    sleep 1\n'
+            "for attempt in 1 2 3 4 5 6; do\n"
+            "    sleep 1\n"
             '    spectacle -b -n -f -o "$WORK/gtk4-file-manager.png"\n'
             "    python3 -c 'from PIL import Image; import sys; "
             'image = Image.open("gtk4-file-manager.png").convert("RGB"); '
-            'sys.exit(image.getbbox() != (0, 0, *image.size) or image.getcolors(20) is not None)\' && break\n'
-            'done\n'
+            "sys.exit(image.getbbox() != (0, 0, *image.size) or image.getcolors(20) is not None)' && break\n"
+            "done\n"
         )
         if aero:
             # Open the only folder in the grid so Back works and Forward is disabled.
             with script.open("a") as stream:
                 stream.write(
                     'python3 "$WORK/eis_pointer.py" move:296,101 click:left move:800,300 wait:1 '
-                    'snapshot:gtk4-file-manager move:226,20 wait:0.4 snapshot:history-hover '
-                    'move:224,20 click:left move:800,300 wait:1 snapshot:history-after-back\n'
+                    "snapshot:gtk4-file-manager move:226,20 wait:0.4 snapshot:history-hover "
+                    "move:224,20 click:left move:800,300 wait:1 snapshot:history-after-back\n"
                 )
         environment = {
             **session.environment,
@@ -3788,8 +3930,11 @@ def gtk4_file_manager(installed, visual_output):
 
 @pytest.mark.parametrize(
     "theme",
-    [name for name, (_, meta) in THEMES.items()
-     if "file_manager_scale" in meta and f"{name}/file-manager/gtk4/navigation" not in RETIRED_CASES],
+    [
+        name
+        for name, (_, meta) in THEMES.items()
+        if "file_manager_scale" in meta and f"{name}/file-manager/gtk4/navigation" not in RETIRED_CASES
+    ],
 )
 def test_file_manager_navigation_gtk4(theme, gtk4_file_manager):
     folder, metadata = THEMES[theme]
@@ -3906,9 +4051,16 @@ def session_screen_images(theme, component, state, tmp_path):
         expected = frame.convert("RGB")
     output = tmp_path / "session.png"
     subprocess.run(
-        [sys.executable, str(REPO / "tests/visual/render_session_screen.py"),
-         str(folder / "manifest.json"), component, state, str(output)],
-        check=True, timeout=120,
+        [
+            sys.executable,
+            str(REPO / "tests/visual/render_session_screen.py"),
+            str(folder / "manifest.json"),
+            component,
+            state,
+            str(output),
+        ],
+        check=True,
+        timeout=120,
     )
     with Image.open(output) as frame:
         actual = rgb565(frame) if metadata["look"] in ("2000", "2001", "luna") else frame.convert("RGB")
@@ -3982,6 +4134,7 @@ def test_installed_lock_screen_positions_the_credentials_like_windows(installed_
         def divider(image):
             band = np.asarray(image)[450:550, 500:621, 0]
             return np.flatnonzero(np.all(band > 120, axis=0))
+
         assert divider(native).size == 1
         np.testing.assert_array_equal(divider(actual), divider(native))
         for image in (native, actual):
@@ -3993,8 +4146,10 @@ def test_installed_lock_screen_positions_the_credentials_like_windows(installed_
     # Locate the uninterrupted white interior of the password box. Scanning the neighborhood
     # includes room for a displaced, shortened, or missing control to fail independently.
     search = {
-        "win95": (180, 235, 350, 273), "win98": (140, 234, 353, 281),
-        "win2k": (545, 454, 796, 490), "winxp-classic": (545, 454, 796, 490),
+        "win95": (180, 235, 350, 273),
+        "win98": (140, 234, 353, 281),
+        "win2k": (545, 454, 796, 490),
+        "winxp-classic": (545, 454, 796, 490),
         "win7": (275, 387, 519, 421),
     }[theme]
 
@@ -4004,6 +4159,7 @@ def test_installed_lock_screen_positions_the_credentials_like_windows(installed_
         assert len(rows) > 12, "Missing password field"
         columns = np.flatnonzero(white[rows].sum(axis=0) > len(rows) * 0.7)
         return np.array((columns[0], rows[0], columns[-1], rows[-1]))
+
     np.testing.assert_allclose(field(actual), field(native), atol=int(scale != 1), rtol=0)
 
 
@@ -4023,7 +4179,8 @@ def test_win95_sign_in_caption_buttons_match_native_pixels(tmp_path, visual_outp
     expected, actual, _ = session_screen_images("win95", "sign-in", "640x480", tmp_path)
     bounds = (510, 94, 544, 108)
     exact(
-        expected.crop(bounds), actual.crop(bounds),
+        expected.crop(bounds),
+        actual.crop(bounds),
         visual_output / "win95/sign-in/qt/caption-buttons",
     )
 
@@ -4038,9 +4195,7 @@ def test_winxp_welcome_band_placement(component, tmp_path):
         header = pixels[:220, 1080:1160]
         footer = pixels[850:, 440:520]
         header_accent = np.flatnonzero(np.any(header != header[25], axis=(1, 2)))[0]
-        header_end = header_accent + np.flatnonzero(
-            np.all(header[header_accent:] == header[-1], axis=(1, 2))
-        )[0]
+        header_end = header_accent + np.flatnonzero(np.all(header[header_accent:] == header[-1], axis=(1, 2)))[0]
         return (
             header_accent,
             header_end,
@@ -4107,7 +4262,12 @@ def test_win2k_post_login_strip_travel_matches_windows(qt_app, visual_output):
     with rendered(qt_app, "StartupStatus.qml", (443, 127), {"stripPhase": 0, "banner": ""}) as view:
         root = view.rootObject()
         strip = root.findChild(QObject, "sessionStatusStrip")
-        bounds = (round(strip.x()), round(strip.y()), round(strip.x() + strip.width()), round(strip.y() + strip.height()))
+        bounds = (
+            round(strip.x()),
+            round(strip.y()),
+            round(strip.x() + strip.width()),
+            round(strip.y() + strip.height()),
+        )
         before = qimage_to_pil(view.grabWindow()).convert("RGB").crop(bounds)
         start = monotonic()
         root.setProperty("stripPhase", -1)
@@ -4145,8 +4305,9 @@ def test_win7_sign_in_password_field_geometry(tmp_path, visual_output):
         return Image.fromarray(np.all(pixels == (102, 102, 102), axis=2)).convert("RGB")
 
     exact(borders(expected), borders(actual), visual_output / "win7/sign-in/qt/password-field-borders")
-    selection = [bounding_box(image.crop((12, 10, 68, 31)), lambda rgb: rgb == (51, 153, 255))
-                 for image in (expected, actual)]
+    selection = [
+        bounding_box(image.crop((12, 10, 68, 31)), lambda rgb: rgb == (51, 153, 255)) for image in (expected, actual)
+    ]
     assert all(selection)
     assert all(abs(native - rendered) <= 2 for native, rendered in zip(*selection, strict=True)), selection
 
@@ -4164,9 +4325,12 @@ def boot_frames(qt_app, tmp_path_factory):
 
             if look == "2000":
                 actual = render_splash(
-                    qt_app, tmp_path_factory.mktemp("win2k-boot"),
-                    stage=metadata["boot_step"], strip_step=metadata["boot_strip_step"],
-                    brandText="Windows 2000", company="Microsoft",
+                    qt_app,
+                    tmp_path_factory.mktemp("win2k-boot"),
+                    stage=metadata["boot_step"],
+                    strip_step=metadata["boot_strip_step"],
+                    brandText="Windows 2000",
+                    company="Microsoft",
                     tagline="Built on NT Technology",
                 )
             else:
@@ -4174,8 +4338,11 @@ def boot_frames(qt_app, tmp_path_factory):
                 expected = expected.resize((640, 480), Image.Resampling.NEAREST)
                 name = "background.png" if look == "1995" else "windows98.png"
                 actual = render_splash(
-                    qt_app, tmp_path_factory.mktemp(f"{theme}-boot"), style="classic",
-                    picture=str(SPLASH / "images" / name), strip_step=metadata.get("boot_step", -1),
+                    qt_app,
+                    tmp_path_factory.mktemp(f"{theme}-boot"),
+                    style="classic",
+                    picture=str(SPLASH / "images" / name),
+                    strip_step=metadata.get("boot_step", -1),
                 )
         elif look == "aero":
             from test_post_xp_boot import boot_view, image_at
@@ -4229,9 +4396,15 @@ def boot_strip_frames(qt_app, tmp_path_factory):
     @cache
     def render(theme):
         phases, _native_height, box = BOOT_STRIP_CAPTURES[theme]
-        settings = {"style": "classic", "picture": "images/windows98.png"} if theme == "win98" else {
-            "style": "2000", "brandText": "Windows 2000", "company": "Microsoft",
-        }
+        settings = (
+            {"style": "classic", "picture": "images/windows98.png"}
+            if theme == "win98"
+            else {
+                "style": "2000",
+                "brandText": "Windows 2000",
+                "company": "Microsoft",
+            }
+        )
         frames = {}
         with splash_view(qt_app, tmp_path_factory.mktemp(theme), strip_step=0, **settings) as view:
             for phase in phases:
@@ -4260,7 +4433,8 @@ def plymouth_boot_strip_frames(tmp_path_factory):
                 str(source),
                 str(SPLASH / "images" / artwork),
                 str(output),
-                "--look", theme[-2:],
+                "--look",
+                theme[-2:],
             ]
         else:
             shutil.copytree(SPLASH, work / "splash")
@@ -4273,10 +4447,14 @@ def plymouth_boot_strip_frames(tmp_path_factory):
             script = output / "Chicago95-2000.script"
             command = [
                 str(REPO / "bin/chicago95-splash-image"),
-                "--splash", str(work / "splash"),
-                "--size", "640x480",
-                "--out", str(output / "screen.png"),
-                "--progress-strip", str(script),
+                "--splash",
+                str(work / "splash"),
+                "--size",
+                "640x480",
+                "--out",
+                str(output / "screen.png"),
+                "--progress-strip",
+                str(script),
             ]
         subprocess.run([sys.executable, *command], check=True, timeout=30)
         if theme == "win2k":
@@ -4433,12 +4611,22 @@ def test_shutdown_win7_plymouth_status(qt_app, tmp_path, visual_output, monkeypa
     source, output = tmp_path / "splash", tmp_path / "theme"
     shutil.copytree(SPLASH, source)
     panel = load_script("chicago95-control-panel")
-    (source / "settings.js").write_text(panel.LoadingPreview.settings_js({
-        "BOOT_STYLE": "7", "BOOT_FRAMES": "1", "BANNER_TEXT": "Windows 7",
-        "EDITION": "Professional", "LOGIN_LOGO": "aero-flag",
-    }))
+    (source / "settings.js").write_text(
+        panel.LoadingPreview.settings_js(
+            {
+                "BOOT_STYLE": "7",
+                "BOOT_FRAMES": "1",
+                "BANNER_TEXT": "Windows 7",
+                "EDITION": "Professional",
+                "LOGIN_LOGO": "aero-flag",
+            }
+        )
+    )
     load_script("chicago95-post-xp-boot").build(
-        source, output, (800, 600), REPO / "setup/post_xp_boot.script.in",
+        source,
+        output,
+        (800, 600),
+        REPO / "setup/post_xp_boot.script.in",
     )
     with Image.open(folder / "shutdown/status-800x600.png") as native, Image.open(output / "shutdown.png") as frame:
         expected, actual = native.convert("RGB"), frame.convert("RGB")
@@ -4493,9 +4681,7 @@ def test_boot_xp_plymouth_full_frame(theme, xp_plymouth_assets, visual_output):
     exact(expected, actual, visual_output / theme / "boot" / "plymouth" / "frame")
 
 
-@pytest.mark.parametrize(
-    ("region", "box"), [("paper", (0, 370, 640, 416)), ("footer-background", (0, 426, 180, 480))]
-)
+@pytest.mark.parametrize(("region", "box"), [("paper", (0, 370, 640, 416)), ("footer-background", (0, 426, 180, 480))])
 def test_boot_win2k_solid_regions(boot_frames, region, box, visual_output):
     expected, actual = boot_frames("win2k")
     assert expected.size == actual.size
@@ -4508,8 +4694,13 @@ def test_boot_win2k_initial_frame(qt_app, tmp_path, visual_output):
     with Image.open(THEMES["win2k"][0] / "boot" / "phase-00.png") as image:
         expected = image.convert("RGB")
     actual = render_splash(
-        qt_app, tmp_path / "win2k-boot", stage=0, strip_step=0,
-        brandText="Windows 2000", company="Microsoft", tagline="Built on NT Technology",
+        qt_app,
+        tmp_path / "win2k-boot",
+        stage=0,
+        strip_step=0,
+        brandText="Windows 2000",
+        company="Microsoft",
+        tagline="Built on NT Technology",
     )
     exact(expected, actual, visual_output / "win2k" / "boot" / "qt" / "phase-00")
 
@@ -4533,10 +4724,7 @@ def win7_boot_animation_frames(qt_app):
     folder, _metadata = THEMES["win7"]
     phases = np.loadtxt(folder / "boot" / "animation-timestamps.txt", usecols=0, dtype=int).tolist()
     with boot_view(size=(1024, 768)) as (view, root):
-        return {
-            phase: image_at(view, root, (phase + 0.5) * 1000 / 15).crop((412, 284, 612, 484))
-            for phase in phases
-        }
+        return {phase: image_at(view, root, (phase + 0.5) * 1000 / 15).crop((412, 284, 612, 484)) for phase in phases}
 
 
 @pytest.fixture(scope="module")
@@ -4549,7 +4737,10 @@ def win7_plymouth_animation_frames(qt_app, tmp_path_factory):
     panel = load_script("chicago95-control-panel")
     (source / "settings.js").write_text(panel.LoadingPreview.settings_js({"BOOT_STYLE": "7"}))
     load_script("chicago95-post-xp-boot").build(
-        source, output, (1024, 768), REPO / "setup/post_xp_boot.script.in",
+        source,
+        output,
+        (1024, 768),
+        REPO / "setup/post_xp_boot.script.in",
     )
     metadata = json.loads((output / "animation.json").read_text())
     assert (metadata["AX"], metadata["AY"]) == (412, 284)
@@ -4654,14 +4845,21 @@ def test_title_strip_motion(theme, scale, desktops, visual_output):
     else:
         native_measurements = {"speed_px_ms": spec["native_speed_px_ms"]}
     measured = measure_title_strip(
-        desktops, output / "title-strip.webm", metadata["look"], scale, spec["minimize_button"], classic=not native_frames
+        desktops,
+        output / "title-strip.webm",
+        metadata["look"],
+        scale,
+        spec["minimize_button"],
+        classic=not native_frames,
     )
     measurements = {"native": native_measurements, "rendered": measured}
     (output / "title-strip.json").write_text(json.dumps(measurements, indent=2) + "\n")
     check_title_strip_speed(measured, spec)
 
 
-@pytest.mark.parametrize("theme", [theme for theme, spec in TITLE_STRIP_REFERENCES.items() if "maximize_buttons" in spec])
+@pytest.mark.parametrize(
+    "theme", [theme for theme, spec in TITLE_STRIP_REFERENCES.items() if "maximize_buttons" in spec]
+)
 def test_legacy_maximize_motion(theme, desktops, visual_output):
     from legacy_motion import check_maximize_and_restore
     from motion import TOOLS
@@ -4690,18 +4888,24 @@ def test_zoom_maximize_keeps_the_full_client_painted(theme, scale, desktops, vis
     frames, timestamps, states = maximize_trace(desktops, output / "maximize.webm", THEMES[theme][1]["look"], scale)
     coverage = maximize_client_coverage(frames)
     before, after = (next(record for record in states if record["phase"] == phase) for phase in ("before", "after"))
-    onset = np.flatnonzero(np.max(abs(coverage - coverage[0]), axis=1) > .08)
-    (output / "trace.json").write_text(json.dumps({
-        "windows": states,
-        "sample_ms": timestamps.tolist(),
-        "client_quarter_coverage": coverage.tolist(),
-    }, indent=2) + "\n")
+    onset = np.flatnonzero(np.max(abs(coverage - coverage[0]), axis=1) > 0.08)
+    (output / "trace.json").write_text(
+        json.dumps(
+            {
+                "windows": states,
+                "sample_ms": timestamps.tolist(),
+                "client_quarter_coverage": coverage.tolist(),
+            },
+            indent=2,
+        )
+        + "\n"
+    )
     assert before["bounds"] == pytest.approx([160, 150, 760, 490], abs=1 / scale)
     assert after["bounds"][:3] == [0, 0, 1024] and after["bounds"][3] > 700
     assert onset.size, "the recording never shows the maximize action"
     settled = coverage[timestamps >= timestamps[onset[0]] + 500]
     assert len(settled) >= 3, "the recording must include multiple frames after maximize settles"
-    assert settled.min() > .98, f"part of the maximized client failed to repaint. See {output}"
+    assert settled.min() > 0.98, f"part of the maximized client failed to repaint. See {output}"
 
 
 @pytest.mark.parametrize("theme", THEMES)
@@ -4789,7 +4993,8 @@ def test_coverage(theme):
             "start-menu / Qt: remaining hover targets, cascade contents and opening motion",
             "device-manager / Qt: remaining chrome, tree and device properties",
             "control-panel / Qt: navigation and category or icon-view variants",
-            "display-properties / Qt: additional control states" if "display_pages" in metadata
+            "display-properties / Qt: additional control states"
+            if "display_pages" in metadata
             else "display-properties / Qt: remaining tabs and control states",
             "shutdown / Qt: additional choices",
             "shutdown: desktop transition and session-ending sequence",

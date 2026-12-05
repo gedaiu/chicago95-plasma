@@ -108,8 +108,11 @@ def test_editor_uses_latest_measured_result_even_when_a_passing_capture_differs(
     with pytest.raises(pytest.fail.Exception, match="1/2 pixels differ"):
         compare(reference, rendered, failed_run / "visual" / case / "comparison.png", record_metrics=True)
     compare(
-        reference, rendered, passing_run / "visual" / case / "comparison.png",
-        tolerance=np.ones((1, 2), dtype=np.uint8), record_metrics=True,
+        reference,
+        rendered,
+        passing_run / "visual" / case / "comparison.png",
+        tolerance=np.ones((1, 2), dtype=np.uint8),
+        record_metrics=True,
     )
 
     passed = collect([failed_run, passing_run])[case]
@@ -153,11 +156,20 @@ def test_reviewed_region_allows_only_its_channel_limit(tmp_path, monkeypatch):
     rendered.putpixel((0, 0), (8, 1, 2))
     case = directory.relative_to(tmp_path / "visual").as_posix()
     policy = tmp_path / "review.json"
-    policy.write_text(json.dumps({"version": 1, "cases": {case: {
-        "size": [3, 1],
-        "review": {"status": "approved", "comment": "The image looks right."},
-        "regions": [{"x": 0, "y": 0, "width": 1, "height": 1, "max_channel_delta": 8}],
-    }}}))
+    policy.write_text(
+        json.dumps(
+            {
+                "version": 1,
+                "cases": {
+                    case: {
+                        "size": [3, 1],
+                        "review": {"status": "approved", "comment": "The image looks right."},
+                        "regions": [{"x": 0, "y": 0, "width": 1, "height": 1, "max_channel_delta": 8}],
+                    }
+                },
+            }
+        )
+    )
 
     with pytest.raises(pytest.fail.Exception, match="1/3 pixels differ"):
         compare(reference, rendered, output)
@@ -205,7 +217,8 @@ def test_approval_matches_reviewed_pixels_and_keeps_windows_colors_valid(tmp_pat
     stream = BytesIO()
     captured.save(stream, format="PNG")
     entry = {
-        "size": [3, 1], "regions": [],
+        "size": [3, 1],
+        "regions": [],
         "review": {"status": "approved", "comment": "Accept the current caption."},
         "approved_pixels": b64encode(stream.getvalue()).decode(),
     }
@@ -252,6 +265,7 @@ def test_sidebar_count_applies_regions_and_approval_only_inside_compared_pixels(
 
     approved = Image.new("RGB", (8, 1))
     approved.putpixel((5, 0), (20, 0, 0))
+
     def encode(image):
         stream = BytesIO()
         image.save(stream, format="PNG")
@@ -277,9 +291,21 @@ def test_issue_archive_preserves_before_pixels_and_validates_target(tmp_path):
     case = collect([tmp_path], embed=False)[key]
     revision = case["revision"]
     policy = tmp_path / "policy.json"
-    issue = {"category": "blur", "status": "open", "scope": "capture", "text": "Soft edge",
-             "targets": [{"case": key, "revision": revision, "source": "rendered", "size": [3, 2],
-                          "box": {"x": 1, "y": 0, "width": 2, "height": 2}}]}
+    issue = {
+        "category": "blur",
+        "status": "open",
+        "scope": "capture",
+        "text": "Soft edge",
+        "targets": [
+            {
+                "case": key,
+                "revision": revision,
+                "source": "rendered",
+                "size": [3, 2],
+                "box": {"x": 1, "y": 0, "width": 2, "height": 2},
+            }
+        ],
+    }
     assert valid_issue(issue)
     archive_capture(policy, key, case, revision)
     saved = history_directory(policy, key, revision)

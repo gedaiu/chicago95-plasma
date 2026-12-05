@@ -30,9 +30,12 @@ def thumb_layers_120(horizontal, *, extended_tip):
 
     def bevel(left, right, top, bottom, *, left_shoulder=shoulder):
         return (
-            (left, top), (right, top), (right, shoulder),
+            (left, top),
+            (right, top),
+            (right, shoulder),
             (right - (bottom - shoulder), bottom),
-            (left + (bottom - left_shoulder), bottom), (left, left_shoulder),
+            (left + (bottom - left_shoulder), bottom),
+            (left, left_shoulder),
         )
 
     outline = bevel(0, 13, 0, 26)
@@ -89,7 +92,8 @@ def win95_thumb_svg(horizontal, disabled, colours=DEFAULT_BEVEL, *, dpi=96, gtk3
         '<defs><pattern id="dither" width="2" height="2" patternUnits="userSpaceOnUse">'
         f'<rect width="2" height="2" fill="{colours["face"]}"/>'
         f'<path d="{checker}" fill="#ffffff"/></pattern></defs>'
-        if disabled else ""
+        if disabled
+        else ""
     )
     light = (colours["light"],) * (len(layers) - 4)
     fills = (colours["dark"], colours["shadow"], "#ffffff", *light, face)
@@ -102,5 +106,5 @@ def win95_thumb_svg(horizontal, disabled, colours=DEFAULT_BEVEL, *, dpi=96, gtk3
         polygons.append(f'<rect x="{x}" y="{y}" width="{width}" height="{height}" fill="{colours["face"]}"/>')
     return (
         f'<svg xmlns="http://www.w3.org/2000/svg" {size} shape-rendering="crispEdges">'
-        f'{dither}<g{transform}>' + "".join(polygons) + '</g></svg>\n'
+        f"{dither}<g{transform}>" + "".join(polygons) + "</g></svg>\n"
     )

@@ -494,12 +494,12 @@ def install(
         # Keep launches on this compositor's session bus rather than the host's service manager.
         systemd_run = work / "stubs/systemd-run"
         systemd_run.write_text(
-            '#!/bin/sh\n'
+            "#!/bin/sh\n"
             'if [ "$1 $2 $3" = "--user --quiet --collect" ] && '
             '[ "$4" = "$HOME/.local/bin/chicago95-startmenu" ]; then\n'
             '    exec "$4"\n'
-            'fi\n'
-            'exit 1\n'
+            "fi\n"
+            "exit 1\n"
         )
         systemd_run.chmod(0o755)
     link_user_assets(home, include_aero_vectors=look == "aero" or dict(settings).get("ICONS") == "windows7")
@@ -569,8 +569,15 @@ DESKTOP_LEAVINGS = ("screen.png", "screen-shot-*.png", "effects.txt", "pointer.l
 
 
 def show(
-    installed, windows=None, windows_first=False, tray_icons=None, pointer_steps=(), scale=1, window_state=False,
-    active_window=None, window_state_snapshots=False,
+    installed,
+    windows=None,
+    windows_first=False,
+    tray_icons=None,
+    pointer_steps=(),
+    scale=1,
+    window_state=False,
+    active_window=None,
+    window_state_snapshots=False,
 ):
     """Runs the desktop's session, as after logging in again, from the home Setup left; returns the screenshot.
     windows replaces the look's own windows (an empty list: none, for the desktop behind them); windows_first

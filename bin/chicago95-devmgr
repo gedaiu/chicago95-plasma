@@ -590,8 +590,10 @@ class AeroCommandBar(QToolBar):
                 left = round(center * scale - 0.5) * pixel
                 self.separator.render(painter, QRectF(left, 3 * pixel, 2 * pixel, height - 5 * pixel))
             elif isinstance(widget, QToolButton) and widget.isEnabled():
-                face = self.pressed_face if widget.isDown() or widget.isChecked() else (
-                    self.hover_face if widget.property("consolePointerInside") else None
+                face = (
+                    self.pressed_face
+                    if widget.isDown() or widget.isChecked()
+                    else (self.hover_face if widget.property("consolePointerInside") else None)
                 )
                 if face is not None:
                     left = (round(widget.x() * scale) + 1) * pixel
@@ -605,9 +607,7 @@ class AeroDeviceTree(QTreeWidget):
         super().__init__()
         self.setUniformRowHeights(True)
         self.setMouseTracking(True)
-        self.setStyleSheet(
-            "QTreeWidget { background: white; color: black; } QTreeWidget::item { height: 18px; }"
-        )
+        self.setStyleSheet("QTreeWidget { background: white; color: black; } QTreeWidget::item { height: 18px; }")
         self.branch_pointer = None
         self.branch_artwork = {
             (expanded, hovered): QSvgRenderer(str(DEVICE_ART / f"aero-tree-{state}{suffix}.svg"), self)
@@ -709,11 +709,14 @@ class XPConsoleBands(QWidget):
     def paint_classic_bands(self, painter, width, height, seam, pixel):
         palette = self.palette()
         painter.fillRect(self.rect(), palette.button())
-        for y, brush in ((0, palette.light()), (seam - pixel, palette.dark()),
-                         (seam, palette.light()), (height - pixel, palette.dark())):
+        for y, brush in (
+            (0, palette.light()),
+            (seam - pixel, palette.dark()),
+            (seam, palette.light()),
+            (height - pixel, palette.dark()),
+        ):
             painter.fillRect(QRectF(0, y, width, pixel), brush)
-        for x, brush in ((0, palette.dark()), (pixel, palette.light()),
-                         (width - 2 * pixel, palette.dark())):
+        for x, brush in ((0, palette.dark()), (pixel, palette.light()), (width - 2 * pixel, palette.dark())):
             painter.fillRect(QRectF(x, 0, pixel, height - pixel), brush)
         painter.fillRect(QRectF(width - pixel, 0, pixel, height), palette.light())
 
@@ -742,8 +745,10 @@ class ClassicConsoleMenu(QMenuBar):
         self.reference_scale = 1.25 if look == "2000" else 1
 
     def paintEvent(self, event):
-        if (self.devicePixelRatioF() != self.reference_scale
-                or self.font().family() != chicago95ui.NT_CLASSIC_FONT_FAMILIES[self.look]):
+        if (
+            self.devicePixelRatioF() != self.reference_scale
+            or self.font().family() != chicago95ui.NT_CLASSIC_FONT_FAMILIES[self.look]
+        ):
             super().paintEvent(event)
             return
         painter = QPainter(self)
@@ -770,16 +775,21 @@ class ClassicConsoleMenu(QMenuBar):
             inset, baseline = 6.5, 4 + metrics.ascent()
         x = round(origin.x() + inset) - origin.x()
         y = round(origin.y()) - origin.y() + baseline
-        colour = item.palette.color(QPalette.Active if item.state & QStyle.State_Enabled else QPalette.Disabled,
-                                    QPalette.ButtonText)
+        colour = item.palette.color(
+            QPalette.Active if item.state & QStyle.State_Enabled else QPalette.Disabled, QPalette.ButtonText
+        )
         painter.save()
         painter.translate(item.rect.x() + x / scale, item.rect.y() + y / scale)
         painter.scale(1 / scale, 1 / scale)
         painter.setFont(font)
         painter.setPen(colour)
         painter.drawText(0, 0, caption)
-        if (mnemonic and caption and (win2000 or self.hasFocus())
-                and self.style().styleHint(QStyle.SH_UnderlineShortcut, item, self)):
+        if (
+            mnemonic
+            and caption
+            and (win2000 or self.hasFocus())
+            and self.style().styleHint(QStyle.SH_UnderlineShortcut, item, self)
+        ):
             painter.fillRect(0, 1, metrics.horizontalAdvance(caption[0]), 1, colour)
         painter.restore()
 
@@ -1021,7 +1031,8 @@ class DeviceManagerWindow(QWidget):
             menus.setFixedHeight(height)
             toolbar.setFixedHeight(height)
             bands = (
-                "background: transparent; border: 0;" if single_band
+                "background: transparent; border: 0;"
+                if single_band
                 else "background: transparent; border-top: 1px solid transparent; border-bottom: 1px solid transparent;"
             )
             padding = 8 if console_style == "2001" and scale == 1 else 6
@@ -1168,7 +1179,9 @@ class DeviceManagerWindow(QWidget):
         if console_style == "aero":
             self.scan_toolbar_separator = toolbar.addSeparator()
             self.scan_toolbar_action = toolbar.addAction(
-                self.scan_action.icon(), self.scan_action.text(), self.scan_action.trigger,
+                self.scan_action.icon(),
+                self.scan_action.text(),
+                self.scan_action.trigger,
             )
         state_painter = self.xp_bands if self.xp_bands is not None else toolbar if self.aero else None
         for command in toolbar.actions():
@@ -1216,8 +1229,12 @@ class DeviceManagerWindow(QWidget):
 
     def eventFilter(self, widget, event):
         if widget.property("consolePointerInside") is not None:
-            if (event.type() == QEvent.Paint and self.xp_bands is not None and not self.xp_bands.luna
-                    and widget.devicePixelRatioF() == 1.25):
+            if (
+                event.type() == QEvent.Paint
+                and self.xp_bands is not None
+                and not self.xp_bands.luna
+                and widget.devicePixelRatioF() == 1.25
+            ):
                 # Keep Qt's normal label and interaction state on the native physical row.
                 option = QStyleOptionToolButton()
                 widget.initStyleOption(option)

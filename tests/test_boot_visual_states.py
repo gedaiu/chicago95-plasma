@@ -119,7 +119,9 @@ def test_windows_98_animation_moves_only_the_boot_strip_and_wraps(qt_app, tmp_pa
 def test_live_status_update_changes_only_the_message(qt_app, tmp_path):
     banner = QUrl.fromLocalFile(str(REPO / "data/2000-logon-banner.png"))
     with rendered(
-        qt_app, "StartupStatus.qml", (443, 127),
+        qt_app,
+        "StartupStatus.qml",
+        (443, 127),
         {"banner": banner, "statusText": "Loading your personal settings...", "stripPhase": 0},
     ) as view:
         before = grab(view, tmp_path / "starting.png")

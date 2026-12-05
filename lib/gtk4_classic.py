@@ -55,8 +55,7 @@ def classic_gtk4_controls_css(assets, *, look, dpi=96, colours=DEFAULT_BEVEL):
         toggle_bevel = (
             f"linear-gradient(to top, {trailing})",
             f"linear-gradient(to left, {trailing})",
-            "linear-gradient(to right, @border_dark 1.2px, @border_shade 1.2px, "
-            "@border_shade 2px, transparent 2px)",
+            "linear-gradient(to right, @border_dark 1.2px, @border_shade 1.2px, @border_shade 2px, transparent 2px)",
             classic_button_bevel_band("bottom", "shade", 1, 1.8),
         )
         toggle_edges = (

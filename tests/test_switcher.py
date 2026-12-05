@@ -5,8 +5,9 @@ seven to a row with 32px icons, a single row centred, the chosen window in a 1px
 With a preview size chosen in the Control Panel the cells hold window previews instead. The box is rendered offscreen
 with stubs for KWin's thumbnail and Kirigami's icon (plain coloured squares)."""
 
+import chicago95appliers
 import pytest
-from conftest import REPO, run_bash_with_steps
+from conftest import REPO
 from PySide6.QtCore import QUrl
 from PySide6.QtQml import QQmlComponent
 from PySide6.QtQuick import QQuickView
@@ -224,14 +225,14 @@ def test_setup_installs_the_layout_writes_its_settings_and_chooses_it_in_kwinrc(
 @pytest.mark.parametrize(
     "saved, size",
     [
-        ("", "0"),
-        ("SETUP_PREVIEW_SIZE=240", "240"),
-        ("SETUP_PREVIEW_SIZE=999", "0"),
-        ("SETUP_PREVIEW_SIZE='1; evil'", "0"),
+        ({}, "0"),
+        ({"PREVIEW_SIZE": "240"}, "240"),
+        ({"PREVIEW_SIZE": "999"}, "0"),
+        ({"PREVIEW_SIZE": "1; evil"}, "0"),
     ],
 )
-def test_the_preview_size_is_one_of_the_offered_sizes_or_off(tmp_path, saved, size):
-    assert run_bash_with_steps(tmp_path, f"{saved} preview_size") == [size]
+def test_the_preview_size_is_one_of_the_offered_sizes_or_off(saved, size):
+    assert chicago95appliers.preview_size(saved) == size
 
 
 def test_the_switcher_settings_carry_the_2000_face_and_text_smoothing(tmp_path):

@@ -29,11 +29,14 @@ frame > label {
 separator.horizontal {
   min-height: 2px;
   border: none;
-  background-image:
-    linear-gradient(@border_bright, @border_bright),
+  background-image: linear-gradient(@border_bright, @border_bright),
     linear-gradient(to bottom, @border_shade 0, @border_shade 1px, @border_bright 1px);
-  background-size: 1px 100%, 100% 100%;
-  background-position: right top, left top;
+  background-size:
+    1px 100%,
+    100% 100%;
+  background-position:
+    right top,
+    left top;
   background-repeat: no-repeat;
 }
 

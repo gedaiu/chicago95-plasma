@@ -6,7 +6,9 @@ import "postxp"
 Rectangle {
     id: root
     objectName: "postXpBoot"
-    SpinnerPaths { id: spinner }
+    SpinnerPaths {
+        id: spinner
+    }
     property string style: "7"
     property var options: ({})
     property bool animated: true
@@ -33,15 +35,12 @@ Rectangle {
     readonly property real logoSize: Math.max(16, Math.min(600, Number(option("logoSize", seven ? 281.25 : 160)) || 160))
     // Coordinates are in the reference video's 1920×1080 canvas. Vista's native
     // 640×480 and Seven's 1024×768 artwork are uniformly scaled and centred.
-    readonly property rect animationRect: customAnimation !== "" || seven
-        ? Qt.rect(960 - logoSize / 2, 540 - logoSize / 2, logoSize, logoSize)
-        : vista ? Qt.rect(818.25, 794.25, 274.5, 24.75) : Qt.rect(939, 825, 43, 43)
+    readonly property rect animationRect: customAnimation !== "" || seven ? Qt.rect(960 - logoSize / 2, 540 - logoSize / 2, logoSize, logoSize) : vista ? Qt.rect(818.25, 794.25, 274.5, 24.75) : Qt.rect(939, 825, 43, 43)
     readonly property bool animatedCustomLogo: seven && customLogo !== "default" && customLogo !== "none" && customAnimation === "" && option("animation", "") !== "none"
     readonly property bool drawsAnimation: option("animation", "") !== "none" && (customAnimation !== "" || !seven || customLogo === "default" || animatedCustomLogo)
     // Preserve the reference's default lettering even without Microsoft's UI font.
     // Any content/font/palette override uses live, fully editable text instead.
-    readonly property bool referenceTypography: option("font", "default") === "default"
-        && color === Qt.color("#000000") && ink === Qt.color("#ffffff") && option("backgroundImage", "") === ""
+    readonly property bool referenceTypography: option("font", "default") === "default" && color === Qt.color("#000000") && ink === Qt.color("#ffffff") && option("backgroundImage", "") === ""
     readonly property bool referenceText: referenceTypography && seven && option("text", "default") === "default"
     readonly property bool referenceFooter: referenceTypography && (seven || vista) && option("footer", "default") === "default"
     readonly property real sevenNativeUnit: 1080 / 768
@@ -61,7 +60,8 @@ Rectangle {
         running: root.animated && root.visible
         repeat: true
         property double started: 0
-        onRunningChanged: if (running) started = Date.now() - root.elapsed
+        onRunningChanged: if (running)
+            started = Date.now() - root.elapsed
         onTriggered: root.elapsed = Date.now() - started
     }
     Image {
@@ -103,7 +103,10 @@ Rectangle {
                     ShapePath {
                         strokeWidth: 0
                         fillGradient: LinearGradient {
-                            x1: 0; y1: 0; x2: 0; y2: 100
+                            x1: 0
+                            y1: 0
+                            x2: 0
+                            y2: 100
                             GradientStop {
                                 position: 0
                                 color: root.style === "11" && root.option("accent", "default") === "default" ? "#138ede" : root.accent
@@ -114,9 +117,7 @@ Rectangle {
                             }
                         }
                         PathSvg {
-                            path: root.style === "11"
-                                ? "M0 0H49V49H0Z M51 0H100V49H51Z M0 51H49V100H0Z M51 51H100V100H51Z"
-                                : "M0 14L43 8V49H0Z M45 7L100 0V49H45Z M0 51H43V92L0 86Z M45 51H100V100L45 93Z"
+                            path: root.style === "11" ? "M0 0H49V49H0Z M51 0H100V49H51Z M0 51H49V100H0Z M51 51H100V100H51Z" : "M0 14L43 8V49H0Z M45 7L100 0V49H45Z M0 51H43V92L0 86Z M45 51H100V100L45 93Z"
                         }
                     }
                 }
@@ -169,10 +170,8 @@ Rectangle {
                 width: root.sevenNativeType ? 162 * root.sevenNativeUnit : 320
                 height: root.sevenNativeType ? 15 * root.sevenNativeUnit : 48
                 smooth: !root.seven || Math.abs(root.sevenAssetScale - 1) > 0.001
-                source: root.sevenNativeType ? "postxp/seven-footer-native.png"
-                    : root.vista ? "postxp/vista-footer.png" : "postxp/seven-footer.png"
+                source: root.sevenNativeType ? "postxp/seven-footer-native.png" : root.vista ? "postxp/vista-footer.png" : "postxp/seven-footer.png"
             }
-
         }
         Item {
             objectName: "bootAnimation"
@@ -233,9 +232,18 @@ Rectangle {
                             width: 4.5
                             height: 20.25
                             gradient: Gradient {
-                                GradientStop { position: 0; color: Qt.darker(root.accent, 3) }
-                                GradientStop { position: 0.45; color: root.accent }
-                                GradientStop { position: 1; color: Qt.darker(root.accent, 4) }
+                                GradientStop {
+                                    position: 0
+                                    color: Qt.darker(root.accent, 3)
+                                }
+                                GradientStop {
+                                    position: 0.45
+                                    color: root.accent
+                                }
+                                GradientStop {
+                                    position: 1
+                                    color: Qt.darker(root.accent, 4)
+                                }
                             }
                         }
                     }
@@ -250,7 +258,9 @@ Rectangle {
                 ShapePath {
                     strokeWidth: 0
                     fillColor: root.ink
-                    PathSvg { path: spinner.paths[root.frame % spinner.paths.length] }
+                    PathSvg {
+                        path: spinner.paths[root.frame % spinner.paths.length]
+                    }
                 }
             }
         }

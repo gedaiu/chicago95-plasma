@@ -200,7 +200,7 @@ def paint_scroll_bar_120(painter, option):
 
 
 def paint_scroll_bar(painter, option, style, widget):
-    if abs(painter.device().devicePixelRatioF() - 1.25) < .001:
+    if abs(painter.device().devicePixelRatioF() - 1.25) < 0.001:
         paint_scroll_bar_120(painter, option)
         return
     horizontal = bool(option.state & QStyle.State_Horizontal)

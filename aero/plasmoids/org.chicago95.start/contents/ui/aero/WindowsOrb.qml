@@ -8,7 +8,11 @@ Item {
     readonly property bool ready: base.status === Image.Ready && hot.status === Image.Ready
     readonly property int frameSize: 54
     property real hotOpacity: hovered ? 1 : 0
-    Behavior on hotOpacity { NumberAnimation { duration: 300 } }
+    Behavior on hotOpacity {
+        NumberAnimation {
+            duration: 300
+        }
+    }
 
     width: frameSize
     height: 40

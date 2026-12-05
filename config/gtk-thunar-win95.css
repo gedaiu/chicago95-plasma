@@ -21,12 +21,11 @@
 }
 
 .thunar toolbar.horizontal:not(.osd) {
-  -GtkToolbar-max-child-expand: 0;
+  -gtktoolbar-max-child-expand: 0;
   padding: 2px 0 0;
   border: none;
   background-color: @bg_color;
-  background-image: linear-gradient(to bottom,
-    #808080 1px, white 1px, white 2px, transparent 2px);
+  background-image: linear-gradient(to bottom, #808080 1px, white 1px, white 2px, transparent 2px);
 }
 
 .thunar toolbar entry {
@@ -49,10 +48,16 @@
   border-radius: 0;
   background-color: @bg_color;
   background-image: none;
-  box-shadow: inset 1px 1px white, inset -1px -1px black, inset -2px -2px #808080;
+  box-shadow:
+    inset 1px 1px white,
+    inset -1px -1px black,
+    inset -2px -2px #808080;
 }
 
 .thunar toolbar.horizontal toolbutton button.flat:active,
 .thunar toolbar.horizontal toolbutton button.flat:checked {
-  box-shadow: inset 1px 1px black, inset 2px 2px #808080, inset -1px -1px white;
+  box-shadow:
+    inset 1px 1px black,
+    inset 2px 2px #808080,
+    inset -1px -1px white;
 }

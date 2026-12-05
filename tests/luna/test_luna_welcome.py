@@ -16,7 +16,7 @@ WELCOME = {"style": "luna", "logonStyle": "luna", "userName": "Ada", "userPictur
 @pytest.fixture
 def welcome(qt_app, tmp_path):
     copy_screen_trees(REPO / "luna", tmp_path / "luna", "splash", "sddm")
-    with splash_view(qt_app, tmp_path, booting=False, **WELCOME) as view:
+    with splash_view(qt_app, tmp_path, booting=False, stage=1, **WELCOME) as view:
         yield view
 
 

@@ -40,8 +40,16 @@ def expected_captures():
                 add("widget-gallery", renderer, state)
         for renderer in ("gtk3", "gtk4", "kwin"):
             for state in ("active", "inactive"):
-                for part in ("title-bar", "left-border", "right-border", "bottom-border",
-                             "top-left", "top-right", "bottom-left", "bottom-right"):
+                for part in (
+                    "title-bar",
+                    "left-border",
+                    "right-border",
+                    "bottom-border",
+                    "top-left",
+                    "top-right",
+                    "bottom-left",
+                    "bottom-right",
+                ):
                     add("window-frame", renderer, state, part)
         for component in ("run", "start-menu", "control-panel", "display-properties", "device-manager", "shutdown"):
             add(component, "qt")

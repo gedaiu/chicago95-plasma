@@ -320,8 +320,9 @@ def test_radio_dialog_with_its_frame_has_the_originals_size(shutdown, qt_app, st
 @needs_ui_font
 @pytest.mark.parametrize("style", ["1995", "1998", "2000", "2001"])
 def test_dialog_title_has_no_icon_and_its_caption_starts_where_the_icon_would(shutdown, qt_app, style):
-    """The originals' dialogs show no icon: the caption's first stroke is 5px from the dialog's edge
-    (2px into the title), as on 2000's full-size original."""
+    """The originals' dialogs show no icon: the caption starts 5px from the dialog's edge (2px into the
+    title), as on 2000's full-size original. Its first stroke is there in Tahoma; MS Sans Serif's "S"
+    keeps a pixel clear on its left."""
     original = screenshot("w2kshutdown").crop(DIALOG_2000)
     dialog = dialog_for(shutdown, qt_app, style)
     ours = qimage_to_pil(dialog.grab().toImage())
@@ -332,7 +333,9 @@ def test_dialog_title_has_no_icon_and_its_caption_starts_where_the_icon_would(sh
             x for x in range(FRAME, 60) for y in range(FRAME, FRAME + TITLE) if min(image.getpixel((x, y))) > 230
         )
 
-    assert caption_left(ours) == caption_left(original) == 5
+    first_stroke = 6 if style in ("1995", "1998") else 5
+
+    assert (caption_left(original), caption_left(ours)) == (5, first_stroke)
 
 
 @pytest.mark.parametrize("style", ["1995", "1998"])

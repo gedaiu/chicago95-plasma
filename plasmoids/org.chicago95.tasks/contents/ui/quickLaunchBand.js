@@ -13,32 +13,32 @@ const METRICS = {
   gapWithoutQuickLaunch: 4,
   taskButtonGap: 3,
 };
-const LUNA_METRICS = Object.assign({}, METRICS, {
-  chevronWidth: 13,
-  separatorLead: 4,
-  separatorBody: 10,
-});
+const DPI_120 = 120;
+const DPI_120_SCALE = 1.25;
+// Device pixels measured in the 120-DPI guests where they differ from the 96-DPI band.
+const REBAR_120_PIXELS = { gapBeforeRightSeparator: 4, iconTop: 5.4, xpGapWithoutQuickLaunch: 3 };
 const CLASSIC_REBAR_120 = Object.assign({}, METRICS, {
-  iconSize: 16 / 1.25,
-  cellWidth: 23 / 1.25,
+  iconSize: at120Dpi(METRICS.iconSize),
+  cellWidth: at120Dpi(METRICS.cellWidth),
   separatorLead: 0,
   // The 120-DPI rebar has 11 device pixels from the etched line to the next cell.
-  bandOverlap: 1 / 1.25,
-  separatorBody: 11 / 1.25,
-  gapBeforeRightSeparator: 4 / 1.25,
+  bandOverlap: at120Dpi(1),
+  separatorBody: at120Dpi(METRICS.separatorBody),
+  gapBeforeRightSeparator: at120Dpi(REBAR_120_PIXELS.gapBeforeRightSeparator),
   separatorImage: "../images/quick-launch-grip.svg",
-  iconInset: 3 / 1.25,
-  iconTop: 5.4 - 1 / 1.25,
+  iconInset: at120Dpi(METRICS.iconInset),
+  iconTop: REBAR_120_PIXELS.iconTop - at120Dpi(1),
 });
 const WIN2K_120 = Object.assign({}, CLASSIC_REBAR_120, {
   bandOverlap: 0,
   separatorLeadAfterStart2000: 1,
-  iconTop: CLASSIC_REBAR_120.iconTop - 2 / 1.25,
+  iconTop: CLASSIC_REBAR_120.iconTop - at120Dpi(2),
 });
-const XP_CLASSIC_120 = Object.assign({}, METRICS, { gapWithoutQuickLaunch: 3 / 1.25 });
-const CLASSIC_120 = { "1998": CLASSIC_REBAR_120, "2000": WIN2K_120, "2001": XP_CLASSIC_120 };
-// The Windows 7 superbar: 60-pixel buttons two pixels apart (win7screenres.png), pinned programs straight after Start
-// and before the running ones. A pinned slot is a whole pitch with its button one pixel in.
+const XP_CLASSIC_120 = Object.assign({}, METRICS, {
+  gapWithoutQuickLaunch: at120Dpi(REBAR_120_PIXELS.xpGapWithoutQuickLaunch),
+});
+const CLASSIC_120 = { 1998: CLASSIC_REBAR_120, 2000: WIN2K_120, 2001: XP_CLASSIC_120 };
+// The Windows 7 superbar (win7screenres.png): 60-pixel buttons two apart; a pinned slot is a pitch, its button one in.
 const AERO_METRICS = Object.assign({}, METRICS, {
   cellWidth: 62,
   iconInset: 15,
@@ -49,13 +49,23 @@ const AERO_METRICS = Object.assign({}, METRICS, {
   gapWithoutQuickLaunch: 1,
   taskButtonGap: 2,
 });
+const LUNA_METRICS = Object.assign({}, METRICS, {
+  chevronWidth: 13,
+  separatorLead: 4,
+  separatorBody: 10,
+});
 const STYLE_METRICS = { luna: LUNA_METRICS, aero: AERO_METRICS };
 const FIT = -1;
 
+function at120Dpi(devicePixels) {
+  return devicePixels / DPI_120_SCALE;
+}
+
 function metrics(taskbarStyle, look, dpi) {
-  if (taskbarStyle === "classic" && dpi === 120) {
+  if (taskbarStyle === "classic" && dpi === DPI_120) {
     return CLASSIC_120[look] ?? METRICS;
   }
+
   return STYLE_METRICS[taskbarStyle] ?? METRICS;
 }
 

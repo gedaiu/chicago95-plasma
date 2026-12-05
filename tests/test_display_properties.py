@@ -391,9 +391,7 @@ def test_classic_display_matches_guest_size_without_scrolling(control_panel, qt_
     monkeypatch.setattr(control_panel.chicago95ui, "widget_style", lambda: "classic")
     settings = tmp_path / "setup.conf"
     control_panel.write_settings(settings, {**control_panel.LOOK_PRESETS[look], "LOOK": look})
-    actions = control_panel.Actions(
-        current_screen=lambda: None, list_screensavers=lambda: [], wallpapers=lambda: []
-    )
+    actions = control_panel.Actions(current_screen=lambda: None, list_screensavers=lambda: [], wallpapers=lambda: [])
     panel = control_panel.ControlPanel(settings_path=settings, actions=actions)
     panel.open_applet("Display")
     sheet = panel.applet_windows["Display"]

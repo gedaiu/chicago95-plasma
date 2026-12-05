@@ -4,11 +4,11 @@ The four reference guests booted from the owner's installation media. Windows 95
 
 [View original and rendered controls side by side](compare/legacy-vm-details.png). Each pair uses the same display scale. The tests compare the native-size pixels.
 
-| Theme | What the fresh reference verifies | Remaining difference or limit |
-| --- | --- | --- |
-| Windows 95 OSR2 | Device Manager action buttons measure 84, 84, 84 and 83 pixels across, with six-pixel gaps. The classic layout now keeps the row aligned with the tree when widened. The 12×12 selected and unselected Display Properties radio buttons match after mapping the render to the guest's four neutral VGA colours. The boot artwork includes the OSR2 Microsoft Internet Explorer line. | The native Device Manager is a System Properties tab. The Linux tool opens separately and disables unavailable hardware actions. The captured single-user shutdown dialog also has fewer choices than the project's multi-user dialog. |
-| Windows 98 SE | The installed Windows shutdown artwork, LOGOW.SYS, shows Windows 98 over clouds with a blue caption. Plymouth previously inherited the Windows 95 shutdown image. The replacement uses the 98 boot artwork and a scalable caption. A 160×120 composition test checks the full image and the caption location. | The cloud reconstruction and caption lettering are approximate. The selected and unselected radio indicators in the captured shutdown dialog match the rendered black-pixel masks. |
-| Windows 2000 Professional | The 640×480 boot recording shows a 165×10 bar at (273, 436). At half fill its 8×8 navy blocks, grey gaps and bevel now match all 1,650 pixels. | The installed desktop was captured at 1280×1024 with its Cirrus Logic driver. The two shutdown trials below measure the installed desktop. Other interactive transitions still need measurements. The captured graphical boot occurred during an installation restart. |
+| Theme                       | What the fresh reference verifies                                                                                                                                                                                                                                                                                                                                                                                           | Remaining difference or limit                                                                                                                                                                                                                                                                                                                             |
+| --------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Windows 95 OSR2             | Device Manager action buttons measure 84, 84, 84 and 83 pixels across, with six-pixel gaps. The classic layout now keeps the row aligned with the tree when widened. The 12×12 selected and unselected Display Properties radio buttons match after mapping the render to the guest's four neutral VGA colours. The boot artwork includes the OSR2 Microsoft Internet Explorer line.                                        | The native Device Manager is a System Properties tab. The Linux tool opens separately and disables unavailable hardware actions. The captured single-user shutdown dialog also has fewer choices than the project's multi-user dialog.                                                                                                                    |
+| Windows 98 SE               | The installed Windows shutdown artwork, LOGOW.SYS, shows Windows 98 over clouds with a blue caption. Plymouth previously inherited the Windows 95 shutdown image. The replacement uses the 98 boot artwork and a scalable caption. A 160×120 composition test checks the full image and the caption location.                                                                                                               | The cloud reconstruction and caption lettering are approximate. The selected and unselected radio indicators in the captured shutdown dialog match the rendered black-pixel masks.                                                                                                                                                                        |
+| Windows 2000 Professional   | The 640×480 boot recording shows a 165×10 bar at (273, 436). At half fill its 8×8 navy blocks, grey gaps and bevel now match all 1,650 pixels.                                                                                                                                                                                                                                                                              | The installed desktop was captured at 1280×1024 with its Cirrus Logic driver. The two shutdown trials below measure the installed desktop. Other interactive transitions still need measurements. The captured graphical boot occurred during an installation restart.                                                                                    |
 | Windows XP Professional SP3 | The 126×15 loading bar has 15 slots and 18 animation states. It advances eight pixels per step and repeats in about 1.69 seconds. The Qt preview matches every native bar frame and has a timed playback test. Plymouth uses the same SVG artwork and step sequence. Native Device Manager has five toolbar commands and a status bar. The Luna layout now follows that structure and uses SVGs for the five toolbar icons. | The Console Tree and Action Pane button faces are compared at their native positions. The Help and pane glyphs have separate RGB comparisons. Icon antialiasing and background gradients still differ. The unbranded boot screen now follows SP3 by omitting the edition line. Plymouth's on-screen cadence still needs an independent display recording. |
 
 The XP Luna and XP Classic Device Manager captures place the command glyphs one pixel lower than the earlier Qt render. The corrected Console Tree and Action Pane SVGs use a single triangular arrow and three list lines. The tests compare the entire 14×12 face of each button at its guest position, with a limit of three levels of mean absolute RGB error out of 255. Redrawing the yellow Help mark and its paper background reduced error over the 14×15 capture from 18.38 to 9.01 in Luna and from 16.82 to 8.30 in XP Classic. The disabled Back and Forward arrows average 1.10 and 1.22 in Luna, down from 16.40 and 16.18. In XP Classic they average 2.91 and 2.96, down from 9.92 and 9.86. The unobstructed 420×23 Luna toolbar background averages 0.79 after restoring its horizontal tint and lower bevel. [VM and rendered command glyphs](compare/xp-device-manager-commands.png)
@@ -44,12 +44,12 @@ An earlier scan of 331 shipped SVG files found 33 that painted all four corners 
 At 120 DPI the Windows 2000 Device Manager command band is 25 physical pixels high. The earlier layout left its buttons only six logical pixels of height. The revised band includes both raised grips, a disabled stippled folder for Up one level and embossed navigation arrows. The comparison uses the original guest coordinates and quantizes the Qt capture to RGB565. [Guest, previous and revised command bands](compare/win2000-device-manager-commands.png)
 
 | Windows 2000 toolbar crop | Previous mean RGB error (0–255) | Revised |
-| --- | ---: | ---: |
-| Back | 9.20 | 2.39 |
-| Forward | 9.65 | 2.60 |
-| Up one level | 26.98 | 4.20 |
-| Console tree | 41.04 | 0.87 |
-| Help | 52.04 | 3.72 |
+| ------------------------- | ------------------------------: | ------: |
+| Back                      |                            9.20 |    2.39 |
+| Forward                   |                            9.65 |    2.60 |
+| Up one level              |                           26.98 |    4.20 |
+| Console tree              |                           41.04 |    0.87 |
+| Help                      |                           52.04 |    3.72 |
 
 The shared strict suite now matches the five 16×16 Windows 2000 toolbar crops after RGB565 conversion. The disabled arrows, Console Tree and Help markings use aligned SVG paths. Windows 2000 and XP Classic also match the seven captured Console Tree states outside the guest cursor. The XP Classic cursor tip enters one row above the previous mask in the hover and held captures. XP Luna's Help crop measures 0.26/255 mean error with the same artwork. [Native comparisons](../tests/visual/parity.py) · [Capture provenance](../tests/references/SOURCES.md)
 
@@ -122,15 +122,15 @@ around the arrow inside the icon. Its mean RGB error is 0.38/255.
 
 ## Comparisons on the installed guests
 
-| Surface | Result at native scale |
-| --- | --- |
-| Windows 95 OSR2 and 98 SE Run | Both dialogs measured 347×163. The editable field and three button bevels matched across four comparison bands after mapping the intermediate light grey to the VGA palette. |
-| Windows 95 OSR2 and 98 SE Start and taskbar | Both menus used 32-pixel rows. The 98 theme previously used 36. The 28 taskbar rows match in an unoccupied band after the same palette mapping. The high-colour Help icon paints 22 rows on the theme and 24 on the SE VGA guest. |
-| Windows 98 SE Device Manager and Display | The four Device Manager button widths and gaps match the shared classic row. The Appearance sample measures 355×193. The corrected preview matches the guest’s desktop silhouette and both scroll arrowheads. The monitor with its stand measures 184×169. The old drawing omitted the bottom 13 rows. The full replacement SVG passes the monitor comparison. |
-| Windows 98 SE Mouse | Both handedness illustrations and the open and closed double-click test pictures match the captured RGB pixels at 1×. The SVGs preserve the native object colours and expose the window behind each silhouette. Full-crop comparisons on two contrasting backgrounds cover both mouse and box states. [View all four illustrations](compare/win98-mouse-transparency.png) |
-| Windows 2000 Professional Setup | The 75×23 Back button matches the theme’s ordinary push-button size and top-to-bottom bevel sequence. The setup and desktop palettes differ. |
-| Windows 2000 and XP Classic Run | Both measure 347×179, 16 pixels taller than Windows 95. The field and button bevels now match the guest samples, including the 16-bit colour quantization on Windows 2000. XP Classic also matches the empty 28-row taskbar band. |
-| Windows XP SP3 Start and taskbar | The Luna menu matches the captured 380×477 dimensions. Three chrome regions compare within six mean RGB levels. The empty taskbar matches the existing per-channel tolerance in all 30 rows. |
+| Surface                                     | Result at native scale                                                                                                                                                                                                                                                                                                                                                    |
+| ------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Windows 95 OSR2 and 98 SE Run               | Both dialogs measured 347×163. The editable field and three button bevels matched across four comparison bands after mapping the intermediate light grey to the VGA palette.                                                                                                                                                                                              |
+| Windows 95 OSR2 and 98 SE Start and taskbar | Both menus used 32-pixel rows. The 98 theme previously used 36. The 28 taskbar rows match in an unoccupied band after the same palette mapping. The high-colour Help icon paints 22 rows on the theme and 24 on the SE VGA guest.                                                                                                                                         |
+| Windows 98 SE Device Manager and Display    | The four Device Manager button widths and gaps match the shared classic row. The Appearance sample measures 355×193. The corrected preview matches the guest’s desktop silhouette and both scroll arrowheads. The monitor with its stand measures 184×169. The old drawing omitted the bottom 13 rows. The full replacement SVG passes the monitor comparison.            |
+| Windows 98 SE Mouse                         | Both handedness illustrations and the open and closed double-click test pictures match the captured RGB pixels at 1×. The SVGs preserve the native object colours and expose the window behind each silhouette. Full-crop comparisons on two contrasting backgrounds cover both mouse and box states. [View all four illustrations](compare/win98-mouse-transparency.png) |
+| Windows 2000 Professional Setup             | The 75×23 Back button matches the theme’s ordinary push-button size and top-to-bottom bevel sequence. The setup and desktop palettes differ.                                                                                                                                                                                                                              |
+| Windows 2000 and XP Classic Run             | Both measure 347×179, 16 pixels taller than Windows 95. The field and button bevels now match the guest samples, including the 16-bit colour quantization on Windows 2000. XP Classic also matches the empty 28-row taskbar band.                                                                                                                                         |
+| Windows XP SP3 Start and taskbar            | The Luna menu matches the captured 380×477 dimensions. Three chrome regions compare within six mean RGB levels. The empty taskbar matches the existing per-channel tolerance in all 30 rows.                                                                                                                                                                              |
 
 [Compare the Windows 98 Appearance preview and monitor at native size.](compare/win98-se-display.png)
 
@@ -139,13 +139,13 @@ The Windows 98 cold boot advances the bottom colour band to the right by 32 pixe
 The shared suite has a strict full-frame Qt boot comparison for each theme.
 Mean absolute RGB errors out of 255 at the captured phases follow.
 
-| Theme | Previous | Updated |
-| --- | ---: | ---: |
-| Windows 95 OSR2 | 66.99 | 0.00 |
-| Windows 98 SE | 0.429 | 0.004 |
-| Windows 2000 Professional | 8.22 | 0.11 |
-| Windows XP SP3 Classic and Luna | 3.49 | 0.00 |
-| Windows 7 SP1 | 1.13 | 0.08 |
+| Theme                           | Previous | Updated |
+| ------------------------------- | -------: | ------: |
+| Windows 95 OSR2                 |    66.99 |    0.00 |
+| Windows 98 SE                   |    0.429 |   0.004 |
+| Windows 2000 Professional       |     8.22 |    0.11 |
+| Windows XP SP3 Classic and Luna |     3.49 |    0.00 |
+| Windows 7 SP1                   |     1.13 |    0.08 |
 
 Windows 95 matches all pixels in the main frame and eleven additional
 captured phases. The render uses the indexed stock artwork and rotates
@@ -208,14 +208,14 @@ The caption-state comparison covers Windows 95 OSR2, Windows 98 SE, Windows 2000
 
 The 60 Classic SVG face comparisons pass at strict RGB tolerance at 120 DPI. The faces use device-size vector geometry for the bevel and glyph. Windows 2000 and XP Classic use the guests' RGB565 display palette for comparison. The native software cursor occupies a 6×6 mask in hover and held-press captures. The table shows the highest mean absolute RGB error out of 255 among the tested SVG faces in each state. The Luna comparison generates the same 120-DPI art that Setup installs.
 
-| Look | Rest | Hover | Held press | Disabled | Restore after maximize | After cancel |
-| --- | ---: | ---: | ---: | ---: | ---: | ---: |
-| Windows 95 OSR2 | 0 | 0 | 0 | 0 | 0 | 0 |
-| Windows 98 SE | 0 | 0 | 0 | 0 | 0 | 0 |
-| Windows 2000 Professional | 0 | 0 | 0 | 0 | 0 | 0 |
-| XP Classic | 0 | 0 | 0 | 0 | 0 | 0 |
-| XP Luna | 3.75 | 3.57 | 2.56 | 2.83 | 2.87 | 4.17 |
-| Windows 7 Aero | 5.21 | 7.15 | 7.78 | 21.56 | 16.73 | 5.21 |
+| Look                      | Rest | Hover | Held press | Disabled | Restore after maximize | After cancel |
+| ------------------------- | ---: | ----: | ---------: | -------: | ---------------------: | -----------: |
+| Windows 95 OSR2           |    0 |     0 |          0 |        0 |                      0 |            0 |
+| Windows 98 SE             |    0 |     0 |          0 |        0 |                      0 |            0 |
+| Windows 2000 Professional |    0 |     0 |          0 |        0 |                      0 |            0 |
+| XP Classic                |    0 |     0 |          0 |        0 |                      0 |            0 |
+| XP Luna                   | 3.75 |  3.57 |       2.56 |     2.83 |                   2.87 |         4.17 |
+| Windows 7 Aero            | 5.21 |  7.15 |       7.78 |    21.56 |                  16.73 |         5.21 |
 
 Live KWin captures at 125% also pass all 48 Classic face comparisons. The wrapper requests the 120-DPI face at its
 logical size, and KSVG rasterizes it once at the output scale. GTK 3 and GTK 4 share the device-size vector outlines
@@ -397,15 +397,14 @@ at 144 DPI. The selected GTK 3 crop still measures 20×20. Mean RGB error across
 - The Luna menu, window and taskbar tests can read the owner's XP CD directly through the fixture extractor. The SP3 and Russian SP2 fixtures both passed the 148-test selection. [Instructions for reproducing the XP comparisons](../luna/README.md#the-lunamsstyles-sprites).
 - Production XP loading-bar artwork and the new Windows 98 caption are SVGs. Plymouth PNGs are generated runtime assets. PNG reference crops retain the original pixels. [Capture provenance](../tests/references/SOURCES.md).
 
-
 ## High-resolution guest captures
 
-| Guest | Framebuffer | DPI | Comparison |
-| --- | --- | --- | --- |
-| Windows 95 OSR2 | 1024×768, 256 colours | 120 | The 32×32 Run hourglass is identical to the 96-DPI capture. The 16-bit mode produced a crosshatch artifact, so the reference uses the clean 256-colour mode. |
-| Windows 98 SE | 1280×1024, 256 colours | 120 | All 1,024 hourglass pixels match the SVG on the native dialog face. |
-| Windows 2000 Professional | 1280×1024, 16-bit | 120 | The same 32×32 SVG matches the native icon after RGB565 quantization. The frame and the empty taskbar band have separate 96-DPI comparisons. Device Manager’s Action and View menus share one 25-pixel band with five toolbar commands. The live Qt window follows this layout. The five command glyphs now have individual comparisons at the guest positions. |
-| Windows XP Professional SP3 | 1280×1024, 16-bit | 120 | XP uses a slanted blue window. Its SVG is rendered into the 40×40 icon area and tested against independent Luna and XP Classic captures. At 96 DPI, XP Classic Device Manager uses the five-command console and two flat 24-pixel command bands. |
+| Guest                       | Framebuffer            | DPI | Comparison                                                                                                                                                                                                                                                                                                                                                      |
+| --------------------------- | ---------------------- | --- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Windows 95 OSR2             | 1024×768, 256 colours  | 120 | The 32×32 Run hourglass is identical to the 96-DPI capture. The 16-bit mode produced a crosshatch artifact, so the reference uses the clean 256-colour mode.                                                                                                                                                                                                    |
+| Windows 98 SE               | 1280×1024, 256 colours | 120 | All 1,024 hourglass pixels match the SVG on the native dialog face.                                                                                                                                                                                                                                                                                             |
+| Windows 2000 Professional   | 1280×1024, 16-bit      | 120 | The same 32×32 SVG matches the native icon after RGB565 quantization. The frame and the empty taskbar band have separate 96-DPI comparisons. Device Manager’s Action and View menus share one 25-pixel band with five toolbar commands. The live Qt window follows this layout. The five command glyphs now have individual comparisons at the guest positions. |
+| Windows XP Professional SP3 | 1280×1024, 16-bit      | 120 | XP uses a slanted blue window. Its SVG is rendered into the 40×40 icon area and tested against independent Luna and XP Classic captures. At 96 DPI, XP Classic Device Manager uses the five-command console and two flat 24-pixel command bands.                                                                                                                |
 
 All four guests used the Cirrus display adapter and the display settings in their installed copies of Windows. Windows 7 used its installed VirtualBox Guest Additions and WDDM driver. [QEMU Cirrus adapter documentation](https://www.qemu.org/docs/master/system/qemu-manpage.html)
 

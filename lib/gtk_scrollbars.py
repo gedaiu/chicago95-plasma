@@ -77,10 +77,10 @@ def _classic_stepper_face(assets, direction, disabled, colours):
         f'<svg xmlns="http://www.w3.org/2000/svg" width="{w}" height="{h}" viewBox="0 0 {w} {h}"'
         ' shape-rendering="crispEdges">'
         f'<rect width="{w}" height="{h}" fill="{colours["dark"]}"/>'
-        f'<rect width="{w-1}" height="{h-1}" fill="{colours["light"]}"/>'
-        f'<rect x="1" y="1" width="{w-2}" height="{h-2}" fill="{colours["shadow"]}"/>'
-        f'<rect x="1" y="1" width="{w-3}" height="{h-3}" fill="white"/>'
-        f'<rect x="2" y="2" width="{w-4}" height="{h-4}" fill="{colours["face"]}"/>'
+        f'<rect width="{w - 1}" height="{h - 1}" fill="{colours["light"]}"/>'
+        f'<rect x="1" y="1" width="{w - 2}" height="{h - 2}" fill="{colours["shadow"]}"/>'
+        f'<rect x="1" y="1" width="{w - 3}" height="{h - 3}" fill="white"/>'
+        f'<rect x="2" y="2" width="{w - 4}" height="{h - 4}" fill="{colours["face"]}"/>'
         f'{highlight}<polygon points="{points}" fill="{colours["shadow"] if disabled else "black"}"/></svg>\n'
     )
     return face
@@ -103,11 +103,35 @@ def classic_gtk4_scrollbar_css(assets, checker, *, dpi=96, colours=DEFAULT_BEVEL
         stroke = "0.8px" if dpi == 120 else "1px"
         trailing = f"calc(100% - {stroke})"
         positions = (
-            ["left center", "right center", "left top", "right top", f"left {stroke}", f"right {stroke}",
-             "left bottom", "right bottom", f"left {trailing}", f"right {trailing}", "left top", "right top"]
-            if horizontal else
-            ["center top", "center bottom", "left top", "left bottom", f"{stroke} top", f"{stroke} bottom",
-             "right top", "right bottom", f"{trailing} top", f"{trailing} bottom", "left top", "left bottom"]
+            [
+                "left center",
+                "right center",
+                "left top",
+                "right top",
+                f"left {stroke}",
+                f"right {stroke}",
+                "left bottom",
+                "right bottom",
+                f"left {trailing}",
+                f"right {trailing}",
+                "left top",
+                "right top",
+            ]
+            if horizontal
+            else [
+                "center top",
+                "center bottom",
+                "left top",
+                "left bottom",
+                f"{stroke} top",
+                f"{stroke} bottom",
+                "right top",
+                "right bottom",
+                f"{trailing} top",
+                f"{trailing} bottom",
+                "left top",
+                "left bottom",
+            ]
         )
         cross = "18.4px" if dpi == 120 else "8px"
         tile_size = "8px 8px" if dpi == 120 else "2px 2px"
@@ -118,7 +142,8 @@ def classic_gtk4_scrollbar_css(assets, checker, *, dpi=96, colours=DEFAULT_BEVEL
             snap = -css_pixels(0.25, dpi)
             tile_position = f"{snap:g}px 0px" if horizontal else f"0px {snap:g}px"
         glyph, edge, face = (
-            (f"16px {cross}", f"16px {stroke}", "16px 100%") if horizontal
+            (f"16px {cross}", f"16px {stroke}", "16px 100%")
+            if horizontal
             else (f"{cross} 16px", f"{stroke} 16px", "100% 16px")
         )
         sizes = ", ".join([glyph] * 2 + [edge] * 8 + [face] * 2)
@@ -146,14 +171,14 @@ def classic_gtk4_scrollbar_css(assets, checker, *, dpi=96, colours=DEFAULT_BEVEL
 }}""")
 
             if dpi == 120:
-                caps = [f'url("{_classic_stepper_face(assets, arrow, disabled, colours).as_uri()}")'
-                        for arrow in arrows]
+                caps = [
+                    f'url("{_classic_stepper_face(assets, arrow, disabled, colours).as_uri()}")' for arrow in arrows
+                ]
                 # Standalone controls use the full system cross-axis extent.
                 # Paint each end in one pass so neighboring bevels share edges.
                 lead = position
                 along, across = position.split() if horizontal else reversed(position.split())
-                end = (f"calc(100% + {along}) {across}" if horizontal
-                       else f"{across} calc(100% + {along})")
+                end = f"calc(100% + {along}) {across}" if horizontal else f"{across} calc(100% + {along})"
                 rules.append(f""":not(scrolledwindow) > scrollbar.{axis}{state} > range > trough {{
   background-image: {", ".join(caps)}, url("{checker.as_uri()}");
   background-position: {lead}, {end}, {position};
@@ -195,14 +220,19 @@ def _classic_stepper_bevel(assets, horizontal, colours, *, dpi=96):
     size = SCROLLBAR_STEPPER_120 if dpi == 120 else 16
     strips = (
         ("top", ((colours["light"], size - 1), (colours["dark"], 1))),
-        ("highlight", ((colours["light"], 1), ("#ffffff", size - 3),
-                       (colours["shadow"], 1), (colours["dark"], 1))),
+        ("highlight", ((colours["light"], 1), ("#ffffff", size - 3), (colours["shadow"], 1), (colours["dark"], 1))),
         ("bottom", ((colours["dark"], size),)),
         ("shadow", ((colours["light"], 1), (colours["shadow"], size - 2), (colours["dark"], 1))),
-        ("face", (
-            (colours["light"], 1), ("#ffffff", 1), (colours["face"], size - 4),
-            (colours["shadow"], 1), (colours["dark"], 1),
-        )),
+        (
+            "face",
+            (
+                (colours["light"], 1),
+                ("#ffffff", 1),
+                (colours["face"], size - 4),
+                (colours["shadow"], 1),
+                (colours["dark"], 1),
+            ),
+        ),
     )
     width, height = (size, 1) if horizontal else (1, size)
     coordinate, length, cross = ("x", "width", "height") if horizontal else ("y", "height", "width")
@@ -219,7 +249,8 @@ def _classic_stepper_bevel(assets, horizontal, colours, *, dpi=96):
         path.write_text(
             f'<svg xmlns="http://www.w3.org/2000/svg" width="{width}" height="{height}"'
             f' viewBox="0 0 {width} {height}" preserveAspectRatio="none" shape-rendering="crispEdges">\n'
-            + "\n".join(rectangles) + "\n</svg>\n"
+            + "\n".join(rectangles)
+            + "\n</svg>\n"
         )
         images.append(f'url("{path.as_uri()}")')
     return images

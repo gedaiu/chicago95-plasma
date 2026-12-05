@@ -6,7 +6,7 @@ AeroLogin {
     property string userName
     property var authenticator: null
     signal passwordEntered(string password)
-    signal suspendRequested()
+    signal suspendRequested
 
     greeter: adapter
     users: [userName]
@@ -21,7 +21,7 @@ AeroLogin {
         id: adapter
         readonly property bool canPowerOff: false
         readonly property bool canReboot: false
-        signal loginFailed()
+        signal loginFailed
         function login(user, password, session) {
             screen.passwordEntered(password);
         }
@@ -29,7 +29,8 @@ AeroLogin {
     Connections {
         target: screen.authenticator
         function onFailed(kind) {
-            if (kind === 0) adapter.loginFailed();
+            if (kind === 0)
+                adapter.loginFailed();
         }
     }
 }

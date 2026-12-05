@@ -31,9 +31,7 @@ Item {
                 readonly property bool closeButton: buttonType === DecorationOptions.DecorationButtonClose
                 readonly property bool minimizeButton: buttonType === DecorationOptions.DecorationButtonMinimize
                 readonly property bool restoreButton: !closeButton && !minimizeButton && decoration.client.maximized
-                width: (closeButton ? group.theme.buttonWidthClose : minimizeButton ? group.theme.buttonWidthMinimize
-                                                                                  : group.theme.buttonWidthMaximizeRestore)
-                       * group.theme.buttonSizeFactor
+                width: (closeButton ? group.theme.buttonWidthClose : minimizeButton ? group.theme.buttonWidthMinimize : group.theme.buttonWidthMaximizeRestore) * group.theme.buttonSizeFactor
                 height: group.theme.buttonHeight * group.theme.buttonSizeFactor
                 CaptionFace {
                     // A maximized Aero frame loses the top device row of the
@@ -50,8 +48,7 @@ Item {
                     enabled: button.enabled
                     haloLayer: halos
                     haloPosition: Qt.point(button.x + x, button.y + y)
-                    artwork: button.closeButton ? group.theme.closeButtonPath : button.minimizeButton ? group.theme.minimizeButtonPath
-                             : button.restoreButton ? group.theme.restoreButtonPath : group.theme.maximizeButtonPath
+                    artwork: button.closeButton ? group.theme.closeButtonPath : button.minimizeButton ? group.theme.minimizeButtonPath : button.restoreButton ? group.theme.restoreButtonPath : group.theme.maximizeButtonPath
                     activeWindow: decoration.client.active
                     hovered: button.containsMouse
                     held: button.containsPress

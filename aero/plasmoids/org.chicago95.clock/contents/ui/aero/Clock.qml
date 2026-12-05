@@ -12,7 +12,8 @@ Item {
     property string hourFormat: ""
     signal openSettings
     function toggleCalendar() {
-        if (!popup.visible) calendar.month = new Date(now.getFullYear(), now.getMonth(), 1);
+        if (!popup.visible)
+            calendar.month = new Date(now.getFullYear(), now.getMonth(), 1);
         popup.visible = !popup.visible;
     }
     PlasmaCore.Dialog {
@@ -27,7 +28,10 @@ Item {
             width: implicitWidth
             height: implicitHeight
             now: clock.now
-            onSettingsRequested: { popup.visible = false; clock.openSettings(); }
+            onSettingsRequested: {
+                popup.visible = false;
+                clock.openSettings();
+            }
         }
     }
 
@@ -69,8 +73,8 @@ Item {
             hoverEnabled: true
             property bool peeking: false
             Timer {
-                interval: 500
                 id: peekDelay
+                interval: 500
                 onTriggered: {
                     if (!KWindowSystem.showingDesktop) {
                         strip.peeking = true;
@@ -86,10 +90,14 @@ Item {
             }
             onEntered: peekDelay.restart()
             onPressed: peekDelay.stop()
-            onExited: { peekDelay.stop(); releasePeek(); }
+            onExited: {
+                peekDelay.stop();
+                releasePeek();
+            }
             Component.onDestruction: releasePeek()
             onClicked: {
-                if (!peeking) KWindowSystem.showingDesktop = !KWindowSystem.showingDesktop;
+                if (!peeking)
+                    KWindowSystem.showingDesktop = !KWindowSystem.showingDesktop;
                 peeking = false;
             }
         }

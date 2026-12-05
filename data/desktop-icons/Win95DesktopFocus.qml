@@ -16,11 +16,11 @@ ShaderEffect {
     property var source: ShaderEffectSource {
         sourceItem: outline.wallpaper
         sourceRect: {
-            if (!outline.wallpaper || !outline.visible || !outline.itemPosition) return Qt.rect(0, 0, 1, 1);
+            if (!outline.wallpaper || !outline.visible || !outline.itemPosition)
+                return Qt.rect(0, 0, 1, 1);
             return outline.mapToItem(outline.wallpaper, 0, 0, outline.width, outline.height);
         }
-        textureSize: Qt.size(Math.round(outline.width * outline.scaleFactor),
-                             Math.round(outline.height * outline.scaleFactor))
+        textureSize: Qt.size(Math.round(outline.width * outline.scaleFactor), Math.round(outline.height * outline.scaleFactor))
         smooth: false
     }
 }

@@ -74,7 +74,10 @@ def record_window_state(work, snapshot):
         bus = dbus.SessionBus()
         scripting = bus.get_object("org.kde.KWin", "/Scripting")
         script_id = scripting.loadScript(
-            str(path), snapshot, dbus_interface="org.kde.kwin.Scripting", signature="ss",
+            str(path),
+            snapshot,
+            dbus_interface="org.kde.kwin.Scripting",
+            signature="ss",
         )
         script = bus.get_object("org.kde.KWin", f"/Scripting/Script{script_id}")
         script.run(dbus_interface="org.kde.kwin.Script")

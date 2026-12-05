@@ -1291,7 +1291,7 @@ combobox:active button, dropdown:active > button.toggle, spinbutton:not(.vertica
   border-color: #6F8DDB;
 }
 combobox > box > button.combo:only-child cellview {
-  margin: 0 0 -2px -1px;
+  margin: -1px 0 -1px -1px;
 }
 combobox > box > button.combo:only-child > box > arrow,
 dropdown > button.toggle > box > arrow { background-image: url("../combo/arrow-rest.svg"); }
@@ -1305,6 +1305,9 @@ combobox > box > button.combo:only-child:disabled > box > arrow,
 dropdown > button.toggle:disabled > box > arrow { background-image: url("../combo/arrow-disabled.svg"); }
 checkbutton > check {
   margin-top: 2px;
+}
+notebook > header.left > tabs > tab label, notebook > header.right > tabs > tab label {
+  margin-bottom: -1px;
 }
 
 headerbar.titlebar, .titlebar.default-decoration, messagedialog .titlebar {

@@ -115,6 +115,7 @@ def test_thunar_navigation_matches_explorer_band(thunar_window, tmp_path):
     field = pixels(thunar_window, (480, 0, 481, 29), scale).mean(axis=1)
     interior = np.flatnonzero(np.abs(field - field[round(15 * scale)]).max(axis=1) < 3)
     centreline = (interior[0] + interior[-1]) / 2
+
     def orb_bounds(image, left, right, density):
         band = pixels(image, (left, 2, right, 28), density)
         glass = np.median(pixels(image, (left, 0, right, 2), density), axis=(0, 1))
@@ -133,7 +134,8 @@ def test_thunar_navigation_matches_explorer_band(thunar_window, tmp_path):
         heights, centres = [], []
         for span, native in zip(columns, reference_orbs, strict=True):
             width, height, x, y, brightest = orb_bounds(image, *span, scale)
-            assert (brightest > 224) == enabled
+            # A lit orb's shine is white (255); the disabled drawing's palest glass stays near 227.
+            assert (brightest > 240) == enabled
             # The native orb's faint halo extends beyond GTK's 24px icon box.
             assert abs(width / scale - native[0]) <= 5
             assert abs(height / scale - native[1]) <= 3

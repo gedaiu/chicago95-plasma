@@ -1365,8 +1365,8 @@ combobox:active button, dropdown:active > button.toggle, spinbutton:not(.vertica
   border-color: #6F8DDB;
 }
 dropdown > button.toggle > box > stack > row label {
-  margin-top: -1px;
-  margin-bottom: 1px;
+  margin-top: 1px;
+  margin-bottom: -1px;
 }
 combobox > box > button.combo:only-child > box > arrow,
 dropdown > button.toggle > box > arrow { background-image: url("../combo/arrow-rest.svg"); }

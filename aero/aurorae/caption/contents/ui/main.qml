@@ -7,12 +7,9 @@ import "Theme.js" as Theme
 
 SystemAurorae {
     id: frame
-    readonly property var auroraeTheme: Theme.metrics(decorationSettings.borderSize,
-                                                     decoration.readConfig("ButtonSize", 1), decoration.client.scale || 1)
-    readonly property Item titleLabel: children.find(item => item.elide !== undefined
-                                                          && item.textFormat !== undefined) ?? null
-    readonly property Item menuGroup: children.find(item => item.buttons?.length === 1
-                                                         && item.buttons[0] === DecorationOptions.DecorationButtonMenu) ?? null
+    readonly property var auroraeTheme: Theme.metrics(decorationSettings.borderSize, decoration.readConfig("ButtonSize", 1), decoration.client.scale || 1)
+    readonly property Item titleLabel: children.find(item => item.elide !== undefined && item.textFormat !== undefined) ?? null
+    readonly property Item menuGroup: children.find(item => item.buttons?.length === 1 && item.buttons[0] === DecorationOptions.DecorationButtonMenu) ?? null
 
     // Aurorae reserves the title width for the configured buttons. Use the themed
     // row when the group consists entirely of the Windows caption controls.
@@ -21,17 +18,19 @@ SystemAurorae {
         delegate: Loader {
             id: groupLoader
             required property int index
-            readonly property Item group: frame.children.filter(item => item.animate !== undefined
-                && item.buttons !== undefined)[index] ?? null
-            active: group?.buttons?.length > 0 && Array.from(group.buttons).every(type =>
-                [DecorationOptions.DecorationButtonMinimize, DecorationOptions.DecorationButtonMaximizeRestore,
-                 DecorationOptions.DecorationButtonClose].includes(type))
+            readonly property Item group: frame.children.filter(item => item.animate !== undefined && item.buttons !== undefined)[index] ?? null
+            active: group?.buttons?.length > 0 && Array.from(group.buttons).every(type => [DecorationOptions.DecorationButtonMinimize, DecorationOptions.DecorationButtonMaximizeRestore, DecorationOptions.DecorationButtonClose].includes(type))
             // Aurorae positions the row in logical units. At fractional scale its
             // upper border can fall halfway between two output pixels.
             readonly property real outputScale: decoration.client.scale || 1
             x: Math.round((group?.x ?? 0) * outputScale) / outputScale
             y: Math.round((group?.y ?? 0) * outputScale) / outputScale
-            Binding { target: groupLoader.group; property: "visible"; value: false; when: groupLoader.active }
+            Binding {
+                target: groupLoader.group
+                property: "visible"
+                value: false
+                when: groupLoader.active
+            }
             sourceComponent: CaptionButtons {
                 buttons: groupLoader.group.buttons
                 theme: frame.auroraeTheme

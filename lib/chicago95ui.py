@@ -631,6 +631,16 @@ def smooth_theme_text():
     return os.path.isfile(rule)
 
 
+def banner_family(arial_styles):
+    """The banners' Arial, where its bold face is installed; Liberation Sans, of the same widths, where Qt would
+    fake the bold from the regular face and set the words too short."""
+    return "Arial" if "Bold" in arial_styles else "Liberation Sans"
+
+
+def banner_font():
+    return QFont(banner_family(QFontDatabase.styles("Arial")))
+
+
 def font_rendering(font, original):
     strategy = QFont.PreferAntialias | QFont.NoSubpixelAntialias if smooth_theme_text() else original
     font.setStyleStrategy(strategy)
@@ -678,8 +688,9 @@ def paint_win9x_bitmap_text(painter, text, font, x, baseline, *, mnemonics=True)
     path, _, _, _ = win9x_bitmap_text(text, font, scale, mnemonics=mnemonics)
     origin = transform.map(QPointF(x, baseline))
     painter.save()
-    painter.translate(x + (floor(origin.x() + 0.5) - origin.x()) / scale,
-                      baseline + (floor(origin.y() + 0.5) - origin.y()) / scale)
+    painter.translate(
+        x + (floor(origin.x() + 0.5) - origin.x()) / scale, baseline + (floor(origin.y() + 0.5) - origin.y()) / scale
+    )
     painter.scale(1 / scale, 1 / scale)
     if smooth_theme_text():
         painter.setRenderHint(QPainter.Antialiasing)
@@ -694,8 +705,13 @@ def draw_stock_bitmap_label(painter, rect, flags, palette, enabled, text, role):
         return False
     font = painter.font()
     transform = painter.deviceTransform()
-    if (transform.type() != QTransform.TxScale or transform.m11() != 1.25 or transform.m22() != 1.25
-            or font.family() != "Chicago95 Windows 98 120 DPI" or font.styleStrategy() != QFont.NoAntialias):
+    if (
+        transform.type() != QTransform.TxScale
+        or transform.m11() != 1.25
+        or transform.m22() != 1.25
+        or font.family() != "Chicago95 Windows 98 120 DPI"
+        or font.styleStrategy() != QFont.NoAntialias
+    ):
         return False
     strike = win9x_ui_font("1998", 1.25)
     if strike is None:
@@ -705,8 +721,14 @@ def draw_stock_bitmap_label(painter, rect, flags, palette, enabled, text, role):
     strike.setKerning(font.kerning())
     if font != strike:
         return False
-    if (label.buddy() is not None or label.wordWrap() or label.layoutDirection() != Qt.LeftToRight
-            or not text.isascii() or not text.isprintable() or not flags & Qt.AlignLeft):
+    if (
+        label.buddy() is not None
+        or label.wordWrap()
+        or label.layoutDirection() != Qt.LeftToRight
+        or not text.isascii()
+        or not text.isprintable()
+        or not flags & Qt.AlignLeft
+    ):
         return False
     path, _, ascent, descent = win9x_bitmap_text(text, font, 1.25, mnemonics=False)
     area = begin_device_pixel_paint(painter, rect)
@@ -774,10 +796,12 @@ def apply_style(app):
         app.setStyle(AeroDeviceStyle(base if base is not None else QStyleFactory.create("Fusion")))
         # Kvantum can supply its own palette before the KDE platform theme
         # loads. Use the installed Aero surface colors in either Qt backend.
-        surface = read_scheme(defaults={
-            "window": ("Colors:Window", "BackgroundNormal", "240,240,240"),
-            "button": ("Colors:Button", "BackgroundNormal", "240,240,240"),
-        })
+        surface = read_scheme(
+            defaults={
+                "window": ("Colors:Window", "BackgroundNormal", "240,240,240"),
+                "button": ("Colors:Button", "BackgroundNormal", "240,240,240"),
+            }
+        )
         palette = app.palette()
         palette.setColor(QPalette.Window, surface["window"])
         palette.setColor(QPalette.Button, surface["button"])
@@ -1118,7 +1142,7 @@ class AeroDeviceStyle(QProxyStyle):
     def pixelMetric(self, metric, option=None, widget=None):
         if isinstance(widget, QToolBar) and metric in (QStyle.PM_ToolBarFrameWidth, QStyle.PM_ToolBarItemMargin):
             return 0
-        if widget is not None and abs(widget.devicePixelRatioF() - 1.5) < .001:
+        if widget is not None and abs(widget.devicePixelRatioF() - 1.5) < 0.001:
             if metric == QStyle.PM_ScrollBarExtent:
                 return 18
             if metric == QStyle.PM_ScrollBarSliderMin:
@@ -1127,7 +1151,7 @@ class AeroDeviceStyle(QProxyStyle):
 
     @staticmethod
     def native_scrollbar_geometry(widget):
-        return widget is not None and abs(widget.devicePixelRatioF() - 1.5) < .001
+        return widget is not None and abs(widget.devicePixelRatioF() - 1.5) < 0.001
 
     def subControlRect(self, control, option, part, widget=None):
         if control != QStyle.CC_ScrollBar or not self.native_scrollbar_geometry(widget):
@@ -1135,13 +1159,21 @@ class AeroDeviceStyle(QProxyStyle):
         from aero_scrollbar import scrollbar_parts
 
         horizontal = option.orientation == Qt.Horizontal
-        length, cross = (option.rect.width(), option.rect.height()) if horizontal else (option.rect.height(), option.rect.width())
+        length, cross = (
+            (option.rect.width(), option.rect.height()) if horizontal else (option.rect.height(), option.rect.width())
+        )
         inverted = option.upsideDown != (horizontal and option.direction == Qt.RightToLeft)
-        parts = scrollbar_parts(length, cross, option.minimum, option.maximum, option.pageStep,
-                                option.sliderPosition, inverted)
-        names = {QStyle.SC_ScrollBarSubLine: "sub_line", QStyle.SC_ScrollBarAddLine: "add_line",
-                 QStyle.SC_ScrollBarSubPage: "sub_page", QStyle.SC_ScrollBarAddPage: "add_page",
-                 QStyle.SC_ScrollBarSlider: "slider", QStyle.SC_ScrollBarGroove: "groove"}
+        parts = scrollbar_parts(
+            length, cross, option.minimum, option.maximum, option.pageStep, option.sliderPosition, inverted
+        )
+        names = {
+            QStyle.SC_ScrollBarSubLine: "sub_line",
+            QStyle.SC_ScrollBarAddLine: "add_line",
+            QStyle.SC_ScrollBarSubPage: "sub_page",
+            QStyle.SC_ScrollBarAddPage: "add_page",
+            QStyle.SC_ScrollBarSlider: "slider",
+            QStyle.SC_ScrollBarGroove: "groove",
+        }
         if part not in names:
             return super().subControlRect(control, option, part, widget)
         start, span = parts[names[part]]
@@ -1150,15 +1182,20 @@ class AeroDeviceStyle(QProxyStyle):
 
     def hitTestComplexControl(self, control, option, position, widget=None):
         if control == QStyle.CC_ScrollBar and self.native_scrollbar_geometry(widget):
-            for part in (QStyle.SC_ScrollBarSubLine, QStyle.SC_ScrollBarAddLine, QStyle.SC_ScrollBarSlider,
-                         QStyle.SC_ScrollBarSubPage, QStyle.SC_ScrollBarAddPage):
+            for part in (
+                QStyle.SC_ScrollBarSubLine,
+                QStyle.SC_ScrollBarAddLine,
+                QStyle.SC_ScrollBarSlider,
+                QStyle.SC_ScrollBarSubPage,
+                QStyle.SC_ScrollBarAddPage,
+            ):
                 if self.subControlRect(control, option, part, widget).contains(position):
                     return part
             return QStyle.SC_None
         return super().hitTestComplexControl(control, option, position, widget)
 
     def drawComplexControl(self, control, option, painter, widget=None):
-        if control != QStyle.CC_ScrollBar or abs(painter.deviceTransform().m11() - 1.5) > .001:
+        if control != QStyle.CC_ScrollBar or abs(painter.deviceTransform().m11() - 1.5) > 0.001:
             return super().drawComplexControl(control, option, painter, widget)
         from aero_scrollbar import arrow_svg, thumb_svg, track_svg
         from PySide6.QtSvg import QSvgRenderer
@@ -1193,7 +1230,7 @@ class AeroDeviceStyle(QProxyStyle):
         if enabled and option.subControls & QStyle.SC_ScrollBarSlider:
             area = self.subControlRect(control, option, QStyle.SC_ScrollBarSlider, widget)
             face = QRectF(area)
-            face.adjust(0, .67, 0, -.67) if horizontal else face.adjust(.67, 0, -.67, 0)
+            face.adjust(0, 0.67, 0, -0.67) if horizontal else face.adjust(0.67, 0, -0.67, 0)
             state = "normal"
             if option.activeSubControls & QStyle.SC_ScrollBarSlider and option.state & QStyle.State_MouseOver:
                 state = "pressed" if option.state & QStyle.State_Sunken else "hover"
@@ -1204,14 +1241,20 @@ class AeroDeviceStyle(QProxyStyle):
         if element == QStyle.CE_ToolBar:
             painter.fillRect(option.rect, option.palette.button())
             return
-        if (element == QStyle.CE_ProgressBar and option.maximum > option.minimum
-                and abs(painter.deviceTransform().m11() - 1.5) < .001):
+        if (
+            element == QStyle.CE_ProgressBar
+            and option.maximum > option.minimum
+            and abs(painter.deviceTransform().m11() - 1.5) < 0.001
+        ):
             from aero_progress import progress_svg
             from PySide6.QtSvg import QSvgRenderer
 
             rect = begin_device_pixel_paint(painter, option.rect)
-            horizontal = (widget.orientation() == Qt.Horizontal if isinstance(widget, QProgressBar)
-                          else rect.width() >= rect.height())
+            horizontal = (
+                widget.orientation() == Qt.Horizontal
+                if isinstance(widget, QProgressBar)
+                else rect.width() >= rect.height()
+            )
             width, height = rect.width(), rect.height()
             if not horizontal:
                 painter.translate(0, height)
@@ -1222,14 +1265,18 @@ class AeroDeviceStyle(QProxyStyle):
             if horizontal and option.direction == Qt.RightToLeft:
                 inverted = not inverted
             if width > 2 and height > 2:
-                QSvgRenderer(progress_svg(width, height, fraction, inverted=inverted, vertical=not horizontal).encode()).render(
-                    painter, QRectF(0, 0, width, height))
+                QSvgRenderer(
+                    progress_svg(width, height, fraction, inverted=inverted, vertical=not horizontal).encode()
+                ).render(painter, QRectF(0, 0, width, height))
             painter.restore()
             if option.textVisible:
                 super().drawControl(QStyle.CE_ProgressBarLabel, option, painter, widget)
             return
-        if (element == QStyle.CE_ShapedFrame and option.frameShape == QFrame.HLine
-                and option.state & QStyle.State_Sunken):
+        if (
+            element == QStyle.CE_ShapedFrame
+            and option.frameShape == QFrame.HLine
+            and option.state & QStyle.State_Sunken
+        ):
             return paint_etched_separator(painter, option.rect, QColor("#a0a0a0"), QColor("white"))
         return super().drawControl(element, option, painter, widget)
 
@@ -1259,12 +1306,18 @@ class ClassicStyle(QProxyStyle):
 
         if radio:
             size, svg = classic_radio_svg(
-                look, disabled=disabled, checked=state == "on", colours=(face, shadow, dark, "#ffffff", "#000000"),
+                look,
+                disabled=disabled,
+                checked=state == "on",
+                colours=(face, shadow, dark, "#ffffff", "#000000"),
                 light=light,
             )
         else:
             size, svg = classic_checkbox_svg(
-                look, state, disabled, dpi=120,
+                look,
+                state,
+                disabled,
+                dpi=120,
                 colours={"face": face, "light": light, "shadow": shadow, "dark": dark},
             )
         # Sample the SVG at the device size before drawing the finished face.
@@ -1280,17 +1333,23 @@ class ClassicStyle(QProxyStyle):
         state = "mixed" if option.state & QStyle.State_NoChange else "on" if option.state & QStyle.State_On else "off"
         palette = option.palette
         face = self.scaled_indicator(
-            self.look, radio, state, not option.state & QStyle.State_Enabled, palette.window().color().name(),
-            palette.midlight().color().name(), palette.dark().color().name(), palette.shadow().color().name(),
+            self.look,
+            radio,
+            state,
+            not option.state & QStyle.State_Enabled,
+            palette.window().color().name(),
+            palette.midlight().color().name(),
+            palette.dark().color().name(),
+            palette.shadow().color().name(),
         )
         size = face.width()
         transform = painter.deviceTransform()
         device_rect = transform.mapRect(QRectF(option.rect))
         inset = int(radio)
         if option.direction == Qt.RightToLeft:
-            left = floor(device_rect.right() + .5) - size - inset
+            left = floor(device_rect.right() + 0.5) - size - inset
         else:
-            left = floor(device_rect.left() + .5) + inset
+            left = floor(device_rect.left() + 0.5) + inset
         # The 12-pixel Classic radio is centered on the device grid. XP
         # Classic's larger 14-pixel face and the square wells keep their
         # separate lower inset.
@@ -1353,8 +1412,7 @@ class ClassicStyle(QProxyStyle):
             if scaled:
                 painter.restore()
             return
-        if (element == QStyle.PE_PanelLineEdit and self.at_classic_120_dpi(painter)
-                and option.lineWidth > 0):
+        if element == QStyle.PE_PanelLineEdit and self.at_classic_120_dpi(painter) and option.lineWidth > 0:
             rect = begin_device_pixel_paint(painter, option.rect)
             editable = bool(option.state & QStyle.State_Enabled) and not option.state & QStyle.State_ReadOnly
             self.paint_device_input_well(painter, rect, option.palette, editable)
@@ -1367,7 +1425,8 @@ class ClassicStyle(QProxyStyle):
             return
         if (
             element in (QStyle.PE_IndicatorCheckBox, QStyle.PE_IndicatorRadioButton)
-            and self.look in CLASSIC_LOOKS[1:] and painter.deviceTransform().m11() == 1.25
+            and self.look in CLASSIC_LOOKS[1:]
+            and painter.deviceTransform().m11() == 1.25
         ):
             self.draw_scaled_indicator(option, painter, element == QStyle.PE_IndicatorRadioButton)
             return
@@ -1406,7 +1465,8 @@ class ClassicStyle(QProxyStyle):
                     painter.fillRect(left + x, top + y, 1, 1, colours["mark"])
             return
         if element == QStyle.PE_FrameLineEdit or (
-            element == QStyle.PE_Frame and self.look == "1995"
+            element == QStyle.PE_Frame
+            and self.look == "1995"
             and isinstance(widget, (QPlainTextEdit, QTextEdit, QAbstractItemView))
             and widget.frameShadow() == QFrame.Sunken
             and not is_drop_down_list(widget)
@@ -1462,7 +1522,11 @@ class ClassicStyle(QProxyStyle):
             if not option.state & QStyle.State_Sunken:
                 empty = element == QStyle.CE_HeaderEmptyArea
                 self.paint_win95_raised_panel(
-                    painter, option.rect, option.palette, light_first=True, open_end=empty,
+                    painter,
+                    option.rect,
+                    option.palette,
+                    light_first=True,
+                    open_end=empty,
                 )
                 return
         if element == QStyle.CE_HeaderLabel and self.win95_horizontal_header(widget):
@@ -1497,7 +1561,13 @@ class ClassicStyle(QProxyStyle):
             if not self.styleHint(QStyle.SH_UnderlineShortcut, option, widget):
                 flags |= Qt.TextHideMnemonic
             self.drawItemText(
-                painter, label, flags, option.palette, enabled, option.text, QPalette.ButtonText,
+                painter,
+                label,
+                flags,
+                option.palette,
+                enabled,
+                option.text,
+                QPalette.ButtonText,
             )
             return
         if element == QStyle.CE_CheckBoxLabel and self.at_classic_120_dpi(painter):
@@ -1589,7 +1659,8 @@ class ClassicStyle(QProxyStyle):
             # (tests/test_control_panel_components_reference.py).
             font = widget.font() if widget else painter.font()
             ink = caption_ink_width(
-                option.text.replace("&&", "\0").replace("&", "").replace("\0", "&"), font,
+                option.text.replace("&&", "\0").replace("&", "").replace("\0", "&"),
+                font,
             )
             left = option.rect.left() + (option.rect.width() - ink + 1) // 2
             label = QRect(left, option.rect.top(), option.rect.right() - left + 1, option.rect.height())
@@ -1661,9 +1732,13 @@ class ClassicStyle(QProxyStyle):
 
     def win95_toolbar_label(self, option, widget):
         return (
-            self.look in CLASSIC_LOOKS and widget is not None and isinstance(widget.parentWidget(), QToolBar)
-            and option.toolButtonStyle == Qt.ToolButtonTextUnderIcon and option.arrowType == Qt.NoArrow
-            and not option.icon.isNull() and bool(option.text)
+            self.look in CLASSIC_LOOKS
+            and widget is not None
+            and isinstance(widget.parentWidget(), QToolBar)
+            and option.toolButtonStyle == Qt.ToolButtonTextUnderIcon
+            and option.arrowType == Qt.NoArrow
+            and not option.icon.isNull()
+            and bool(option.text)
         )
 
     def win95_horizontal_header(self, widget):
@@ -1723,8 +1798,13 @@ class ClassicStyle(QProxyStyle):
         if option.state & QStyle.State_Sunken and not option.state & QStyle.State_On:
             label.translate(1, 1)
         self.drawItemText(
-            painter, label, Qt.AlignLeft | Qt.AlignVCenter | Qt.TextShowMnemonic, option.palette,
-            bool(option.state & QStyle.State_Enabled), option.text, QPalette.ButtonText,
+            painter,
+            label,
+            Qt.AlignLeft | Qt.AlignVCenter | Qt.TextShowMnemonic,
+            option.palette,
+            bool(option.state & QStyle.State_Enabled),
+            option.text,
+            QPalette.ButtonText,
         )
         painter.restore()
 
@@ -1835,7 +1915,10 @@ class ClassicStyle(QProxyStyle):
         inset = min(inset, max(0, (length - thumb_width) // 2))
         groove = QRect(inset, track_top, length - 2 * inset, 4)
         position = QStyle.sliderPositionFromValue(
-            option.minimum, option.maximum, option.sliderPosition, max(0, groove.width() - thumb_width),
+            option.minimum,
+            option.maximum,
+            option.sliderPosition,
+            max(0, groove.width() - thumb_width),
             option.upsideDown,
         )
         return groove, QRect(groove.left() + position, 2, thumb_width, thumb_height)
@@ -2024,8 +2107,7 @@ class ClassicStyle(QProxyStyle):
             if not enabled:
                 painter.fillRect(x + inset + 1, y + row + 1, span, 1, palette.light())
         for row, inset, span in triangle_rows(9):
-            painter.fillRect(x + inset, y + row, span, 1,
-                             palette.buttonText() if enabled else palette.dark())
+            painter.fillRect(x + inset, y + row, span, 1, palette.buttonText() if enabled else palette.dark())
         painter.restore()
         return True
 
@@ -2045,8 +2127,13 @@ class ClassicStyle(QProxyStyle):
             half = (buttons.height() + 1) // 2
             for part, step, top, height, up in (
                 (QStyle.SC_SpinBoxUp, QAbstractSpinBox.StepUpEnabled, buttons.top(), half, True),
-                (QStyle.SC_SpinBoxDown, QAbstractSpinBox.StepDownEnabled,
-                 buttons.top() + half, buttons.height() - half, False),
+                (
+                    QStyle.SC_SpinBoxDown,
+                    QAbstractSpinBox.StepDownEnabled,
+                    buttons.top() + half,
+                    buttons.height() - half,
+                    False,
+                ),
             ):
                 if not option.subControls & part:
                     continue
@@ -2068,8 +2155,7 @@ class ClassicStyle(QProxyStyle):
                     if not live:
                         painter.fillRect(x + offset + 1, y + row + 1, width, 1, palette.light())
                 for row, offset, width in runs:
-                    painter.fillRect(x + offset, y + row, width, 1,
-                                     palette.buttonText() if live else palette.dark())
+                    painter.fillRect(x + offset, y + row, width, 1, palette.buttonText() if live else palette.dark())
         painter.restore()
         return True
 
@@ -2194,8 +2280,13 @@ class ClassicStyle(QProxyStyle):
         art.fillRect(surface.rect(), QBrush(QPixmap.fromImage(tile)))
 
         reverse = horizontal and option.direction == Qt.RightToLeft
-        ends = (QStyle.SC_ScrollBarAddLine, QStyle.SC_ScrollBarSubLine) if reverse else (
-            QStyle.SC_ScrollBarSubLine, QStyle.SC_ScrollBarAddLine,
+        ends = (
+            (QStyle.SC_ScrollBarAddLine, QStyle.SC_ScrollBarSubLine)
+            if reverse
+            else (
+                QStyle.SC_ScrollBarSubLine,
+                QStyle.SC_ScrollBarAddLine,
+            )
         )
         panels = [(0, stepper, ends[0]), (length - stepper, stepper, ends[1])]
         if enabled:
@@ -2267,7 +2358,11 @@ class ClassicStyle(QProxyStyle):
                     forward = not forward
                 if not enabled:
                     self.draw_win95_scrollbar_arrow(
-                        painter, rect.translated(1, 1), horizontal, forward, palette.light(),
+                        painter,
+                        rect.translated(1, 1),
+                        horizontal,
+                        forward,
+                        palette.light(),
                     )
                 ink = palette.buttonText() if enabled else palette.dark()
                 self.draw_win95_scrollbar_arrow(painter, rect, horizontal, forward, ink)
@@ -2362,8 +2457,10 @@ class ClassicStyle(QProxyStyle):
         paint_bitmap(painter, left, top, DROP_DOWN_ARROW, {"K": option.palette.dark().color()})
 
     def subControlRect(self, control, option, sub_control, widget=None):
-        if self.look in CLASSIC_LOOKS and control == QStyle.CC_ScrollBar and sub_control in (
-            QStyle.SC_ScrollBarSlider, QStyle.SC_ScrollBarSubPage, QStyle.SC_ScrollBarAddPage
+        if (
+            self.look in CLASSIC_LOOKS
+            and control == QStyle.CC_ScrollBar
+            and sub_control in (QStyle.SC_ScrollBarSlider, QStyle.SC_ScrollBarSubPage, QStyle.SC_ScrollBarAddPage)
         ):
             return self.win95_scrollbar_rect(option, sub_control, widget)
         if control == QStyle.CC_SpinBox:
@@ -2510,7 +2607,8 @@ class ClassicStyle(QProxyStyle):
         if metric == QStyle.PM_TreeViewIndentation and self.look == "1995" and isinstance(widget, QTreeView):
             return 19
         if (
-            metric in (QStyle.PM_ToolBarFrameWidth, QStyle.PM_ToolBarItemMargin) and self.look in CLASSIC_LOOKS
+            metric in (QStyle.PM_ToolBarFrameWidth, QStyle.PM_ToolBarItemMargin)
+            and self.look in CLASSIC_LOOKS
             and isinstance(widget, QToolBar)
         ):
             return 0
@@ -2530,11 +2628,7 @@ class ClassicStyle(QProxyStyle):
 
     def subElementRect(self, element, option, widget=None):
         rect = super().subElementRect(element, option, widget)
-        if (
-            self.look == "1995"
-            and element == QStyle.SE_ItemViewItemText
-            and not is_drop_down_list(widget)
-        ):
+        if self.look == "1995" and element == QStyle.SE_ItemViewItemText and not is_drop_down_list(widget):
             leading = -1 if option.direction == Qt.RightToLeft else 1
             if isinstance(widget, QListView):
                 rect.translate(-leading, 0)
@@ -2553,8 +2647,9 @@ class ClassicStyle(QProxyStyle):
             elif self.look in CLASSIC_LOOKS and window_scale(widget) == 1.25:
                 leading = 1 if option.direction == Qt.RightToLeft else -1
                 masked = widget.echoMode() in (QLineEdit.Password, QLineEdit.PasswordEchoOnEdit)
-                rect.translate(leading if self.look in ("1995", "1998") else 0,
-                               -4 if self.look == "1998" and masked else -3)
+                rect.translate(
+                    leading if self.look in ("1995", "1998") else 0, -4 if self.look == "1998" and masked else -3
+                )
             elif widget.font().family() == "Chicago95 Windows 95":
                 masked = widget.echoMode() in (QLineEdit.Password, QLineEdit.PasswordEchoOnEdit)
                 rect.translate(-1, -3 if masked or spin_editor else -2)
@@ -2604,9 +2699,8 @@ def field_style():
     if not _FIELD_STYLE:
         _FIELD_STYLE.append(PlainDisabledTextStyle("Windows"))
     style = _FIELD_STYLE[0]
-    settings = look_settings()
-    style.caption_dpi = settings["captionDpi"]
-    style.look = settings["style"] if style.caption_dpi == "120" else ""
+    style.look = selected_look()
+    style.caption_dpi = look_settings()["captionDpi"]
     return style
 
 
@@ -2730,7 +2824,7 @@ class ClassicDialog(QDialog):
         is_9x = self.style in ("1995", "1998")
         painter = QPainter(self)
         painter.fillRect(self.rect(), face)
-        outer_light = face if is_9x else bevel["light"]
+        outer_light = bevel["light"]
         rings = [(outer_light, bevel["dark"]), (QColor("#ffffff"), bevel["shadow"]), (face, face)]
         # At 120 DPI Windows 9x enlarges the caption and keeps each dialog frame ring one pixel wide.
         scale = 1.25 if is_9x and self.devicePixelRatioF() == 1.25 else 1
@@ -2783,11 +2877,6 @@ class ClassicDialog(QDialog):
                     element if button.elementExists(element) else "active-center",
                     QRectF(button_rect.left() - lead, button_rect.top() - 1, 16 + lead, 16),
                 )
-                if is_9x and button_state != "pressed":
-                    # The native dialog's inner top and left bevels use the face colour.
-                    x, y = button_rect.left() + 1, button_rect.top() + 1
-                    painter.fillRect(x, y, button_rect.width() - 3, 1, face)
-                    painter.fillRect(x, y + 1, 1, button_rect.height() - 4, face)
         painter.end()
 
     def changeEvent(self, event):

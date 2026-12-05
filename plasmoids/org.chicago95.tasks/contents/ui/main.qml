@@ -43,15 +43,14 @@ PlasmoidItem {
     readonly property bool showsGrip: Plasmoid.configuration.taskbarStyle === "aero" && !Plasmoid.configuration.locked
     readonly property int gripWidth: 12
     readonly property int bandStart: -Kirigami.Units.smallSpacing   // the panel's gap between applets
-    readonly property real contentX: bandStart + (showsGrip ? gripWidth : 0)
-        - (showsSeparators && dock === "left" ? (metrics.bandOverlap ?? 0) : 0)
+    readonly property real contentX: bandStart + (showsGrip ? gripWidth : 0) - (showsSeparators && dock === "left" ? (metrics.bandOverlap ?? 0) : 0)
     readonly property bool showQuickLaunch: QuickLaunch.shown(Plasmoid.configuration.quickLaunch, Plasmoid.configuration.look)
     readonly property int maxButtonWidth: Sizing.maxButtonWidth(Plasmoid.configuration.maxButtonWidth, Plasmoid.configuration.look)
-    readonly property int styledMaxButtonWidth: Sizing.styledButtonWidth(
-        maxButtonWidth, Plasmoid.configuration.maxButtonWidth, Plasmoid.configuration.taskbarStyle,
-        Plasmoid.configuration.referenceDpi)
-    readonly property var metrics: Band.metrics(
-        Plasmoid.configuration.taskbarStyle, Plasmoid.configuration.look, Plasmoid.configuration.referenceDpi)
+    readonly property int styledMaxButtonWidth: Sizing.styledButtonWidth(maxButtonWidth, Plasmoid.configuration.maxButtonWidth, {
+        style: Plasmoid.configuration.taskbarStyle,
+        referenceDpi: Plasmoid.configuration.referenceDpi
+    })
+    readonly property var metrics: Band.metrics(Plasmoid.configuration.taskbarStyle, Plasmoid.configuration.look, Plasmoid.configuration.referenceDpi)
     readonly property int gap: isLuna ? 0 : metrics.taskButtonGap
     readonly property int launcherCount: tasksModel.launcherCount
     readonly property int windowCount: tasksModel.count - launcherCount
@@ -193,13 +192,19 @@ PlasmoidItem {
         onNewData: (sourceName, data) => disconnectSource(sourceName)
     }
 
-    Component { id: jumpItem; PlasmaExtras.MenuItem {} }
+    Component {
+        id: jumpItem
+        PlasmaExtras.MenuItem {}
+    }
     function jumpCommand(args) {
         const path = decodeURIComponent(Qt.resolvedUrl("jumpList.py").toString().replace(/^file:\/\//, ""));
         return ["python3", path, ...args].map(arg => "'" + String(arg).replace(/'/g, "'\\''") + "'").join(" ");
     }
     function openTaskMenu(menu, first, x, y) {
-        if (!root.pagesButtons) { menu.open(x, y); return; }
+        if (!root.pagesButtons) {
+            menu.open(x, y);
+            return;
+        }
         for (const item of menu.jumpItems) {
             menu.removeMenuItem(item);
             item.destroy();
@@ -207,7 +212,14 @@ PlasmoidItem {
         menu.jumpItems = [];
         const launcher = String(menu.launcher || "");
         const command = jumpCommand([launcher]);
-        jumpReader.pending = {menu, first, launcher, command, x, y};
+        jumpReader.pending = {
+            menu,
+            first,
+            launcher,
+            command,
+            x,
+            y
+        };
         jumpReader.connectSource(command);
     }
     Plasma5Support.DataSource {
@@ -217,28 +229,38 @@ PlasmoidItem {
         onNewData: (source, data) => {
             disconnectSource(source);
             const request = pending;
-            if (!request || source !== request.command) return;
+            if (!request || source !== request.command)
+                return;
             pending = null;
-            if (!request.menu.visualParent || String(request.menu.launcher || "") !== request.launcher) return;
+            if (!request.menu.visualParent || String(request.menu.launcher || "") !== request.launcher)
+                return;
             let entries = [];
-            try { entries = JSON.parse(data.stdout); } catch (error) {}
+            try {
+                entries = JSON.parse(data.stdout);
+            } catch (error) {}
             let lastSection = "";
             for (const entry of entries) {
                 const heading = entry.uri ? i18n("Recent") : i18n("Tasks");
                 if (heading !== lastSection) {
-                    const section = jumpItem.createObject(request.menu, {text: heading, enabled: false});
+                    const section = jumpItem.createObject(request.menu, {
+                        text: heading,
+                        enabled: false
+                    });
                     request.menu.addMenuItem(section, request.first);
                     request.menu.jumpItems.push(section);
                     lastSection = heading;
                 }
-                const item = jumpItem.createObject(request.menu, {text: entry.label.replace(/&/g, "&&")});
-                item.clicked.connect(() => runner.connectSource(root.jumpCommand([request.launcher,
-                    entry.action ? "action" : "uri", entry.action || entry.uri])));
+                const item = jumpItem.createObject(request.menu, {
+                    text: entry.label.replace(/&/g, "&&")
+                });
+                item.clicked.connect(() => runner.connectSource(root.jumpCommand([request.launcher, entry.action ? "action" : "uri", entry.action || entry.uri])));
                 request.menu.addMenuItem(item, request.first);
                 request.menu.jumpItems.push(item);
             }
             if (entries.length) {
-                const divider = jumpItem.createObject(request.menu, {separator: true});
+                const divider = jumpItem.createObject(request.menu, {
+                    separator: true
+                });
                 request.menu.addMenuItem(divider, request.first);
                 request.menu.jumpItems.push(divider);
             }
@@ -607,8 +629,7 @@ PlasmoidItem {
                     Binding {
                         target: face.item
                         property: "pressed"
-                        value: entry.model.IsActive === true
-                               || ((taskArea.pressedButtons & Qt.LeftButton) !== 0 && taskArea.containsMouse && !taskArea.dragging)
+                        value: entry.model.IsActive === true || ((taskArea.pressedButtons & Qt.LeftButton) !== 0 && taskArea.containsMouse && !taskArea.dragging)
                     }
                     Binding {
                         target: face.item
@@ -644,8 +665,8 @@ PlasmoidItem {
                     // The drag area sits inside the tooltip area, as the Quick Launch cell's does: a hover-enabled
                     // mouse area on top of the tooltip area would take every hover and the tooltip would never show.
                     PlasmaCore.ToolTipArea {
-                        anchors.fill: parent
                         id: previews
+                        anchors.fill: parent
                         interactive: root.pagesButtons
                         mainItem: Loader {
                             id: tip

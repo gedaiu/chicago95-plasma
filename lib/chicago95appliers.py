@@ -6,6 +6,7 @@ Standard library only: Setup runs on machines without PySide6.
 """
 
 import filecmp
+import itertools
 import json
 import os
 import re
@@ -850,8 +851,13 @@ def desktop_icon_source(setup, icon):
     if style == "aero" and icon in ("computer", "documents", "network"):
         return desktop / f"aero/{icon}.desktop"
     network = "my-network-places" if style in ("2000", "2001") else "network-neighborhood"
-    names = {"computer": "my-computer", "documents": "my-documents", "network": network,
-             "inbox": "inbox", "recycle": "trash"}
+    names = {
+        "computer": "my-computer",
+        "documents": "my-documents",
+        "network": network,
+        "inbox": "inbox",
+        "recycle": "trash",
+    }
     return desktop / f"{names[icon]}.desktop"
 
 
@@ -898,22 +904,28 @@ def install_desktop_folder_view(setup):
     folders = ("org.kde.desktopcontainment", "org.kde.plasma.folder")
     data_dirs = setup.environment.get("XDG_DATA_DIRS", "/usr/local/share:/usr/share").split(":")
     source = next(
-        (Path(root) / "plasma/plasmoids" for root in data_dirs
-         if all((Path(root) / "plasma/plasmoids" / name / "metadata.json").is_file() for name in folders)),
+        (
+            Path(root) / "plasma/plasmoids"
+            for root in data_dirs
+            if all((Path(root) / "plasma/plasmoids" / name / "metadata.json").is_file() for name in folders)
+        ),
         None,
     )
     data_home = Path(setup.environment.get("XDG_DATA_HOME") or setup.home / ".local/share")
     targets = [data_home / "plasma/plasmoids" / name for name in folders]
-    if source is None or any((target.exists() or target.is_symlink()) and not setup.installed_by_setup(target)
-                             for target in targets):
+    if source is None or any(
+        (target.exists() or target.is_symlink()) and not setup.installed_by_setup(target) for target in targets
+    ):
         setup.status("Desktop icon styling requires the stock Plasma Folder View package")
         return False
 
     # Only the themed root Folder View uses these bindings. Keep the upstream
     # package's interactions and settings for every other view.
-    classic = ("Plasmoid.isContainment && (Plasmoid.configuration.chicago95Win95Icons "
-               "|| Plasmoid.configuration.chicago95Win98Icons || Plasmoid.configuration.chicago95Win2000Icons "
-               "|| Plasmoid.configuration.chicago95XpClassicIcons)")
+    classic = (
+        "Plasmoid.isContainment && (Plasmoid.configuration.chicago95Win95Icons "
+        "|| Plasmoid.configuration.chicago95Win98Icons || Plasmoid.configuration.chicago95Win2000Icons "
+        "|| Plasmoid.configuration.chicago95XpClassicIcons)"
+    )
     native_size = f"({classic}) || (Plasmoid.isContainment && Plasmoid.configuration.chicago95XpLunaIcons)"
     label_selection = """Win95DesktopFocus {
                     visible: main.classicIcons && !main.ntIcons && main.selected && label.visible
@@ -1016,55 +1028,40 @@ def install_desktop_folder_view(setup):
     }
 
     signal pressed()""",
-            "readonly property int iconSize: root.useListViewMode":
-            "readonly property real iconSize: root.useListViewMode",
-            ": FolderTools.iconSizeFromTheme(Plasmoid.configuration.iconSize)":
-            f": (({native_size}) && isRootView\n"
+            "readonly property int iconSize: root.useListViewMode": "readonly property real iconSize: root.useListViewMode",
+            ": FolderTools.iconSizeFromTheme(Plasmoid.configuration.iconSize)": f": (({native_size}) && isRootView\n"
             "                    ? 32 / Plasmoid.configuration.chicago95IconScale\n"
             "                    : FolderTools.iconSizeFromTheme(Plasmoid.configuration.iconSize))",
-            "const iconHeight = iconSize +":
-            f"if ({classic} && isRootView) return 75;\n                        const iconHeight = iconSize +",
-            "const iconWidth = iconSize +":
-            "if (root.isContainment && isRootView && (Plasmoid.configuration.chicago95Win2000Icons"
+            "const iconHeight = iconSize +": f"if ({classic} && isRootView) return 75;\n                        const iconHeight = iconSize +",
+            "const iconWidth = iconSize +": "if (root.isContainment && isRootView && (Plasmoid.configuration.chicago95Win2000Icons"
             " || Plasmoid.configuration.chicago95XpClassicIcons)) return 60;\n"
             "                        const iconWidth = iconSize +",
             "currentIndex: -1": arrange_shortcuts + "currentIndex: -1",
-            "onListingCompleted: {":
-            "onListingCompleted: {\n                Qt.callLater(gridView.placeChicago95Shortcuts);",
-            "delegate: FolderItemDelegate {":
-            "delegate: FolderItemDelegate {\n                    classicDesktopFont: main.classicDesktopFont",
+            "onListingCompleted: {": "onListingCompleted: {\n                Qt.callLater(gridView.placeChicago95Shortcuts);",
+            "delegate: FolderItemDelegate {": "delegate: FolderItemDelegate {\n                    classicDesktopFont: main.classicDesktopFont",
         },
         "ui/FolderItemDelegate.qml": {
-            "property bool isOnRootView: false":
-            "property bool isOnRootView: false\n    property string classicDesktopFont: \"\"\n"
+            "property bool isOnRootView: false": 'property bool isOnRootView: false\n    property string classicDesktopFont: ""\n'
             f"    readonly property bool classicIcons: isOnRootView && {classic}\n"
             f"    readonly property bool nativeIconSize: isOnRootView && ({native_size})\n"
             "    readonly property bool ntIcons: classicIcons && (Plasmoid.configuration.chicago95Win2000Icons"
             " || Plasmoid.configuration.chicago95XpClassicIcons)",
-            "renderShadow: main.isOnRootView && !renaming":
-            "renderShadow: main.isOnRootView && !renaming && !main.classicIcons",
-            "x: root.useListViewMode ? 0 : Kirigami.Units.smallSpacing":
-            "x: root.useListViewMode ? 0 : Kirigami.Units.smallSpacing"
+            "renderShadow: main.isOnRootView && !renaming": "renderShadow: main.isOnRootView && !renaming && !main.classicIcons",
+            "x: root.useListViewMode ? 0 : Kirigami.Units.smallSpacing": "x: root.useListViewMode ? 0 : Kirigami.Units.smallSpacing"
             " + (main.classicIcons ? (main.ntIcons ? -1 : Plasmoid.configuration.chicago95IconScale === 1"
             " ? -3 : Plasmoid.configuration.chicago95Win98Icons ? 2 : 1)"
             " / Plasmoid.configuration.chicago95IconScale : 0)",
-            "y: root.useListViewMode ? 0 : Kirigami.Units.smallSpacing":
-            "y: root.useListViewMode ? 0 : main.classicIcons ? 1 / Plasmoid.configuration.chicago95IconScale"
+            "y: root.useListViewMode ? 0 : Kirigami.Units.smallSpacing": "y: root.useListViewMode ? 0 : main.classicIcons ? 1 / Plasmoid.configuration.chicago95IconScale"
             " : Kirigami.Units.smallSpacing",
-            "topMargin: Kirigami.Units.smallSpacing\n                        leftMargin:":
-            "topMargin: main.classicIcons ? 1 / Plasmoid.configuration.chicago95IconScale"
+            "topMargin: Kirigami.Units.smallSpacing\n                        leftMargin:": "topMargin: main.classicIcons ? 1 / Plasmoid.configuration.chicago95IconScale"
             " : Kirigami.Units.smallSpacing\n                        leftMargin:",
-            "height: main.GridView.view.iconSize":
-            "height: main.GridView.view.iconSize\n"
+            "height: main.GridView.view.iconSize": "height: main.GridView.view.iconSize\n"
             "                    Binding on roundToIconSize { when: main.nativeIconSize; value: false }",
-            "label.width: label.parent.width - Kirigami.Units.smallSpacing":
-            "label.width: main.ntIcons ? 58 : label.useClassicDesktopFont ? Math.max(84, label.parent.width)\n"
+            "label.width: label.parent.width - Kirigami.Units.smallSpacing": "label.width: main.ntIcons ? 58 : label.useClassicDesktopFont ? Math.max(84, label.parent.width)\n"
             "                                    : label.parent.width + (main.classicIcons ? 4 : -Kirigami.Units.smallSpacing)",
-            "label.anchors.topMargin: Kirigami.Units.smallSpacing":
-            "label.anchors.topMargin: Kirigami.Units.smallSpacing - (label.useClassicDesktopFont\n"
+            "label.anchors.topMargin: Kirigami.Units.smallSpacing": "label.anchors.topMargin: Kirigami.Units.smallSpacing - (label.useClassicDesktopFont\n"
             "                                    ? 1 / label.Plasmoid.configuration.chicago95IconScale : 0)",
-            "font.italic: main.isLink":
-            """readonly property bool useClassicDesktopFont: main.classicIcons && main.classicDesktopFont !== ""
+            "font.italic: main.isLink": """readonly property bool useClassicDesktopFont: main.classicIcons && main.classicDesktopFont !== ""
                     // Keep the centered glyph advances from rounding down at 125% scale.
                     leftPadding: useClassicDesktopFont && Plasmoid.configuration.chicago95IconScale === 1.25 ? 0.125 : 0
                     Binding on font.italic { when: !label.useClassicDesktopFont; value: main.isLink }
@@ -1081,12 +1078,10 @@ def install_desktop_folder_view(setup):
 """
             "                    Binding on renderType { when: main.classicIcons; value: Text.NativeRendering }\n"
             "                    Binding on antialiasing { when: main.classicIcons; value: false }",
-            "if (Plasmoid.isContainment && main.GridView.view.isRootView":
-            "if (!main.classicIcons && Plasmoid.isContainment && main.GridView.view.isRootView",
-            "visible: this === frameLoader.item":
-            "visible: this === frameLoader.item && !main.classicIcons",
-            "Component {\n                    id: frameComponent":
-            label_selection + "Component {\n                    id: frameComponent",
+            "if (Plasmoid.isContainment && main.GridView.view.isRootView": "if (!main.classicIcons && Plasmoid.isContainment && main.GridView.view.isRootView",
+            "visible: this === frameLoader.item": "visible: this === frameLoader.item && !main.classicIcons",
+            "Component {\n                    id: frameComponent": label_selection
+            + "Component {\n                    id: frameComponent",
         },
     }
     with tempfile.TemporaryDirectory() as directory:
@@ -1107,7 +1102,12 @@ def install_desktop_folder_view(setup):
             file.write_text(text)
         for name, target in zip(folders, targets, strict=True):
             if name == folders[0]:
-                for asset in ("Win95DesktopFocus.qml", "win95-focus.frag.qsb", "DesktopContextMenu.qml", "classicFonts.js"):
+                for asset in (
+                    "Win95DesktopFocus.qml",
+                    "win95-focus.frag.qsb",
+                    "DesktopContextMenu.qml",
+                    "classicFonts.js",
+                ):
                     shutil.copyfile(setup.repo / "data/desktop-icons" / asset, stage / name / "contents/ui" / asset)
             setup.put_tree(stage / name, target)
     return True
@@ -1123,8 +1123,14 @@ def desktop_icons(setup):
     if "inbox" not in icons:
         obsolete.append(("inbox", "inbox"))
     if style == "aero" or (style in ("2001", "luna") and choices.unset_or("DESKTOP_ICONS", "auto") == "auto"):
-        obsolete.extend((("my-computer", "computer"), ("my-documents", "documents"),
-                         ("my-network-places", "network"), ("network-neighborhood", "network")))
+        obsolete.extend(
+            (
+                ("my-computer", "computer"),
+                ("my-documents", "documents"),
+                ("my-network-places", "network"),
+                ("network-neighborhood", "network"),
+            )
+        )
     for name, icon in obsolete:
         old = setup.repo / f"config/desktop/{name}.desktop"
         target = home_path(setup, f"Desktop/{desktop_link_name(old)}.desktop")
@@ -1160,7 +1166,7 @@ def desktop_icons(setup):
         return
     native_font = choices.unset_or("FONT", "MS W98 UI") == "MS W98 UI" and choices["FONT_SCOPE"] == "everywhere"
     script = DESKTOP_SCRIPT.replace(
-        '    desktop.reloadConfig();',
+        "    desktop.reloadConfig();",
         f'    desktop.writeConfig("chicago95Win95Icons", {json.dumps(themed_icons and style == "1995")});\n'
         f'    desktop.writeConfig("chicago95Win98Icons", {json.dumps(themed_icons and style == "1998")});\n'
         f'    desktop.writeConfig("chicago95Win2000Icons", {json.dumps(themed_icons and style == "2000")});\n'
@@ -1169,13 +1175,17 @@ def desktop_icons(setup):
         f'    desktop.writeConfig("chicago95MenuStyle", {json.dumps(style if themed_icons else "")});\n'
         f'    desktop.writeConfig("chicago95NativeDesktopFont", {json.dumps(native_font)});\n'
         f'    desktop.writeConfig("chicago95IconScale", {1.25 if choices.get("DPI") == "120" else 1});\n'
-        '    desktop.reloadConfig();',
+        "    desktop.reloadConfig();",
     )
-    if themed_icons and style in ("1995", "1998", "2000") and set(desktop_icon_defaults(choices).split(",")).issubset(icons):
+    if (
+        themed_icons
+        and style in ("1995", "1998", "2000")
+        and set(desktop_icon_defaults(choices).split(",")).issubset(icons)
+    ):
         script = script.replace(
-            '    desktop.reloadConfig();',
+            "    desktop.reloadConfig();",
             '    if (Number(desktop.readConfig("sortMode", 0)) === 0) desktop.writeConfig("sortMode", -1);\n'
-            '    desktop.reloadConfig();',
+            "    desktop.reloadConfig();",
         )
     run_plasma_script(setup, script)
 
@@ -1212,7 +1222,9 @@ def lockscreen_settings(setup):
     xp_classic = choices["LOGIN_STYLE"] == "2000" and choices["START_MENU_STYLE"] == "2001"
     text += f"var xpClassic = {'true' if xp_classic else 'false'};\n"
     if choices["LOGIN_STYLE"] == "2000":
-        bundled = all((directory / "classic" / f"Dialog120-{style}.ttf").is_file() for style in ("Regular", "Bold", "Message"))
+        bundled = all(
+            (directory / "classic" / f"Dialog120-{style}.ttf").is_file() for style in ("Regular", "Bold", "Message")
+        )
         text += f"var dialogFonts = {str(bundled).lower()};\n"
     text += f"var hostName = {js_string(os.uname().nodename if choices['LOGIN_STYLE'] == '2000' else '')};\n"
     if choices["LOGIN_STYLE"] in ("2000", "classic", "luna"):
@@ -1431,6 +1443,23 @@ def wine(setup):
         if not setup.run("env", f"WINEPREFIX={prefix}", "WINEDEBUG=-all", "wine", "regedit", registry, to_log=True):
             setup.log(f"  Wine failed in {prefix}; it keeps its own settings")
         setup.show_copy("(Wine controls in the look's colours)", prefix / "user.reg")
+
+
+def wine_dpi(setup):
+    """Wine at the screen's DPI: it keeps its own (96 unless set) in its registry. Wine 11 reads it from the machine's
+    current configuration (what winecfg's Graphics tab sets); older Wines read the user's desktop settings."""
+    dpi_keys = (r"HKCC\Software\Fonts", r"HKCU\Control Panel\Desktop")
+    for prefix, key in itertools.product(wine_prefixes(setup), dpi_keys):
+        added = setup.run(
+            "env",
+            f"WINEPREFIX={prefix}",
+            "WINEDEBUG=-all",
+            "wine",
+            *("reg", "add", key, "/v", "LogPixels", "/t", "REG_DWORD", "/d", setup.choices["DPI"], "/f"),
+            to_log=True,
+        )
+        if not added:
+            setup.log(f"  Wine failed in {prefix}; it keeps its own settings")
 
 
 def firefox(setup):
@@ -1800,6 +1829,7 @@ APPLIERS = {
         gtk_palette,
         shell_menu,
         wine,
+        wine_dpi,
         firefox,
         colors,
         title_values,

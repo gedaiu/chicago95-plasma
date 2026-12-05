@@ -20,9 +20,12 @@ const tasks = panel.addWidget("org.chicago95.tasks");
 
 tasks.currentConfigGroup = ["General"];
 tasks.writeConfig("look", look);
-tasks.writeConfig("referenceDpi", 96);
 tasks.writeConfig("taskbarStyle", taskbarStyle);
 tasks.writeConfig("bevel", bevel);
+
+const referenceDpi = 96;
+
+tasks.writeConfig("referenceDpi", referenceDpi);
 
 // The tray: trayframe draws the sunken box around Plasma's tray icons, then the clock ends it.
 const trayframe = panel.addWidget("org.chicago95.trayframe");

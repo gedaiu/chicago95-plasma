@@ -762,12 +762,20 @@ def luna_sysprops_details(app):
     return [("whole", None, ours)]
 
 
+def luna_taskbar_section(desktop, app, scratch):
+    """The taskbar's comparison, drawn with Plasma's KSvg: none where that module is not installed."""
+    import luna_render
+
+    if not any((root / "org/kde/ksvg").is_dir() for root in luna_render.QML_ROOTS):
+        print("luna: taskbar omitted: KSvg's QML module is not installed")
+        return {}
+    title = "Taskbar" + (" (real desktop; icons are the test's squares)" if desktop else " (our parts, no icons)")
+    return {"taskbar": (title, luna_taskbar_details(desktop, app, scratch))}
+
+
 def luna_sections(desktop, app, scratch):
     sections = {
-        "taskbar": (
-            "Taskbar" + (" (real desktop; icons are the test's squares)" if desktop else " (our parts, no icons)"),
-            luna_taskbar_details(desktop, app, scratch),
-        ),
+        **luna_taskbar_section(desktop, app, scratch),
         "windows": ("Windows", luna_window_details(desktop, scratch)),
         "startmenu": ("Start menu", luna_start_menu_details()),
         "shutdown": ("Turn Off Computer", luna_shut_down_details()),
@@ -1177,12 +1185,18 @@ def aero_desktop():
 
 def main(output, looks):
     import chicago95ui
+    import showcase
+    from PySide6.QtQml import QQmlEngine
     from PySide6.QtWidgets import QApplication
     from showcase import aero_panels, controls, scenes, themed
 
     app = QApplication.instance() or chicago95ui.make_app("chicago95-showcase")
     app.setQuitOnLastWindowClosed(False)
     output.mkdir(parents=True, exist_ok=True)
+    missing = showcase.missing_shell_modules(QQmlEngine().importPathList())
+    if missing:
+        print(f"showcases omitted: QML modules {', '.join(missing)} are not installed")
+        return
     if AERO in looks:
         compose_showcase(
             "Chicago95 for KDE Plasma · Windows 7 (Aero glass frames)",

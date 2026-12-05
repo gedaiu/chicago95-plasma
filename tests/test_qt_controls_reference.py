@@ -96,8 +96,7 @@ def test_win95_scrollbar_hit_regions_follow_the_drawn_thumb(qt_app, right_to_lef
     bar.initStyleOption(option)
 
     assert [
-        style.hitTestComplexControl(QStyle.CC_ScrollBar, option, QPoint(x, 8), bar)
-        for x in (inside, before, after)
+        style.hitTestComplexControl(QStyle.CC_ScrollBar, option, QPoint(x, 8), bar) for x in (inside, before, after)
     ] == [QStyle.SC_ScrollBarSlider, QStyle.SC_ScrollBarSubPage, QStyle.SC_ScrollBarAddPage]
 
 

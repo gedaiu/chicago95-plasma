@@ -106,7 +106,7 @@ def sync_zoom_palette(scheme):
     current = subprocess.run(["kreadconfig6", *key], capture_output=True, text=True, check=True).stdout.strip()
     if current:
         start = scheme["title_active"].name()
-        palette = f'{start},{scheme["title_active_blend"].name()}' if "," in current else start
+        palette = f"{start},{scheme['title_active_blend'].name()}" if "," in current else start
         if palette != current:
             subprocess.run(["kwriteconfig6", *key, palette], check=True)
 

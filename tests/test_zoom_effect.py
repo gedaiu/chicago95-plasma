@@ -11,6 +11,8 @@ from PySide6.QtQml import QJSEngine
 EFFECT = REPO / "kwin-effects/chicago95zoom/contents/code/main.js"
 FRAME = {"x": 100, "y": 50, "width": 400, "height": 300}
 ICON = {"x": 200, "y": 452, "width": 160, "height": 22}
+CLASSIC_STRIP = {"titleHeight": 18, "inset": 4}
+MINIMIZING, RESTORING = 1, 0
 STUBS = """
 var handlers = {}, started = [], config = {};
 function signal(name) { return { connect: function (handler) { handlers[name] = handler; } }; }
@@ -37,6 +39,12 @@ def zoom(qt_app):
 def call(engine, function, *arguments):
     values = [engine.toScriptValue(value) for value in arguments]
     return engine.globalObject().property(function).call(values).toVariant()
+
+
+def title_strip(engine, window, strip, direction):
+    frame, texture, button = window
+    shown = {"geometry": frame, "expandedGeometry": texture, "iconGeometry": button}
+    return call(engine, "titleStripGeometry", shown, strip, direction)
 
 
 def evaluate(engine, script):
@@ -88,14 +96,16 @@ def maximize_window(zoom, *, instant=False):
 
 
 def test_maximize_uses_one_continuous_transform(zoom):
-    assert maximize_window(zoom) == [{
-        "duration": 260,
-        "keepAlive": False,
-        "animations": [
-            {"type": "Size", "from": {"value1": 400, "value2": 300}, "to": {"value1": 640, "value2": 452}},
-            {"type": "Translation", "from": {"value1": -20, "value2": -26}, "to": {"value1": 0, "value2": 0}},
-        ],
-    }]
+    assert maximize_window(zoom) == [
+        {
+            "duration": 260,
+            "keepAlive": False,
+            "animations": [
+                {"type": "Size", "from": {"value1": 400, "value2": 300}, "to": {"value1": 640, "value2": 452}},
+                {"type": "Translation", "from": {"value1": -20, "value2": -26}, "to": {"value1": 0, "value2": 0}},
+            ],
+        }
+    ]
 
 
 def test_xp_instant_maximize_bypasses_a_saved_zoom_animation(zoom):
@@ -145,8 +155,9 @@ def test_minimizing_folds_the_window_into_the_decorations_own_title_bar_height(z
 def test_luna_title_strip_travels_from_the_frame_to_the_center_of_the_task_button(zoom):
     texture = {"x": 90, "y": 40, "width": 420, "height": 320}
     button = {"x": 20, "y": 452, "width": 160, "height": 40}
-    minimized = call(zoom, "titleStripGeometry", FRAME, texture, button, LUNA_TITLE_BAR, True)
-    restored = call(zoom, "titleStripGeometry", FRAME, texture, button, LUNA_TITLE_BAR, False)
+    luna_strip = {"titleHeight": LUNA_TITLE_BAR}
+    minimized = title_strip(zoom, (FRAME, texture, button), luna_strip, MINIMIZING)
+    restored = title_strip(zoom, (FRAME, texture, button), luna_strip, RESTORING)
     assert minimized["uniforms"] == {
         "canvasX": -70,
         "canvasY": 0,
@@ -167,16 +178,16 @@ def test_luna_title_strip_travels_from_the_frame_to_the_center_of_the_task_butto
 
 
 def test_classic_style_moves_the_inset_caption_band_at_the_measured_device_pixel_speed(zoom):
-    uniforms = call(zoom, "titleStripGeometry", FRAME, FRAME, ICON, 18, True, 4)["uniforms"]
+    uniforms = title_strip(zoom, (FRAME, FRAME, ICON), CLASSIC_STRIP, MINIMIZING)["uniforms"]
     assert (uniforms["stripX"], uniforms["stripY"], uniforms["stripWidth"], uniforms["stripHeight"]) == (4, 4, 392, 18)
-    assert call(zoom, "classicStripDuration", uniforms, 1, 3) == 133
-    assert call(zoom, "classicStripDuration", uniforms, 1.25, 3) == 167
-    assert call(zoom, "classicStripDuration", uniforms, 1.25, 4.4) == 114
-    assert call(zoom, "classicStripDuration", {**uniforms, "taskX": 354}, 1, 3) == 133
-    assert call(zoom, "classicStripDuration", {**uniforms, "taskX": 404, "taskY": 4}, 1, 3) == 133
+    assert call(zoom, "classicStripDuration", uniforms, 1, {"speed": 3}) == 133
+    assert call(zoom, "classicStripDuration", uniforms, 1.25, {"speed": 3}) == 167
+    assert call(zoom, "classicStripDuration", uniforms, 1.25, {"speed": 4.4}) == 114
+    assert call(zoom, "classicStripDuration", {**uniforms, "taskX": 354}, 1, {"speed": 3}) == 133
+    assert call(zoom, "classicStripDuration", {**uniforms, "taskX": 404, "taskY": 4}, 1, {"speed": 3}) == 133
 
 
 def test_windows_98_title_strip_caps_long_travel_without_sluggish_high_dpi_motion(zoom):
-    uniforms = call(zoom, "titleStripGeometry", FRAME, FRAME, ICON, 18, True, 4)["uniforms"]
-    assert call(zoom, "classicStripDuration", uniforms, 1.25, 3, 300) == 167
-    assert call(zoom, "classicStripDuration", uniforms, 3, 3, 300) == 300
+    uniforms = title_strip(zoom, (FRAME, FRAME, ICON), CLASSIC_STRIP, MINIMIZING)["uniforms"]
+    assert call(zoom, "classicStripDuration", uniforms, 1.25, {"speed": 3, "maximum": 300}) == 167
+    assert call(zoom, "classicStripDuration", uniforms, 3, {"speed": 3, "maximum": 300}) == 300

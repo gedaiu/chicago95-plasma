@@ -7,6 +7,7 @@ import xml.etree.ElementTree as ElementTree
 import pytest
 from conftest import REPO
 from js_library import call, load_js_library
+from test_install import taskbar_script_written
 
 TASKS_APPLET = REPO / "plasmoids/org.chicago95.tasks/contents"
 
@@ -65,25 +66,9 @@ def test_tasks_applet_stores_the_quick_launch_setting_as_auto_by_default():
     assert (entry.get("type"), entry.findtext(f"{kcfg}default")) == ("String", "auto")
 
 
-def written_by_apply_taskbar(tmp_path, **settings):
-    log = tmp_path / "setup.log"
-    assignments = " ".join(f"{name}={value}" for name, value in settings.items())
-    script = (
-        f'REPO={REPO}; source {REPO}/setup/steps.sh; plasma_script() {{ printf "%s\\n" "$1"; }}; '
-        f"SETUP_IN_PLASMA=1 SETUP_DRY_RUN=0 SETUP_LOG={log} {assignments} apply_taskbar"
-    )
-    subprocess.run(
-        ["bash", "-c", script],
-        timeout=30,
-        env={"PATH": "/usr/bin:/bin", "SETUP_OS_RELEASE": "/dev/null", "HOME": str(tmp_path)},
-        check=False,
-    )
-    return log.read_text()
-
-
 @pytest.mark.parametrize("option", ["yes", "no", "auto"])
 def test_setup_writes_the_quick_launch_option_into_the_task_list(tmp_path, option):
-    written = written_by_apply_taskbar(tmp_path, SETUP_START_MENU_STYLE=1995, SETUP_QUICK_LAUNCH=option)
+    written = taskbar_script_written(tmp_path, f"SETUP_START_MENU_STYLE=1995 SETUP_QUICK_LAUNCH={option}")
 
     assert f"widget.writeConfig('quickLaunch', \"{option}\")" in written
 
@@ -93,9 +78,10 @@ def test_setup_writes_the_quick_launch_option_into_the_task_list(tmp_path, optio
     [("yes", "1995", True), ("no", "2000", False), ("auto", "1995", False), ("auto", "1998", True)],
 )
 def test_an_empty_quick_launch_is_filled_with_the_defaults_only_where_it_shows(tmp_path, option, look, filled):
-    written = written_by_apply_taskbar(tmp_path, SETUP_START_MENU_STYLE=look, SETUP_QUICK_LAUNCH=option)
+    written = taskbar_script_written(tmp_path, f"SETUP_START_MENU_STYLE={look} SETUP_QUICK_LAUNCH={option}")
 
     assert ('"applications:firefox.desktop"' in written) is filled
+    assert ('"applications:chicago95-showdesktop.desktop"' in written) is filled
 
 
 def test_install_takes_the_quick_launch_option_from_its_flag(tmp_path):

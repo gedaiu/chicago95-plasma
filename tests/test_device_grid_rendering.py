@@ -1,4 +1,5 @@
 """Tiny raster checks for shared, device-coordinate UI rendering."""
+
 import math
 
 import pytest
@@ -17,7 +18,7 @@ def test_etched_separator_has_two_unblended_device_rows(scale):
     painter.translate(0.3, 0.7)
     rect = QRect(2, 3, 9, 2)
     bounds = painter.deviceTransform().mapRect(QRectF(rect))
-    left, top, right, bottom = (math.floor(v + .5) for v in bounds.getCoords())
+    left, top, right, bottom = (math.floor(v + 0.5) for v in bounds.getCoords())
     y = top + (bottom - top - 2) // 2
     original = painter.worldTransform()
     paint_etched_separator(painter, rect, dark, light)
@@ -40,18 +41,24 @@ def test_pixel_aligned_task_icon_tracks_moving_ancestors(qt_app, tmp_path):
     from PySide6.QtQuick import QQuickItem, QQuickView
 
     directory = REPO / "plasmoids/org.chicago95.tasks/contents/ui"
+    # The scene reports the icon itself: once QMessageBox.Icon has been used, PySide cannot wrap Kirigami's Icon.
     scene = tmp_path / "icon.qml"
     scene.write_text(f'''import QtQuick
 import "{directory.as_uri()}"
 Item {{
+    id: scene
+    property real iconSize: 16
+    readonly property real pixelScale: icon.pixelScale
+    readonly property point iconOffset: Qt.point(icon.x, icon.y)
+    readonly property real iconSpan: icon.width * icon.scale
     width: 100; height: 50
     Item {{
         objectName: "parentCell"
         x: 2.3; y: 3.7
         PixelAlignedIcon {{
-            objectName: "icon"
+            id: icon
             desiredX: 3.4; desiredY: 2.2
-            width: 16; height: 16
+            width: scene.iconSize; height: scene.iconSize
         }}
     }}
 }}''')
@@ -62,19 +69,18 @@ Item {{
     qt_app.processEvents()
     root = view.rootObject()
     parent = root.findChild(QQuickItem, "parentCell")
-    icon = root.findChild(QQuickItem, "icon")
-    icon.setWidth(13.2)
-    icon.setHeight(13.2)
+    root.setProperty("iconSize", 13.2)
     for x, y in ((2.3, 3.7), (4.6, 8.1), (10.25, 15.75)):
         parent.setX(x)
         parent.setY(y)
         qt_app.processEvents()
-        scale = icon.property("pixelScale")
-        ox = (parent.x() + icon.x()) * scale
-        oy = (parent.y() + icon.y()) * scale
+        scale = root.property("pixelScale")
+        offset = root.property("iconOffset")
+        ox = (parent.x() + offset.x()) * scale
+        oy = (parent.y() + offset.y()) * scale
         assert ox == pytest.approx(round(ox))
         assert oy == pytest.approx(round(oy))
-        span = icon.width() * icon.scale() * scale
+        span = root.property("iconSpan") * scale
         assert span == pytest.approx(round(span))
     view.close()
 
@@ -86,11 +92,18 @@ def test_aero_caption_uses_explicit_output_scale_for_backing_artwork(qt_app):
 
     folder = REPO / "aero/aurorae"
     view = QQuickView()
-    view.setInitialProperties({
-        "artwork": str(folder / "theme/maximize.svg"),
-        "activeWindow": True, "hovered": False, "held": False, "closeButton": False,
-        "width": 40 / 1.5, "height": 20, "outputScale": 1.5,
-    })
+    view.setInitialProperties(
+        {
+            "artwork": str(folder / "theme/maximize.svg"),
+            "activeWindow": True,
+            "hovered": False,
+            "held": False,
+            "closeButton": False,
+            "width": 40 / 1.5,
+            "height": 20,
+            "outputScale": 1.5,
+        }
+    )
     view.setSource(QUrl.fromLocalFile(str(folder / "caption/contents/ui/CaptionFace.qml")))
     assert view.status() == QQuickView.Ready, [error.toString() for error in view.errors()]
     root = view.rootObject()
@@ -104,16 +117,19 @@ def test_aero_caption_uses_explicit_output_scale_for_backing_artwork(qt_app):
     view.close()
 
 
-@pytest.mark.parametrize("theme,dpi,shade", [
-    ("Chicago95", 120, "@border_shade"),
-    ("Chicago95Luna", 120, "#aca899"),
-    ("Chicago95Aero", 144, "#a0a0a0"),
-])
+@pytest.mark.parametrize(
+    "theme,dpi,shade",
+    [
+        ("Chicago95", 120, "@border_shade"),
+        ("Chicago95Luna", 120, "#aca899"),
+        ("Chicago95Aero", 144, "#a0a0a0"),
+    ],
+)
 def test_gtk4_etched_separator_uses_physical_stroke(theme, dpi, shade):
     from gtk_geometry import gtk4_etched_separator_css
 
     css = gtk4_etched_separator_css(theme, dpi)
-    stop, cap = (.5, 1) if theme == "Chicago95Aero" else (1, .8)
+    stop, cap = (0.5, 1) if theme == "Chicago95Aero" else (1, 0.8)
     assert f"{shade} {stop:.6g}px, white {stop:.6g}px" in css
     assert f"background-size: {cap:.6g}px 100%" in css
     if theme == "Chicago95":
@@ -276,7 +292,9 @@ def test_fractional_combo_arrow_press_uses_one_device_pixel(qt_app, rtl):
         assert style.draw_scaled_combo(option, painter)
         painter.end()
         return {
-            (x, y) for y in range(image.height()) for x in range(image.width())
+            (x, y)
+            for y in range(image.height())
+            for x in range(image.width())
             if image.pixelColor(x, y) == QColor("#00a000")
         }
 
@@ -313,8 +331,14 @@ def test_fractional_entry_well_keeps_crisp_rings_and_correct_fill(qt_app, read_o
     option.state = (QStyle.State_Enabled if enabled else QStyle.State_None) | (
         QStyle.State_ReadOnly if read_only else QStyle.State_None
     )
-    for role, value in ((QPalette.Base, "white"), (QPalette.Window, "#c0c0c0"), (QPalette.Dark, "#808080"),
-                        (QPalette.Shadow, "black"), (QPalette.Light, "white"), (QPalette.Midlight, "#dfdfdf")):
+    for role, value in (
+        (QPalette.Base, "white"),
+        (QPalette.Window, "#c0c0c0"),
+        (QPalette.Dark, "#808080"),
+        (QPalette.Shadow, "black"),
+        (QPalette.Light, "white"),
+        (QPalette.Midlight, "#dfdfdf"),
+    ):
         option.palette.setColor(role, QColor(value))
     image = QImage(50, 24, QImage.Format_RGB32)
     image.setDevicePixelRatio(1.25)

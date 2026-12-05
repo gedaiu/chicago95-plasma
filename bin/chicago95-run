@@ -242,8 +242,7 @@ class NativeRunIcon(QLabel):
         transform = painter.deviceTransform()
         scale = transform.m11()
         origin = transform.map(QPointF())
-        painter.translate((round(origin.x()) - origin.x() + 1) / scale,
-                          (round(origin.y()) - origin.y()) / scale)
+        painter.translate((round(origin.x()) - origin.x() + 1) / scale, (round(origin.y()) - origin.y()) / scale)
         painter.scale(1 / scale, 1 / scale)
         painter.drawPixmap(0, 0, self.pixmap())
 
@@ -319,12 +318,10 @@ class LunaRunButton(QPushButton):
         painter.setCompositionMode(QPainter.RasterOp_SourceXorDestination)
         painter.setPen(QPen(self.palette().window().color(), 0))
         dots = [
-            QPointF(column + .5, row + .5)
-            for row in (y, bottom)
-            for column in range(x + (x + row) % 2, right + 1, 2)
+            QPointF(column + 0.5, row + 0.5) for row in (y, bottom) for column in range(x + (x + row) % 2, right + 1, 2)
         ]
         dots.extend(
-            QPointF(column + .5, row + .5)
+            QPointF(column + 0.5, row + 0.5)
             for column in (x, right)
             for row in range(y + 1 + (y + 1 + column) % 2, bottom, 2)
         )
@@ -352,8 +349,13 @@ class LunaRunButton(QPushButton):
         with QPainter(image) as text:
             text.setFont(font)
             style.drawItemText(
-                text, image.rect(), Qt.AlignCenter, option.palette,
-                self.isEnabled(), caption[0], QPalette.ButtonText,
+                text,
+                image.rect(),
+                Qt.AlignCenter,
+                option.palette,
+                self.isEnabled(),
+                caption[0],
+                QPalette.ButtonText,
             )
             if show_mnemonic:
                 paint_mnemonic_underline(text, caption, image.rect(), option.palette.buttonText())
@@ -601,9 +603,8 @@ class RunBehaviour:
         open_label = QLabel("&Open:", body)
         open_label.move(*layout.label_at)
         if native_96dpi:
-            rise = 0 if self.style == "1995" else 1
-            prompt.move(prompt.pos() - QPoint(1, rise))
-            open_label.move(open_label.pos() - QPoint(0, rise + 1))
+            prompt.move(prompt.pos() - QPoint(1, 1))
+            open_label.move(open_label.pos() - QPoint(0, 2))
         elif self.native_font is not None:
             prompt.move(prompt.pos() + QPoint(0 if self.win98_hidpi else 1, -1))
             open_label.move(open_label.pos() - QPoint(0, 2))
@@ -660,15 +661,19 @@ class RunBehaviour:
             arrow = next((root / "aero-down.svg" for root in roots if (root / "aero-down.svg").is_file()), None)
             arrow_rule = (
                 f'QComboBox::down-arrow {{ image: url("{arrow.as_posix()}"); width: 8px; height: 6px; }}'
-                if arrow is not None else ""
+                if arrow is not None
+                else ""
             )
             border = "transparent" if field_type is AeroRunHistoryField else "#b5cfe7"
             top = "transparent" if field_type is AeroRunHistoryField else "#3d7db7"
-            self.field.setStyleSheet(f"""
+            self.field.setStyleSheet(
+                f"""
                 QComboBox {{ background: #ffffff; border: 1px solid {border};
                              border-top-color: {top}; padding-left: 3px; }}
                 QComboBox::drop-down {{ border: none; width: 15px; }}
-            """ + arrow_rule)
+            """
+                + arrow_rule
+            )
             self.field.lineEdit().setFont(body.font())
         self.field.lineEdit().textEdited.connect(self.search)
         self.field.lineEdit().installEventFilter(self)
@@ -745,7 +750,12 @@ class RunBehaviour:
     def eventFilter(self, watched, event):
         if watched is self.field.view():
             if event.type() == QEvent.KeyPress and event.key() in (
-                Qt.Key_Up, Qt.Key_Down, Qt.Key_Home, Qt.Key_End, Qt.Key_PageUp, Qt.Key_PageDown
+                Qt.Key_Up,
+                Qt.Key_Down,
+                Qt.Key_Home,
+                Qt.Key_End,
+                Qt.Key_PageUp,
+                Qt.Key_PageDown,
             ):
                 QTimer.singleShot(0, self, self.preview_history)
             return super().eventFilter(watched, event)
@@ -753,8 +763,10 @@ class RunBehaviour:
             self.accept()
             return True
         if (
-            event.type() == QEvent.KeyPress and event.key() in (Qt.Key_Down, Qt.Key_Up)
-            and event.modifiers() == Qt.NoModifier and self.results.isVisible()
+            event.type() == QEvent.KeyPress
+            and event.key() in (Qt.Key_Down, Qt.Key_Up)
+            and event.modifiers() == Qt.NoModifier
+            and self.results.isVisible()
         ):
             step = 1 if event.key() == Qt.Key_Down else -1
             self.results.setCurrentRow(max(0, min(self.results.count() - 1, self.results.currentRow() + step)))

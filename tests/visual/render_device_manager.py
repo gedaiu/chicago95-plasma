@@ -202,9 +202,20 @@ def capture_aero_branches(window, output):
     strip.save(output)
 
 
-def render(look, scale, output, width=None, height=None, *,
-           refresh_states=False, console_tree_states=False, console_tree_origin=None,
-           aero_branches=False, root_context=False, scan_states=False):
+def render(
+    look,
+    scale,
+    output,
+    width=None,
+    height=None,
+    *,
+    refresh_states=False,
+    console_tree_states=False,
+    console_tree_origin=None,
+    aero_branches=False,
+    root_context=False,
+    scan_states=False,
+):
     import chicago95ui
     from check_capture_scale import configure_offscreen_scale, verify_offscreen_scale
 

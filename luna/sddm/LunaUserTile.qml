@@ -31,7 +31,8 @@ Item {
 
     function enterPassword(firstCharacter) {
         passwordInput.forceActiveFocus();
-        if (firstCharacter) passwordInput.insert(passwordInput.cursorPosition, firstCharacter);
+        if (firstCharacter)
+            passwordInput.insert(passwordInput.cursorPosition, firstCharacter);
     }
 
     signal chosen
@@ -66,8 +67,8 @@ Item {
         source: "../images/welcome-account-panel.svg"
     }
     Rectangle {
-        visible: !tile.lockedAccount
         id: edge
+        visible: !tile.lockedAccount
         objectName: "selectionEdge"
         anchors.fill: parent
         radius: 8 * tile.unit

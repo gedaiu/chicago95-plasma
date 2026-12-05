@@ -40,8 +40,9 @@ parser.add_argument("--light", default="#DFDFDF", help="the outer light line (th
 parser.add_argument("--shadow", default="#808080")
 parser.add_argument("--dark", default="#000000", help="the outer shadow line (#404040 on 2000)")
 parser.add_argument("--dpi", type=int, choices=(96, 120), default=96)
-parser.add_argument("--title-bottom-gap", type=int, choices=(0, 1), default=0,
-                    help="gap below the normal title band in pixels")
+parser.add_argument(
+    "--title-bottom-gap", type=int, choices=(0, 1), default=0, help="gap below the normal title band in pixels"
+)
 parser.add_argument(
     "--gradient-margins",
     default="0,0",

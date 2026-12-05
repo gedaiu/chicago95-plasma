@@ -104,7 +104,8 @@ PlasmoidItem {
     }
     function restyleAeroArrow(arrow) {
         let host = arrow;
-        while (host && !host.hiddenLayout) host = host.parent;
+        while (host && !host.hiddenLayout)
+            host = host.parent;
         if (overflow.item && host) {
             overflow.item.tray = host;
             overflow.item.fitDelegates();

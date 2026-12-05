@@ -47,10 +47,7 @@ def gtk4_modern_indicator_alignment(theme, dpi):
         )
     else:
         return ""
-    return "".join(
-        f"{selector} {{ transform: {device_translate(dpi, x, y)}; }}\n"
-        for selector, x, y in offsets
-    )
+    return "".join(f"{selector} {{ transform: {device_translate(dpi, x, y)}; }}\n" for selector, x, y in offsets)
 
 
 def gtk3_backing_half_pixel(dpi):
@@ -113,7 +110,7 @@ def gtk4_etched_separator_css(theme, dpi):
     elif theme == "Chicago95Aero":
         # GTK allocates one logical pixel to this separator at 150%.
         # Paint its native two-pixel height, retaining the layout slot.
-        stop, cap = .5, 1
+        stop, cap = 0.5, 1
         alignment = "  transform-origin: left top;\n  transform: scaleY(1.333333);\n"
     return f"""
 :not(menu):not(popover):not(paned) > separator.horizontal {{

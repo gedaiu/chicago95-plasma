@@ -1,7 +1,6 @@
 import xml.etree.ElementTree as ET
 
 import pytest
-
 from aero_scrollbar import aero_scrollbar_css, arrow_svg, scrollbar_parts, thumb_svg
 
 
@@ -25,10 +24,10 @@ def test_aero_scrollbar_gtk3_uses_real_steppers_and_gtk4_reserves_end_regions(tm
 
 
 def test_qt_aero_scrollbar_keeps_native_hit_regions(qt_app):
+    from chicago95ui import AeroDeviceStyle
     from PySide6.QtCore import Qt
     from PySide6.QtGui import QImage, QPainter
     from PySide6.QtWidgets import QScrollBar, QStyle, QStyleFactory, QStyleOptionSlider
-    from chicago95ui import AeroDeviceStyle
 
     base = QStyleFactory.create("Fusion")
     style = AeroDeviceStyle(QStyleFactory.create("Fusion"))
@@ -64,9 +63,9 @@ def test_scrollbar_parts_cover_track_and_reverse_actions():
 
 
 def test_qt_aero_scrollbar_scaled_hit_test_matches_drawn_regions(qt_app, monkeypatch):
+    from chicago95ui import AeroDeviceStyle
     from PySide6.QtCore import Qt
     from PySide6.QtWidgets import QScrollBar, QStyle, QStyleFactory, QStyleOptionSlider
-    from chicago95ui import AeroDeviceStyle
 
     monkeypatch.setattr(AeroDeviceStyle, "native_scrollbar_geometry", staticmethod(lambda widget: True))
     style = AeroDeviceStyle(QStyleFactory.create("Fusion"))
@@ -77,8 +76,13 @@ def test_qt_aero_scrollbar_scaled_hit_test_matches_drawn_regions(qt_app, monkeyp
     bar.setValue(25)
     option = QStyleOptionSlider()
     bar.initStyleOption(option)
-    for part in (QStyle.SC_ScrollBarSubLine, QStyle.SC_ScrollBarAddLine, QStyle.SC_ScrollBarSlider,
-                 QStyle.SC_ScrollBarSubPage, QStyle.SC_ScrollBarAddPage):
+    for part in (
+        QStyle.SC_ScrollBarSubLine,
+        QStyle.SC_ScrollBarAddLine,
+        QStyle.SC_ScrollBarSlider,
+        QStyle.SC_ScrollBarSubPage,
+        QStyle.SC_ScrollBarAddPage,
+    ):
         rect = style.subControlRect(QStyle.CC_ScrollBar, option, part, bar)
         assert not rect.isEmpty()
         assert style.hitTestComplexControl(QStyle.CC_ScrollBar, option, rect.center(), bar) == part
@@ -87,10 +91,10 @@ def test_qt_aero_scrollbar_scaled_hit_test_matches_drawn_regions(qt_app, monkeyp
 @pytest.mark.parametrize("vertical", [False, True])
 @pytest.mark.parametrize("rtl,inverted", [(False, False), (True, False), (False, True), (True, True)])
 def test_qt_aero_scrollbar_click_page_and_drag(qt_app, monkeypatch, rtl, inverted, vertical):
+    from chicago95ui import AeroDeviceStyle
     from PySide6.QtCore import QPoint, Qt
     from PySide6.QtTest import QTest
     from PySide6.QtWidgets import QScrollBar, QStyle, QStyleFactory, QStyleOptionSlider
-    from chicago95ui import AeroDeviceStyle
 
     monkeypatch.setattr(AeroDeviceStyle, "native_scrollbar_geometry", staticmethod(lambda widget: True))
     style = AeroDeviceStyle(QStyleFactory.create("Fusion"))

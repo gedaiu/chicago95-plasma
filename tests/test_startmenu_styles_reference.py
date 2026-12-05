@@ -176,9 +176,14 @@ def banner_parts_lengths(image):
 def test_xp_classic_root_labels_and_banner_match_the_original(startmenu, qt_app, tmp_path, monkeypatch):
     from PySide6.QtGui import QFontDatabase
 
-    if not any(QFontDatabase.hasFamily(family) for family in (
-        "Chicago95 Windows XP MS Sans Serif", "Chicago95 Windows 98", "Chicago95 Windows 95",
-    )):
+    if not any(
+        QFontDatabase.hasFamily(family)
+        for family in (
+            "Chicago95 Windows XP MS Sans Serif",
+            "Chicago95 Windows 98",
+            "Chicago95 Windows 95",
+        )
+    ):
         pytest.skip("The 96 DPI MS Sans Serif strike is required")
     style = STYLES["2001"]
     reference = screenshot(style["screenshot"]).crop(style["menu"])
@@ -194,6 +199,7 @@ def test_xp_classic_root_labels_and_banner_match_the_original(startmenu, qt_app,
 
     def banner(image):
         return image.crop((3, image.height - 236, 24, image.height - 3)).tobytes()
+
     assert banner(ours) == banner(reference)
 
 

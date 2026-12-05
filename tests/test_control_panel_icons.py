@@ -78,10 +78,13 @@ def test_control_panel_loads_native_bitmap_frames_for_each_look(qt_app):
         assert QSize(48, 48) in icon.availableSizes(), filename
 
 
-@pytest.mark.parametrize(("name", "detail", "colour"), (
-    ("power-management", (187, 86), "#ff0000"),
-    ("telephony", (145, 85), "#0000ff"),
-))
+@pytest.mark.parametrize(
+    ("name", "detail", "colour"),
+    (
+        ("power-management", (187, 86), "#ff0000"),
+        ("telephony", (145, 85), "#0000ff"),
+    ),
+)
 def test_win98_applet_art_has_separate_fills_and_transparent_corners(qt_app, name, detail, colour):
     artwork = REPO / f"data/control-panel/win98-{name}.svg"
     renderer = QSvgRenderer(str(artwork))

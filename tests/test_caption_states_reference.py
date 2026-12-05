@@ -126,9 +126,7 @@ def caption_reference(look):
 
 
 @pytest.mark.parametrize("look", LOOKS)
-@pytest.mark.parametrize(
-    ("state", "index"), [(state, index) for state in STATES for index in state_buttons(state)]
-)
+@pytest.mark.parametrize(("state", "index"), [(state, index) for state in STATES for index in state_buttons(state)])
 def test_caption_svg_matches_windows_reference(caption_themes, exact_original, look, state, index):
     sheet = caption_reference(look)
     button = "restore" if state == "restore" else BUTTONS[index]

@@ -8,7 +8,15 @@ from PIL import Image
 
 
 def compare(
-    original, actual, output, mask=None, *, record_metrics=False, tolerance=None, approval=None, assert_match=True,
+    original,
+    actual,
+    output,
+    mask=None,
+    *,
+    record_metrics=False,
+    tolerance=None,
+    approval=None,
+    assert_match=True,
     dpi=None,
 ):
     if dpi is not None and dpi[0] != dpi[1]:
@@ -53,20 +61,26 @@ def compare(
         panel.save(output)
     if record_metrics:
         staging = metrics_path.with_suffix(".tmp")
-        staging.write_text(json.dumps({
-            **({"reference_dpi": dpi[0], "rendered_dpi": dpi[1]} if dpi is not None else {}),
-            "reference_size": reference_size,
-            "rendered_size": rendered_size,
-            "changed_pixels": changed,
-            "compared_pixels": total,
-            "mean_rgb_error": mean_error,
-            **({"pixels_over_tolerance": remaining} if has_policy else {}),
-        }) + "\n")
+        staging.write_text(
+            json.dumps(
+                {
+                    **({"reference_dpi": dpi[0], "rendered_dpi": dpi[1]} if dpi is not None else {}),
+                    "reference_size": reference_size,
+                    "rendered_size": rendered_size,
+                    "changed_pixels": changed,
+                    "compared_pixels": total,
+                    "mean_rgb_error": mean_error,
+                    **({"pixels_over_tolerance": remaining} if has_policy else {}),
+                }
+            )
+            + "\n"
+        )
         staging.replace(metrics_path)
     if assert_match and (remaining or geometry):
         region = " in the top-left overlap" if geometry else ""
         result = (
-            f"{changed}/{total} pixels differ" if not has_policy
+            f"{changed}/{total} pixels differ"
+            if not has_policy
             else f"{remaining}/{total} pixels exceed tolerance ({changed} differ)"
         )
         pytest.fail(

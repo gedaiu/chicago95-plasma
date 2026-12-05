@@ -20,7 +20,7 @@ def classic_top_tab_face(assets, colours=DEFAULT_BEVEL):
         f'  <path fill="{colours["light"]}" d="M2 1h5v1H2z M1 2h1v4H1z"/>\n'
         f'  <path fill="{colours["shadow"]}" d="M7 2h1v4H7z"/>\n'
         f'  <path fill="{colours["dark"]}" d="M7 1h1v1H7z M8 2h1v4H8z"/>\n'
-        '</svg>\n'
+        "</svg>\n"
     )
     return image
 

@@ -23,8 +23,7 @@ Rectangle {
     // rounded to whole screen pixels, so its lines stay crisp, as Winamp's Double Size does.
     property real configuredScale: 0
     // Some greeters expose the integer backing scale even on a fractional output.
-    property real screenScale: configuredScale % 1 && Screen.devicePixelRatio % 1 === 0
-        ? configuredScale : Screen.devicePixelRatio
+    property real screenScale: configuredScale % 1 && Screen.devicePixelRatio % 1 === 0 ? configuredScale : Screen.devicePixelRatio
     property color faceColor: modern ? "#d4d0c8" : "#c0c0c0"
     readonly property real pixelScale: Math.max(1, Math.round(screenScale)) / screenScale
     readonly property real dialogScale: modern ? 1 : pixelScale
@@ -33,16 +32,20 @@ Rectangle {
     property bool dialogFonts: false
     property url gradientSource
     readonly property bool useStrike: modern && dialogFonts && screenScale === 1.25
-    FontLoader { id: dialogRegular; source: root.useStrike ? "Dialog120-Regular.ttf" : "" }
-    FontLoader { source: root.useStrike ? "Dialog120-Bold.ttf" : "" }
-    FontLoader { id: messageFont; source: root.useStrike ? "Dialog120-Message.ttf" : "" }
+    FontLoader {
+        id: dialogRegular
+        source: root.useStrike ? "Dialog120-Regular.ttf" : ""
+    }
+    FontLoader {
+        source: root.useStrike ? "Dialog120-Bold.ttf" : ""
+    }
+    FontLoader {
+        id: messageFont
+        source: root.useStrike ? "Dialog120-Message.ttf" : ""
+    }
     readonly property string messageFamily: useStrike && messageFont.status === FontLoader.Ready ? messageFont.name : fontFamily
-    readonly property string fontFamily: useStrike && dialogRegular.status === FontLoader.Ready
-        ? dialogRegular.name : xpClassic
-        ? (Qt.fontFamilies().includes("Tahoma") ? "Tahoma" : "Liberation Sans") : modern ? (Qt.fontFamilies().includes("Chicago95 Windows 2000 Tahoma") ? "Chicago95 Windows 2000 Tahoma" : "Tahoma")
-        : large9x ? "Chicago95 Windows 98 120 DPI" : "Chicago95 Windows 95"
-    readonly property string lockedAccount: userName
-        ? (hostName ? hostName + "\\" + userName + (!xpClassic && fullName ? " (" + fullName + ")" : "") : userName) : "the user who locked it"
+    readonly property string fontFamily: useStrike && dialogRegular.status === FontLoader.Ready ? dialogRegular.name : xpClassic ? (Qt.fontFamilies().includes("Tahoma") ? "Tahoma" : "Liberation Sans") : modern ? (Qt.fontFamilies().includes("Chicago95 Windows 2000 Tahoma") ? "Chicago95 Windows 2000 Tahoma" : "Tahoma") : large9x ? "Chicago95 Windows 98 120 DPI" : "Chicago95 Windows 95"
+    readonly property string lockedAccount: userName ? (hostName ? hostName + "\\" + userName + (!xpClassic && fullName ? " (" + fullName + ")" : "") : userName) : "the user who locked it"
 
     signal passwordEntered(string password)
 
@@ -75,9 +78,9 @@ Rectangle {
     Component.onCompleted: focusPassword()
 
     Bevel {
+        id: dialog
         edge: root.modern ? root.pixelScale : 1
         face: root.faceColor
-        id: dialog
         objectName: "lockDialog"
         modern: root.modern
         enabled: !message.visible
@@ -104,9 +107,7 @@ Rectangle {
             captionColor: message.visible ? root.faceColor : "white"
             title: root.title
             family: root.fontFamily
-            pinned: root.modern
-                ? (message.visible ? "#808080,#c0c0c0" : "#0a246a,#a6caf0")
-                : message.visible ? "#808080" : "#000080"
+            pinned: root.modern ? (message.visible ? "#808080,#c0c0c0" : "#0a246a,#a6caf0") : message.visible ? "#808080" : "#000080"
         }
 
         Rectangle {
@@ -186,9 +187,12 @@ Rectangle {
             width: dialog.width - x - (root.modern ? 12 : 90)
             wrapMode: Text.WordWrap
             lineHeight: 1.0
-            text: root.modern ? "This computer is in use and has been locked."
-                : "Type your screen saver password:"
-            TextMetrics { id: mnemonic; font: promptText.font; text: "T" }
+            text: root.modern ? "This computer is in use and has been locked." : "Type your screen saver password:"
+            TextMetrics {
+                id: mnemonic
+                font: promptText.font
+                text: "T"
+            }
             Rectangle {
                 visible: !root.modern
                 y: root.large9x ? 14 : 12
@@ -222,14 +226,24 @@ Rectangle {
             anchors.verticalCenterOffset: root.useStrike ? -0.8 : 0
             anchors.verticalCenter: userField.verticalCenter
             text: "User name:"
-            Rectangle { x: -0.8; width: 6.4; height: root.pixelScale; y: parent.baselineOffset + 0.4; color: parent.color }
-            Shortcut { sequence: "Alt+U"; enabled: root.modern && dialog.enabled; onActivated: userField.input.forceActiveFocus() }
+            Rectangle {
+                x: -0.8
+                width: 6.4
+                height: root.pixelScale
+                y: parent.baselineOffset + 0.4
+                color: parent.color
+            }
+            Shortcut {
+                sequence: "Alt+U"
+                enabled: root.modern && dialog.enabled
+                onActivated: userField.input.forceActiveFocus()
+            }
         }
 
         ClassicField {
+            id: userField
             edge: root.modern ? root.pixelScale : 1
             face: root.faceColor
-            id: userField
             visible: root.modern
             modern: root.modern
             family: root.fontFamily
@@ -249,14 +263,24 @@ Rectangle {
             visible: root.modern
             anchors.verticalCenter: passwordField.verticalCenter
             text: "Password:"
-            Rectangle { x: -0.8; width: 5.6; height: root.pixelScale; y: parent.baselineOffset + 0.4; color: parent.color }
-            Shortcut { sequence: "Alt+P"; enabled: root.modern && dialog.enabled; onActivated: root.focusPassword() }
+            Rectangle {
+                x: -0.8
+                width: 5.6
+                height: root.pixelScale
+                y: parent.baselineOffset + 0.4
+                color: parent.color
+            }
+            Shortcut {
+                sequence: "Alt+P"
+                enabled: root.modern && dialog.enabled
+                onActivated: root.focusPassword()
+            }
         }
 
         ClassicField {
+            id: passwordField
             edge: root.modern ? root.pixelScale : 1
             face: root.faceColor
-            id: passwordField
             objectName: "lockPassword"
             lockEntry: true
             modern: root.modern
@@ -306,9 +330,9 @@ Rectangle {
     }
 
     Bevel {
+        id: message
         edge: root.modern ? root.pixelScale : 1
         face: root.faceColor
-        id: message
         objectName: "lockMessage"
         modern: root.modern
         visible: false
@@ -379,24 +403,20 @@ Rectangle {
             lineHeightMode: root.useStrike || root.large9x ? Text.FixedHeight : Text.ProportionalHeight
             width: message.width - x - (root.modern ? 12 : 6)
             wrapMode: Text.WordWrap
-            text: root.modern
-                ? "The password is incorrect.  Please retype your password.  Letters in passwords must be typed using the correct case."
-                    + (root.xpClassic ? "" : "  Make sure that Caps Lock is not accidentally on.")
-                : "The password that you typed is not correct. Try typing it again."
+            text: root.modern ? "The password is incorrect.  Please retype your password.  Letters in passwords must be typed using the correct case." + (root.xpClassic ? "" : "  Make sure that Caps Lock is not accidentally on.") : "The password that you typed is not correct. Try typing it again."
         }
 
         ClassicButton {
+            id: messageOk
             edge: root.modern ? root.pixelScale : 1
             face: root.faceColor
-            id: messageOk
             objectName: "lockMessageOk"
             modern: root.modern
             family: root.messageFamily
             isDefault: true
             anchors.horizontalCenter: parent.horizontalCenter
             anchors.horizontalCenterOffset: root.modern ? -0.8 : 0
-            y: root.modern ? Math.max(77.6, messageText.y + messageText.implicitHeight + 9)
-                           : message.height - (root.large9x ? 45 : 37)
+            y: root.modern ? Math.max(77.6, messageText.y + messageText.implicitHeight + 9) : message.height - (root.large9x ? 45 : 37)
             width: root.modern ? 80 : root.large9x ? 100 : 75
             height: root.modern ? 24 : root.large9x ? 28 : 23
             captionOffset: root.modern || root.large9x ? 0 : -1

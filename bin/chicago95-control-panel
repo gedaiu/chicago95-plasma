@@ -51,9 +51,9 @@ from PySide6.QtCore import (
     Signal,
 )
 from PySide6.QtGui import (
-    QBrush,
     QAction,
     QActionGroup,
+    QBrush,
     QColor,
     QFont,
     QFontDatabase,
@@ -3244,8 +3244,9 @@ class AppearancePreview(QWidget):
         scale = transform.m11()
         origin = transform.map(QPointF())
         right = transform.map(QPointF(self.width(), 0)).x()
-        painter.translate((round(right) - preview.width() - origin.x()) / scale,
-                          (round(origin.y()) - origin.y()) / scale)
+        painter.translate(
+            (round(right) - preview.width() - origin.x()) / scale, (round(origin.y()) - origin.y()) / scale
+        )
         painter.scale(1 / scale, 1 / scale)
         face, black, white, shadow = self.face(), QColor(Qt.black), QColor(Qt.white), QColor("#808080")
 
@@ -3309,8 +3310,12 @@ class AppearancePreview(QWidget):
         title(QRect(14, 14, 423, 23), "Inactive Window", self.inactive, 3, 16, 30, face)
         raised(QRect(14, 38, 454, 168), frame=True)
         active = QRect(18, 42, 446, 23)
-        self.active_title = QRect(round(active.x() / scale), round(active.y() / scale),
-                                  round(active.width() / scale), round(active.height() / scale))
+        self.active_title = QRect(
+            round(active.x() / scale),
+            round(active.y() / scale),
+            round(active.width() / scale),
+            round(active.height() / scale),
+        )
         title(active, "Active Window", self.active, 3, 20, 58, white)
 
         selected = QRect(143, 66, 67, 22) if self.look == "2000" else QRect(149, 66, 70, 22)
@@ -3322,8 +3327,12 @@ class AppearancePreview(QWidget):
         text("Normal", 26, 81, black)
         text("Disabled", 87, 82, white)
         text("Disabled", 86, 81, shadow)
-        text("Selected", selected.left() + 8, 81,
-             black if self.look != "1995" else self.palette().highlightedText().color())
+        text(
+            "Selected",
+            selected.left() + 8,
+            81,
+            black if self.look != "1995" else self.palette().highlightedText().color(),
+        )
 
         client = QRect(18, 89, 446, 113)
         bevel(client, shadow, white)
@@ -3336,8 +3345,9 @@ class AppearancePreview(QWidget):
             raised(QRect(track.left(), y, 20, 20), frame=True)
             for row in range(5):
                 half_width = 4 - row if down else row
-                painter.fillRect(track.left() + 9 - half_width, y + (8 if down else 7) + row,
-                                 2 * half_width + 1, 1, black)
+                painter.fillRect(
+                    track.left() + 9 - half_width, y + (8 if down else 7) + row, 2 * half_width + 1, 1, black
+                )
         text("Window Text", 22, 109, black, system=True)
 
         raised(QRect(22, 145, 288, 87), frame=True)
@@ -3475,7 +3485,9 @@ class AppearancePreview(QWidget):
         if font := self.native_win9x_font():
             chicago95ui.paint_win9x_bitmap_text(painter, "Message Text", font, rect.left() + 5, rect.top() + 33.5)
         else:
-            painter.drawText(rect.adjusted(8, 4 + self.TITLE_HEIGHT + 4, 0, 0), Qt.AlignTop | Qt.AlignLeft, "Message Text")
+            painter.drawText(
+                rect.adjusted(8, 4 + self.TITLE_HEIGHT + 4, 0, 0), Qt.AlignTop | Qt.AlignLeft, "Message Text"
+            )
         if self.look == "1998" or self.classic_sheet:
             button = QRect(rect.left() + 70, rect.bottom() - 29, 72, 24)
             if self.classic_sheet:
@@ -3917,8 +3929,12 @@ class ClassicAppletDelegate(QStyledItemDelegate):
         view = self.parent()
         xp = self.xp_classic or self.xp_luna
         look = "2001" if xp else "2000"
-        native_caption = ((self.win2000 or xp) and view.viewMode() == QListView.IconMode
-                          and scale == 1.25 and item.font.family() == chicago95ui.NT_CLASSIC_FONT_FAMILIES[look])
+        native_caption = (
+            (self.win2000 or xp)
+            and view.viewMode() == QListView.IconMode
+            and scale == 1.25
+            and item.font.family() == chicago95ui.NT_CLASSIC_FONT_FAMILIES[look]
+        )
         caption = item.text
         if native_caption:
             item.text = ""
@@ -3960,8 +3976,12 @@ class ClassicAppletDelegate(QStyledItemDelegate):
                 font.setKerning(False)
             caption_gap = 6 if xp else 3
             self.paint_device_caption(
-                painter, caption, font,
-                left + side / 2, top + side + caption_gap, round(view.gridSize().width() * scale),
+                painter,
+                caption,
+                font,
+                left + side / 2,
+                top + side + caption_gap,
+                round(view.gridSize().width() * scale),
                 item.palette.text().color(),
             )
             painter.restore()
@@ -4232,6 +4252,7 @@ class PropertiesPage(QWidget):
 
                 self.tabs.currentChanged.connect(focus_scheme)
             if xp_display and name == "Settings":
+
                 def queue_slider_focus(_index, slider=tab.screen_area.slider):
                     def focus_slider():
                         if slider.isVisible():
@@ -5239,8 +5260,7 @@ def appearance_tab(settings, actions, *, luna_sheet=False):
         if compact:
             for combo in (font, sizes, colours):
                 combo.setFixedHeight(19)
-        font_row.addLayout(appearance_column("&Font:", font, 208, indent=0,
-                                              label_enabled=True if win9x else None))
+        font_row.addLayout(appearance_column("&Font:", font, 208, indent=0, label_enabled=True if win9x else None))
         font_row.addLayout(appearance_column("Size:", sizes, 60))
         font_row.addLayout(appearance_column("Color:", colours, 44))
         style_row = QHBoxLayout()
@@ -5361,7 +5381,11 @@ def arrange_luna_appearance(tab, controls):
     tab.outer.setContentsMargins(14, 8, 13, 11)
     tab.outer.setSpacing(12)
     tab.windows_style = chicago95ui.classic_combo(QComboBox())
-    for label, value in (("Windows Classic style", "classic"), ("Windows XP style", "luna"), ("Windows 7 style", "aero")):
+    for label, value in (
+        ("Windows Classic style", "classic"),
+        ("Windows XP style", "luna"),
+        ("Windows 7 style", "aero"),
+    ):
         tab.windows_style.addItem(label, value)
     tab.windows_style.setCurrentIndex(controls.currentIndex())
     controls.currentIndexChanged.connect(tab.windows_style.setCurrentIndex)
@@ -5379,7 +5403,11 @@ def arrange_luna_appearance(tab, controls):
 
     choices = QVBoxLayout()
     choices.setSpacing(11)
-    for caption, combo in (("&Windows and buttons:", tab.windows_style), ("&Color scheme:", colours), ("&Font size:", sizes)):
+    for caption, combo in (
+        ("&Windows and buttons:", tab.windows_style),
+        ("&Color scheme:", colours),
+        ("&Font size:", sizes),
+    ):
         combo.setFixedHeight(19)
         choices.addLayout(appearance_column(caption, combo, 210))
     buttons = QVBoxLayout()
@@ -5796,7 +5824,7 @@ class LunaDisplayThemePreview(DesktopThemePreview):
         painter.setPen(QColor("#aca896"))
         painter.drawRect(frame.adjusted(0, 0, -1, -1))
 
-        window = QRect(26, 26, round(bounds.width() * .71), round(bounds.height() * .65))
+        window = QRect(26, 26, round(bounds.width() * 0.71), round(bounds.height() * 0.65))
         self.sample.window(painter, window, "Active Window", PALETTE["title_active"], 3, True)
         self.sample.sheet_window_text(painter, window)
         themed_icon(("user-trash",)).paint(painter, QRect(bounds.right() - 41, bounds.bottom() - 32, 24, 24))
@@ -6876,7 +6904,8 @@ class ControlPanel(QMainWindow):
             art_by_applet = WIN95_APPLET_ART if self.win95 else WIN98_APPLET_ART if self.win98 else WIN2000_APPLET_ART
             delegate = (
                 Win9xAppletDelegate(view, art_by_applet, self.win9x_look)
-                if self.win9x_look else ClassicAppletDelegate(view, art_by_applet, win2000=self.win2000)
+                if self.win9x_look
+                else ClassicAppletDelegate(view, art_by_applet, win2000=self.win2000)
             )
             view.setItemDelegate(delegate)
             view.setSelectionMode(QListView.ExtendedSelection)
@@ -6981,7 +7010,8 @@ class ControlPanel(QMainWindow):
             menu_height = XP_LUNA_MENU_HEIGHT
         self.menu_style = (
             MenuBandStyle("Windows", item_height=menu_height, win2000=self.win2000, win9x_look=self.win9x_look)
-            if compact_menu else chrome.menu_style()
+            if compact_menu
+            else chrome.menu_style()
         )
         if self.win2000:
             self.menu_bar.setFont(chicago95ui.ui_font(11, look="2000"))
@@ -7030,7 +7060,9 @@ class ControlPanel(QMainWindow):
         layout = QVBoxLayout(self.header)
         layout.setContentsMargins(0, 0, 0, 0)
         layout.setSpacing(0)
-        header_band = functools.partial(HeaderBand, inset=9 if self.win98 else 6) if compact_menu else chrome.header_band
+        header_band = (
+            functools.partial(HeaderBand, inset=9 if self.win98 else 6) if compact_menu else chrome.header_band
+        )
         for band in (
             header_band(self.menu_bar, menu_height, trailing=self.logo_box),
             header_band(self.toolbar, self.toolbar.height()),
@@ -7758,10 +7790,7 @@ class ControlPanel(QMainWindow):
             names = PAGE_TABS[applet_name]
             if applet_name == "Display" and settings.get("LOOK") == "1995" and is_classic_display(settings):
                 names = (*(name for name in names if name != "Effects"), "Effects")
-            tabs = [
-                (tab_name, build_tab(applet_name, tab_name, settings, self.actions))
-                for tab_name in names
-            ]
+            tabs = [(tab_name, build_tab(applet_name, tab_name, settings, self.actions)) for tab_name in names]
         return PropertiesPage(applet_name, tabs, self.apply_changes)
 
     def navigate(self, page):

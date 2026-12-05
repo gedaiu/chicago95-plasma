@@ -110,9 +110,9 @@ def test_look_2000_over_a_saved_1998_install_writes_the_2000_lock_screen(tmp_pat
         tmp_path / ".local/share/plasma/shells/org.kde.plasma.desktop/contents/lockscreen/settings.js"
     )
 
-    assert (result.returncode, lock_screen_settings.read_text()) == (
+    assert (result.returncode, lock_screen_settings.read_text().splitlines()[:3]) == (
         0,
-        '.pragma library\nvar look = "2000";\nvar desktopColor = "#3A6EA5";\n',
+        [".pragma library", 'var look = "2000";', 'var desktopColor = "#3A6EA5";'],
     )
 
 

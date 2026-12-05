@@ -3,13 +3,12 @@
 import xml.etree.ElementTree as ET
 
 import pytest
-
 from aero_progress import FILL, TROUGH, VERTICAL_FILL, VERTICAL_TROUGH, aero_progress_css, css_gradient, progress_svg
 
 NS = {"svg": "http://www.w3.org/2000/svg"}
 
 
-@pytest.mark.parametrize("fraction,expected", [(0, 0), (.5, 56), (1, 112)])
+@pytest.mark.parametrize("fraction,expected", [(0, 0), (0.5, 56), (1, 112)])
 def test_progress_fill_keeps_native_frame_and_variable_width(fraction, expected):
     root = ET.fromstring(progress_svg(114, 27, fraction))
     rects = root.findall("svg:rect", NS)
@@ -25,7 +24,7 @@ def test_progress_fill_keeps_native_frame_and_variable_width(fraction, expected)
 
 
 def test_progress_inverted_fill_begins_at_trailing_edge():
-    root = ET.fromstring(progress_svg(114, 27, .5, inverted=True))
+    root = ET.fromstring(progress_svg(114, 27, 0.5, inverted=True))
     fill = next(rect for rect in root.findall("svg:rect", NS) if rect.get("fill") == "url(#fill)")
     assert fill.get("x") == "57"
 
@@ -39,7 +38,7 @@ def test_gtk_progress_shares_native_gradients_with_svg():
 
 
 def test_progress_shadows_are_fixed_width_scalable_gradients():
-    root = ET.fromstring(progress_svg(207, 27, .5))
+    root = ET.fromstring(progress_svg(207, 27, 0.5))
     rects = root.findall("svg:rect", NS)
     fill_shadow = [r for r in rects if r.get("fill", "").startswith("url(#fillShade")]
     assert len(fill_shadow) == 2
@@ -48,7 +47,7 @@ def test_progress_shadows_are_fixed_width_scalable_gradients():
 
 
 def test_progress_end_shades_do_not_overlap_on_short_fill():
-    root = ET.fromstring(progress_svg(114, 27, .03))
+    root = ET.fromstring(progress_svg(114, 27, 0.03))
     rects = root.findall("svg:rect", NS)
     fill = next(r for r in rects if r.get("fill") == "url(#fill)")
     shadows = [r for r in rects if r.get("fill", "").startswith("url(#fillShade")]

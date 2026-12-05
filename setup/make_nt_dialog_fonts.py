@@ -25,8 +25,13 @@ def make_dialog_fonts(destination, edition):
     # Native GetGlyphOutlineW(GGO_BITMAP) strikes for glyphs where FreeType and
     # the GDI monochrome rasterizer differ. Apply only to the measured font version.
     return make_tahoma_strike(
-        sources[0], destination / "Dialog120-Message.ttf", f"Chicago95 Windows {edition} Message Unlock Dialog",
-        14, False, dialog=True, native_glyphs=native_strike(sources[0], "tahoma-message-strikes.json"),
+        sources[0],
+        destination / "Dialog120-Message.ttf",
+        f"Chicago95 Windows {edition} Message Unlock Dialog",
+        14,
+        False,
+        dialog=True,
+        native_glyphs=native_strike(sources[0], "tahoma-message-strikes.json"),
     )
 
 

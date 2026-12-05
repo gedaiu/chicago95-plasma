@@ -206,7 +206,12 @@ def test_the_after_log_on_preview_of_an_xp_welcome_login_is_the_welcome_screen(c
     preview = preview_of(control_panel, "Boot Screen", "Booting Screen", index=1)
     preview.refresh({"LOOK": "luna", "LOGIN_STYLE": "luna", "BOOT_STYLE": "luna"})
     qt_app.processEvents()
-    assert (errors(preview), "Loading your personal settings..." in shown_texts(preview.dialog())) == ([], True)
+    welcome = preview.dialog()
+    assert (errors(preview), welcome.property("welcome"), shown_texts(welcome)[-1]) == (
+        [],
+        True,
+        "Starting session manager...",
+    )
 
 
 def test_the_after_log_on_preview_takes_the_desktop_colour_chosen(control_panel, qt_app):

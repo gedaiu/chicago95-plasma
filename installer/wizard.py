@@ -22,7 +22,8 @@ from model import (
     plan,
     validate,
 )
-from chicago95distro import read_os_release
+
+from chicago95distro import read_os_release  # isort: skip  (model puts lib/ on the import path)
 from previews import render, sound_url
 from PySide6.QtCore import QProcess, QProcessEnvironment, QSignalBlocker, Qt
 from PySide6.QtGui import QBrush, QColor, QFont, QFontDatabase, QIcon, QPainter, QPalette, QPen, QPixmap

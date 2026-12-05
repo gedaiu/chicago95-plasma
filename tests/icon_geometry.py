@@ -64,7 +64,7 @@ def circular_arcs(svg, element_id):
         raise ValueError(f"{element_id} arcs must share both endpoints")
     radii, sweeps = [], []
     for i in (4, 12):
-        rx, ry, _rotation, large, sweep = map(float, tokens[i:i+5])
+        rx, ry, _rotation, large, sweep = map(float, tokens[i : i + 5])
         if rx != ry or chord >= 2 * rx or chord == 0 or large not in (0, 1) or sweep not in (0, 1):
             raise ValueError(f"{element_id} must use valid circular arcs")
         radii.append(rx)
@@ -76,8 +76,8 @@ def circular_arcs(svg, element_id):
 
 def crop(image, box):
     with Image.open(image) as source:
-        source = source.convert("RGBA")
-        return np.asarray(source.crop(box) if box else source)
+        pixels = source.convert("RGBA")
+        return np.asarray(pixels.crop(box) if box else pixels)
 
 
 def colour_mask(image, colours):
@@ -98,7 +98,7 @@ def edge(mask, scan):
             width = int(positions[-1] - positions[0] + 1)
             if width != positions.size:
                 raise ValueError("Select a crop containing one contiguous edge per scanline")
-            centers.append((row + .5, positions.mean() + .5))
+            centers.append((row + 0.5, positions.mean() + 0.5))
             widths.append(width)
     if len(centers) < 2:
         raise ValueError("Select at least two scanlines through the edge")
@@ -108,7 +108,7 @@ def edge(mask, scan):
     return {
         "angle_degrees": round(angle, 3),
         "normal_width_px": round(np.median(widths) / np.hypot(1, slope), 3),
-        "center_residual_px": round(np.sqrt(np.mean((offset - axis * slope - intercept)**2)), 3),
+        "center_residual_px": round(np.sqrt(np.mean((offset - axis * slope - intercept) ** 2)), 3),
         "scanlines": len(centers),
     }
 
@@ -119,23 +119,25 @@ def crescent(mask):
     if len(occupied) < 5:
         raise ValueError("Select a crescent with at least five foreground pixels")
     (top, left), (bottom, right) = occupied.min(0), occupied.max(0)
-    y, x = np.mgrid[top-2:bottom+3, left-2:right+3]
+    y, x = np.mgrid[top - 2 : bottom + 3, left - 2 : right + 3]
     y, x = y.ravel(), x.ravel()
     # Include a transparent margin when the selected region ends at the artwork edge.
-    foreground = np.pad(mask, 2)[y+2, x+2]
+    foreground = np.pad(mask, 2)[y + 2, x + 2]
     span = bottom - top + 1
     cy, cx = (top + bottom + 1) / 2, left + span / 2
-    fit = np.array([[cx, cy, span / 2, right + 1., cy, span * .45]])
+    fit = np.array([[cx, cy, span / 2, right + 1.0, cy, span * 0.45]])
     rng = np.random.default_rng(58)
-    for step in (1, .5, .25, .125, .06, .03, .015):
+    for step in (1, 0.5, 0.25, 0.125, 0.06, 0.03, 0.015):
         candidates = fit[rng.integers(0, len(fit), size=8_000)] + rng.normal(size=(8_000, 6)) * step * span / 6
         candidates = np.concatenate((fit, candidates))
         ox, oy, radius, ix, iy, cutout = candidates.T[..., None]
         distance = np.hypot(ox - ix, oy - iy)[:, 0]
-        signed = np.minimum(radius - np.hypot(x+.5-ox, y+.5-oy), np.hypot(x+.5-ix, y+.5-iy) - cutout)
+        signed = np.minimum(
+            radius - np.hypot(x + 0.5 - ox, y + 0.5 - oy), np.hypot(x + 0.5 - ix, y + 0.5 - iy) - cutout
+        )
         margins = np.where(foreground, signed, -signed)
         valid = (distance < radius[:, 0] + cutout[:, 0]) & (distance > abs(radius[:, 0] - cutout[:, 0]))
-        cost = np.square(np.maximum(.12 - margins, 0)).sum(1) + 100 * ~valid
+        cost = np.square(np.maximum(0.12 - margins, 0)).sum(1) + 100 * ~valid
         selected = np.argsort(cost)[:20]
         fit = candidates[selected]
     return {

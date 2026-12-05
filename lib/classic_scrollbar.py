@@ -22,7 +22,6 @@ def arrow_points_120(direction):
     for depth in range(4, -1, -1):
         points.extend(((depth + 1, 5 + depth), (depth, 5 + depth)))
     return [
-        (offset + (5 - x if forward else x), 6 + y) if horizontal
-        else (6 + y, offset + (5 - x if forward else x))
+        (offset + (5 - x if forward else x), 6 + y) if horizontal else (6 + y, offset + (5 - x if forward else x))
         for x, y in points
     ]

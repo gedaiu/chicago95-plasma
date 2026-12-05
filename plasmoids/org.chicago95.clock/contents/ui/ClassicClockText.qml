@@ -5,8 +5,7 @@ Text {
     property string look: "1995"
     property string formattedTime
     property bool luna: false
-    readonly property string nativeFont: ClassicFonts.nativeFamily(look,
-        Window.window?.devicePixelRatio ?? Screen.devicePixelRatio, Qt.fontFamilies())
+    readonly property string nativeFont: ClassicFonts.nativeFamily(look, Window.window?.devicePixelRatio ?? Screen.devicePixelRatio, Qt.fontFamilies())
 
     // The imported Classic faces place their baseline two rows lower in Qt.
     y: luna ? 8 : (look === "2001" ? 8 : 9) - (nativeFont ? 2 : 0)

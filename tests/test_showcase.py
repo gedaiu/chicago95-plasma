@@ -295,3 +295,64 @@ def test_readme_shows_the_windows_7_showcase_and_the_image_exists():
         True,
         True,
     )
+
+
+def test_comparison_report_omits_the_luna_taskbar_and_says_so_where_ksvg_is_not_installed():
+    program = r"""
+import sys
+from pathlib import Path
+sys.path[:0] = [str(Path.cwd() / "tests"), str(Path.cwd() / "tests/luna")]
+import render_report as report
+import luna_render
+
+luna_render.QML_ROOTS = []
+print(report.luna_taskbar_section(None, None, Path(sys.argv[1])))
+"""
+    result = subprocess.run(
+        [sys.executable, "-c", program, str(REPO / "unused")],
+        cwd=REPO,
+        capture_output=True,
+        text=True,
+        check=False,
+        timeout=60,
+    )
+
+    assert (result.returncode, result.stdout.splitlines()) == (
+        0,
+        ["luna: taskbar omitted: KSvg's QML module is not installed", "{}"],
+    ), result.stderr
+
+
+def test_shell_modules_missing_from_the_import_paths_are_named(tmp_path):
+    from showcase import missing_shell_modules
+
+    (tmp_path / "org/kde/ksvg").mkdir(parents=True)
+
+    assert missing_shell_modules([str(tmp_path)]) == ["org.kde.kirigami"]
+
+
+def test_showcases_are_omitted_with_a_notice_where_plasma_s_shell_modules_are_not_installed(tmp_path):
+    program = r"""
+import sys
+from pathlib import Path
+sys.path.insert(0, str(Path.cwd() / "tests"))
+import render_report
+import showcase
+
+showcase.missing_shell_modules = lambda paths: ["org.kde.ksvg", "org.kde.kirigami"]
+render_report.main(Path(sys.argv[1]), ["1995", "aero"])
+print(sorted(path.name for path in Path(sys.argv[1]).iterdir()))
+"""
+    result = subprocess.run(
+        [sys.executable, "-c", program, str(tmp_path / "report")],
+        cwd=REPO,
+        capture_output=True,
+        text=True,
+        check=False,
+        timeout=60,
+    )
+
+    assert (result.returncode, result.stdout.splitlines()) == (
+        0,
+        ["showcases omitted: QML modules org.kde.ksvg, org.kde.kirigami are not installed", "[]"],
+    ), result.stderr

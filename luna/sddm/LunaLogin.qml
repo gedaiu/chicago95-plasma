@@ -83,7 +83,9 @@ Item {
     readonly property var stockPictureOrder: shuffled(stockPictures.count)
 
     function shuffled(count) {
-        const order = Array.from({ length: count }, (_, index) => index);
+        const order = Array.from({
+            length: count
+        }, (_, index) => index);
         for (let index = count - 1; index > 0; index--) {
             const other = Math.floor(Math.random() * (index + 1));
             [order[index], order[other]] = [order[other], order[index]];
@@ -104,7 +106,8 @@ Item {
     }
 
     function openLockedAccount(name, firstCharacter) {
-        if (!locked || !name || accountTiles.count !== 1) return;
+        if (!locked || !name || accountTiles.count !== 1)
+            return;
         selectedName = name;
         accountTiles.itemAt(0).enterPassword(firstCharacter);
     }
@@ -149,6 +152,7 @@ Item {
         height: root.bottomBandTop - y
         clip: true
         Image {
+            z: -1
             width: 219 * root.unit
             height: 207 * root.unit
             source: "../images/welcome-glow.svg"
@@ -337,7 +341,7 @@ Item {
         id: wordmark
         objectName: "loginWordmark"
         visible: !root.loggingOn && !nativeWordmark.visible
-        x: root.shuttingDown ? root.width / 2 + 39 * root.unit : root.dividerX - 21 * root.unit - wordmark.width
+        x: root.shuttingDown ? root.width / 2 + 39 * root.unit : root.dividerX - 21 * root.unit - wordmark.inkWidth
         y: root.middleCenterY - 59 * root.unit
         unit: root.unit
         family: root.family
@@ -377,8 +381,7 @@ Item {
 
     Text {
         objectName: "screenStatus"
-        x: root.shuttingDown ? root.width / 2 + 151 * root.unit - width
-                            : root.locked ? root.dividerX - 42 * root.unit - width : root.dividerX - 171.5 * root.unit - width / 2
+        x: root.shuttingDown ? root.width / 2 + 151 * root.unit - width : root.locked ? root.dividerX - 42 * root.unit - width : root.dividerX - 171.5 * root.unit - width / 2
         y: root.middleCenterY + (root.locked ? 34 : 44) * root.unit
         visible: !root.loggingOn
         text: root.shuttingDown ? root.shutdownStatus : root.locked && root.selectedName ? "To unlock, type your password" : "To begin, click your user name"

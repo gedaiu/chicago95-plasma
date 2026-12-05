@@ -43,8 +43,12 @@ def make_tahoma_strike(source, destination, family, size, bold, *, dialog=False,
             native = (native_glyphs or {}).get(f"{code:04X}")
             if native:
                 width, left, top, advance, rows = native
-                pixels = {(left + x, top - y - 1) for y, row in enumerate(rows)
-                          for x in range(width) if row & (1 << (width - x - 1))}
+                pixels = {
+                    (left + x, top - y - 1)
+                    for y, row in enumerate(rows)
+                    for x in range(width)
+                    if row & (1 << (width - x - 1))
+                }
             glyphs[name], metrics[name] = strike_glyph(pixels, advance, grid)
     with TemporaryDirectory(dir=destination.parent) as scratch:
         path = Path(scratch) / destination.name
@@ -65,7 +69,11 @@ def native_strike(source, table):
 
 def make_task_font(source, destination, edition):
     return make_tahoma_strike(
-        source, destination, f"Chicago95 Windows {edition} Taskbar 120 DPI", 14, True,
+        source,
+        destination,
+        f"Chicago95 Windows {edition} Taskbar 120 DPI",
+        14,
+        True,
         native_glyphs=native_strike(source, "tahoma-bold-taskbar-strikes.json"),
     )
 

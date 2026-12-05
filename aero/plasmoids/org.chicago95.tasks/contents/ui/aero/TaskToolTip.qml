@@ -21,13 +21,20 @@ Rectangle {
 
     property string highlightedId: ""
     function highlight(uuid) {
-        if (highlightedId === uuid) return;
+        if (highlightedId === uuid)
+            return;
         highlightedId = uuid;
-        DBus.SessionBus.asyncCall({service: "org.kde.KWin.HighlightWindow", path: "/org/kde/KWin/HighlightWindow",
-            iface: "org.kde.KWin.HighlightWindow", member: "highlightWindows",
-            signature: "(as)", arguments: [uuid ? [uuid] : []]});
+        DBus.SessionBus.asyncCall({
+            service: "org.kde.KWin.HighlightWindow",
+            path: "/org/kde/KWin/HighlightWindow",
+            iface: "org.kde.KWin.HighlightWindow",
+            member: "highlightWindows",
+            signature: "(as)",
+            arguments: [uuid ? [uuid] : []]
+        });
     }
-    onVisibleChanged: if (!visible) highlight("")
+    onVisibleChanged: if (!visible)
+        highlight("")
     Component.onDestruction: highlight("")
     readonly property int cardWidth: Math.max(140, previewSize + 8)
     readonly property bool listMode: previewSize <= 0 || ids.length * cardWidth > Screen.desktopAvailableWidth - 32
@@ -42,10 +49,12 @@ Rectangle {
     // Keep its rounded blur mask and let the preview paint its own translucent fill.
     readonly property var host: Window.window
     readonly property var hostFrame: {
-        if (host?.mainItem !== parent || !parent) return null;
+        if (host?.mainItem !== parent || !parent)
+            return null;
         for (const layer of host.contentItem.children) {
             for (const frame of layer.children) {
-                if (frame.imagePath === "widgets/tooltip") return frame;
+                if (frame.imagePath === "widgets/tooltip")
+                    return frame;
             }
         }
         return null;
@@ -84,7 +93,8 @@ Rectangle {
             color: target.containsMouse ? "#527cadce" : "transparent"
             HoverHandler {
                 id: hover
-                onHoveredChanged: if (!hovered && tip.highlightedId === String(card.modelData)) tip.highlight("")
+                onHoveredChanged: if (!hovered && tip.highlightedId === String(card.modelData))
+                    tip.highlight("")
             }
             Timer {
                 interval: 400
@@ -148,7 +158,12 @@ Rectangle {
                 opacity: hover.hovered || closeArea.containsMouse ? 1 : 0
                 color: closeArea.containsMouse ? "#c84932" : "#647c8e"
                 border.color: "#b9c8d1"
-                Text { anchors.centerIn: parent; text: "×"; color: "white"; font.pixelSize: 14 }
+                Text {
+                    anchors.centerIn: parent
+                    text: "×"
+                    color: "white"
+                    font.pixelSize: 14
+                }
                 MouseArea {
                     id: closeArea
                     anchors.fill: parent

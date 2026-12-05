@@ -96,7 +96,7 @@ def classic_tree_expander(assets, *, expanded, disabled=False, canvas=9):
         '  <path fill="#808080" fill-rule="evenodd" d="M0 0h9v9H0z M1 1h7v7H1z"/>\n'
         f'  <rect x="1" y="1" width="7" height="7" fill="{background}"/>\n'
         f'  <path fill="{ink}" d="{glyph}"/>\n'
-        '  </g>\n</svg>\n'
+        "  </g>\n</svg>\n"
     )
     return target
 
@@ -108,7 +108,8 @@ def win95_gtk4_tree_css(assets, *, dpi=96):
     selected = f"{view} > row:selected > treeexpander"
     horizontal_dots = "repeating-linear-gradient(to right, @border_shade 0 1px, transparent 1px 2px)"
     vertical_dots = "repeating-linear-gradient(to bottom, @border_shade 0 1px, transparent 1px 2px)"
-    rules = [f"""
+    rules = [
+        f"""
 {view} {{
   padding: 1px;
   background-color: #ffffff;
@@ -162,7 +163,8 @@ popover listview.view:not(.navigation-sidebar) {{ padding: 0; }}
 {branch} > indent:not(:first-child):nth-last-child(2):dir(rtl) {{
   background-position: 1px calc(50% + 0.5px), center top;
 }}
-"""]
+"""
+    ]
     for expanded in (False, True):
         for disabled in (False, True):
             artwork = classic_tree_expander(assets, expanded=expanded, disabled=disabled)

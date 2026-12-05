@@ -21,6 +21,10 @@ plasmoids/org.chicago95.tasks/contents/ui/windowMenu.js
 plasmoids/org.chicago95.tasks/contents/ui/styleParts.js
 plasmoids/org.chicago95.tasks/contents/ui/grouping.js
 plasmoids/org.chicago95.tasks/contents/ui/paging.js
+plasmoids/org.chicago95.tasks/contents/ui/classicFonts.js
+plasmoids/org.chicago95.clock/contents/ui/classicFonts.js
+data/desktop-icons/classicFonts.js
+.pytest_cache/
 # Written by luna/gtk/make_luna_gtk.py; tests/luna/test_luna_gtk.py keeps them equal to its output
 luna/gtk/Chicago95Luna/
 
@@ -28,3 +32,7 @@ build/aero-native/
 
 # Compiled by npm run build:css and checked by make check-css.
 config/gtk/css/
+
+# Written by tests/visual/tolerance_editor.py as reviews are saved.
+tests/visual/review-history/
+tests/visual/tolerance-policy.json

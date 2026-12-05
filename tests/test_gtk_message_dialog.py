@@ -190,9 +190,7 @@ def handy_probe(tmp_path, short_runtime_dir):
         output = tmp_path / "probe.out"
         completed = tmp_path / "probe.completed"
         command = join(["timeout", "30", sys.executable, "-c", probe, *map(str, arguments), str(sheet)])
-        script.write_text(
-            f"#!/bin/sh\nset -e\n{command} > {quote(str(output))}\ntouch {quote(str(completed))}\n"
-        )
+        script.write_text(f"#!/bin/sh\nset -e\n{command} > {quote(str(output))}\ntouch {quote(str(completed))}\n")
         run_session(
             tmp_path,
             script,

@@ -90,9 +90,24 @@ def test_windows_95_menu_only_shell_opens_original_and_project_applets(window, c
         assert panel.menuWidget() is panel.menu_bar
         assert len(panel.status_panes) == 1 and panel.status_message.text() == "18 object(s)"
         assert item_texts(panel) == [
-            "Accessibility Options", "Add New Hardware", "Add/Remove Programs", "Date/Time",
-            "Display", "Fonts", "Internet", "Keyboard", "Modems", "Mouse", "Multimedia", "Network",
-            "Passwords", "Power", "Printers", "Regional Settings", "Sounds", "System",
+            "Accessibility Options",
+            "Add New Hardware",
+            "Add/Remove Programs",
+            "Date/Time",
+            "Display",
+            "Fonts",
+            "Internet",
+            "Keyboard",
+            "Modems",
+            "Mouse",
+            "Multimedia",
+            "Network",
+            "Passwords",
+            "Power",
+            "Printers",
+            "Regional Settings",
+            "Sounds",
+            "System",
         ]
         panel.menu_bar.actions()[1].menu().actions()[0].trigger()
         assert len(panel.icon_view.selectedItems()) == 18
@@ -129,7 +144,16 @@ def test_windows_98_web_view_tracks_selection_and_can_be_hidden(window, control_
         assert panel.icon_view.count() == 22
         assert panel.sidebar.isVisible()
         assert list(panel.toolbar_buttons) == [
-            "Back", "Forward", "Up", "Cut", "Copy", "Paste", "Undo", "Delete", "Properties", "Views",
+            "Back",
+            "Forward",
+            "Up",
+            "Cut",
+            "Copy",
+            "Paste",
+            "Undo",
+            "Delete",
+            "Properties",
+            "Views",
         ]
         select(panel, "Display")
         assert panel.sidebar.applet_title.text() == "Display"
@@ -141,8 +165,11 @@ def test_windows_98_web_view_tracks_selection_and_can_be_hidden(window, control_
         assert not panel.sidebar.isVisible() and panel.icon_view.currentItem().text() == "Display"
         panel.web_view_action.trigger()
         assert panel.sidebar.isVisible()
-        links = {label.text().split(">")[1].split("<")[0]: label for label in panel.sidebar.findChildren(QLabel)
-                 if label.text().startswith("<a ")}
+        links = {
+            label.text().split(">")[1].split("<")[0]: label
+            for label in panel.sidebar.findChildren(QLabel)
+            if label.text().startswith("<a ")
+        }
         for caption, suffix in (("Chicago95 Repository", ""), ("Report an issue", "/issues")):
             address = f"https://github.com/gedaiu/chicago95-plasma{suffix}"
             assert address in links[caption].text()
@@ -165,7 +192,12 @@ def test_windows_2000_compact_toolbar_and_web_view_search(window, control_panel,
     try:
         assert panel.icon_view.count() == 23
         assert [action.text() for action in panel.menu_bar.actions()] == [
-            "&File", "&Edit", "&View", "F&avorites", "&Tools", "&Help",
+            "&File",
+            "&Edit",
+            "&View",
+            "F&avorites",
+            "&Tools",
+            "&Help",
         ]
         assert {"Search", "Folders", "History", "Views"} <= set(panel.toolbar_buttons)
         panel.toolbar_buttons["Search"].click()
@@ -203,13 +235,16 @@ def test_xp_can_switch_between_category_and_classic_views(window, control_panel,
         from PySide6.QtWidgets import QToolButton
 
         appearance = next(
-            button for button in panel.xp_category_view.findChildren(QToolButton)
+            button
+            for button in panel.xp_category_view.findChildren(QToolButton)
             if button.accessibleName() == "Appearance and Themes"
         )
         appearance.click()
         assert panel.xp_views.currentWidget() is panel.icon_view
         assert [item_texts(panel)[i] for i in range(29) if not panel.icon_view.item(i).isHidden()] == [
-            "Display", "Folder Options", "Taskbar and\nStart Menu",
+            "Display",
+            "Folder Options",
+            "Taskbar and\nStart Menu",
         ]
         panel.sidebar.view_requested.emit()
         assert panel.xp_views.currentWidget() is panel.icon_view
@@ -224,7 +259,8 @@ def test_xp_can_switch_between_category_and_classic_views(window, control_panel,
 
 @pytest.mark.parametrize("initial_ratio", (1, 2))
 @pytest.mark.parametrize(
-    ("look", "style"), (("1995", "classic"), ("1998", "classic"), ("2000", "classic"), ("2001", "classic"), ("luna", "luna"))
+    ("look", "style"),
+    (("1995", "classic"), ("1998", "classic"), ("2000", "classic"), ("2001", "classic"), ("luna", "luna")),
 )
 def test_legacy_control_panel_sets_the_native_icon_size_before_wayland_show(
     window, control_panel, monkeypatch, look, style, initial_ratio

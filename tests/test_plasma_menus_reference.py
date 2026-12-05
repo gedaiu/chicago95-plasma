@@ -5,10 +5,8 @@ a black submenu arrow). The 96-DPI Luna specification is drawn here
 (spec_menu) and compared with the live menu outside its icons and labels.
 """
 
-import shutil
-
 import pytest
-from conftest import REPO, needs_ui_font, run_bash_with_steps
+from conftest import REPO, installed_menus_qss, needs_ui_font
 from PIL import Image, ImageDraw
 from plasma_session import CLICK, menu_steps, missing_programs
 from PySide6.QtGui import QFont, QFontDatabase
@@ -25,6 +23,7 @@ CLASSIC_FACE, CLASSIC_SELECTION = (192, 192, 192), (0, 0, 128)
 ROW, SEPARATOR_ROW, ICON_COLUMN, ARROW_ZONE = 21, 6, 28, 22
 GROUPS = (4, 2, 2, 2)
 HOVERED_ROW = 4  # Open Terminal: a row without a submenu
+SEPARATOR_COLUMN = ICON_COLUMN + 2  # between the icons and the labels: a disabled label is the separators' grey
 HOVER = (CLICK[0] + 100, CLICK[1] + 100)
 CLASSIC_HOVER = (CLICK[0] + 100, CLICK[1] + 85)
 TOLERANCE, BUDGET = 12, 0.03
@@ -122,7 +121,7 @@ def test_luna_hovered_row_is_316ac5_and_21_rows_high(luna_screen):
 
 def test_luna_row_pitch_is_21_between_the_top_and_the_first_separator(luna_screen):
     left, top, right, bottom = menu_box(luna_screen)
-    first_separator = paint_rows(luna_screen, left + ICON_COLUMN + 20, range(top + 3, bottom), FRAME)[0]
+    first_separator = paint_rows(luna_screen, left + SEPARATOR_COLUMN, range(top + 3, bottom), FRAME)[0]
     assert first_separator - top == 3 + 4 * ROW + 2
 
 
@@ -138,8 +137,8 @@ def test_luna_disabled_paste_label_is_grey_aca899(luna_screen):
 
 def test_luna_separators_are_aca899_over_white_starting_after_the_icon_column(luna_screen):
     left, top, right, bottom = menu_box(luna_screen)
-    lines = paint_rows(luna_screen, left + ICON_COLUMN + 20, range(top + 3, bottom - 2), FRAME)
-    below = [luna_screen.getpixel((left + ICON_COLUMN + 20, y + 1)) for y in lines]
+    lines = paint_rows(luna_screen, left + SEPARATOR_COLUMN, range(top + 3, bottom - 2), FRAME)
+    below = [luna_screen.getpixel((left + SEPARATOR_COLUMN, y + 1)) for y in lines]
     start = next(x for x in range(left + 1, right) if luna_screen.getpixel((x, lines[0])) == FRAME)
     assert (len(lines), below, start - left) == (3, [WHITE] * 3, 1 + ICON_COLUMN)
 
@@ -180,13 +179,7 @@ def test_aero_selected_menu_row_keeps_the_native_top_and_bottom_highlights(qt_ap
     menu.setStyle(style)
     # Use the 96-DPI reference row height to check the paint independently of the shell's font.
     menu.setFont(QFont(QFontDatabase.applicationFontFamilies(font)[0], 9))
-    assets = tmp_path / ".local/share/chicago95/images"
-    assets.mkdir(parents=True)
-    for name in ("menu-gutter", "menu-selection", "menu-arrow"):
-        shutil.copyfile(REPO / f"aero/plasma-style/{name}.svg", assets / f"aero-{name}.svg")
-    menu.setStyleSheet("\n".join(run_bash_with_steps(
-        tmp_path, 'SETUP_WIDGET_STYLE=aero render_menus_qss "$REPO/aero/plasma-style/menus.qss"'
-    )))
+    menu.setStyleSheet(installed_menus_qss(tmp_path, "SETUP_WIDGET_STYLE=aero"))
     action = menu.addAction("Screen resolution")
     menu.addAction("Personalize")
     menu.show()

@@ -244,7 +244,9 @@ def test_fonts_tab_defaults_to_the_classic_font_everywhere_and_shows_a_saved_fon
     assert (
         built(control_panel, "Fonts", "Font").values(),
         built(
-            control_panel, "Fonts", "Font",
+            control_panel,
+            "Fonts",
+            "Font",
             {"FONT": "Not Installed Sans", "FONT_SCOPE": "desktop", "FONT_SMOOTHING": "yes"},
         ).values(),
     ) == (

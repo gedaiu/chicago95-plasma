@@ -11,9 +11,17 @@ def screen_pixels_per_classic_pixel(view, greeter_ratio):
     return view.rootObject().findChild(QObject, "logonDialog").property("scale") * greeter_ratio
 
 
-@pytest.mark.parametrize(("scale", "greeter_ratio", "pixels"), [
-    ("2", 1, 2), ("2", 2, 2), ("3", 2, 3), ("1", 1.5, 1), ("1.25", 1, 1.25), ("1.5", 1.5, 1.5),
-])
+@pytest.mark.parametrize(
+    ("scale", "greeter_ratio", "pixels"),
+    [
+        ("2", 1, 2),
+        ("2", 2, 2),
+        ("3", 2, 3),
+        ("1", 1.5, 1),
+        ("1.25", 1, 1.25),
+        ("1.5", 1.5, 1.5),
+    ],
+)
 def test_dialog_draws_a_classic_pixel_as_the_set_scale_in_screen_pixels(qt_app, tmp_path, scale, greeter_ratio, pixels):
     with login_view(qt_app, tmp_path, scale=scale) as view:
         assert screen_pixels_per_classic_pixel(view, greeter_ratio) == pytest.approx(pixels)

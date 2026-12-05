@@ -130,10 +130,7 @@ def capture(session, scale, *, views=False, native_geometry=None, renderers=REND
                     box[3] = painted_bottom(screenshot, box)
                 frame = screenshot.crop(box)
             left, top = client_origin(frame, scale)
-            sample = (
-                f"{renderer}-{state}" if renderer.startswith("gtk") and (luna or scale != 1)
-                else renderer
-            )
+            sample = f"{renderer}-{state}" if renderer.startswith("gtk") and (luna or scale != 1) else renderer
             geometry = json.loads((work / f"gallery-{sample}-client.json").read_text())
             # Qt snaps to its window's backing store, including the menu's height.
             logical_x, logical_y = geometry["origin"] if renderer == "qt" else (0, 0)

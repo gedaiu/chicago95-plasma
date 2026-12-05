@@ -32,7 +32,7 @@ def aero_gtk_home(tmp_path_factory):
         )
     run_bash_with_steps(
         tmp_path,
-        'export GSETTINGS_BACKEND=keyfile; SETUP_DECORATION=aero; import_gtk4_theme Chicago95Aero; '
+        "export GSETTINGS_BACKEND=keyfile; SETUP_DECORATION=aero; import_gtk4_theme Chicago95Aero; "
         'write_gtk_titlebar_css "" "" ""; set_gtk_caption_layout',
     )
     return tmp_path
@@ -191,7 +191,7 @@ spectacle -b -n -f -o "$PWD/$VIEW.png"
     header = np.asarray(image, dtype=int)
     # The window icon can widen the sidebar. Find the file pane from its white background.
     scan_left, scan_right = round(160 * scale), round(250 * scale)
-    pane = header[round(80 * scale):round(330 * scale), scan_left:scan_right]
+    pane = header[round(80 * scale) : round(330 * scale), scan_left:scan_right]
     white = np.all(pane == 255, axis=2).mean(axis=0)
     split = scan_left + np.flatnonzero(white > 0.5)[0]
     left, right = [header[: round(44 * scale), split + round(x * scale)] for x in (-5, 4)]
@@ -344,7 +344,7 @@ def test_scroll_thumb_against_windows_art(gtk_pixels, direction, state, index):
     original = np.asarray(control_state("SCROLLBAR", name, index), dtype=int)
     actual = scroll_thumb_image(gtk_pixels[f"scrollbar {state}-{direction}"], direction)
     margins = part("SCROLLBAR", name).margins
-    corner = np.s_[:margins.top, :margins.left]
+    corner = np.s_[: margins.top, : margins.left]
     assert np.abs(actual[corner] - original[corner]).mean() < (6 if horizontal else 8.5)
 
     # Windows stretches the centre strip between the fixed caps. Sample the
@@ -353,7 +353,7 @@ def test_scroll_thumb_against_windows_art(gtk_pixels, direction, state, index):
         original = original.transpose(1, 0, 2)
         actual = actual.transpose(1, 0, 2)
     cap = margins.left if horizontal else margins.top
-    assert np.abs(actual[:, cap + 1:cap + 4] - original[:, cap:cap + 1]).mean() < 4
+    assert np.abs(actual[:, cap + 1 : cap + 4] - original[:, cap : cap + 1]).mean() < 4
 
 
 @pytest.mark.parametrize("direction", ["horizontal", "vertical"])
@@ -639,8 +639,9 @@ def test_gtk4_interactive_caption_glyph_matches_native_ink_at_144_dpi(tmp_path, 
     expected, actual = (np.asarray(image)[5:-6, 4:-4] for image in (reference, rendered))
     # The silver glyph is neutral and the surrounding hover glass is saturated.
     # Compare both its full silhouette and its vertical white-to-grey ramp.
-    original_ink, rendered_ink = ((image.min(2) >= 216) & (image.max(2) == image.min(2))
-                                  for image in (expected, actual))
+    original_ink, rendered_ink = (
+        (image.min(2) >= 216) & (image.max(2) == image.min(2)) for image in (expected, actual)
+    )
     assert original_ink.any()
     np.testing.assert_array_equal(rendered_ink, original_ink)
     np.testing.assert_array_equal(actual[original_ink], expected[original_ink])
@@ -669,9 +670,18 @@ def test_live_high_density_radio_matches_guest(aero_gtk_home, tmp_path, version)
         f"{version} Chicago95Aero {version} --consistency --only radio\n"
     )
     run_session(
-        tmp_path, script,
-        {"HOME": str(aero_gtk_home), "PATH": "/usr/bin:/bin", "XDG_RUNTIME_DIR": str(runtime),
-         "GDK_BACKEND": "wayland", "GSK_RENDERER": "cairo", "GTK_A11Y": "none"}, (350, 200), scale=2,
+        tmp_path,
+        script,
+        {
+            "HOME": str(aero_gtk_home),
+            "PATH": "/usr/bin:/bin",
+            "XDG_RUNTIME_DIR": str(runtime),
+            "GDK_BACKEND": "wayland",
+            "GSK_RENDERER": "cairo",
+            "GTK_A11Y": "none",
+        },
+        (350, 200),
+        scale=2,
     )
     directory = tmp_path / version
     for _, label, file in json.loads((directory / "manifest.json").read_text()):

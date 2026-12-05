@@ -7,3 +7,4 @@ shellcheck-py
 shfmt-py
 pytest-cov
 fonttools
+pyxdg

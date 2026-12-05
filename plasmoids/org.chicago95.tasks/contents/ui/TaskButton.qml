@@ -29,7 +29,8 @@ Item {
     // Use the full Tahoma font for titles that need shaping or glyphs outside the imported strike.
     readonly property bool useStrike: hasTaskStrike && pressed && !/[^ -~\u00a0-\u00ff\u2026]/.test(text)
     readonly property string nativeFont: {
-        if (useStrike) return strikeFamily;
+        if (useStrike)
+            return strikeFamily;
         if (ntClassic) {
             const family = look === "2001" ? "Tahoma" : "Chicago95 Windows 2000 Tahoma";
             return Qt.fontFamilies().includes(family) ? family : "";
@@ -111,20 +112,16 @@ Item {
         }
         Text {
             id: label
-            readonly property real inset: task.labelLeft + (task.nativeFont
-                ? (task.ntClassic && task.pixelScale === 1 ? task.pixel : -task.pixel) : 0)
+            readonly property real inset: task.labelLeft + (task.nativeFont ? (task.ntClassic && task.pixelScale === 1 ? task.pixel : -task.pixel) : 0)
             // The Windows 98 bitmap caption starts 28 physical pixels inside the button.
-            x: task.useStrike ? inset + task.pixel
-                : task.win98Grid && task.nativeFont ? Math.round(inset * task.pixelScale) * task.pixel : inset
+            x: task.useStrike ? inset + task.pixel : task.win98Grid && task.nativeFont ? Math.round(inset * task.pixelScale) * task.pixel : inset
             y: task.labelTop + task.shift - task.labelPhase - (task.useStrike ? task.pixel : task.nativeFont ? 2 * task.pixel : 0)
             width: Math.max(0, parent.width - x - task.labelRight)
             leftPadding: task.nativeFont ? -0.125 : 0
             font.family: task.nativeFont || "MS W98 UI"
             font.pixelSize: 11
             font.bold: task.pressed
-            font.hintingPreference: task.nativeFont
-                ? (task.ntClassic && !task.useStrike ? Font.PreferFullHinting : Font.PreferNoHinting)
-                : Font.PreferDefaultHinting
+            font.hintingPreference: task.nativeFont ? (task.ntClassic && !task.useStrike ? Font.PreferFullHinting : Font.PreferNoHinting) : Font.PreferDefaultHinting
             color: task.textColor
             elide: Text.ElideRight
             renderType: Text.NativeRendering

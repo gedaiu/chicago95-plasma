@@ -46,7 +46,7 @@ detect_screen() {
   # kscreen-doctor asks the compositor: without one (no display) it aborts, which is a crash report.
   dump=""
   if [ -n "${WAYLAND_DISPLAY:-}${DISPLAY:-}" ]; then dump=$(kscreen-doctor -o 2>/dev/null | sed 's/\x1b\[[0-9;]*m//g' || true); fi
-  read -r geometry scale <<< "$(printf '%s\n' "$dump" | awk -f "${BASH_SOURCE[0]%/*}/primary-output.awk")"
+  read -r geometry scale <<<"$(printf '%s\n' "$dump" | awk -f "${BASH_SOURCE[0]%/*}/primary-output.awk")"
   if [[ "$geometry" =~ ^([0-9]+)x([0-9]+)$ ]]; then
     SETUP_WIDTH=${BASH_REMATCH[1]}
     SETUP_HEIGHT=${BASH_REMATCH[2]}
@@ -129,9 +129,9 @@ detect_install_command() {
   esac
   if wants_vector_tools; then
     case "$SETUP_PKG" in
-      dnf | zypper) SETUP_INSTALL_CMD+=(potrace python3-pillow python3-numpy) ;;
-      apt-get) SETUP_INSTALL_CMD+=(potrace python3-pil python3-numpy) ;;
-      pacman) SETUP_INSTALL_CMD+=(potrace python-pillow python-numpy) ;;
+    dnf | zypper) SETUP_INSTALL_CMD+=(potrace python3-pillow python3-numpy) ;;
+    apt-get) SETUP_INSTALL_CMD+=(potrace python3-pil python3-numpy) ;;
+    pacman) SETUP_INSTALL_CMD+=(potrace python-pillow python-numpy) ;;
     esac
   fi
 }

@@ -13,7 +13,7 @@ Rectangle {
     required property string lastUser
     property bool unlockOnly: false
     property bool canSwitchUser: false
-    signal switchUserRequested()
+    signal switchUserRequested
     property url userPicture
     property string brandText
     property string brandEdition
@@ -26,15 +26,16 @@ Rectangle {
     property bool reveal: false
     property bool rejected: false
     property int sessionIndex: Math.max(0, lastSession)
-    readonly property string uiFamily: Qt.fontFamilies().includes("Segoe UI") ? "Segoe UI"
-        : fallbackFont.status === FontLoader.Ready ? fallbackFont.name : "sans-serif"
+    readonly property string uiFamily: Qt.fontFamilies().includes("Segoe UI") ? "Segoe UI" : fallbackFont.status === FontLoader.Ready ? fallbackFont.name : "sans-serif"
     FontLoader {
         id: fallbackFont
         source: Qt.resolvedUrl("fonts/selawik/selawk.ttf")
     }
     color: "#105784"
 
-    function art(name) { return Qt.resolvedUrl("aero-art/" + name); }
+    function art(name) {
+        return Qt.resolvedUrl("aero-art/" + name);
+    }
     function selectUser(name) {
         account = name;
         manual = !name;
@@ -42,12 +43,16 @@ Rectangle {
         rejected = false;
         password.clear();
         reveal = false;
-        if (manual) userField.forceActiveFocus();
-        else password.forceActiveFocus();
+        if (manual)
+            userField.forceActiveFocus();
+        else
+            password.forceActiveFocus();
     }
     function focusPassword() {
-        if (rejected) failureConfirm.forceActiveFocus();
-        else password.forceActiveFocus();
+        if (rejected)
+            failureConfirm.forceActiveFocus();
+        else
+            password.forceActiveFocus();
     }
     function clear() {
         password.clear();
@@ -66,10 +71,7 @@ Rectangle {
         anchors.fill: parent
         readonly property int screenPixelsWide: Math.round(width * Screen.devicePixelRatio)
         readonly property int screenPixelsHigh: Math.round(height * Screen.devicePixelRatio)
-        source: screenPixelsWide === 1024 && screenPixelsHigh === 768
-            ? Qt.resolvedUrl("AeroBackground1024x768.jpg")
-            : Math.abs(width * 3 - height * 4) < 1
-                ? Qt.resolvedUrl("AeroBackground4x3.jpg") : page.art("background")
+        source: screenPixelsWide === 1024 && screenPixelsHigh === 768 ? Qt.resolvedUrl("AeroBackground1024x768.jpg") : Math.abs(width * 3 - height * 4) < 1 ? Qt.resolvedUrl("AeroBackground4x3.jpg") : page.art("background")
         fillMode: Image.PreserveAspectCrop
     }
     component GlassButton: Button {
@@ -122,8 +124,14 @@ Rectangle {
                 anchors.margins: 1
                 radius: 1
                 gradient: Gradient {
-                    GradientStop { position: 0; color: "#66f6fcff" }
-                    GradientStop { position: 1; color: "#66d5e8ff" }
+                    GradientStop {
+                        position: 0
+                        color: "#66f6fcff"
+                    }
+                    GradientStop {
+                        position: 1
+                        color: "#66d5e8ff"
+                    }
                 }
                 Rectangle {
                     anchors.fill: parent
@@ -142,11 +150,8 @@ Rectangle {
             id: portrait
             anchors.horizontalCenter: parent.horizontalCenter
             // Center the locked account group above its footer, measured at 600px and 768px.
-            readonly property int preferredY: page.unlockOnly
-                ? Math.round(parent.height * 0.525) - 166 : Math.round(parent.height / 2) - 118
-            y: page.unlockOnly && page.canSwitchUser
-                ? Math.max(-15, Math.min(preferredY, parent.height - 432))
-                : preferredY
+            readonly property int preferredY: page.unlockOnly ? Math.round(parent.height * 0.525) - 166 : Math.round(parent.height / 2) - 118
+            y: page.unlockOnly && page.canSwitchUser ? Math.max(-15, Math.min(preferredY, parent.height - 432)) : preferredY
             width: 190
             height: 190
             Item {
@@ -168,7 +173,10 @@ Rectangle {
                     source: page.userPicture.toString() ? page.userPicture : !page.unlockOnly && !page.manual && page.account ? "file:///var/lib/AccountsService/icons/" + encodeURIComponent(page.account) : ""
                     fillMode: Image.PreserveAspectCrop
                 }
-                Image { anchors.fill: parent; source: Qt.resolvedUrl("AeroPortraitFrame.svg") }
+                Image {
+                    anchors.fill: parent
+                    source: Qt.resolvedUrl("AeroPortraitFrame.svg")
+                }
             }
         }
         Text {
@@ -196,33 +204,6 @@ Rectangle {
             styleColor: nameLabel.styleColor
             font.family: nameLabel.font.family
             font.pixelSize: page.largeText ? 16 : 12
-        }
-        component CredentialField: TextField {
-            id: field
-            width: 225
-            height: page.largeText ? 32 : 25
-            color: "black"
-            placeholderTextColor: "#575757"
-            selectionColor: "#3399ff"
-            selectedTextColor: "white"
-            leftPadding: 7
-            topPadding: 0
-            bottomPadding: 0
-            font.family: page.uiFamily
-            font.pixelSize: page.largeText ? 18 : 12
-            selectByMouse: true
-            background: Rectangle {
-                anchors.fill: parent
-                radius: 2
-                color: "#80ffffff"
-                Rectangle {
-                    anchors.fill: parent
-                    anchors.margins: 1
-                    radius: 1
-                    color: "white"
-                    border.color: "#666666"
-                }
-            }
         }
         Column {
             id: fields
@@ -256,10 +237,8 @@ Rectangle {
                     hoverEnabled: true
                     Accessible.name: page.unlockOnly ? qsTr("Unlock") : qsTr("Log on")
                     background: Image {
-                        sourceSize: Qt.size(Math.round(go.width * Screen.devicePixelRatio),
-                            Math.round(go.height * Screen.devicePixelRatio))
-                        source: Qt.resolvedUrl(go.down ? "AeroSubmitHeld.svg" :
-                            go.hovered || go.activeFocus ? "AeroSubmitHover.svg" : "AeroSubmitRest.svg")
+                        sourceSize: Qt.size(Math.round(go.width * Screen.devicePixelRatio), Math.round(go.height * Screen.devicePixelRatio))
+                        source: Qt.resolvedUrl(go.down ? "AeroSubmitHeld.svg" : go.hovered || go.activeFocus ? "AeroSubmitHover.svg" : "AeroSubmitRest.svg")
                     }
                     onClicked: page.submit()
                 }
@@ -286,6 +265,33 @@ Rectangle {
             }
         }
     }
+    component CredentialField: TextField {
+        id: field
+        width: 225
+        height: page.largeText ? 32 : 25
+        color: "black"
+        placeholderTextColor: "#575757"
+        selectionColor: "#3399ff"
+        selectedTextColor: "white"
+        leftPadding: 7
+        topPadding: 0
+        bottomPadding: 0
+        font.family: page.uiFamily
+        font.pixelSize: page.largeText ? 18 : 12
+        selectByMouse: true
+        background: Rectangle {
+            anchors.fill: parent
+            radius: 2
+            color: "#80ffffff"
+            Rectangle {
+                anchors.fill: parent
+                anchors.margins: 1
+                radius: 1
+                color: "white"
+                border.color: "#666666"
+            }
+        }
+    }
     GridView {
         id: accountList
         anchors.centerIn: parent
@@ -305,14 +311,32 @@ Rectangle {
             height: accountList.cellHeight
             onClicked: page.selectUser(modelData)
             Accessible.name: modelData || qsTr("Other user")
-            background: Rectangle { radius: 5; color: tile.hovered || (accountList.activeFocus && accountList.currentIndex === tile.index) ? "#407ed2ef" : "transparent" }
+            background: Rectangle {
+                radius: 5
+                color: tile.hovered || (accountList.activeFocus && accountList.currentIndex === tile.index) ? "#407ed2ef" : "transparent"
+            }
             contentItem: Column {
                 Item {
                     anchors.horizontalCenter: parent.horizontalCenter
-                    width: 110; height: 110
-                    Image { anchors.centerIn: parent; width: 74; height: 74; source: page.art("user.png") }
-                    Image { anchors.centerIn: parent; width: 74; height: 74; source: tile.modelData ? "file:///var/lib/AccountsService/icons/" + encodeURIComponent(tile.modelData) : ""; fillMode: Image.PreserveAspectCrop }
-                    Image { anchors.fill: parent; source: Qt.resolvedUrl("AeroPortraitFrame.svg") }
+                    width: 110
+                    height: 110
+                    Image {
+                        anchors.centerIn: parent
+                        width: 74
+                        height: 74
+                        source: page.art("user.png")
+                    }
+                    Image {
+                        anchors.centerIn: parent
+                        width: 74
+                        height: 74
+                        source: tile.modelData ? "file:///var/lib/AccountsService/icons/" + encodeURIComponent(tile.modelData) : ""
+                        fillMode: Image.PreserveAspectCrop
+                    }
+                    Image {
+                        anchors.fill: parent
+                        source: Qt.resolvedUrl("AeroPortraitFrame.svg")
+                    }
                 }
                 Text {
                     width: parent.width
@@ -362,8 +386,7 @@ Rectangle {
         visible: page.rejected
         text: qsTr("OK")
         background: Image {
-            source: failureConfirm.down ? page.art("switch-user-button-active.svg")
-                : Qt.resolvedUrl("AeroCredentialConfirm.svg")
+            source: failureConfirm.down ? page.art("switch-user-button-active.svg") : Qt.resolvedUrl("AeroCredentialConfirm.svg")
         }
         Keys.onReturnPressed: page.clear()
         Keys.onEnterPressed: page.clear()
@@ -442,8 +465,10 @@ Rectangle {
                 text: qsTr("On-screen keyboard")
                 enabled: Keyboards.KWinVirtualKeyboard.available
                 onTriggered: {
-                    if (page.manual && !userField.text) userField.forceActiveFocus();
-                    else password.forceActiveFocus();
+                    if (page.manual && !userField.text)
+                        userField.forceActiveFocus();
+                    else
+                        password.forceActiveFocus();
                     Keyboards.KWinVirtualKeyboard.forceActivate();
                 }
             }
@@ -504,12 +529,13 @@ Rectangle {
             Accessible.name: qsTr("Power options")
             hoverEnabled: true
             background: Image {
-                source: page.art((powerOptions.down ? "12301" : powerOptions.hovered
-                    ? (powerOptions.activeFocus ? "12298" : "12300")
-                    : (powerOptions.activeFocus ? "12299" : "12302")) + ".svg")
+                source: page.art((powerOptions.down ? "12301" : powerOptions.hovered ? (powerOptions.activeFocus ? "12298" : "12300") : (powerOptions.activeFocus ? "12299" : "12302")) + ".svg")
             }
             contentItem: Item {
-                Image { anchors.centerIn: parent; source: page.art("power-glyph-arrow.svg") }
+                Image {
+                    anchors.centerIn: parent
+                    source: page.art("power-glyph-arrow.svg")
+                }
             }
             onClicked: powerMenu.open()
             Menu {
@@ -518,8 +544,7 @@ Rectangle {
                 font.pixelSize: page.largeText ? 17 : 12
                 objectName: "aeroPowerMenu"
                 padding: 3
-                width: Math.max(147, restart.implicitWidth + 6, sleep.implicitWidth + 6,
-                    hibernate.implicitWidth + 6, shutDown.implicitWidth + 6)
+                width: Math.max(147, restart.implicitWidth + 6, sleep.implicitWidth + 6, hibernate.implicitWidth + 6, shutDown.implicitWidth + 6)
                 y: -height
                 x: powerOptions.width - width
                 background: Rectangle {
@@ -531,9 +556,21 @@ Rectangle {
                         color: "#f0f0f0"
                         Row {
                             height: parent.height
-                            Rectangle { width: 26; height: parent.height; color: "#f1f1f1" }
-                            Rectangle { width: 1; height: parent.height; color: "#e2e3e3" }
-                            Rectangle { width: 1; height: parent.height; color: "#ffffff" }
+                            Rectangle {
+                                width: 26
+                                height: parent.height
+                                color: "#f1f1f1"
+                            }
+                            Rectangle {
+                                width: 1
+                                height: parent.height
+                                color: "#e2e3e3"
+                            }
+                            Rectangle {
+                                width: 1
+                                height: parent.height
+                                color: "#ffffff"
+                            }
                         }
                     }
                 }
@@ -551,7 +588,12 @@ Rectangle {
                     contentItem: Rectangle {
                         implicitHeight: 2
                         color: "#e0e0e0"
-                        Rectangle { anchors.bottom: parent.bottom; width: parent.width; height: 1; color: "#ffffff" }
+                        Rectangle {
+                            anchors.bottom: parent.bottom
+                            width: parent.width
+                            height: 1
+                            color: "#ffffff"
+                        }
                     }
                     background: null
                 }
@@ -587,5 +629,8 @@ Rectangle {
             page.focusPassword();
         }
     }
-    Component.onCompleted: if (!unlockOnly && choosing) accountList.forceActiveFocus(); else password.forceActiveFocus()
+    Component.onCompleted: if (!unlockOnly && choosing)
+        accountList.forceActiveFocus()
+    else
+        password.forceActiveFocus()
 }

@@ -9,6 +9,8 @@ from PIL import Image
 from reference import installed_look, qimage_to_pil
 
 REPO = Path(__file__).resolve().parent.parent
+DEFAULT_LOGO = REPO / "plasmoids/org.chicago95.start/contents/images/logo-flag-16.png"  # a default install's
+WAVING_FLAG = Path.home() / ".local/share/chicago95/waving-flag.png"
 SIZE = (800, 600)
 
 
@@ -33,6 +35,17 @@ def themed(app, look):
         finally:
             QIcon.setThemeName(previous_icons)
     chicago95ui.apply_style(app)
+
+
+SHELL_MODULES = ("org.kde.ksvg", "org.kde.kirigami")  # what the taskbar's parts draw with
+
+
+def missing_shell_modules(import_paths):
+    return [
+        module
+        for module in SHELL_MODULES
+        if not any((Path(path) / module.replace(".", "/")).is_dir() for path in import_paths)
+    ]
 
 
 def qml_image(app, path, size, context=None, properties=None, metadata=()):
@@ -81,8 +94,6 @@ def boot(app, look, scratch):
         return render_luna_splash(app, size=SIZE)
     folder = scratch / "boot"
     shutil.copytree(REPO / "splash/chicago95.splashscreen/contents/splash", folder)
-    from render_report import DEFAULT_LOGO, WAVING_FLAG
-
     settings = (folder / "settings.js").read_text().replace('var style = "classic"', 'var style = "2000"')
     logo = WAVING_FLAG if WAVING_FLAG.exists() else DEFAULT_LOGO
     settings = settings.replace('var brandLogo = ""', f"var brandLogo = {json.dumps(str(logo))}")
@@ -108,7 +119,6 @@ def login(app, look, scratch):
     banner = None
     if look in ("2000", "2001"):
         from conftest import load_script
-        from render_report import DEFAULT_LOGO, WAVING_FLAG
 
         banner = scratch / "login-banner.png"
         load_script("chicago95-shutdown").render_login_banner(
@@ -142,7 +152,6 @@ def login(app, look, scratch):
 def taskbars(app, look, scratch):
     """Production components and Quick Launch layout, including constrained bands and hidden tray items."""
     from aurorae_model import LOOKS
-    from render_report import DEFAULT_LOGO
 
     start_logo = (
         REPO / "plasmoids/org.chicago95.start/contents/images/logo-xp-16.png" if look == "2001" else DEFAULT_LOGO
@@ -769,7 +778,6 @@ def aero_part_image(app, scene, size):
 
 def aero_orb_close_up(app, glowing):
     from reference import screenshot
-    from render_report import DEFAULT_LOGO
 
     bar = screenshot("win7dragedge").getpixel((600, 748))
     scene = f"""

@@ -51,11 +51,7 @@ function taskbarTracks(frame, icon, minimized) {
     return { type, from: minimized ? shown : hidden, to: minimized ? hidden : shown };
   }
 
-  return [
-    track(Effect.Size, full, small),
-    track(Effect.Translation, origin, offset),
-    track(Effect.Opacity, 1, 0),
-  ];
+  return [track(Effect.Size, full, small), track(Effect.Translation, origin, offset), track(Effect.Opacity, 1, 0)];
 }
 
 effect.animationEnded.connect((window, id) => {

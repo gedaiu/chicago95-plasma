@@ -45,9 +45,7 @@ def compare_cluster(shot, scale, maximized=False):
             crop = pixels[top : top + reference.height, left : left + reference.width]
             if crop.shape[:2] != (reference.height, reference.width):
                 continue
-            scores = tuple(
-                (a & b).sum() / (a | b).sum() for a, b in zip(glyph_masks(crop), targets, strict=True)
-            )
+            scores = tuple((a & b).sum() / (a | b).sum() for a, b in zip(glyph_masks(crop), targets, strict=True))
             if sum(scores) > best:
                 best = sum(scores)
                 result = scores, Image.fromarray(crop.astype("uint8"))

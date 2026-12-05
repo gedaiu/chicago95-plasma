@@ -4,6 +4,8 @@
 const METRICS = { titleBarHeight: 18, durationMs: 260 };
 const CLASSIC_STRIP_INSET = 4;
 const UNCHOSEN = false;
+const MINIMIZING = 1;
+const RESTORING = 0;
 
 class ZoomEffect {
   constructor() {
@@ -17,9 +19,9 @@ class ZoomEffect {
   loadConfig() {
     this.duration = animationTime(METRICS.durationMs);
     this.zoomsMinimize = effect.readConfig("Minimize", UNCHOSEN);
-    this.zoomsMaximize = effect.readConfig("Maximize", UNCHOSEN) && !effect.readConfig("InstantMaximize", false);
+    this.zoomsMaximize = effect.readConfig("Maximize", UNCHOSEN) && !effect.readConfig("InstantMaximize", UNCHOSEN);
     this.titleBarHeight = effect.readConfig("TitleBarHeight", METRICS.titleBarHeight);
-    this.lunaTitleStrip = effect.readConfig("LunaTitleStrip", false);
+    this.lunaTitleStrip = effect.readConfig("LunaTitleStrip", UNCHOSEN);
     this.classicStripSpeed = effect.readConfig("ClassicStripSpeed", 0);
     this.classicStripMaxMs = effect.readConfig("ClassicStripMaxMs", 0);
     const palette = effect.readConfig("ClassicStripPalette", "");
@@ -38,7 +40,7 @@ class ZoomEffect {
 
   zoomToButton(window) {
     if (!this.zoomsMinimize || !hasButton(window) || effects.hasActiveFullScreenEffect) return;
-    if (this.playTitleStrip(window, true)) return;
+    if (this.playTitleStrip(window, MINIMIZING)) return;
     this.play(
       window,
       minimizeKeyframes(window.geometry, window.iconGeometry, this.titleBarHeight),
@@ -48,7 +50,7 @@ class ZoomEffect {
 
   zoomFromButton(window) {
     if (!this.zoomsMinimize || !hasButton(window) || effects.hasActiveFullScreenEffect) return;
-    if (this.playTitleStrip(window, false)) return;
+    if (this.playTitleStrip(window, RESTORING)) return;
     this.play(
       window,
       restoreKeyframes(window.geometry, window.iconGeometry, this.titleBarHeight),
@@ -58,58 +60,56 @@ class ZoomEffect {
 
   zoomBetweenFrames(window) {
     if (!this.zoomsMaximize || !window.visible || !window.zoomFrom) return;
-    // Keep one size and translation pair for the resize. Replacing the pair
-    // mid-maximize can leave stale parts of the old frame on screen.
+    // One size and translation pair for the whole resize: replacing it mid-maximize leaves stale frame parts on screen.
     this.play(window, [window.zoomFrom, window.geometry], QEasingCurve.OutCubic);
   }
 
-  playTitleStrip(window, minimizing) {
-    if ((!this.lunaTitleStrip && !this.classicStripSpeed) || !window.normalWindow) return false;
-    const frame = window.geometry;
-    const texture = window.expandedGeometry;
+  playTitleStrip(window, direction) {
     const inset = this.classicStripSpeed ? CLASSIC_STRIP_INSET : 0;
-    if (!texture?.width || !texture.height || frame.width <= 2 * inset || frame.height <= inset) return false;
-    if (this.stripShader === undefined) {
-      try {
-        this.stripShader = effect.addFragmentShader(Effect.MapTexture, "title-strip.frag");
-      } catch (error) {
-        console.warn("Window title strip shader unavailable:", error);
-        this.stripShader = 0;
-      }
-    }
-    if (!this.stripShader) return false;
+
+    if (!this.drawsTitleStrip(window, inset)) return false;
     if (window.zoomAnimation) cancel(window.zoomAnimation);
     delete window.zoomSteps;
 
-    const { canvas, uniforms } = titleStripGeometry(
-      frame, texture, window.iconGeometry, this.titleBarHeight, minimizing, inset,
-    );
-    const [start = -1, end = start] = inset && window.hasDecoration ? this.classicStripPalette : [];
-    uniforms.classicStart = start;
-    uniforms.classicEnd = end;
-    const outputScale = window.screen?.devicePixelRatio || window.screen?.scale || 1;
-    const duration = this.classicStripSpeed
-      ? animationTime(classicStripDuration(uniforms, outputScale, this.classicStripSpeed, this.classicStripMaxMs))
-      : this.duration;
-    const transform = placement(canvas, frame);
-    const uniformTracks = Object.entries(uniforms).map(([uniform, value]) => ({
-      type: Effect.ShaderUniform,
-      from: value,
-      to: value,
-      uniform,
-    }));
+    const { transform, uniforms } = titleStripGeometry(window, { titleHeight: this.titleBarHeight, inset }, direction);
+
     window.zoomAnimation = animate({
       window,
-      duration,
+      duration: this.stripDuration(uniforms, window.screen),
       curve: QEasingCurve.Linear,
       fragmentShader: this.stripShader,
       keepAlive: false,
       animations: [
         { type: Effect.Size, from: transform.size, to: transform.size },
         { type: Effect.Translation, from: transform.translation, to: transform.translation },
-      ].concat(uniformTracks),
+      ].concat(uniformTracks(Object.assign(uniforms, this.classicColors(window, inset)))),
     });
+
     return true;
+  }
+
+  drawsTitleStrip(window, inset) {
+    if (!this.lunaTitleStrip && !this.classicStripSpeed) return false;
+    if (!window.normalWindow || !fitsTitleStrip(window, inset)) return false;
+    if (this.stripShader === undefined) this.stripShader = loadTitleStripShader();
+
+    return Boolean(this.stripShader);
+  }
+
+  stripDuration(uniforms, screen) {
+    if (!this.classicStripSpeed) return this.duration;
+
+    const outputScale = screen?.devicePixelRatio || screen?.scale || 1;
+    const pace = { speed: this.classicStripSpeed, maximum: this.classicStripMaxMs };
+
+    return animationTime(classicStripDuration(uniforms, outputScale, pace));
+  }
+
+  classicColors(window, inset) {
+    const palette = inset && window.hasDecoration ? this.classicStripPalette : [];
+    const [classicStart = -1, classicEnd = classicStart] = palette;
+
+    return { classicStart, classicEnd };
   }
 
   play(window, keyframes, curve) {
@@ -141,6 +141,7 @@ class ZoomEffect {
 
     if (!window.zoomSteps?.length) {
       delete window.zoomAnimation;
+
       return;
     }
 
@@ -149,29 +150,50 @@ class ZoomEffect {
   }
 }
 
-function titleStripGeometry(frame, texture, button, titleHeight, minimizing, inset = 0) {
+function loadTitleStripShader() {
+  try {
+    return effect.addFragmentShader(Effect.MapTexture, "title-strip.frag");
+  } catch (error) {
+    console.warn("Window title strip shader unavailable:", error);
+
+    return 0;
+  }
+}
+
+function fitsTitleStrip(window, inset) {
+  const texture = window.expandedGeometry;
+  const frame = window.geometry;
+
+  if (!texture?.width || !texture.height) return false;
+
+  return frame.width > 2 * inset && frame.height > inset;
+}
+
+function uniformTracks(uniforms) {
+  return Object.entries(uniforms).map(([uniform, value]) => ({
+    type: Effect.ShaderUniform,
+    from: value,
+    to: value,
+    uniform,
+  }));
+}
+
+function titleStripGeometry(window, { titleHeight, inset = 0 }, direction) {
+  const { geometry: frame, expandedGeometry: texture, iconGeometry: button } = window;
   const height = Math.min(titleHeight, frame.height - inset, button.height);
   const taskY = button.y + (button.height - height) / 2;
   const left = Math.min(texture.x, button.x);
   const top = Math.min(texture.y, taskY);
-  const right = Math.max(texture.x + texture.width, button.x + button.width);
-  const bottom = Math.max(texture.y + texture.height, taskY + height);
-  const sx = (right - left) / texture.width;
-  const sy = (bottom - top) / texture.height;
+  const width = Math.max(texture.x + texture.width, button.x + button.width) - left;
+  const canvas = { left, top, width, height: Math.max(texture.y + texture.height, taskY + height) - top };
+
   return {
-    // KWin scales the expanded texture about the frame. Position the frame
-    // so the decorated texture, including any shadow, covers the canvas.
-    canvas: {
-      x: left + (frame.x - texture.x) * sx,
-      y: top + (frame.y - texture.y) * sy,
-      width: frame.width * sx,
-      height: frame.height * sy,
-    },
+    transform: frameWhoseTextureCovers(canvas, frame, texture),
     uniforms: {
       canvasX: left - texture.x,
       canvasY: top - texture.y,
-      canvasWidth: right - left,
-      canvasHeight: bottom - top,
+      canvasWidth: canvas.width,
+      canvasHeight: canvas.height,
       sourceWidth: texture.width,
       sourceHeight: texture.height,
       stripX: frame.x + inset - texture.x,
@@ -181,15 +203,28 @@ function titleStripGeometry(frame, texture, button, titleHeight, minimizing, ins
       taskX: button.x - texture.x,
       taskY: taskY - texture.y,
       taskWidth: button.width,
-      minimizing: minimizing ? 1 : 0,
+      minimizing: direction,
     },
   };
 }
 
-function classicStripDuration({ stripX, stripY, taskX, taskY }, scale, speed, maximum = 0) {
-  // The native speed is measured on the main axis of travel.
+// KWin scales the expanded texture, shadow included, about the frame.
+function frameWhoseTextureCovers(canvas, frame, texture) {
+  const scaleX = canvas.width / texture.width;
+  const scaleY = canvas.height / texture.height;
+  const corner = {
+    left: canvas.left + (frame.x - texture.x) * scaleX,
+    top: canvas.top + (frame.y - texture.y) * scaleY,
+  };
+
+  return placementAt(corner, { width: frame.width * scaleX, height: frame.height * scaleY }, frame);
+}
+
+// The native speed is measured on the main axis of travel.
+function classicStripDuration({ stripX, stripY, taskX, taskY }, scale, pace) {
   const distance = Math.max(Math.abs(taskX - stripX), Math.abs(taskY - stripY));
-  return Math.max(1, Math.min(maximum || Infinity, Math.round(distance * scale / speed)));
+
+  return Math.max(1, Math.min(pace.maximum || Infinity, Math.round((distance * scale) / pace.speed)));
 }
 
 function metrics() {
@@ -227,13 +262,17 @@ function titleBar(rect, titleBarHeight) {
   return Object.assign({}, rect, { height: Math.min(titleBarHeight, rect.height) });
 }
 
-// KWin scales a window about its centre, so the translation moves that centre onto the rect's.
 function placement(rect, frame) {
+  return placementAt({ left: rect.x, top: rect.y }, rect, frame);
+}
+
+// KWin scales a window about its centre, so the translation moves that centre onto the placed rect's.
+function placementAt(corner, size, frame) {
   return {
-    size: { value1: rect.width, value2: rect.height },
+    size: { value1: size.width, value2: size.height },
     translation: {
-      value1: rect.x - frame.x - (frame.width - rect.width) / 2,
-      value2: rect.y - frame.y - (frame.height - rect.height) / 2,
+      value1: corner.left - frame.x - (frame.width - size.width) / 2,
+      value2: corner.top - frame.y - (frame.height - size.height) / 2,
     },
   };
 }

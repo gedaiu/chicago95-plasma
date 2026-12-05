@@ -89,15 +89,18 @@ def test_live_2000_dialog_waits_for_session_stage_not_elapsed_time(qt_app, tmp_p
 
 
 # KSplash counts startplasma "initial" and "kcminit", ksmserver, the window manager and plasmashell "desktop".
-@pytest.mark.parametrize("stage, text", [
-    (0, "Loading your personal settings..."),
-    (1, "Loading your personal settings..."),
-    (2, "Applying your personal settings..."),
-    (3, "Starting session manager..."),
-    (4, "Starting window manager..."),
-    (5, "Preparing desktop..."),
-    (6, "Preparing desktop..."),
-])
+@pytest.mark.parametrize(
+    "stage, text",
+    [
+        (0, "Loading your personal settings..."),
+        (1, "Loading your personal settings..."),
+        (2, "Applying your personal settings..."),
+        (3, "Starting session manager..."),
+        (4, "Starting window manager..."),
+        (5, "Preparing desktop..."),
+        (6, "Preparing desktop..."),
+    ],
+)
 def test_live_2000_dialog_names_what_plasma_is_doing(qt_app, tmp_path, stage, text):
     from PySide6.QtCore import QObject
 
@@ -118,9 +121,13 @@ def test_2000_status_dialog_fits_the_loading_preview(qt_app, tmp_path):
         assert 0 < top_left.y() < bottom_right.y() < view.height()
 
 
-@pytest.mark.parametrize(("look", "name", "message"), (
-    ("luna", "lunaWelcome", "loadingStatus"), ("aero", "sessionSpinner", "statusText"),
-))
+@pytest.mark.parametrize(
+    ("look", "name", "message"),
+    (
+        ("luna", "lunaWelcome", "loadingStatus"),
+        ("aero", "sessionSpinner", "statusText"),
+    ),
+)
 def test_welcome_screens_follow_live_stage_changes(qt_app, tmp_path, look, name, message):
     from chicago95lunapreviews import copy_screen_trees
     from PySide6.QtCore import QObject

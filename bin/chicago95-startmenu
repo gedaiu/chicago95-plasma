@@ -373,7 +373,9 @@ class RetroMenuStyle(chicago95ui.ClassicStyle):
     def sizeFromContents(self, kind, option, size, widget=None):
         result = super().sizeFromContents(kind, option, size, widget)
         if (
-            kind == QStyle.CT_MenuItem and isinstance(widget, RetroMenu) and widget.banner
+            kind == QStyle.CT_MenuItem
+            and isinstance(widget, RetroMenu)
+            and widget.banner
             and widget.devicePixelRatioF() == 1
             and option.menuItemType == QStyleOptionMenuItem.MenuItemType.Separator
             and (self.look == "1998" or option.font.pointSize() == COMPACT_SEPARATOR_POINT_SIZE)
@@ -595,7 +597,7 @@ class RetroMenu(QMenu):
         inset = round(style["banner_inset"] * UI_SCALE)
         gap = style.get("banner_gap")
         # With fixed gaps (2000) every part sits on the words' baseline, centred on their capitals.
-        word_font = QFont("Arial")
+        word_font = chicago95ui.banner_font()
         word_font.setPixelSize(round(style["banner_font"] * UI_SCALE))
         word_font.setBold(True)
         baseline = inset + (strip.width() + QFontMetrics(word_font).capHeight()) / 2
@@ -605,7 +607,7 @@ class RetroMenu(QMenu):
             text = (
                 raw_text.strip() if gap is not None else raw_text
             )  # fixed gaps between the parts instead of spaces (2000)
-            banner_font = QFont("Arial")
+            banner_font = chicago95ui.banner_font()
             banner_font.setHintingPreference(QFont.PreferDefaultHinting)
             size, stretch = (
                 (style["banner_font"], style["banner_stretch"])
@@ -820,9 +822,11 @@ def original_banner(settings):
     look = settings["style"]
     editions = {"2000": "Windows 2000 Professional", "2001": "Windows XP Professional"}
     stock_gradient = "#000000,#000021@200,#000081@120,#0000b2@70,#0000e3@45,#0000f3@20,#0000ff@0"
-    if (settings["bannerText"] == editions.get(look)
-            and settings["bannerTextColor"].lower() == settings["bannerNumberColor"].lower() == "#ffffff"
-            and settings["bannerBackground"].lower() == stock_gradient):
+    if (
+        settings["bannerText"] == editions.get(look)
+        and settings["bannerTextColor"].lower() == settings["bannerNumberColor"].lower() == "#ffffff"
+        and settings["bannerBackground"].lower() == stock_gradient
+    ):
         path = native_menu_asset(look, "professional-banner")
         if path:
             return QPixmap(str(path))
@@ -1197,7 +1201,8 @@ def apply_classic_menu_look(app):
                 break
     chicago95ui.font_rendering(menu_font, QFont.NoAntialias)
     style.native_font = style.xp_menu_font is not None or menu_font.family() not in (
-        chicago95ui.UI_FONT_FAMILY, "Noto Sans"
+        chicago95ui.UI_FONT_FAMILY,
+        "Noto Sans",
     )
     app.setFont(menu_font)
 

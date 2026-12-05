@@ -2,6 +2,7 @@
 changing the component's combo swaps the preview before anything is applied."""
 
 import time
+from collections import Counter
 
 import pytest
 from conftest import load_script, needs_ui_font
@@ -130,13 +131,18 @@ def test_start_button_preview_is_the_green_xp_pill_on_the_luna_panel_when_the_ta
     ) == ([], 30, True)
 
 
+def face_colour(image, left, right):
+    """The colour most of a task button's middle row has between two columns: its face, whatever its caption covers."""
+    return Counter(image.pixelColor(x, 15).name() for x in range(left, right)).most_common(1)[0][0]
+
+
 def test_task_button_preview_is_the_blue_xp_pill_when_the_taskbar_is_luna(control_panel, qt_app):
     preview = control_panel.TaskButtonPreview("luna")
     preview.refresh({"TASKBAR_STYLE": "luna"})
     show_settled(preview, qt_app)
     image = preview.luna_view.grabFramebuffer()
-    columns = (preview.button_width + 1, 80, preview.button_width + 3 + 80)
-    panel, pill, pressed = (image.pixelColor(x, 15).name() for x in columns)
+    panel = image.pixelColor(preview.button_width + 1, 15).name()
+    pill, pressed = (face_colour(image, left + 40, left + 120) for left in (0, preview.button_width + 3))
 
     assert (
         preview.height(),

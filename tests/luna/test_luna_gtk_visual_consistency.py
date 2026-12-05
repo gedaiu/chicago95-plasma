@@ -417,7 +417,8 @@ def test_gtk_dropdown_and_spinbox_match(gtk_images, classic_gtk_images, look, ki
     a, b = (images[version, kind, state] for version in ("3.0", "4.0"))
     a.save(tmp_path / "gtk3.png")
     b.save(tmp_path / "gtk4.png")
-    assert a.size == b.size == (160, 21 if look == "luna" else 20)
+    height = {"dropdown": 19, "spinbox": 21}[kind] if look == "luna" else 20
+    assert a.size == b.size == (160, height)
     diff = ImageChops.difference(a, b)
     if look == "luna":
         # Pango antialiases glyphs differently. Verify their bounds, then compare all surrounding pixels exactly.
@@ -439,18 +440,24 @@ def test_gtk_dropdown_and_spinbox_match(gtk_images, classic_gtk_images, look, ki
     assert max(high for _, high in diff.getextrema()) <= 2, str(tmp_path)
 
 
+def near_ink(pixel, ink):
+    """A stroked arrow's pixels blend its ink into the face under it; a filled arrow's are the ink itself."""
+    return max(abs(channel - inked) for channel, inked in zip(pixel, ink, strict=True)) <= 8
+
+
 @pytest.mark.parametrize("look", ("classic", "luna"))
 def test_input_arrow_artwork_is_visible(gtk_images, classic_gtk_images, look):
     images = gtk_images if look == "luna" else classic_gtk_images
     size = 17 if look == "luna" else 16
     ink = (36, 92, 171) if look == "luna" else (0, 0, 0)
+    inks = {"dropdown": (77, 97, 133)} if look == "luna" else {}
     for version in ("3.0", "4.0"):
         for kind, count in (("dropdown", 1), ("spinbox", 2)):
             im = images[version, kind, "normal"]
             for index in range(count):
                 left = im.width - 2 - (index + 1) * size
                 glyph = im.crop((left + 4, 6, left + size - 4, 2 + size - 4))
-                assert sum(pixel == ink for pixel in glyph.get_flattened_data()) >= 4
+                assert sum(near_ink(pixel, inks.get(kind, ink)) for pixel in glyph.get_flattened_data()) >= 4
 
 
 @pytest.mark.parametrize("version", ("3.0", "4.0"))

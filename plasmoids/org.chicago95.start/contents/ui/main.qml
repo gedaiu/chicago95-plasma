@@ -112,9 +112,7 @@ PlasmoidItem {
     Binding {
         target: button.item
         property: "held"
-        value: root.opensMenuOnPress
-            ? clickArea.pressed || (visibleMenu.item?.registered ?? false)
-            : clickArea.pressed && clickArea.containsMouse
+        value: root.opensMenuOnPress ? clickArea.pressed || (visibleMenu.item?.registered ?? false) : clickArea.pressed && clickArea.containsMouse
     }
     Binding {
         target: button.item
@@ -156,11 +154,11 @@ PlasmoidItem {
         hoverEnabled: Plasmoid.configuration.taskbarStyle === "aero"
         onPressed: {
             if (root.opensMenuOnPress)
-                root.toggleMenu()
+                root.toggleMenu();
         }
         onClicked: {
             if (!root.opensMenuOnPress)
-                root.toggleMenu()
+                root.toggleMenu();
         }
     }
 }

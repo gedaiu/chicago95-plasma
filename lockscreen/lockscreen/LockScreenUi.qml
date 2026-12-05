@@ -269,7 +269,8 @@ Item {
                     item.brandLogo = Qt.resolvedUrl(Settings.brandLogo);
                     item.originalFlag = Settings.originalFlag === true;
                 }
-                if (!lockScreenUi.aero) item.configuredScale = Settings.outputScale || 1;
+                if (!lockScreenUi.aero)
+                    item.configuredScale = Settings.outputScale || 1;
                 if (lockScreenUi.luna || lockScreenUi.aero) {
                     item.userPicture = Qt.binding(() => users.count > 0 ? users.get(0).icon : "");
                     return;
@@ -290,8 +291,12 @@ Item {
         }
         Connections {
             target: screenLoader.item
-            function onPasswordEntered(password) { mainBlock.passwordResult(password); }
-            function onSuspendRequested() { sessionManagement.suspend(); }
+            function onPasswordEntered(password) {
+                mainBlock.passwordResult(password);
+            }
+            function onSuspendRequested() {
+                sessionManagement.suspend();
+            }
         }
 
         DropShadow {

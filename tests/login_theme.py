@@ -129,14 +129,17 @@ ClassicLockScreen {
 }""")
     view = QQuickView()
     view.setResizeMode(QQuickView.SizeRootObjectToView)
-    view.setInitialProperties({
-        "modern": look in ("2000", "2001"), "xpClassic": look == "2001",
-        "dialogFonts": dialog_fonts,
-        "gradientSource": QUrl.fromLocalFile(str(REPO / "luna/qml/HighColorGradient.qml")),
-        "hostName": "XP-REFERENCE" if look == "2001" else "REF-0F850E84937",
-        "fullName": "" if look == "2001" else "ref",
-        "bannerSource": QUrl.fromLocalFile(str(theme / "brand-banner.png")) if banner else QUrl(),
-    })
+    view.setInitialProperties(
+        {
+            "modern": look in ("2000", "2001"),
+            "xpClassic": look == "2001",
+            "dialogFonts": dialog_fonts,
+            "gradientSource": QUrl.fromLocalFile(str(REPO / "luna/qml/HighColorGradient.qml")),
+            "hostName": "XP-REFERENCE" if look == "2001" else "REF-0F850E84937",
+            "fullName": "" if look == "2001" else "ref",
+            "bannerSource": QUrl.fromLocalFile(str(theme / "brand-banner.png")) if banner else QUrl(),
+        }
+    )
     view.resize(*size)
     view.setSource(QUrl.fromLocalFile(str(scene)))
     assert not view.errors()
@@ -171,10 +174,11 @@ LEAVES = ("RetroLabel", "ClassicText", "QQuickText", "QQuickImage", "QQuickCanva
 
 def shown_items(item):
     """Every visible control, text and picture under item, as a reader sees them: a control counts as one
-    (its own caption and frame are inside it), a text only when it has some."""
+    (its own caption and frame are inside it), a text only when it has some. An item stacked below its
+    siblings (z under 0) is a backdrop for the others to lie on."""
     found = []
     for child in item.childItems():
-        if not child.isVisible() or child.width() <= 0 or child.height() <= 0:
+        if not child.isVisible() or child.width() <= 0 or child.height() <= 0 or child.z() < 0:
             continue
         kind = child.metaObject().className()
         if kind.startswith(CONTROLS):
