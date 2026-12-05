@@ -1231,6 +1231,8 @@ def lockscreen_settings(setup):
         text += f"var outputScale = {float(choices.get('SCALE') or 1)};\n"
     if choices["LOGIN_STYLE"] in ("2000", "classic"):
         face = choices.get("FACE") or ("#D4D0C8" if choices["LOGIN_STYLE"] == "2000" else "#C0C0C0")
+        if "," in face:
+            face = face_hex(choices)
         text += f"var faceColor = {js_string(face)};\n"
         account = setup.environment.get("USER") or setup.output_of("id", "-un").strip()
         text += f"var accountName = {js_string(account)};\n"

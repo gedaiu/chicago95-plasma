@@ -288,15 +288,15 @@ def compositor_radio(look, scale):
 def live_gtk(installed, visual_output):
     @cache
     def capture(look, scale, component="caption"):
-        if component == "caption-rest":
+        aero_desktop = look == "aero" and component in ("caption-rest", "caption-disabled", "caption-cancelled")
+        if aero_desktop:
             session = installed(look, scale, aero_background=AERO_CAPTION_BACKGROUND)
         else:
             session = installed(look, scale)
         home = session.work / "home"
         script = session.work / f"{component}-gtk.sh"
-        if component == "caption-rest":
-            # Restored Aero captions are translucent. Paint the configured desktop
-            # behind GTK just as the live KWin caption capture does.
+        if aero_desktop:
+            # These native glass references share a blue desktop backdrop.
             commands = [COMMON.format(), "set -e", 'start_plasmashell "$WORK/plasma.log"', "wait_for_plasma"]
         else:
             commands = ["#!/bin/sh", "set -eu"]
@@ -314,8 +314,9 @@ def live_gtk(installed, visual_output):
                 command += " --caption-crops --compositor-captions"
                 if component == "caption-cancelled":
                     command += " --caption-cancellations"
-                elif component == "caption-rest":
-                    command += " --sample 'caption normal'"
+                elif component in ("caption-rest", "caption-disabled"):
+                    state = component.removeprefix("caption-")
+                    command += f" --sample 'caption {GTK_STATES[state]}'"
             elif component == "radio" and compositor_radio(look, scale):
                 command += " --compositor-radios"
                 if look in RADIO_BACKDROPS:
@@ -994,8 +995,8 @@ def test_caption_matches_windows_pixels(theme, renderer, state, index, svg_theme
     else:
         version = {"gtk3": "3.0", "gtk4": "4.0"}[renderer]
         component = "caption-cancelled" if state == "cancelled" else "caption"
-        if look == "aero" and state == "rest":
-            component = "caption-rest"
+        if look == "aero" and state in ("rest", "disabled"):
+            component = f"caption-{state}"
         actual = gtk_face(live_gtk(look, scale, component) / f"{component}-gtk-{version}", state, index)
         if look in ("2000", "2001"):
             actual = rgb565(actual)
@@ -1082,6 +1083,15 @@ def test_win7_gtk_resting_minimize_glass_color(version, live_gtk):
     band = (4, 16, 12, 22)
     error = np.asarray(ImageChops.difference(actual.crop(band), expected.crop(band)))
     assert error.mean(axis=(0, 1)).max() < 15
+
+
+@pytest.mark.parametrize("version", ("3.0", "4.0"))
+def test_win7_gtk_cancelled_maximize_returns_to_resting_glass(version, live_gtk):
+    scale = THEMES["win7"][1]["caption_scale"]
+    index = BUTTONS.index("maximize")
+    resting = live_gtk("aero", scale, "caption-rest") / f"caption-rest-gtk-{version}"
+    cancelled = live_gtk("aero", scale, "caption-cancelled") / f"caption-cancelled-gtk-{version}"
+    np.testing.assert_array_equal(gtk_face(cancelled, "cancelled", index), gtk_face(resting, "rest", index))
 
 
 @pytest.mark.parametrize(("renderer", "limit"), (("kwin", 6), ("gtk4", 18)))

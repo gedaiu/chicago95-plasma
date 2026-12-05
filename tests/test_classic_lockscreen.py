@@ -230,11 +230,13 @@ def test_setup_draws_and_installs_the_windows_2000_lock_banner(tmp_path):
 def test_setup_writes_the_look_and_desktop_colour_into_the_lock_screen_settings(tmp_path, style, xp_classic):
     run_bash_with_steps(
         tmp_path,
-        f"SETUP_DRY_RUN=0 SETUP_LOGIN_STYLE=2000 SETUP_START_MENU_STYLE={style} SETUP_BACKGROUND_COLOR=#3A6EA5; "
+        f"SETUP_DRY_RUN=0 SETUP_LOGIN_STYLE=2000 SETUP_START_MENU_STYLE={style} "
+        "SETUP_BACKGROUND_COLOR=#3A6EA5 SETUP_FACE=212,208,200; "
         f"write_lockscreen_settings {tmp_path}",
     )
     settings = (tmp_path / "settings.js").read_text()
     assert settings.startswith('.pragma library\nvar look = "2000";\nvar desktopColor = "#3A6EA5";\n')
+    assert 'var faceColor = "#D4D0C8";' in settings
     assert f"var xpClassic = {xp_classic};" in settings
     assert 'var hostName = "";' not in settings
 
