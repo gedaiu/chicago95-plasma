@@ -9,8 +9,7 @@ import "settings.js" as Settings
 // booting: the boot page instead, for the boot screen's picture (chicago95-splash-image) and the
 // Control Panel's preview. "luna": the Windows XP start-up screen (luna/splash/LunaSplash.qml), loaded
 // in place of the two below. "classic": a picture filling the screen. "2000": the 2000 start-up screen,
-// laid out in the original's 640x480 pixels (measured by tests/test_loading_screen_reference.py) and scaled to the
-// screen height: logo and name on a near-white page, a three-tone blue strip, a grey bar with a
+// laid out in the original's 640x480 pixels (measured by tests/test_loading_screen_reference.py) at the desktop's UI scale: logo and name on a near-white page, a three-tone blue strip, a grey bar with a
 // block progress bar that follows Plasma's start-up stages, and a footer line.
 // Setup writes settings.js with the user's texts and pictures.
 Rectangle {
@@ -66,6 +65,7 @@ Rectangle {
         z: 100
         visible: root.booting && root.textBoot
         ntLoader: Settings.style === "2000"
+        uiScale: root.bootUiScale
         systemName: root.textBootName
         progress: root.textBootProgress
     }
@@ -74,7 +74,7 @@ Rectangle {
         visible: active
         anchors.centerIn: parent
         anchors.verticalCenterOffset: -parent.height * 0.14
-        scale: Math.min(root.sessionScale, parent.width / (width + 12), parent.height / (height + 12))
+        scale: Math.min(1, parent.width / (width + 12), parent.height / (height + 12))
         sourceComponent: Component {
             StartupStatus {
                 statusText: root.sessionStatus
@@ -101,7 +101,11 @@ Rectangle {
     readonly property bool classic: booting && !modern && !luna && !postXp
     readonly property bool win95Picture: Settings.picture === "images/background.png" || Settings.picture.endsWith("/chicago95.splashscreen/contents/splash/images/background.png")
     readonly property bool welcome: !booting && Settings.logonStyle === "luna"
-    readonly property real unit: height / 480
+    // QML previews use logical pixels. The Plymouth export draws in physical pixels.
+    property real bootUiScale: 1
+    readonly property real unit: Math.min(bootUiScale, width / 640, height / 480)
+    // Let the logo grow upwards into spare space while keeping its baseline above the lettering.
+    readonly property real logoUnit: unit + Math.min(0.5 * unit, (height - 480 * unit) / (2 * 196))
     readonly property real layoutX: (width - 640 * unit) / 2  // the 640-wide layout, centred ("left" is taken by Item)
     readonly property int stages: 6
 
@@ -201,12 +205,14 @@ Rectangle {
 
     Item {
         visible: root.modern
-        anchors.fill: parent
+        width: parent.width
+        height: 480 * root.unit
+        anchors.centerIn: parent
 
         BrandMark {
-            x: root.layoutX + root.px(265)
-            y: root.px(44)
-            unit: root.unit
+            x: root.layoutX + root.px(370) - Math.round(105 * root.logoUnit)
+            y: root.px(240) - height
+            unit: root.logoUnit
             paper: root.color
             logo: Settings.brandLogo
         }
@@ -303,6 +309,44 @@ Rectangle {
             letterSpacing: 0
             baselineY: root.unit * 32
         }
+
+        Image {
+            visible: root.stock2000
+            x: root.layoutX
+            width: 640 * root.unit
+            height: 415 * root.unit
+            source: visible ? "images/windows2000-boot.png" : ""
+            sourceClipRect: Qt.rect(0, 0, 640, 415)
+            smooth: false
+        }
+        Image {
+            visible: root.stock2000 && root.logoUnit > root.unit
+            x: root.layoutX + root.px(370) - Math.round(105 * root.logoUnit)
+            y: root.px(240) - height
+            width: Math.round(210 * root.logoUnit)
+            height: Math.round(196 * root.logoUnit)
+            source: visible ? "images/windows2000-boot.png" : ""
+            sourceClipRect: Qt.rect(265, 44, 210, 196)
+            smooth: false
+        }
+        // The enlarged bitmap has a white margin that can cover the corner wordmark.
+        Image {
+            visible: root.stock2000 && root.logoUnit > root.unit
+            x: root.layoutX + 510 * root.unit
+            y: 14 * root.unit
+            width: 114 * root.unit
+            height: 20 * root.unit
+            source: visible ? "images/windows2000-boot.png" : ""
+            sourceClipRect: Qt.rect(510, 14, 114, 20)
+            smooth: false
+        }
+    }
+
+    Item {
+        visible: root.modern
+        width: parent.width
+        height: 480 * root.unit
+        anchors.bottom: parent.bottom
 
         // The strip: a pale line, ten rows of bright blue shading to navy then slate, a light line.
         Rectangle {
@@ -404,8 +448,10 @@ Rectangle {
             id: win2000Artwork
             visible: root.stock2000
             x: root.layoutX
+            y: 415 * root.unit
             width: 640 * root.unit
-            height: 480 * root.unit
+            height: 65 * root.unit
+            sourceClipRect: Qt.rect(0, 415, 640, 65)
             source: visible ? "images/windows2000-boot.png" : ""
             smooth: false
         }
@@ -415,9 +461,9 @@ Rectangle {
             objectName: "win2000BootStrip"
             visible: root.stock2000
             x: win2000Artwork.x
-            y: win2000Artwork.height * (416 / 480)
+            y: 416 * root.unit
             width: win2000Artwork.width
-            height: win2000Artwork.height * (10 / 480)
+            height: 10 * root.unit
             clip: true
             property real phase: 0
             readonly property int step: root.bootStripStep >= 0 ? root.bootStripStep % 160 : Math.min(159, Math.floor(phase * 160))

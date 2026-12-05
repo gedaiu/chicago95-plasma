@@ -7,8 +7,8 @@ import SddmComponents 2.0
 // "luna" (Windows XP welcome screen, luna/sddm/LunaLogin.qml, loaded in place of the dialog below).
 Rectangle {
     id: root
-    width: 1024
-    height: 768
+    width: Screen.width
+    height: Screen.height
     readonly property bool modern: config.loginStyle === "2000"
     readonly property bool aero: config.loginStyle === "aero"
     readonly property bool luna: config.loginStyle === "luna"
@@ -26,6 +26,8 @@ Rectangle {
             if (Math.abs(width * screenScale - w) <= screenScale && Math.abs(height * screenScale - h) <= screenScale)
                 return Math.max(configured, screenScale);
         }
+        if (modern)
+            return screenScale;
         return Math.max(screenScale, Math.floor(Math.min(width * screenScale / 640, height * screenScale / 720)));
     }
     readonly property real pixelScale: screenPixels / screenScale

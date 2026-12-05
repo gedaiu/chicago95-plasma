@@ -1497,14 +1497,16 @@ def test_winxp_run_buttons_match_native_left_edge_and_height(native_run_states):
         assert boxes[0] == boxes[1]
 
 
-def test_winxp_run_default_rim_follows_keyboard_focus(native_run_states, visual_output):
-    for state in ("typed", "cancel-focus"):
-        expected, actual, _ = native_run_states("winxp", state)
-        for button, left in (("ok", 118), ("cancel", 211)):
-            for edge, top, bottom in (("top", 141, 143), ("bottom", 164, 167)):
-                bounds = (left, top, left + 10, bottom)
-                output = visual_output / "winxp/run/qt/default-rim" / state / button / edge
-                exact(expected.crop(bounds), actual.crop(bounds), output)
+@pytest.mark.parametrize("state", ("typed", "cancel-focus"))
+@pytest.mark.parametrize(("button", "left"), (("ok", 118), ("cancel", 211)))
+@pytest.mark.parametrize(("edge", "top", "bottom"), (("top", 141, 143), ("bottom", 164, 167)))
+def test_winxp_run_default_rim_follows_keyboard_focus(
+    state, button, left, edge, top, bottom, native_run_states, visual_output
+):
+    expected, actual, _ = native_run_states("winxp", state)
+    bounds = (left, top, left + 10, bottom)
+    output = visual_output / "winxp/run/qt/default-rim" / state / button / edge
+    exact(expected.crop(bounds), actual.crop(bounds), output)
 
 
 @pytest.mark.parametrize(
@@ -1656,6 +1658,13 @@ def test_run_history_wayland_uses_the_120dpi_field_and_popup(installed, visual_o
     exact(native.crop(rows), popup.crop(rows), output / "highlight-rows")
 
 
+def indexed_taskbar_grey(image):
+    """The indexed Windows captures map the light grey bevel to the silver face colour."""
+    pixels = np.array(image)
+    pixels[np.all(pixels == 223, axis=2)] = 192
+    return Image.fromarray(pixels)
+
+
 @pytest.mark.parametrize("theme", THEMES)
 def test_taskbar_band(theme, installed, visual_output):
     folder, metadata = THEMES[theme]
@@ -1669,10 +1678,7 @@ def test_taskbar_band(theme, installed, visual_output):
     if metadata.get("taskbar_band_rgb565"):
         actual = rgb565(actual)
     elif metadata.get("taskbar_band_indexed_grey"):
-        # The guest maps the light bevel to silver in its 256-colour mode.
-        pixels = np.array(actual)
-        pixels[np.all(pixels == 223, axis=2)] = 192
-        actual = Image.fromarray(pixels)
+        actual = indexed_taskbar_grey(actual)
     exact(expected, actual, visual_output / theme / "taskbar" / "plasma" / "empty-band", scale=1)
 
 
@@ -1945,16 +1951,21 @@ def test_desktop_surface(theme, state, desktop_scenes, visual_output):
         expected = image.convert("RGB")
     if metadata["look"] in ("2000", "2001", "luna"):
         actual = rgb565(actual)
+    elif state == "populated-taskbar" and spec.get("taskbar_indexed_grey"):
+        actual = indexed_taskbar_grey(actual)
     exact(expected, actual, output, mask, scale=spec["scale"])
 
 
 def populated_taskbar_pair(desktop_scenes, theme):
     screen = desktop_scenes(theme, "populated")
-    with Image.open(THEMES[theme][0] / "taskbar/populated.png") as image:
+    folder, metadata = THEMES[theme]
+    with Image.open(folder / "taskbar/populated.png") as image:
         expected = image.convert("RGB")
     actual = screen.crop((0, screen.height - expected.height, expected.width, screen.height))
     if theme in ("win2k", "winxp-classic"):
         actual = rgb565(actual)
+    elif metadata["desktop_samples"].get("taskbar_indexed_grey"):
+        actual = indexed_taskbar_grey(actual)
     return expected, actual
 
 

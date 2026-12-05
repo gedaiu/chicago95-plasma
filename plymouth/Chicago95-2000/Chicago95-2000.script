@@ -1,23 +1,58 @@
 # The 2000 start-up screen: screen.png is the loading screen Setup rendered (splash/Splash.qml at stage 0),
-# laid out in the original's 640x480 and scaled to the screen height; the progress bar's 18 navy blocks
+# laid out in the original's 640x480 and scaled for the display density; the progress bar's 18 navy blocks
 # (8x8, 9 apart, from 274,437 in that layout) fill in with the boot progress.
 
 screen_width = Window.GetWidth();
 screen_height = Window.GetHeight();
-unit = screen_height / 480;
-layout_x = (screen_width - 640 * unit) / 2;
+desktop_scale = 1;
 
 booting = Plymouth.GetMode() != "shutdown" && Plymouth.GetMode() != "reboot";
 picture = Image("screen.png");
 if (Plymouth.GetMode() == "shutdown" || Plymouth.GetMode() == "reboot")
   picture = Image("shutdown.png");
-background = Sprite(picture.Scale(screen_width, screen_height));
+# The artwork is rendered at the installed display scale. If Plymouth opens
+# on another output, centre the branding and pin the control strip to its foot.
+unit = Math.Min(desktop_scale, Math.Min(screen_width / 640, screen_height / 480));
+layout_x = (screen_width - 640 * unit) / 2;
+footer_y = screen_height - 480 * unit;
+if (picture.GetWidth() == screen_width && picture.GetHeight() == screen_height)
+  background = Sprite(picture);
+else
+  {
+    source_unit = Math.Min(desktop_scale, Math.Min(picture.GetWidth() / 640, picture.GetHeight() / 480));
+    factor = unit / source_unit;
+    width = Math.Max(1, Math.Int(picture.GetWidth() * factor + 0.5));
+    x = Math.Int((screen_width - width) / 2);
+    background = Sprite(picture.Crop(0, 0, 1, 1).Scale(screen_width, screen_height));
+    top = Math.Int((picture.GetHeight() - 480 * source_unit) / 2);
+    header_height = Math.Max(1, top + Math.Int(415 * source_unit + 0.5));
+    header_image = picture.Crop(0, 0, picture.GetWidth(), header_height);
+    band_height = Math.Max(1, Math.Int(65 * source_unit + 0.5));
+    band_image = picture.Crop(0, picture.GetHeight() - band_height, picture.GetWidth(), band_height);
+    band_y = Math.Int(screen_height - 65 * unit);
+    if (factor != 1)
+      {
+        header_image = header_image.Scale(width, Math.Max(1, Math.Int(header_height * factor + 0.5)));
+        band_image = band_image.Scale(width, screen_height - band_y);
+      }
+    header = Sprite(header_image);
+    header.SetPosition(x, Math.Int(footer_y / 2 - top * factor), 0.5);
+    band = Sprite(band_image);
+    band.SetPosition(x, band_y, 0.5);
+    if (width < screen_width)
+      {
+        left_edge = Sprite(band_image.Crop(0, 0, 1, band_image.GetHeight()).Scale(Math.Max(1, x), screen_height - band_y));
+        left_edge.SetPosition(0, band_y, 0.25);
+        right_edge = Sprite(band_image.Crop(width - 1, 0, 1, band_image.GetHeight()).Scale(screen_width - x - width, screen_height - band_y));
+        right_edge.SetPosition(x + width, band_y, 0.25);
+      }
+  }
 background.SetPosition(0, 0, 0);
 
 # Cover the baked-in footer only while a service job is running. Sample the
 # artwork so the overlay matches both the original and branded grey panels.
 footer_fill = Sprite(picture.Crop(0, picture.GetHeight() - 1, 1, 1).Scale(screen_width, Math.Max(1, Math.Int(30 * unit))));
-footer_fill.SetPosition(0, Math.Int(450 * unit), 1);
+footer_fill.SetPosition(0, Math.Int(footer_y + 450 * unit), 1);
 footer_fill.SetOpacity(0);
 footer = Sprite();
 footer.SetOpacity(0);
@@ -26,17 +61,15 @@ fun show_job(message)
   {
     if (String(message).SubString(0, 9) != "Starting " && String(message).SubString(0, 9) != "Stopping ")
       return;
-    label = Image.Text(message, 0, 0, 0, 1, "Sans 10");
+    points = Math.Max(8, Math.Int(8 * unit + 0.5));
+    label = Image.Text(message, 0, 0, 0, 1, "Sans " + points);
     if (!label || label.GetHeight() < 1)
       return;
     global.current_job = message;
-    height = Math.Max(1, Math.Int(14 * unit));
-    width = Math.Max(1, Math.Int(label.GetWidth() * height / label.GetHeight()));
-    label = label.Scale(width, height);
-    if (width > screen_width)
-      label = label.Crop(0, 0, screen_width, height);
+    if (label.GetWidth() > screen_width)
+      label = label.Crop(0, 0, screen_width, label.GetHeight());
     footer.SetImage(label);
-    footer.SetPosition((screen_width - label.GetWidth()) / 2, Math.Int(457 * unit), 2);
+    footer.SetPosition(Math.Int((screen_width - label.GetWidth()) / 2), Math.Int(footer_y + 464 * unit - label.GetHeight() / 2), 2);
     footer_fill.SetOpacity(1);
     footer.SetOpacity(1);
   }
@@ -62,14 +95,14 @@ if (booting && animate_strip)
     strip_width = Math.Max(1, Math.Int(640 * unit));
     strip_height = Math.Max(1, Math.Int(10 * unit));
     strip = Sprite(strips[0].Scale(strip_width, strip_height));
-    strip.SetPosition(layout_x, Math.Int(416 * unit), 1);
+    strip.SetPosition(layout_x, Math.Int(footer_y + 416 * unit), 1);
   }
 
-block_image = Image("block.png").Scale(Math.Int(8 * unit), Math.Int(8 * unit));
+block_image = Image("block.png").Scale(Math.Max(1, Math.Int(8 * unit + 0.5)), Math.Max(1, Math.Int(8 * unit + 0.5)));
 for (i = 0; i < 18; i++)
   {
     blocks[i] = Sprite(block_image);
-    blocks[i].SetPosition(Math.Int(layout_x + (274 + 9 * i) * unit), Math.Int(437 * unit), 1);
+    blocks[i].SetPosition(layout_x + Math.Int(273 * unit + 0.5) + Math.Int((1 + 9 * i) * unit + 0.5), footer_y + Math.Int(436 * unit + 0.5) + Math.Int(unit + 0.5), 1);
     blocks[i].SetOpacity(0);
   }
 
@@ -78,11 +111,27 @@ for (i = 0; i < 18; i++)
 loader_tick = 0;
 if (booting)
   {
-    loader_unit = Math.Min(screen_width / 640, screen_height / 480);
+    loader_unit = Math.Min(desktop_scale, Math.Min(screen_width / 640, screen_height / 480));
     loader_x = (screen_width - 640 * loader_unit) / 2;
     loader_y = (screen_height - 480 * loader_unit) / 2;
-    loader = Sprite(Image("loader.png").Scale(screen_width, screen_height));
-    loader.SetPosition(0, 0, 3);
+    loader_image = Image("loader.png");
+    if (loader_image.GetWidth() == screen_width && loader_image.GetHeight() == screen_height)
+      {
+        loader = Sprite(loader_image);
+        loader.SetPosition(0, 0, 3);
+      }
+    else
+      {
+        # The loader is a centred 640x480 page on black, fitted to both axes.
+        source_unit = Math.Min(desktop_scale, Math.Min(loader_image.GetWidth() / 640, loader_image.GetHeight() / 480));
+        source_w = Math.Int(640 * source_unit);
+        source_h = Math.Int(480 * source_unit);
+        page = loader_image.Crop(Math.Int((loader_image.GetWidth() - source_w) / 2), Math.Int((loader_image.GetHeight() - source_h) / 2), source_w, source_h);
+        loader_back = Sprite(loader_image.Crop(0, 0, 1, 1).Scale(screen_width, screen_height));
+        loader_back.SetPosition(0, 0, 2.5);
+        loader = Sprite(page.Scale(Math.Int(640 * loader_unit), Math.Int(480 * loader_unit)));
+        loader.SetPosition(Math.Int(loader_x), Math.Int(loader_y), 3);
+      }
     loader_block = Image("loader-block.png").Scale(Math.Max(1, Math.Int(9 * loader_unit)), Math.Max(1, Math.Int(16 * loader_unit)));
     for (i = 0; i < 72; i++)
       {
@@ -98,6 +147,7 @@ fun hide_loader()
     if (booting)
       {
         loader.SetOpacity(0);
+        if (loader_back) loader_back.SetOpacity(0);
         for (i = 0; i < 72; i++)
           loader_blocks[i].SetOpacity(0);
       }

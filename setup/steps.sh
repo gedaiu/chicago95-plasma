@@ -13,7 +13,19 @@ MANIFEST="$STATE_DIR/installed-files.txt"
 BACKUP_DIR="$STATE_DIR/backup-$(date +%Y%m%d-%H%M%S)"
 
 # shellcheck disable=SC2153 # SETUP_LOG is set by install.sh, which sources this file
-run() { if [ "${SETUP_DRY_RUN:-0}" = 1 ]; then printf '  would: %s\n' "$*" >>"$SETUP_LOG"; else "$@"; fi; }
+run() {
+  if [ "${SETUP_DRY_RUN:-0}" = 1 ]; then
+    printf '  would: %s\n' "$*" >>"$SETUP_LOG"
+  elif [ "${SETUP_GUI_COPY:-0}" = 1 ] && [ "$1" = cp ]; then
+    shift
+    stdbuf -oL cp -v "$@"
+  elif [ "${SETUP_GUI_COPY:-0}" = 1 ] && [ "$1" = sudo ] && [ "${2:-}" = cp ]; then
+    shift 2
+    sudo stdbuf -oL cp -v "$@"
+  else
+    "$@"
+  fi
+}
 
 record() { [ "${SETUP_DRY_RUN:-0}" = 1 ] || installed_by_setup "$1" || {
   mkdir -p "$STATE_DIR"
@@ -1940,6 +1952,10 @@ sddm_theme_conf() {
 step_sddm() { # login screen; system files, so it asks for the administrator password first
   local commands=("sudo mkdir -p $SDDM_THEME_DIR" "sudo cp -r $SDDM_THEME_SRC/. $SDDM_THEME_DIR/")
   [ -f "$SDDM_FONT" ] && commands+=("sudo cp $SDDM_FONT $SDDM_THEME_DIR/")
+  local output_profile="${XDG_CONFIG_HOME:-$HOME/.config}/kwinoutputconfig.json"
+  if [ -s "$output_profile" ]; then
+    commands+=("Copy Plasma’s monitor resolution, scale and layout to the SDDM KWin greeter")
+  fi
   local native_font
   native_font=$(native_sddm_font)
   [ -z "$native_font" ] || commands+=("sudo cp $native_font $SDDM_THEME_DIR/")
@@ -1988,6 +2004,15 @@ step_sddm() { # login screen; system files, so it asks for the administrator pas
   fi
   if [ "${SETUP_DISTRO:-}" = fedora ] && ! command -v sddm >/dev/null; then
     run sudo dnf install -y sddm sddm-wayland-plasma || return 1
+  fi
+  if [ -s "$output_profile" ]; then
+    # The greeter cannot read the user's home. Pass the profile through stdin.
+    if [ "${SETUP_DRY_RUN:-0}" = 1 ]; then
+      run sudo -H -u sddm sh sddm-output.sh install
+    else
+      sudo -H -u sddm sh -c "$(cat "$REPO/setup/sddm-output.sh")" sh install < "$output_profile" || return 1
+    fi
+    record "sddm-output"
   fi
   run sudo mkdir -p "$SDDM_THEME_DIR" /etc/sddm.conf.d
   run sudo cp -r "$SDDM_THEME_SRC/." "$SDDM_THEME_DIR/"
@@ -2125,6 +2150,15 @@ step_plymouth() { # boot screen; system files and a rebuilt boot image, so it as
   elif [ -L "/etc/systemd/system/$status_unit" ]; then
     boot_commands+=("sudo systemctl disable $status_unit")
   fi
+  local scale_action=""
+  if [ "$name" = Chicago95-2000 ]; then
+    scale_action=enable
+  elif installed_by_setup plymouth-native-scale; then
+    scale_action=restore
+  fi
+  if [ -n "$scale_action" ]; then
+    boot_commands+=("sudo sh $REPO/setup/plymouth-native-scale.sh $scale_action")
+  fi
   if ! ui_sudo "To change the boot screen, Setup must copy the theme to a system folder and rebuild the boot image. That takes a minute or two." \
     "sudo rm -rf /usr/share/plymouth/themes/$name" "sudo cp -r $theme_src /usr/share/plymouth/themes/$name" \
     "sudo tee $PLYMOUTH_RETAIN_DROPIN" "${boot_commands[@]}"; then
@@ -2135,6 +2169,10 @@ step_plymouth() { # boot screen; system files and a rebuilt boot image, so it as
   run sudo rm -rf "/usr/share/plymouth/themes/$name"
   run sudo cp -r "$theme_src" "/usr/share/plymouth/themes/$name"
   show_copy "$theme_src" "/usr/share/plymouth/themes/$name"
+  if [ -n "$scale_action" ]; then
+    run sudo sh "$REPO/setup/plymouth-native-scale.sh" "$scale_action" || return 1
+    record plymouth-native-scale
+  fi
   [[ "$current" == Chicago95* ]] || record "plymouth:$current"
   ui_status "Rebuilding the boot image; this takes a minute or two..."
   if [ "${SETUP_DISTRO:-}" = fedora ]; then

@@ -22,7 +22,7 @@ Item {
     // Bevel colours: 1995 and 1998 derive light and shadow from the face (#DFDFDF and #808080 for
     // #C0C0C0) with a black outer shadow; 2000 uses the face itself as light, #808080 and #404040.
     property color face: "#c0c0c0"
-    property color light: bevel === "2000" ? face : Qt.tint(face, "#80ffffff")  // halfway to white
+    property color light: bevel === "2000" ? face : Qt.tint(face, "#7fffffff")  // halfway to white
     property color shadow: bevel === "2000" ? "#808080" : Qt.darker(face, 1.5)  // two thirds of the face
     property color dark: bevel === "2000" ? "#404040" : "#000000"
     property color textColor: "#000000"
@@ -45,7 +45,7 @@ Item {
     // At 120 DPI the XP Classic button is 26 pixels tall, one shorter than the Windows 2000 bevel.
     readonly property real buttonHeight: isXpClassic && pixelScale === 1.25 ? 22 - 1 / pixelScale : 22
     // The native 120 DPI taskbar leaves two full pixels below these bevels.
-    readonly property real bottomCorrection: win95DeviceGrid ? 1 / pixelScale : bevel === "2000" ? (Math.round(2 * pixelScale) - Math.floor(2 * pixelScale)) / pixelScale : 0
+    readonly property real bottomCorrection: win95DeviceGrid || usesWin98Inset ? 1 / pixelScale : bevel === "2000" ? (Math.round(2 * pixelScale) - Math.floor(2 * pixelScale)) / pixelScale : 0
     readonly property int logoSize: 16
 
     readonly property int contentX: isXpClassic ? 2 : 4
@@ -56,11 +56,11 @@ Item {
 
     Item {
         id: buttonFace
-        // At 120 DPI the Windows 98 bevel sits one pixel inside its slot and leaves two pixels at the other end.
-        readonly property real line: button.win95DeviceGrid || button.useXpStrike ? 1 / button.pixelScale : 1
+        // At 120 DPI the Windows 98 bevel sits one pixel inside its slot and leaves three pixels at the other end.
+        readonly property real line: button.win95DeviceGrid || button.usesWin98Inset || button.useXpStrike ? 1 / button.pixelScale : 1
         x: button.usesWin98Inset || button.win95DeviceGrid || button.useXpStrike ? 1 / button.pixelScale : 0
         y: button.height - height + button.bottomCorrection
-        width: button.width - ((button.usesWin98Inset ? 3 : button.useXpStrike ? 2 : 0) / button.pixelScale)
+        width: button.width - ((button.usesWin98Inset ? 4 : button.useXpStrike ? 2 : 0) / button.pixelScale)
         height: button.buttonHeight
 
         Rectangle {
@@ -180,7 +180,7 @@ Item {
                 // Align the native frame to the physical grid inside the centered row.
                 transform: Translate {
                     x: logoImage.win98Flag ? -1 / button.pixelScale : 0
-                    y: logoImage.nativeXpFace ? -0.5 / button.pixelScale : logoImage.xpFlag ? -2 / button.pixelScale : logoImage.win98Flag ? 0.5 / button.pixelScale : button.pixelScale === 1.25 && (button.win95DeviceGrid || button.look === "2000") ? -0.125 / button.pixelScale : 0
+                    y: logoImage.nativeXpFace || logoImage.win98Flag ? -0.5 / button.pixelScale : logoImage.xpFlag ? -2 / button.pixelScale : button.pixelScale === 1.25 && (button.win95DeviceGrid || button.look === "2000") ? -0.125 / button.pixelScale : 0
                 }
                 Layout.preferredWidth: button.logoSize
                 Layout.preferredHeight: button.logoSize
@@ -200,12 +200,12 @@ Item {
                 font.bold: true
                 font.pixelSize: 11
                 font.letterSpacing: button.nativeStartFont ? 0 : 0.5
-                leftPadding: button.useXpStrike ? 0.3 : button.win95DeviceGrid && button.nativeStartFont ? 0.125 : 0
+                leftPadding: button.useXpStrike ? 0.3 : (button.win95DeviceGrid || button.usesWin98Inset) && button.nativeStartFont ? 0.125 : 0
                 font.hintingPreference: button.nativeStartFont ? (button.isXpClassic && !button.useXpStrike ? Font.PreferFullHinting : Font.PreferNoHinting) : Font.PreferDefaultHinting
                 transform: Translate {
                     // Leave the pressed XP label inside the right bevel at 96 DPI.
                     readonly property bool insetXpLabel: button.isXpClassic && button.nativeStartFont && button.pixelScale === 1 && button.held
-                    x: insetXpLabel ? -2 : button.nativeStartFont && !button.isXpClassic ? -1 / button.pixelScale : 0
+                    x: insetXpLabel ? -2 : button.nativeStartFont && !button.isXpClassic ? (button.usesWin98Inset ? -2 : -1) / button.pixelScale : 0
                     y: button.useXpStrike || (button.nativeStartFont && !button.isXpClassic) ? -1 / button.pixelScale : 0
                 }
                 color: button.textColor

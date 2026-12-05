@@ -6,6 +6,7 @@
   "widget_gallery_title_colors": {"TITLE_ACTIVE": "#000080", "TITLE_INACTIVE": "#808080"},
   "motion": {"title_strip": "motion/title-strip.json"},
   "desktop_samples": {
+    "taskbar_indexed_grey": true,
     "screen": [1280, 1024],
     "scale": 1.25,
     "launchers": ["user-desktop", "web-browser", "mail-client"],

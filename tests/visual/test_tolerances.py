@@ -1,6 +1,8 @@
 import json
+import os
 import shutil
 import subprocess
+import sys
 from base64 import b64decode, b64encode
 from io import BytesIO
 from pathlib import Path
@@ -10,7 +12,7 @@ import pytest
 from original_pixels import compare
 from PIL import Image
 from report import measurements
-from tolerance_editor import collect, publish_run, valid_entry
+from tolerance_editor import CHECKOUT, collect, publish_run, valid_entry
 from visual_tolerances import approval_for, tolerance_for, tolerance_map
 
 
@@ -81,6 +83,28 @@ def test_editor_includes_exact_matches(tmp_path):
     with Image.open(BytesIO(b64decode(result["images"]["panel"]))) as panel:
         assert panel.size == (9, 1)
         assert np.asarray(panel)[0].tolist() == [[192, 192, 192]] * 6 + [[0, 0, 0]] * 3
+
+
+def test_editor_keeps_previous_captures_after_temporary_files_are_removed(tmp_path, monkeypatch):
+    monkeypatch.setenv("TMPDIR", str(tmp_path))
+    monkeypatch.setenv("XDG_CACHE_HOME", str(tmp_path / "cache"))
+    previous = tmp_path / f"chicago95-visual-{os.getuid()}-{CHECKOUT}"
+    case = "win98/caption/kwin/cancelled/close"
+    directory = previous / "visual" / case
+    directory.mkdir(parents=True)
+    reference = Image.new("RGB", (2, 1))
+    render = Image.new("RGB", (2, 1), "#ffffff")
+    compare(reference, render, directory / "comparison.png", record_metrics=True, assert_match=False)
+
+    output = tmp_path / "editor.html"
+    command = [sys.executable, str(Path(__file__).with_name("tolerance_editor.py")), "--output", str(output)]
+    subprocess.run(command, check=True)
+    original_page = output.read_bytes()
+    assert b64encode((directory / "comparison.png").read_bytes()) in original_page
+
+    shutil.rmtree(previous)
+    subprocess.run(command, check=True)
+    assert output.read_bytes() == original_page
 
 
 def test_record_only_comparison_publishes_a_differing_window_as_failed(tmp_path):

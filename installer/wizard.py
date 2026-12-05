@@ -2,8 +2,10 @@
 """Chicago95 graphical setup. Run from any directory in a desktop session."""
 
 import argparse
+import codecs
 import os
 import re
+import shlex
 import shutil
 import sys
 import tempfile
@@ -536,7 +538,9 @@ class SetupWizard(QWizard):
         )
         self.progress.hide()
         self.partial_line = ""
+        self.output_decoder = codecs.getincrementaldecoder("utf-8")(errors="replace")
         self.status = QLabel()
+        self.status.setTextFormat(Qt.PlainText)
         self.status.setWordWrap(True)
         self.copy_icon = QLabel()
         self.copy_icon.setPixmap(self.windowIcon().pixmap(32, 32))
@@ -638,8 +642,11 @@ class SetupWizard(QWizard):
         self.progress.setRange(0, 0)
         self.progress.show()
         self.partial_line = ""
+        self.output_decoder.reset()
+        self.status.setToolTip("")
         self.status.setText("Checking installation plan…" if dry else "Installing Chicago95…")
         env = QProcessEnvironment.systemEnvironment()
+        env.insert("SETUP_GUI_COPY", "1")
         env.insert("SUDO_ASKPASS", str(ROOT / "bin/chicago95-askpass"))
         self.process.setProcessEnvironment(env)
         self.process.setWorkingDirectory(str(ROOT))
@@ -647,7 +654,7 @@ class SetupWizard(QWizard):
         self.process.closeWriteChannel()
 
     def read_output(self):
-        self.append_output(bytes(self.process.readAllStandardOutput()).decode(errors="replace"))
+        self.append_output(self.output_decoder.decode(bytes(self.process.readAllStandardOutput())))
 
     def show_step(self, current):
         rows = []
@@ -656,6 +663,8 @@ class SetupWizard(QWizard):
             rows.append(f"{marker} {step}")
         self.tasks.setText("\n".join(rows))
         if current == len(SETUP_STEPS) - 1:
+            self.status.setText("Finishing Setup…")
+            self.status.setToolTip("")
             self.page(self.review_id).setTitle("Performing Final Tasks")
             self.progress.setRange(0, 0)
 
@@ -663,15 +672,31 @@ class SetupWizard(QWizard):
         from PySide6.QtGui import QTextCursor
 
         *lines, self.partial_line = (self.partial_line + text).split("\n")
+        copy_path = ""
         for line in lines:
             if self.busy and line.startswith("== ") and line[3:] in SETUP_STEPS:
+                copy_path = ""
                 self.show_step(SETUP_STEPS.index(line[3:]))
+            if self.busy and line.startswith(("'", '"')) and " -> " in line:
+                # GNU cp -v quotes both paths, including spaces and embedded apostrophes.
+                try:
+                    paths = shlex.split(line)
+                except ValueError:
+                    paths = []
+                if len(paths) == 3 and paths[1] == "->":
+                    copy_path = paths[2]
             match = re.match(r"^   \((\d{1,9})/(\d{1,9})\) ", line)
             if match:
+                if self.busy and self.dry:
+                    copy_path = line[match.end() :].rpartition(" → ")[2]
                 done, total = map(int, match.groups())
                 if 0 < done <= total:
                     self.progress.setRange(0, total)
                     self.progress.setValue(done)
+        if copy_path:
+            name = Path(copy_path).name
+            self.status.setText(f"Would copy {name}" if self.dry else f"Copying {name}")
+            self.status.setToolTip(copy_path)
         self.log.moveCursor(QTextCursor.End)
         self.log.insertPlainText(text)
 
@@ -681,6 +706,7 @@ class SetupWizard(QWizard):
             self.settings_dir = None
         self.progress.hide()
         self.status.setText(message)
+        self.status.setToolTip("")
         self.set_busy(False)
 
     def backend_finished(self, code, exit_status):

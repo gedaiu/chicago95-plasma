@@ -26,6 +26,12 @@ open(path, "w").write(text)
 EOF
 }
 
+setup_scripts="$(dirname "$(realpath "$0")")/setup"
+# Restore the canvas before rebuilding the boot image, including on upgrades
+# where the previous theme was recorded earlier in the manifest.
+if grep -qxF plymouth-native-scale "$MANIFEST"; then
+  sudo sh "$setup_scripts/plymouth-native-scale.sh" restore
+fi
 while IFS= read -r entry; do
   case "$entry" in
   kconf:*)
@@ -45,6 +51,7 @@ while IFS= read -r entry; do
   gsettings-wm:*) gsettings reset org.gnome.desktop.wm.preferences "${entry#gsettings-wm:}" ;;
   kwinrule:*) remove_kwin_rule "${entry#kwinrule:}" ;;
   shortcut:*) kwriteconfig6 --file kglobalshortcutsrc --group services --group "${entry#shortcut:}" --key _launch --delete ;;
+  sddm-output) sudo -H -u sddm sh -s -- restore < "$setup_scripts/sddm-output.sh" ;;
   display-manager:*)
     if [[ "$(readlink /etc/systemd/system/display-manager.service || true)" == */sddm.service ]]; then
       if [ "$entry" = display-manager: ]; then

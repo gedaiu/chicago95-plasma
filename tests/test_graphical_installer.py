@@ -467,6 +467,31 @@ def test_progress_only_counts_completed_backend_records(app):
     w.reject()
 
 
+def test_copy_status_tracks_live_files_then_clears_for_final_tasks(app, tmp_path):
+    import subprocess
+
+    from wizard import SetupWizard
+
+    w = SetupWizard()
+    w.busy = True
+    source = tmp_path / "source.txt"
+    source.write_text("test")
+    dest = tmp_path / "user's settings → café.txt"
+    record = subprocess.check_output(["cp", "-v", source, dest], text=True)
+    w.append_output(record[:-1])
+    assert not w.status.toolTip()
+    w.append_output(record[-1:])
+    assert w.status.text() == f"Copying {dest.name}"
+    assert w.status.toolTip() == str(dest)
+    w.append_output("== Finishing Setup\n")
+    assert w.status.text() == "Finishing Setup…" and not w.status.toolTip()
+    w.dry = True
+    w.append_output("   (1/1) source.txt → ~/settings/dry run.txt\n")
+    assert w.status.text() == "Would copy dry run.txt"
+    w.busy = False
+    w.reject()
+
+
 @pytest.mark.parametrize("theme", model.FIELDS["icons"].choices)
 def test_icon_preview_has_six_distinct_illustrated_cells(app, theme):
     from previews import render

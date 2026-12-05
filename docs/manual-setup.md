@@ -290,16 +290,19 @@ build=$(mktemp -d)
 cp -r plymouth/Chicago95-2000/. "$build"
 cp -r splash/chicago95.splashscreen/contents/splash "$build/splash"
 QT_QPA_PLATFORM=offscreen python3 bin/chicago95-splash-image --splash "$build/splash" \
-  --size 1920x1080 --scale 1 --out "$build/screen.png"
+  --size 1920x1080 --scale 1 --progress-strip "$build/Chicago95-2000.script" --out "$build/screen.png"
 QT_QPA_PLATFORM=offscreen python3 bin/chicago95-splash-image --splash "$build/splash" \
   --size 1920x1080 --scale 1 --text-loader --out "$build/loader.png"
 QT_QPA_PLATFORM=offscreen python3 bin/chicago95-splash-image --splash "$build/splash" \
   --size 1920x1080 --scale 1 --text "Shutting down" --out "$build/shutdown.png"
 rm -rf "$build/splash"
 sudo cp -r "$build" /usr/share/plymouth/themes/Chicago95-2000
+sudo sh setup/plymouth-native-scale.sh enable
 sudo plymouth-set-default-theme -R Chicago95-2000
 sudo systemctl enable /usr/share/plymouth/themes/Chicago95-2000/chicago95-service-status.service
 ```
+
+Before switching away from the 2000 boot screen, run `sudo sh setup/plymouth-native-scale.sh restore` to restore Plymouth’s previous scaling.
 
 **Windows 98.**
 

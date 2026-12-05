@@ -295,14 +295,20 @@ image with `plymouth-set-default-theme -R`; with the 2000 boot style it
 instead renders our 2000 loading screen at the monitor's size
 (`bin/chicago95-splash-image`) and installs it as `Chicago95-2000`, a
 Plymouth script theme (`plymouth/Chicago95-2000`) that fills in the progress
-blocks as the system boots. During boot, shutdown, and reboot, the line
+blocks as the system boots. The logo, labels and bar follow the desktop UI
+scale. Extra screen space goes around the branding, and the strip stays
+at the bottom. During boot, shutdown, and reboot, the line
 beneath the bar shows one running systemd service job, such as
 `Stopping NetworkManager.service`. It returns to the configured footer
-between jobs. Uninstall switches back to the previous theme.
+between jobs. Setup renders the artwork at the physical output resolution and
+requests a native-pixel Plymouth canvas unless an administrator has set a
+device scale. Uninstall restores the previous theme and scaling.
 
 The "Login screen" component asks for the administrator password on the
 Setup screen, installs the Chicago95 log on dialog from `sddm/Chicago95Plasma` (with the UI font, which the greeter cannot read from your home) and
-writes `/etc/sddm.conf.d/zz-chicago95.conf`. SDDM reads that folder in name
+writes `/etc/sddm.conf.d/zz-chicago95.conf`. When Plasma has a saved monitor
+layout, Setup copies it to the SDDM account so a KWin Wayland greeter uses the
+desktop’s resolution, orientation and scale. SDDM reads that folder in name
 order and the last file wins, so the `zz-` name beats a leftover theme
 setting from another file there. Both are off with `--yes`; ask for them with
 `--components=plymouth,sddm`.

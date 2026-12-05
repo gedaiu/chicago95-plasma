@@ -1306,9 +1306,9 @@ def test_the_2000_plymouth_script_places_the_originals_18_blocks_in_the_640_by_4
     assert (
         "SetBootProgressFunction" in script,
         'Image("screen.png")' in script,
-        "(274 + 9 * i) * unit" in script,
-        "437 * unit" in script,
-        "unit = screen_height / 480" in script,
+        "(1 + 9 * i) * unit" in script,
+        "footer_y + Math.Int(436 * unit" in script,
+        "Math.Min(desktop_scale, Math.Min(screen_width / 640, screen_height / 480))" in script,
         "i < 18" in script,
     ) == (True, True, True, True, True, True)
 
@@ -2955,7 +2955,7 @@ def test_boot_export_applies_the_chosen_density_once(tmp_path):
             "--out",
             image,
         ],
-        env={**os.environ, "QT_QPA_PLATFORM": "offscreen", "QT_SCALE_FACTOR": "2"},
+        env={**os.environ, "QT_QPA_PLATFORM": "offscreen", "QT_SCALE_FACTOR": "2", "QT_SCREEN_SCALE_FACTORS": "2"},
         check=True,
         capture_output=True,
         timeout=30,
@@ -2963,6 +2963,48 @@ def test_boot_export_applies_the_chosen_density_once(tmp_path):
     with Image.open(image) as boot:
         assert boot.size == (960, 720)
         assert boot.convert("RGB").crop((0, 576, 960, 600)).getbbox() == (0, 0, 960, 24)
+
+
+@pytest.mark.parametrize("stock", [False, True])
+def test_4k_boot_bar_uses_desktop_scale_and_matches_the_plymouth_overlay(tmp_path, stock):
+    from PIL import Image
+
+    splash = tmp_path / "splash"
+    shutil.copytree(REPO / "splash/chicago95.splashscreen/contents/splash", splash)
+    settings = splash / "settings.js"
+    text = settings.read_text().replace('var style = "classic"', 'var style = "2000"')
+    if stock:
+        text = text.replace('var brandText = "Chicago95"', 'var brandText = "Windows 2000"')
+        text = text.replace('var company = ""', 'var company = "Microsoft"')
+    settings.write_text(text)
+    script = tmp_path / "Chicago95-2000.script"
+    shutil.copy(REPO / "plymouth/Chicago95-2000" / script.name, script)
+    image = tmp_path / "boot.png"
+    subprocess.run(
+        [
+            sys.executable,
+            REPO / "bin/chicago95-splash-image",
+            "--splash",
+            splash,
+            "--size",
+            "2560x1440",
+            "--scale",
+            "1.5",
+            "--progress-strip",
+            script,
+            "--out",
+            image,
+        ],
+        env={**os.environ, "QT_QPA_PLATFORM": "offscreen"},
+        check=True,
+        capture_output=True,
+        timeout=30,
+    )
+    assert "desktop_scale = 1.5;" in script.read_text()
+    with Image.open(image) as boot:
+        row = boot.convert("RGB").crop((0, 2094, 3840, 2095))
+        edge = [x for x in range(row.width) if row.getpixel((x, 0)) == (128, 128, 128)]
+        assert edge == list(range(1850, 2098))
 
 
 def test_the_2000_plymouth_script_shows_the_shutdown_picture_when_shutting_down_or_rebooting():

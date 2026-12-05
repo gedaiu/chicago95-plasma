@@ -144,7 +144,7 @@ def test_welcome_screens_follow_live_stage_changes(qt_app, tmp_path, look, name,
             assert page.property(message) == expected
 
 
-def test_high_resolution_status_dialog_scales_its_visible_frame(qt_app, tmp_path):
+def test_high_resolution_status_dialog_keeps_its_logical_frame_size(qt_app, tmp_path):
     from PySide6.QtCore import QObject
 
     with splash_view(qt_app, tmp_path, size=(2560, 1440), booting=False, logonStyle="2000") as view:
@@ -153,12 +153,12 @@ def test_high_resolution_status_dialog_scales_its_visible_frame(qt_app, tmp_path
         actual = qimage_to_pil(view.grabWindow()).convert("RGB")
         left = dialog.mapToScene(QPointF()).x()
         right = dialog.mapToScene(QPointF(dialog.width(), 0)).x()
-        assert right - left == 886
+        assert right - left == 443
         y = round(dialog.mapToScene(QPointF(0, 64)).y())
         row = actual.crop((0, y, actual.width, y + 1))
         desktop = row.getpixel((0, 0))
         frame = [x for x in range(row.width) if row.getpixel((x, 0)) != desktop]
-        assert len(frame) == 886
+        assert len(frame) == 443
         assert abs(frame[0] - left) <= 0.5
 
 

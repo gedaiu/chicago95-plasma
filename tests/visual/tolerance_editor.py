@@ -26,7 +26,8 @@ from visual_tolerances import DEFAULT_POLICY, approval_image, tolerance_map  # n
 
 EMPTY_POLICY = {"version": 1, "cases": {}}
 CHECKOUT = hashlib.sha256(os.fsencode(Path(__file__).resolve().parents[2])).hexdigest()[:12]
-LATEST = Path(gettempdir()) / f"chicago95-visual-{os.getuid()}-{CHECKOUT}"
+CACHE = Path(os.environ.get("XDG_CACHE_HOME") or Path.home() / ".cache")
+LATEST = CACHE / "chicago95-visual" / CHECKOUT
 CAPTURE_FILES = (
     "rendered.png",
     "comparison.png",
@@ -566,6 +567,9 @@ def main():
     parser.add_argument("--port", type=int, default=8765)
     parser.add_argument("--policy", type=Path, default=DEFAULT_POLICY, help="JSON file saved by the local server")
     args = parser.parse_args()
+    previous = Path(gettempdir()) / f"chicago95-visual-{os.getuid()}-{CHECKOUT}"
+    if (previous / "visual").is_dir():
+        publish_run(previous)
     if args.serve:
         serve(args.directories, args.policy.resolve(), args.port)
     else:

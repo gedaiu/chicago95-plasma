@@ -8,7 +8,8 @@ Rectangle {
     property string systemName: "Windows 95"
     property real progress: 0
     property string consoleText: "Starting " + systemName + "..."
-    readonly property real unit: Math.min(width / 640, height / 480)
+    property real uiScale: 1
+    readonly property real unit: Math.min(width / 640, height / 480, ntLoader ? uiScale : Infinity)
     Item {
         width: 640 * root.unit
         height: 480 * root.unit

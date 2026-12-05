@@ -240,6 +240,8 @@ class Setup:
         if self.dry_run:
             self.log("  would: " + " ".join(str(part) for part in command))
             return True
+        if self.environment.get("SETUP_GUI_COPY") == "1" and command[0] == "cp":
+            command = ("stdbuf", "-oL", "cp", "-v", *command[1:])
         return self.execute(*command, to_log=to_log, quiet=quiet, input=input, environment=environment)
 
     def execute(self, *command, to_log=False, quiet=False, input=None, environment=None):

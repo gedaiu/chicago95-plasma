@@ -59,3 +59,8 @@ def test_fullscreen_login_controls_follow_the_configured_scale(qt_app, tmp_path,
 def test_detected_primary_scale_does_not_shrink_an_equally_sized_hidpi_output(qt_app, tmp_path):
     with login_view(qt_app, tmp_path, size=(1280, 720), scale="1", scaleResolution="2560x1440") as view:
         assert screen_pixels_per_classic_pixel(view, 2) == 2
+
+
+def test_windows_2000_login_uses_desktop_density_on_a_4k_output(qt_app, tmp_path):
+    with login_view(qt_app, tmp_path, size=(2560, 1440), loginStyle="2000", scale="0") as view:
+        assert screen_pixels_per_classic_pixel(view, 1.5) == pytest.approx(1.5)

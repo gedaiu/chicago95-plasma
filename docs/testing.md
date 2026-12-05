@@ -213,7 +213,10 @@ python3 tests/visual/tolerance_editor.py --serve
 ```
 
 Each finished parity run publishes its newest comparisons to the local editor, including runs without
-`--basetemp`. An open browser picks up the results automatically after any in-progress edits are saved.
+`--basetemp`. The editor keeps the latest images per checkout under `$XDG_CACHE_HOME/chicago95-visual`
+(default `~/.cache/chicago95-visual`). To rebuild an empty cache and see images as they finish, run
+`CHICAGO95_LIVE_CAPTURES=1 python3 -m pytest tests/visual/parity.py -q`. An open browser picks up
+the results automatically after any in-progress edits are saved.
 Pass capture directories before `--serve` to include older results.
 **Failed only** hides passing comparisons regardless of review status. **All captures** also shows passes.
 Size mismatches display both images at their recorded dimensions and have no paint or approval controls.
