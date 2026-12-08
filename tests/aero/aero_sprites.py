@@ -1,8 +1,8 @@
 """The Windows 7 Aero bitmaps (aero.msstyles) and their part table, as test references.
 
-The bitmaps are Microsoft's and are never copied into the repository. AERO_MSSTYLES_DIR names a folder holding the
-resources wrestool extracted into images/ and the parts.json that tests/aero/msstyles.py wrote from them; tests that
-need it skip when it is absent.
+The bitmaps are Microsoft's and are never copied into the repository. AERO_MSSTYLES_DIR (~/src/aero-msstyles when
+unset) holds the resources wrestool extracted into images/ and the parts.json that tests/aero/msstyles.py wrote from
+them; tests that need it skip when it is absent.
 
 A part is a class and part name from the table ("WINDOW", "CAPTION"); its bitmap is a strip of image_count states and
 its sizing margins (left, right, top, bottom) cut it in nine slices that Windows stretched to the control's size.
@@ -22,7 +22,7 @@ Part = namedtuple("Part", "image_file image_count margins atlas_rect properties"
 
 
 def sprite_dir():
-    return Path(os.environ.get("AERO_MSSTYLES_DIR", "/nonexistent"))
+    return Path(os.environ.get("AERO_MSSTYLES_DIR", Path.home() / "src/aero-msstyles"))
 
 
 def sprites_available():

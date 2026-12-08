@@ -17,9 +17,7 @@ SCRIPT = REPO / "bin/chicago95-screensaver"
 EVENT_LOOP_DEADLINE_MS = 6000
 CHILD_FLAG = "CHICAGO95_EVENT_LOOP_TESTS_IN_CHILD"
 EVENT_LOOP_TESTS = "run_saver or run_blank or main_runs"
-in_a_process_of_its_own = pytest.mark.skipif(
-    not os.environ.get(CHILD_FLAG), reason="runs in a process of its own, started by the test that selects it"
-)
+in_a_process_of_its_own = pytest.mark.in_a_process_of_its_own
 
 
 @pytest.fixture(scope="session")

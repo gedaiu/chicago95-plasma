@@ -128,11 +128,10 @@ def ink(image, left, right, top=BUTTON_TOP + 2, bottom=BUTTON_TOP + BUTTON_HEIGH
     return (min(xs), min(ys), max(xs), max(ys)) if xs else None
 
 
-@pytest.mark.parametrize("look", SESSION_LOOKS)
+# An original with its Start menu open holds its Start button down; ours is not held.
+@pytest.mark.parametrize("look", [look for look in SESSION_LOOKS if look not in HELD_START_BUTTON])
 def test_start_button_is_where_the_originals_is(ours, look):
     """Its bevel and the face around it; the logo and lettering are test_taskbar_reference.py's."""
-    if look in HELD_START_BUTTON:
-        pytest.skip("the original's Start menu is open, so its Start button is held down; ours is not")
     original, mine = taskbar(look), ours(look)
     (left, right), _ = BUTTONS[look]
     columns, rows = range(left - 1, right + 2), range(BUTTON_TOP - 1, BUTTON_TOP + BUTTON_HEIGHT + 1)

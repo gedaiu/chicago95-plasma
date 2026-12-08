@@ -19,7 +19,6 @@ class RequireEveryComparison:
 if __name__ == "__main__":
     root = Path(__file__).resolve().parents[2]
     os.chdir(root)
-    os.environ.setdefault("AERO_MSSTYLES_DIR", str(Path.home() / "src/aero-msstyles"))
     aero_tests = ["tests/aero"]
     if "--exact-originals" in sys.argv:
         # pytest deduplicates an explicit non-test file under an already collected directory.

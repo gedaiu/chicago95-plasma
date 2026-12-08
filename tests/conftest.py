@@ -178,6 +178,15 @@ def listening_compositor(short_runtime_dir, monkeypatch):
         yield compositor
 
 
+def pytest_collection_modifyitems(config, items):
+    """A test marked in_a_process_of_its_own belongs only to the run its starting test makes for it."""
+    if os.environ.get("CHICAGO95_EVENT_LOOP_TESTS_IN_CHILD"):
+        return
+    elsewhere = [item for item in items if item.get_closest_marker("in_a_process_of_its_own")]
+    config.hook.pytest_deselected(items=elsewhere)
+    items[:] = [item for item in items if item not in elsewhere]
+
+
 def pytest_addoption(parser):
     parser.addoption(
         "--exact-originals",

@@ -94,16 +94,19 @@ for entering in (True, False):
     start = time.monotonic()
     while True:
         surface = capture()
-        # Average the interior of the face, clear of the rim and hover halo.
+        # How far the interior of the face, clear of the rim and hover halo, has moved from its first frame,
+        # over every channel: at one device pixel per pixel the blue alone changes by less than one level.
         data = surface.get_data()
         values = []
         for row in range((y + 3) * scale, (y + h - 4) * scale):
             left = row * surface.get_stride() + (x + 3) * scale * 4
             right = left + (w - 7) * scale * 4
-            values.append(bytes(data[left:right:4]))  # Cairo ARGB32, low byte on x86
+            values.append(bytes(data[left:right]))
         pixels = b"".join(values)
         elapsed = (time.monotonic() - start) * 1000
-        samples.append([elapsed, sum(pixels) / len(pixels)])
+        if not samples:
+            first = pixels
+        samples.append([elapsed, sum(abs(now - then) for now, then in zip(pixels, first, strict=True)) / len(pixels)])
         if len(samples) == 1:
             if entering:
                 close.set_state_flags(Gtk.StateFlags.PRELIGHT, False)

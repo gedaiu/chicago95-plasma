@@ -1,5 +1,6 @@
 [tool.pytest.ini_options]
 testpaths = ["tests"]
+markers = ["in_a_process_of_its_own: run only by the test that starts a process for it"]
 
 [tool.ruff]
 line-length = 120

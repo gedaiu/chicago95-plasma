@@ -82,13 +82,21 @@ def test_frame_corners_and_buttons_match_the_original(desktops, look, title, too
         assert differing == []
 
 
-@pytest.mark.parametrize("look, title, toolkit, box", PLACED, ids=IDS)
+def shows_its_title_gradient(look, title, box):
+    """A true-colour screenshot (a 16-colour one's title is one grey; see test_window_reference.py) of the window
+    in the state ours is in (the 1998 alert's title below covers the other)."""
+    _name, original_active, _covered = original_window(look, box)
+    return look in TITLE_COLUMN_LOOKS and original_active == (title == CONTENT[look]["active"])
+
+
+GRADIENT_TITLES = [case for case in PLACED if shows_its_title_gradient(case[0], case[1], case[3])]
+
+
+@pytest.mark.parametrize(
+    "look, title, toolkit, box", GRADIENT_TITLES, ids=[IDS[PLACED.index(case)] for case in GRADIENT_TITLES]
+)
 def test_title_colours_match_the_original_column_by_column(desktops, look, title, toolkit, box):
-    original, ours, original_active, active, _covered = crops(desktops, look, title, box)
-    if look not in TITLE_COLUMN_LOOKS:
-        pytest.skip("the screenshot is 16-colour: its title gradient is one grey; see test_window_reference.py")
-    if active != original_active:
-        pytest.skip("the original's window is in the other state; see the 1998 alert's title below")
+    original, ours, _original_active, _active, _covered = crops(desktops, look, title, box)
     left, right = 160, original.width - BUTTONS_WIDTH  # right of the captions
     expected, actual = title_columns(original, left, right), title_columns(ours, left, right)
     assert all(close(a, e, COLUMN_TOLERANCE) for a, e in zip(actual, expected, strict=False)), list(

@@ -41,6 +41,7 @@ ROWS = {
         None,
     ),
 }
+ORIGINAL_ROWS = [(style, item) for style in sorted(ROWS) for item in sorted(ROWS[style][0])]
 MEAN_DIFFERENCE = 8  # per channel, out of 255: the screenshots' palettes are tinted
 
 
@@ -80,13 +81,11 @@ def row_parts(image, top, height):
 
 
 @needs_se98_icons
-@pytest.mark.parametrize("item", sorted({item for rows, _, _ in ROWS.values() for item in rows}))
+@pytest.mark.parametrize(("menus", "item"), ORIGINAL_ROWS, indirect=["menus"])
 def test_icon_and_text_sit_where_the_original_puts_them(menus, item):
     """Icon: left edge and size; text: left edge, and its bottom row counted from the icon's top."""
     style, reference, ours = menus
     rows, height, _ = ROWS[style]
-    if item not in rows:
-        pytest.skip(f"the {style} original has no {item} row")
 
     def layout(image, top):
         (left, icon_top, right, bottom), text_left, text_bottom = row_parts(image, top, height)
@@ -112,12 +111,10 @@ def test_icon_and_text_sit_where_the_original_puts_them(menus, item):
 
 
 @needs_se98_icons
-@pytest.mark.parametrize("item", sorted({item for rows, _, _ in ROWS.values() for item in rows}))
+@pytest.mark.parametrize(("menus", "item"), ORIGINAL_ROWS, indirect=["menus"])
 def test_icon_picture_matches_the_original(menus, item):
     style, reference, ours = menus
     rows, height, _ = ROWS[style]
-    if item not in rows:
-        pytest.skip(f"the {style} original has no {item} row")
     original_top = rows[item][0]
     if style == "1998":
         # SE98 supplies the high-colour artwork, while the local VM runs in 16-colour VGA.
