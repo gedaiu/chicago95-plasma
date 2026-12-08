@@ -436,6 +436,18 @@ elif [ "$SETUP_IN_PLASMA" = 0 ]; then
   ui_message "Not in a Plasma session" "Plasma $SETUP_PLASMA_VERSION is installed, but you are running $SETUP_DESKTOP." \
     "Setup installs the files now; you will see them the next time you log into Plasma."
 fi
+SETUP_HAS_FONT_TOOLS=1
+if ! font_tools_available; then
+  detect_font_install_command
+  if [ "$SETUP_DRY_RUN" = 0 ] && [ ${#FONT_INSTALL_CMD[@]} -gt 0 ] &&
+    ui_sudo "Setup uses fontTools and Pillow to prepare desktop fonts." "${FONT_INSTALL_CMD[*]}"; then
+    "${FONT_INSTALL_CMD[@]}" || true
+  fi
+  if ! font_tools_available; then
+    SETUP_HAS_FONT_TOOLS=0
+    ui_message "Font preparation skipped" "Setup will use the available fonts. Custom font generation and spacing repairs require Python fontTools and Pillow."
+  fi
+fi
 # Prerequisites: shown every run, with an offer to install the missing packages.
 detect_install_command
 mapfile -t prerequisites < <(detect_prerequisites)

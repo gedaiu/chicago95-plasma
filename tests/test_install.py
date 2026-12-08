@@ -82,6 +82,29 @@ def run_setup(home, *arguments):
     )
 
 
+@pytest.mark.parametrize("install_succeeds", [True, False])
+def test_setup_continues_after_requesting_missing_font_packages(tmp_path, install_succeeds):
+    stubs = tmp_path / "stubs"
+    stubs.mkdir()
+    scripts = {
+        "dnf": "exit 0",
+        "sudo": 'echo "$*" >> "$HOME/sudo.log"\n'
+        + ('test "$1" != dnf || touch "$HOME/font-ready"' if install_succeeds else 'test "$1" = -n'),
+        "python3": 'case "$2" in *fontTools.fontBuilder*) test -f "$HOME/font-ready"; exit $?;; esac\n'
+        'case "$1" in */make_nt_dialog_fonts.py) touch "$HOME/dialog-generator-ran"; test -f "$HOME/font-ready"; exit $?;; esac\n'
+        'exec /usr/bin/python3 "$@"',
+    }
+    for name, script in scripts.items():
+        executable = stubs / name
+        executable.write_text(f"#!/bin/sh\n{script}\n")
+        executable.chmod(0o755)
+    result = run_setup(tmp_path, "--components=lockscreen", "--look=2000")
+    assert result.returncode == 0, result.stderr
+    assert "dnf install -y python3-fonttools python3-pillow" in (tmp_path / "sudo.log").read_text()
+    assert ("Font preparation skipped" in result.stdout) == (not install_succeeds)
+    assert (tmp_path / "dialog-generator-ran").exists() == install_succeeds
+
+
 def test_reinstall_keeps_the_original_file_as_the_only_backup_and_lists_it_once(tmp_path):
     launcher = tmp_path / ".local/share/applications/qmmp.desktop"
     launcher.parent.mkdir(parents=True)

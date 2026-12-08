@@ -1344,6 +1344,7 @@ install_luna_plasmoid_files() {
 
 # Build only from the imported VM fonts. The standard Tahoma face remains the fallback.
 install_nt_task_fonts() {
+  [ "${SETUP_HAS_FONT_TOOLS:-1}" = 1 ] || return 0
   local root="${XDG_DATA_HOME:-$HOME/.local/share}/fonts/Chicago95" edition source dest
   for edition in 2000 XP; do
     source="$root/Windows$edition/tahomabd.ttf"
@@ -1792,7 +1793,9 @@ step_lockscreen() {
       local banner="$STATE_DIR/lock-banner.png" edition=2000
       [ "$SETUP_START_MENU_STYLE" != 2001 ] || edition=XP
       put_file "$REPO/luna/qml/HighColorGradient.qml" "$dst/contents/lockscreen/classic/HighColorGradient.qml"
-      run python3 "$REPO/setup/make_nt_dialog_fonts.py" "$edition" "$dst/contents/lockscreen/classic" || return 1
+      if [ "${SETUP_HAS_FONT_TOOLS:-1}" = 1 ]; then
+        run python3 "$REPO/setup/make_nt_dialog_fonts.py" "$edition" "$dst/contents/lockscreen/classic" || return 1
+      fi
       write_branding
       run mkdir -p "$STATE_DIR"
       run env QT_QPA_PLATFORM=offscreen python3 "$REPO/bin/chicago95-shutdown" --lock-banner "$banner" || return 1
@@ -2338,6 +2341,7 @@ theme_firefox() { python_applier firefox; }
 
 # Runs before the components, so the login screen copies the repaired font too.
 fix_font_spaces() { # MS W98 UI Regular's no-break space is a third as wide as its space; editors draw spaces with it
+  [ "${SETUP_HAS_FONT_TOOLS:-1}" = 1 ] || return 0
   local family="${SETUP_FONT:-MS W98 UI}" file
   while IFS= read -r file; do
     backup "$file"

@@ -118,6 +118,19 @@ detect_plasma_hint() {
   esac
 }
 
+# Font repair and the Windows dialog/taskbar generators use the installer's Python.
+font_tools_available() { python3 -c 'from fontTools.fontBuilder import FontBuilder; from PIL import ImageFont' 2>/dev/null; }
+
+detect_font_install_command() {
+  case "$SETUP_PKG" in
+  dnf) FONT_INSTALL_CMD=(sudo dnf install -y python3-fonttools python3-pillow) ;;
+  apt-get) FONT_INSTALL_CMD=(sudo apt-get install -y python3-fonttools python3-pil) ;;
+  pacman) FONT_INSTALL_CMD=(sudo pacman -S --needed --noconfirm python-fonttools python-pillow) ;;
+  zypper) FONT_INSTALL_CMD=(sudo zypper --non-interactive install python3-fonttools python3-Pillow) ;;
+  *) FONT_INSTALL_CMD=() ;;
+  esac
+}
+
 # The packages for the detected manager, as an argument list Setup can show or run.
 detect_install_command() {
   case "$SETUP_PKG" in
