@@ -11,52 +11,31 @@ ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "lib"))
 import chicago95setup as backend  # noqa: E402
 
-REF = "tests/references/"
 DATA = "data/control-panel/"
-DESKTOP_CAPTURES = {
-    "1995": REF + "win95emptydesktop.png",
-    "1998": REF + "win98emptydesktop.png",
-    "2000": REF + "themes/win2k/desktop.png",
-    "2001": REF + "themes/winxp-classic/desktop.png",
-    "luna": REF + "xpemptydesktop.png",
-    "aero": REF + "win7gadgets.png",
-}
 COMPONENTS = {
-    "base": ("Install GTK themes, cursors, sounds and fallback icons.", "screenshot.png"),
-    "look": ("Apply the selected desktop colours, frames and widgets.", REF + "win98-se-appearance.png"),
-    "icons": ("Install the selected icon theme independently.", "data/desktop-icons/native/1998/computer.png"),
-    "animations": ("Configure window, taskbar and menu animations.", REF + "win98effects.png"),
-    "taskbar": ("Back up and replace the Plasma panels with the Chicago95 taskbar.", REF + "win98taskbarmenu.png"),
-    "startmenu": ("Install the Start menu and Shut Down dialog.", REF + "win95startmenu.png"),
-    "notifications": ("Install Chicago95 desktop notification popups.", REF + "win7-update-balloon.png"),
-    "clippy": ("Install the Office Assistant.", REF + "clippy-letter.png"),
-    "extras": ("Install System Properties, Device Manager and Dial-Up Networking.", REF + "win95sysprops.png"),
-    "controlpanel": ("Install Control Panel to adjust these choices later.", REF + "win95controlpanel.png"),
-    "sounds": ("Install desktop event sounds.", "installer/screenshots/sounds.png"),
-    "background": ("Set the desktop wallpaper or colour.", DESKTOP_CAPTURES["1995"]),
-    "desktop": (
-        "Add My Computer, Network Neighborhood and Recycle Bin.",
-        DESKTOP_CAPTURES["1995"],
-    ),
-    "switcher": ("Install the Alt+Tab window switcher.", REF + "win95alttab.png"),
-    "screensaver": (
-        "Install the screensaver runner and configure its idle timer.",
-        REF + "win98screensaver.png",
-    ),
-    "winamp": ("Install the classic player skin and launcher for Qmmp.", "installer/screenshots/qmmp.png"),
-    "explorer": ("Configure Explorer-style file manager navigation.", REF + "win98mycomputer.png"),
-    "mouse": ("Apply pointer size and mouse preferences.", REF + "win98mouse.png"),
-    "lockscreen": ("Install the Chicago95 screen locker.", REF + "themes/win2k/lock-screen/1280x1024.png"),
-    "splash": ("Set the Plasma loading screen.", REF + "themes/win2k/post-login/1280x1024.png"),
-    "plymouth": (
-        "Install the system boot screen and rebuild the boot image (administrator access).",
-        REF + "win95bootsm.png",
-    ),
-    "sddm": (
-        "Install the system login screen (administrator access). On Fedora, Setup installs SDDM for the next boot.",
-        REF + "w2klogon.png",
-    ),
-    "firefox": ("Apply the desktop colours to Firefox.", "installer/screenshots/firefox.png"),
+    "base": "Install GTK themes, cursors, sounds and fallback icons.",
+    "look": "Apply the selected desktop colours, frames and widgets.",
+    "icons": "Install the selected icon theme independently.",
+    "animations": "Configure window, taskbar and menu animations.",
+    "taskbar": "Back up and replace the Plasma panels with the Chicago95 taskbar.",
+    "startmenu": "Install the Start menu and Shut Down dialog.",
+    "notifications": "Install Chicago95 desktop notification popups.",
+    "clippy": "Install the Office Assistant.",
+    "extras": "Install System Properties, Device Manager and Dial-Up Networking.",
+    "controlpanel": "Install Control Panel to adjust these choices later.",
+    "sounds": "Install desktop event sounds.",
+    "background": "Set the desktop wallpaper or colour.",
+    "desktop": "Add My Computer, Network Neighborhood and Recycle Bin.",
+    "switcher": "Install the Alt+Tab window switcher.",
+    "screensaver": "Install the screensaver runner and configure its idle timer.",
+    "winamp": "Install the classic player skin and launcher for Qmmp.",
+    "explorer": "Configure Explorer-style file manager navigation.",
+    "mouse": "Apply pointer size and mouse preferences.",
+    "lockscreen": "Install the Chicago95 screen locker.",
+    "splash": "Set the Plasma loading screen.",
+    "plymouth": "Install the system boot screen and rebuild the boot image (administrator access).",
+    "sddm": "Install the system login screen (administrator access). On Fedora, Setup installs SDDM for the next boot.",
+    "firefox": "Apply the desktop colours to Firefox.",
 }
 
 

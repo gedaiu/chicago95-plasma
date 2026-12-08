@@ -1,6 +1,6 @@
 # Installer screenshots
 
-The Desktop, Background and desktop theme previews use original Windows desktop captures. The Windows 95, 98 and XP Luna desktops come from GUIdebook, the Windows 2000 and XP Classic desktops from the project's VM captures, and the Windows 7 gadgets desktop from Toasty Technology. The reference catalogue records the sources and capture details. [Windows screenshot sources](../../tests/references/SOURCES.md)
+The installer renders the selected theme and components from the current checkout. The images in this directory document earlier installer screens and applications.
 
 - **sounds.png** shows the Chicago95 Control Panel's Sounds applet, captured with its `--page sounds --screenshot` option.
 - **qmmp.png** shows Qmmp's running skinned interface with the Winamp Base 2.91 skin. The crop includes the player and equalizer.

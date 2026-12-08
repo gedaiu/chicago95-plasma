@@ -48,12 +48,14 @@ def assert_image(actual, expected, folder, name, tolerance=0):
     assert max(channel[1] for channel in diff.getextrema()) <= tolerance
 
 
-@pytest.mark.parametrize("size", [(640, 480), (1280, 960), (1280, 720)])
+@pytest.mark.parametrize(("size", "ui_scale"), [((640, 480), 1), ((1280, 960), 1), ((1280, 960), 2), ((1280, 720), 2)])
 @pytest.mark.parametrize("progress", [0, 0.25, 0.5, 1])
-def test_loader_fill_pixels_and_letterboxing(qt_app, tmp_path, size, progress):
-    with rendered(qt_app, "TextBoot.qml", size, {"ntLoader": True, "progress": progress}) as view:
+def test_loader_fill_pixels_and_letterboxing(qt_app, tmp_path, size, ui_scale, progress):
+    properties = {"ntLoader": True, "progress": progress, "uiScale": ui_scale}
+    with rendered(qt_app, "TextBoot.qml", size, properties) as view:
         actual = grab(view, tmp_path / "screen.png")
-        scale = min(size[0] / 640, size[1] / 480)
+        # The loader keeps the display's scale and shrinks only where the screen is too small for it.
+        scale = min(size[0] / 640, size[1] / 480, ui_scale)
         left = (size[0] - 640 * scale) / 2
         top = (size[1] - 480 * scale) / 2
         # Sample each segment's interior, independent of subpixel edge rasterization.

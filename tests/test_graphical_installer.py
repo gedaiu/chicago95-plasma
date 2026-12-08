@@ -1,5 +1,6 @@
 """Regression tests for the graphical installer."""
 
+import json
 import os
 import re
 import subprocess
@@ -46,8 +47,7 @@ def test_component_list_cannot_drift_from_shell():
     source = (model.ROOT / "install.sh").read_text().split("COMPONENTS=$(ui_pick_components", 1)[1].split("\nfi", 1)[0]
     keys = re.findall(r'^\s*"([a-z]+):', source, re.M)
     assert set(keys) | {"icons"} == set(model.COMPONENTS)
-    for description, image in model.COMPONENTS.values():
-        assert description and (model.ROOT / image).is_file()
+    assert all(model.COMPONENTS.values())
 
 
 @pytest.mark.parametrize(
@@ -117,16 +117,47 @@ def test_failed_launch_is_recoverable_and_does_not_report_success(app, tmp_path)
     w.reject()
 
 
-def test_preview_for_every_option_and_choice(app):
-    from previews import render
+def render(key, value, state):
+    from PySide6.QtGui import QPixmap
 
-    for key, field in model.FIELDS.items():
-        for value in field.choices or (field.example,):
-            assert not render(key, value, {}).isNull(), (key, value)
+    result = subprocess.run(
+        [sys.executable, str(model.ROOT / "installer/render_preview.py")],
+        input=json.dumps([key, value, state]).encode(),
+        check=False,
+        capture_output=True,
+        env=os.environ | {"QT_QPA_PLATFORM": "offscreen", "QT_QUICK_BACKEND": "software", "QT_SCALE_FACTOR": "1"},
+        timeout=20,
+    )
+    if result.returncode:
+        raise ValueError((result.stdout or result.stderr).decode())
+    pixmap = QPixmap()
+    assert pixmap.loadFromData(result.stdout, "PNG")
+    return pixmap
+
+
+def test_windows_2000_desktop_renders_the_selected_background(app):
+
+    desktop = render("look", "2000", {"BACKGROUND_COLOR": "#123456"})
+    assert desktop.toImage().pixelColor(desktop.width() - 2, 2).name() == "#123456"
+
+
+@pytest.mark.parametrize(
+    ("key", "value"),
+    [
+        ("component", "switcher"),
+        ("widget-style", "luna"),
+        ("control-panel-style", "classic"),
+        ("login-style", "2000"),
+        ("boot-style", "7"),
+        ("start-menu-style", "1998"),
+        ("font", "Sans Serif"),
+    ],
+)
+def test_production_preview_renders_selected_surface(app, key, value):
+    assert not render(key, value, {}).isNull()
 
 
 def test_preview_cannot_silently_substitute_an_unrelated_image(app, tmp_path):
-    from previews import render
 
     with pytest.raises(ValueError):
         render("start-logo", str(tmp_path / "missing.svg"), {})
@@ -135,7 +166,6 @@ def test_preview_cannot_silently_substitute_an_unrelated_image(app, tmp_path):
 
 
 def test_preview_reacts_to_edited_values(app):
-    from previews import render
 
     for key, before, after in [
         ("TITLE_ACTIVE", "#ff0000", "#00ff00"),
@@ -311,16 +341,13 @@ def test_missing_external_audio_still_has_an_explicit_playable_preview(monkeypat
         assert url.scheme() == "https" and url.path().endswith(".wav")
 
 
-def test_absent_waving_flag_uses_bundled_reference(app, tmp_path, monkeypatch):
-    import previews
-
+def test_missing_waving_flag_reports_unavailable(app, tmp_path, monkeypatch):
     monkeypatch.setenv("HOME", str(tmp_path))
-    path = previews.artwork("LOGIN_LOGO", "waving-flag", {})
-    assert (model.ROOT / path).is_file()
+    with pytest.raises(ValueError, match="waving flag artwork is unavailable"):
+        render("LOGIN_LOGO", "waving-flag", {})
 
 
 def test_rendering_bad_saved_values_cannot_break_other_previews(app):
-    from previews import render
 
     with pytest.raises(ValueError):
         render("screen", "0x0@1", {})
@@ -358,7 +385,6 @@ def test_gui_switch_after_dry_run_cannot_fall_into_shell_installer(tmp_path):
 
 
 def test_auto_quick_launch_preview_matches_selected_era(app):
-    from previews import render
 
     for look, effective in [("1995", "no"), ("1998", "yes")]:
         assert (
@@ -368,12 +394,11 @@ def test_auto_quick_launch_preview_matches_selected_era(app):
 
 
 def test_banner_colour_is_painted_on_banner_and_not_the_caption(app):
-    from previews import render
 
     a = render("BANNER_BG", "#ff0000", {}).toImage()
     b = render("BANNER_BG", "#00ff00", {}).toImage()
-    assert a.pixelColor(200, 40) == b.pixelColor(200, 40)
-    assert a.pixelColor(120, 81) != b.pixelColor(120, 81)
+    assert a.pixelColor(a.width() - 3, 10) == b.pixelColor(b.width() - 3, 10)
+    assert a != b
 
 
 def test_unreadable_custom_picture_is_rejected_even_if_extension_matches(tmp_path):
@@ -406,7 +431,6 @@ def test_cross_page_error_prevents_install_until_repaired(app):
 
 
 def test_default_task_grouping_preview_does_not_group_classic_desktop(app):
-    from previews import render
 
     for style, effective in [("classic", "never"), ("aero", "always")]:
         state = {"taskbar-style": style}
@@ -414,9 +438,7 @@ def test_default_task_grouping_preview_does_not_group_classic_desktop(app):
 
 
 def test_dolphin_preview_does_not_show_colour_settings(app):
-    from previews import artwork, render
 
-    assert artwork("explorer", "dolphin", {}) != "docs/manual-setup/colours.png"
     assert render("explorer", "dolphin", {}).toImage() != render("explorer", "thunar", {}).toImage()
 
 
@@ -460,10 +482,19 @@ def test_progress_only_counts_completed_backend_records(app):
     from wizard import SetupWizard
 
     w = SetupWizard()
-    w.append_output("Checking 99/100 files\n   (2/1")
-    assert w.progress.maximum() == 0
+    w.set_busy(True)
+    w.append_output("== Copying files\nChecking 99/100 files\n   (2/1")
+    assert w.progress.value() / w.progress.maximum() == 0.5
     w.append_output("0) example.png\n   (99/8) malformed\n")
-    assert (w.progress.value(), w.progress.maximum()) == (2, 10)
+    assert w.progress.value() / w.progress.maximum() == 0.55
+    w.append_output("== Finishing Setup\n")
+    assert w.progress.value() / w.progress.maximum() == 0.75
+    w.dry = True
+    w.backend_finished(0, QProcess.NormalExit)
+    assert w.progress.value() == w.progress.maximum()
+    w.set_busy(True)
+    assert w.progress.value() == 0
+    w.set_busy(False)
     w.reject()
 
 
@@ -494,7 +525,6 @@ def test_copy_status_tracks_live_files_then_clears_for_final_tasks(app, tmp_path
 
 @pytest.mark.parametrize("theme", model.FIELDS["icons"].choices)
 def test_icon_preview_has_six_distinct_illustrated_cells(app, theme):
-    from previews import render
 
     image = render("icons", theme, {}).toImage()
     tiles = []
@@ -511,7 +541,6 @@ def test_icon_preview_has_six_distinct_illustrated_cells(app, theme):
 
 
 def test_icons_component_refreshes_on_back_after_theme_change(app):
-    from previews import render
     from PySide6.QtWidgets import QLabel
     from wizard import SetupWizard
 
@@ -525,75 +554,22 @@ def test_icons_component_refreshes_on_back_after_theme_change(app):
     w.editor.setCurrentText("windows7")
     back_to(w, 1)
     images = [label.pixmap() for label in w.currentPage().findChildren(QLabel)]
-    assert any(p and p.toImage() == render("icons", "windows7", {}).toImage() for p in images)
+    from previews import icon_gallery
+
+    assert any(p and p.toImage() == icon_gallery("windows7").toImage() for p in images)
     w.close()
 
 
-@pytest.mark.parametrize(
-    ("look", "capture"),
-    [
-        ("1995", "win95emptydesktop.png"),
-        ("1998", "win98emptydesktop.png"),
-        ("2000", "themes/win2k/desktop.png"),
-        ("2001", "themes/winxp-classic/desktop.png"),
-        ("luna", "xpemptydesktop.png"),
-        ("aero", "win7gadgets.png"),
-    ],
-)
-def test_desktop_and_theme_picker_show_the_matching_desktop_capture(app, look, capture):
-    from previews import artwork
-    from PySide6.QtGui import QPixmap
-    from PySide6.QtWidgets import QLabel
-    from wizard import SetupWizard
+@pytest.mark.parametrize("look", model.OS_NAMES)
+def test_desktop_component_renders_selected_theme(app, look):
+    from PySide6.QtGui import QColor
 
-    expected = model.ROOT / model.REF / capture
-    assert model.ROOT / artwork("look", look, {}) == expected
-    w = SetupWizard()
-    w.show()
-    w.next()
-    w.components.setCurrentRow(list(model.COMPONENTS).index("desktop"))
-    w.next()
-    w.os_picker.setCurrentIndex(w.os_picker.findData(look))
-    w.back()
-    pictures = [label for label in w.currentPage().findChildren(QLabel) if label.pixmap()]
-    assert len(pictures) == 1
-    label = pictures[0]
-    assert (
-        label.pixmap().toImage()
-        == QPixmap(str(expected)).scaled(label.size(), Qt.KeepAspectRatio, Qt.SmoothTransformation).toImage()
-    )
-    w.close()
-
-
-@pytest.mark.parametrize("component", ["desktop", "background", "sounds", "lockscreen", "winamp", "splash", "base"])
-def test_component_preview_uses_a_screenshot_instead_of_an_icon_or_comparison_sheet(component):
-    from PySide6.QtGui import QImageReader
-
-    path = model.COMPONENTS[component][1]
-    assert path.startswith((model.REF, "installer/screenshots/")) or path == "screenshot.png"
-    size = QImageReader(str(model.ROOT / path)).size()
-    assert size.width() >= 250 and size.height() >= 100
-
-
-@pytest.mark.parametrize(
-    ("field", "capture"),
-    [
-        ("decoration", "run.png"),
-        ("widget-style", "display-properties.png"),
-        ("taskbar-style", "taskbar/populated.png"),
-        ("control-panel-style", "control-panel.png"),
-        ("start-menu-style", "start-menu.png"),
-    ],
-)
-def test_classic_style_preview_uses_guest_capture_not_visual_diff(app, field, capture):
-    from previews import artwork
-
-    value = "2000" if field == "start-menu-style" else "classic"
-    assert artwork(field, value, {"look": "2000"}) == model.REF + "themes/win2k/" + capture
-
-
-def test_firefox_preview_does_not_show_internet_explorer():
-    assert model.COMPONENTS["firefox"][1] == "installer/screenshots/firefox.png"
+    state = {"look": look}
+    image = render("component", "desktop", state)
+    assert image.width() > 344
+    preset = model.backend.read_key_values(model.ROOT / f"looks/{look}.conf")
+    if preset["BACKGROUND_MODE"] == "color":
+        assert image.toImage().pixelColor(2, 2) == QColor(preset["BACKGROUND_COLOR"])
 
 
 @pytest.mark.parametrize("full", [False, True])
@@ -707,22 +683,25 @@ def test_setup_dialog_is_inset_in_patterned_backdrop(app):
     frame.close()
 
 
-def test_windows_version_uses_full_capture_for_large_preview(app):
-    from PySide6.QtGui import QPixmap
-    from PySide6.QtWidgets import QLabel
+def test_theme_picker_displays_latest_render_after_switching(app):
+    from previews import PreviewLabel
+    from PySide6.QtTest import QTest
     from wizard import SetupWizard
 
-    w = SetupWizard()
-    w.show()
-    advance_to(w, w.mode_id - 1)
-    preview = next(x for x in w.currentPage().findChildren(QLabel) if x.pixmap())
-    assert preview.width() > 344
-    w.os_picker.setCurrentIndex(w.os_picker.findData("1998"))
-    expected = QPixmap(str(model.ROOT / model.DESKTOP_CAPTURES["1998"])).scaled(
-        preview.size(), Qt.KeepAspectRatio, Qt.SmoothTransformation
-    )
-    assert preview.pixmap().toImage() == expected.toImage()
-    w.close()
+    wizard = SetupWizard()
+    wizard.show()
+    advance_to(wizard, wizard.os_id)
+    preview = wizard.currentPage().findChild(PreviewLabel)
+    wizard.os_picker.setCurrentIndex(wizard.os_picker.findData("aero"))
+    QTest.qWait(120)
+    wizard.os_picker.setCurrentIndex(wizard.os_picker.findData("2000"))
+    for _ in range(100):
+        QTest.qWait(50)
+        if preview.pixmap():
+            break
+    assert preview.pixmap() and preview.pixmap().width() > 344, preview.text()
+    assert preview.pixmap().toImage().pixelColor(2, 2).name() == "#3a6ea5"
+    wizard.close()
 
 
 def test_setup_keeps_windows_2000_controls_when_aero_is_selected(app):

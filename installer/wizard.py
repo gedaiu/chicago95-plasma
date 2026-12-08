@@ -13,7 +13,6 @@ from pathlib import Path
 
 from model import (
     COMPONENTS,
-    DESKTOP_CAPTURES,
     FIELDS,
     LIGHT_FIELDS,
     OS_NAMES,
@@ -26,7 +25,7 @@ from model import (
 )
 
 from chicago95distro import read_os_release  # isort: skip  (model puts lib/ on the import path)
-from previews import render, sound_url
+from previews import PreviewLabel, sound_url
 from PySide6.QtCore import QProcess, QProcessEnvironment, QSignalBlocker, Qt
 from PySide6.QtGui import QBrush, QColor, QFont, QIcon, QLinearGradient, QPainter, QPalette, QPen, QPixmap
 from PySide6.QtWidgets import (
@@ -64,7 +63,7 @@ class SelectionPage(QWizardPage):
 
 
 def picture(width=344, height=212):
-    label = QLabel()
+    label = PreviewLabel()
     label.setAlignment(Qt.AlignCenter)
     label.setFixedSize(width, height)
     label.setObjectName("preview")
@@ -206,6 +205,7 @@ class SetupWizard(QWizard):
         self.add_bookend(False)
         self.add_components()
         self.add_customization()
+        self.components.setCurrentRow(0)
         self.add_review()
         self.installed = False
         self.completion_id = self.add_bookend(True)
@@ -286,6 +286,8 @@ class SetupWizard(QWizard):
         description.setFixedWidth(344)
         side.addWidget(image)
         side.addWidget(description)
+        sample_button = QPushButton()
+        side.addWidget(sample_button, alignment=Qt.AlignLeft)
         side.addStretch()
         saved = backend.read_key_values(self.saved) if self.saved.is_file() else {}
         default_components = "base look taskbar startmenu controlpanel sounds background desktop splash"
@@ -297,31 +299,29 @@ class SetupWizard(QWizard):
             item.setCheckState(Qt.Checked if key in picked else Qt.Unchecked)
 
         def refresh(item):
-            info, path = COMPONENTS[item.text()]
-            if item.text() == "icons":
-                state = defaults(self.saved, self.active_overrides(), self.machine)
-                try:
-                    image.setPixmap(render("icons", state["icons"], state))
-                except ValueError as error:
-                    image.setText(str(error))
-            else:
-                if item.text() in ("desktop", "background"):
-                    state = defaults(self.saved, self.active_overrides(), self.machine)
-                    path = DESKTOP_CAPTURES.get(state["look"], path)
-                image.setPixmap(
-                    QPixmap(str(ROOT / path)).scaled(image.size(), Qt.KeepAspectRatio, Qt.SmoothTransformation)
-                )
+            key = item.text()
+            info = COMPONENTS[key]
+            state = defaults(self.saved, self.active_overrides(), self.machine)
+            field = {"screensaver": "saver", "sounds": "sounds", "icons": "icons"}.get(key)
+            image.preview(field or "component", state[field] if field else key, state)
+            sample_button.setVisible(field in ("sounds", "saver"))
+            sample_button.setText("Play sample" if field == "sounds" else "Run screensaver")
             description.setText(
                 ("Selected. " + info) if item.checkState() == Qt.Checked else ("Skip this component. " + info)
             )
             page.completeChanged.emit()
 
+        def play_component():
+            key = "saver" if self.components.currentItem().text() == "screensaver" else "sounds"
+            state = defaults(self.saved, self.active_overrides(), self.machine)
+            self.play_selection(key, state[key], image)
+
+        sample_button.clicked.connect(play_component)
         self.components.currentItemChanged.connect(lambda item, _: refresh(item) if item else None)
         self.components.itemChanged.connect(lambda item: (self.components.setCurrentItem(item), refresh(item)))
         self.currentIdChanged.connect(
             lambda _: refresh(self.components.currentItem()) if self.currentPage() == page else None
         )
-        self.components.setCurrentRow(0)
 
     def active_overrides(self):
         keys = self.route_fields()
@@ -371,16 +371,13 @@ class SetupWizard(QWizard):
             if look == "linux":
                 self.overrides.pop("look", None)
                 rows = [f"{FIELDS[k].label}: {v}" for k, v in self.linux_defaults.items() if k != "branding"]
+                preview.cancel_render()
                 preview.setText(
                     "Current Linux preferences\n\n" + "\n".join([*rows, "System branding: Linux distribution"])
                 )
                 return
             self.overrides["look"] = look
-            preview.setPixmap(
-                QPixmap(str(ROOT / DESKTOP_CAPTURES[look])).scaled(
-                    preview.size(), Qt.KeepAspectRatio, Qt.SmoothTransformation
-                )
-            )
+            preview.preview("look", look, defaults(self.saved, self.overrides, self.machine))
 
         self.os_picker.currentIndexChanged.connect(choose_os)
         choose_os()
@@ -508,7 +505,7 @@ class SetupWizard(QWizard):
         try:
             if self.key in self.overrides:
                 validate(self.key, value)
-            self.image.setPixmap(render(self.key, value, state))
+            self.image.preview(self.key, value, state)
             note = "Linux preference" if self.key in self.profile_defaults() else "Theme default"
             if self.key in self.overrides:
                 note = "Custom choice"
@@ -524,6 +521,7 @@ class SetupWizard(QWizard):
                 self.play.setEnabled(not self.saver_process.state() == QProcess.Running)
             self.note.setText(self.issue(self.key) or f"{note} · {value}")
         except (ValueError, KeyError) as error:
+            self.image.cancel_render()
             self.image.setText("Preview unavailable")
             self.note.setText(str(error))
             self.play.setEnabled(False)
@@ -535,28 +533,34 @@ class SetupWizard(QWizard):
             self.editor.setEditText(path)
 
     def play_sample(self):
-        if self.key == "saver":
+        self.play_selection(self.key, self.editor.currentText(), self.note)
+
+    def play_selection(self, key, value, feedback):
+        if key == "saver":
+            if self.saver_process.state() != QProcess.NotRunning:
+                return
             self.saver_process.setProgram(sys.executable)
-            self.saver_process.setArguments(
-                [str(ROOT / "bin/chicago95-screensaver"), "--hack", self.editor.currentText()]
-            )
+            self.saver_process.setArguments([str(ROOT / "bin/chicago95-screensaver"), "--hack", value])
             self.saver_process.start()
             return
         try:
             from PySide6.QtMultimedia import QAudioOutput, QMediaPlayer
         except ImportError:
-            self.note.setText("Install the PySide6 QtMultimedia module to play the audio preview.")
+            feedback.setText("Install the PySide6 QtMultimedia module to play the audio preview.")
             return
 
         if not self.player:
             self.player = QMediaPlayer(self)
             self.audio = QAudioOutput(self)
             self.player.setAudioOutput(self.audio)
-            self.player.errorOccurred.connect(lambda _, message: self.note.setText(message))
-        sample = sound_url(self.editor.currentText())
-        if not sample.isEmpty():
-            self.player.setSource(sample)
-            self.player.play()
+            self.player.errorOccurred.connect(lambda _, message: self.audio_feedback.setText(message))
+        self.audio_feedback = feedback
+        sample = sound_url(value)
+        if sample.isEmpty():
+            feedback.setText("Audio unavailable.")
+            return
+        self.player.setSource(sample)
+        self.player.play()
 
     def add_review(self):
         page = QWizardPage()
@@ -569,7 +573,8 @@ class SetupWizard(QWizard):
         self.log.setMaximumBlockCount(1200)
         layout.addWidget(self.log)
         self.progress = QProgressBar()
-        self.progress.setRange(0, 0)
+        self.progress.setRange(0, 100)
+        self.progress.setAccessibleName("Setup stage progress")
         self.progress.setTextVisible(False)
         self.progress.setFixedHeight(18)
         self.progress.setStyleSheet(
@@ -614,7 +619,8 @@ class SetupWizard(QWizard):
             self.setOption(QWizard.NoBackButtonOnLastPage)
             self.completion_log.setPlainText(self.log.toPlainText())
         elif page == self.review_id:
-            summary = [self.os_picker.currentText(), "", *(COMPONENTS[key][0] for key in self.selected())]
+            self.progress.hide()
+            summary = [self.os_picker.currentText(), "", *(COMPONENTS[key] for key in self.selected())]
             summary.extend(
                 f"{FIELDS[key].label}: {value}" for key, value in self.active_overrides().items() if key != "look"
             )
@@ -679,8 +685,6 @@ class SetupWizard(QWizard):
         self.dry = dry
         self.set_busy(True)
         self.log.clear()
-        self.progress.setRange(0, 0)
-        self.progress.show()
         self.partial_line = ""
         self.output_decoder.reset()
         self.status.setToolTip("")
@@ -697,6 +701,7 @@ class SetupWizard(QWizard):
         self.append_output(self.output_decoder.decode(bytes(self.process.readAllStandardOutput())))
 
     def show_step(self, current):
+        self.progress.setValue(100 * max(0, current) // len(SETUP_STEPS))
         rows = []
         for index, step in enumerate(SETUP_STEPS):
             marker = "✓" if index < current else "▶" if index == current else "  "
@@ -706,7 +711,6 @@ class SetupWizard(QWizard):
             self.status.setText("Finishing Setup…")
             self.status.setToolTip("")
             self.page(self.review_id).setTitle("Performing Final Tasks")
-            self.progress.setRange(0, 0)
 
     def append_output(self, text):
         from PySide6.QtGui import QTextCursor
@@ -730,9 +734,10 @@ class SetupWizard(QWizard):
                 if self.busy and self.dry:
                     copy_path = line[match.end() :].rpartition(" → ")[2]
                 done, total = map(int, match.groups())
-                if 0 < done <= total:
-                    self.progress.setRange(0, total)
-                    self.progress.setValue(done)
+                if self.busy and 0 < done <= total:
+                    copy_stage = SETUP_STEPS.index("Copying files")
+                    percent = 100 * (copy_stage * total + done) // (len(SETUP_STEPS) * total)
+                    self.progress.setValue(max(self.progress.value(), percent))
         if copy_path:
             name = Path(copy_path).name
             self.status.setText(f"Would copy {name}" if self.dry else f"Copying {name}")
@@ -753,14 +758,14 @@ class SetupWizard(QWizard):
         self.read_output()
         if code or exit_status != QProcess.NormalExit:
             self.end_run(f"Setup failed (exit {code}). See the output above.")
-        else:
-            self.end_run(
-                "Dry run complete." if self.dry else "Setup finished. Check the output for skipped components."
-            )
-
-            if not self.dry:
-                self.installed = True
-                self.next()
+            return
+        self.progress.setValue(self.progress.maximum())
+        self.end_run("Dry run complete." if self.dry else "Setup finished. Check the output for skipped components.")
+        if self.dry:
+            self.progress.show()
+            return
+        self.installed = True
+        self.next()
 
     def process_error(self, error):
         if error == QProcess.FailedToStart:

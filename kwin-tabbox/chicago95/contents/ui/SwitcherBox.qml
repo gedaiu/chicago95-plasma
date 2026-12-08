@@ -1,6 +1,5 @@
 import QtQuick
 import org.kde.kirigami as Kirigami
-import org.kde.kwin as KWin
 
 // The switcher's box as the 1995 original's (tests/references/win95alttab.png, tests/test_switcher.py): a raised
 // 2px frame around a 379px-wide face; 48px cells for the windows' 32px icons, seven to a row and a single row
@@ -241,10 +240,12 @@ Item {
                         height: parent.height
                         color: "#FFFFFF"
                     }
-                    KWin.WindowThumbnail {
+                    Loader {
+                        active: box.previews
+                        source: "WindowThumbnail.qml"
+                        onLoaded: item.wId = Qt.binding(() => cell.model.windowId)
                         anchors.fill: parent
                         anchors.margins: 1
-                        wId: cell.model.windowId
                     }
                     Kirigami.Icon {
                         x: parent.width - 16 - 3
