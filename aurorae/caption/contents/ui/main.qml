@@ -67,6 +67,29 @@ SystemAurorae {
         }
     }
 
+    // KSvg scales the frame's nine pieces off a 125% output's pixel grid. Cover each frame with the artwork
+    // drawn in device pixels, inside it so the caption and buttons stay above.
+    Repeater {
+        model: frame.classicCaptionAt120Dpi ? frame.children.filter(item => item instanceof KSvg.FrameSvgItem && ["decoration", "decoration-inactive"].includes(item.prefix)) : []
+        delegate: Repeater {
+            id: deviceFrame
+            required property Item modelData
+            model: Theme.deviceFramePieces(Math.round(modelData.width * frame.outputScale), Math.round(modelData.height * frame.outputScale))
+            delegate: KSvg.SvgItem {
+                required property var modelData
+                parent: deviceFrame.modelData
+                x: modelData.x / frame.outputScale
+                y: modelData.y / frame.outputScale
+                width: modelData.width / frame.outputScale
+                height: modelData.height / frame.outputScale
+                smooth: false
+                imagePath: frame.auroraeTheme.decorationPath.replace(/\.svg$/, "-120.svg")
+                elementId: deviceFrame.modelData.prefix + "-" + modelData.name
+                visible: !decoration.client.maximized
+            }
+        }
+    }
+
     // Paint the caption SVG elements on the output's pixel grid, following
     // Aurorae's button positions and state transitions.
     Repeater {

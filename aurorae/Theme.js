@@ -23,6 +23,36 @@ const AERO_144_PIXELS = { resizeBorder: 11, maximizeRestoreWidth: 40, titleBar: 
 // Half a logical pixel of overlap aligns all three glyphs on the 96 DPI grid.
 const AERO_96_BUTTON_SPACING = -0.5;
 
+// Device pixels of the classic frame at 120 DPI: the artwork in decoration-120.svg.
+const CLASSIC_120_PIXELS = { border: 4, top: 28 };
+
+// Where each piece of that artwork goes in a frame of the given device size.
+function deviceFramePieces(width, height) {
+  const { border, top } = CLASSIC_120_PIXELS;
+  const columns = [
+    { suffix: "left", x: 0, width: border },
+    { suffix: "", x: border, width: width - 2 * border },
+    { suffix: "right", x: width - border, width: border },
+  ];
+  const rows = [
+    { prefix: "top", y: 0, height: top },
+    { prefix: "", y: top, height: height - top - border },
+    { prefix: "bottom", y: height - border, height: border },
+  ];
+
+  const pieces = [];
+
+  for (const row of rows) {
+    for (const column of columns) {
+      const name = row.prefix + column.suffix;
+
+      if (name !== "") pieces.push({ name, x: column.x, y: row.y, width: column.width, height: row.height });
+    }
+  }
+
+  return pieces;
+}
+
 function metrics(borderSize, buttonSize, aeroScale = 0) {
   const theme = Object.assign({}, Layout.values, aeroButtons(aeroScale), {
     horizontalAlignment: Qt.AlignLeft,

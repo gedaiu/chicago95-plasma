@@ -92,31 +92,31 @@ def title_paint(prefix, colors):
     )
 
 
-def frame_pieces(prefix, title_colors, x0):
+def frame_pieces(prefix, title_colors, x0, border=BORDER, title_height=TITLE_H, top_height=TOP_H):
     defs, title_fill = title_paint(prefix, title_colors)
 
     def color(px, py):
         def interior(ix, iy):
-            return TITLE_FILL if BORDER <= iy < BORDER + TITLE_H else FACE
+            return TITLE_FILL if border <= iy < border + title_height else FACE
 
-        return ring_color(px, py, FRAME, FRAME_RINGS[:BORDER], interior)
+        return ring_color(px, py, FRAME, FRAME_RINGS[:border], interior)
 
     def piece(name, fx, fy, w, h):
         body = run_length_rows(x0 + fx, fy, w, h, lambda cx, cy: color(fx + cx, fy + cy))
         return f'<g id="{prefix}{name}">{body.replace(TITLE_FILL, title_fill)}</g>'
 
-    b, s = BORDER, FRAME
+    b, s = border, FRAME
     return defs + "\n".join(
         [
-            piece("topleft", 0, 0, b, TOP_H),
-            piece("top", b, 0, s - 2 * b, TOP_H),
-            piece("topright", s - b, 0, b, TOP_H),
-            piece("left", 0, TOP_H, b, s - TOP_H - b),
-            piece("right", s - b, TOP_H, b, s - TOP_H - b),
+            piece("topleft", 0, 0, b, top_height),
+            piece("top", b, 0, s - 2 * b, top_height),
+            piece("topright", s - b, 0, b, top_height),
+            piece("left", 0, top_height, b, s - top_height - b),
+            piece("right", s - b, top_height, b, s - top_height - b),
             piece("bottomleft", 0, s - b, b, b),
             piece("bottom", b, s - b, s - 2 * b, b),
             piece("bottomright", s - b, s - b, b, b),
-            piece("center", b, TOP_H, s - 2 * b, s - TOP_H - b),
+            piece("center", b, top_height, s - 2 * b, s - top_height - b),
             # KWin repeats the edges at their own size unless told to stretch them: the title's gradient
             # must run once across the whole band.
             f'<rect id="{prefix}hint-stretch-borders" x="{x0}" y="0" width="1" height="1" fill="none"/>',
@@ -163,6 +163,24 @@ def maximized_pieces(prefix, title_colors, x0):
         ),
     )
 )
+
+
+# At 125% KSvg scales the frame's pieces off the output's pixel grid. The decoration paints these instead: the
+# four-pixel bevel, the 23-row title and the face row under it, one unit to a device pixel.
+DEVICE_FRAME_120 = dict(border=4, title_height=23, top_height=28)
+if args.dpi == 120:
+    (OUT / "decoration-120.svg").write_text(
+        svg(
+            2 * (FRAME + 8),
+            FRAME,
+            "\n".join(
+                [
+                    frame_pieces("decoration-", ACTIVE_TITLE, 0, **DEVICE_FRAME_120),
+                    frame_pieces("decoration-inactive-", INACTIVE_TITLE, FRAME + 8, **DEVICE_FRAME_120),
+                ]
+            ),
+        )
+    )
 
 
 def button_face(pressed):
