@@ -14,7 +14,7 @@ from pathlib import Path
 from types import SimpleNamespace
 
 from model import COMPONENTS, FIELDS, OS_NAMES, ROOT, backend, validate
-from PySide6.QtCore import QBuffer, QIODevice, QRect, QSize, Qt, QUrl
+from PySide6.QtCore import QBuffer, QCoreApplication, QEvent, QIODevice, QRect, QSize, Qt, QUrl
 from PySide6.QtGui import QColor, QFont, QImage, QPainter, QPalette, QPixmap
 from PySide6.QtQuickWidgets import QQuickWidget
 from PySide6.QtWidgets import QApplication, QLabel
@@ -485,6 +485,8 @@ def main():
         if image.isNull() or not image.save(data, "PNG"):
             raise ValueError("The selected preview could not be rendered.")
         sys.stdout.buffer.write(bytes(data.data()))
+        # QML objects still queued for deletion corrupt the heap when they die at interpreter exit.
+        QCoreApplication.sendPostedEvents(None, QEvent.DeferredDelete)
         app.quit()
 
 

@@ -25,6 +25,10 @@ SystemAurorae {
             if (theme.buttonSizeFactor === 1)
                 theme.borderTop -= 1;
         }
+        // The 120 DPI layout moves the icon's row; a caption Aurorae lays out itself keeps the theme's.
+        theme.captionEdgeTop = theme.titleEdgeTop;
+        if (theme.followsScheme && outputScale === 1.25)
+            Object.assign(theme, Theme.classicLayoutAt120Dpi());
         if (theme.followsScheme && !decoration.client.active)
             theme.inactiveTextColor = scheme.fontColor;
         return theme;
@@ -45,7 +49,46 @@ SystemAurorae {
         target: frame.caption
         property: "anchors.topMargin"
         when: frame.classicRestoredCaption
-        value: frame.auroraeTheme.titleEdgeTop + frame.padding.top - 1 / frame.outputScale
+        value: frame.auroraeTheme.captionEdgeTop + frame.padding.top - 1 / frame.outputScale
+    }
+    // Qt Quick accumulates the caption's advances in fractions of a logical pixel, which spaces a bitmap
+    // strike unevenly at 125%. Start each glyph on the output's pixel grid, as GDI does.
+    readonly property bool captionOnPixelGrid: classicCaptionAt120Dpi && caption !== null && Theme.isPrintableLatin1(caption.text)
+    readonly property font captionGridFont: {
+        const font = caption?.font ?? Qt.font({});
+        const family = Theme.captionFamilyAt120Dpi(font.family, Qt.fontFamilies());
+        return family === font.family ? font : Qt.font({
+            family,
+            pixelSize: font.pixelSize,
+            weight: font.weight,
+            hintingPreference: Font.PreferNoHinting
+        });
+    }
+    FontMetrics {
+        id: captionMetrics
+        font: frame.captionGridFont
+    }
+    Binding {
+        target: frame.caption
+        property: "opacity"
+        value: 0
+        when: frame.captionOnPixelGrid
+    }
+    Repeater {
+        id: captionGlyphs
+        readonly property string text: frame.captionOnPixelGrid ? captionMetrics.elidedText(frame.caption.text, Qt.ElideRight, frame.caption.width) : ""
+        model: text.length
+        delegate: Text {
+            required property int index
+            x: Math.round((frame.caption.x + captionMetrics.advanceWidth(captionGlyphs.text.substring(0, index))) * frame.outputScale) / frame.outputScale
+            y: Theme.captionTopAt120Dpi(Math.round((captionMetrics.ascent + captionMetrics.descent) * frame.outputScale)) / frame.outputScale
+            text: captionGlyphs.text[index]
+            font: frame.captionGridFont
+            color: frame.caption.color
+            textFormat: Text.PlainText
+            renderType: Text.NativeRendering
+            antialiasing: false
+        }
     }
     Loader {
         parent: frame.caption ?? frame
@@ -67,26 +110,29 @@ SystemAurorae {
         }
     }
 
-    // KSvg scales the frame's nine pieces off a 125% output's pixel grid. Cover each frame with the artwork
-    // drawn in device pixels, inside it so the caption and buttons stay above.
-    Repeater {
-        model: frame.classicCaptionAt120Dpi ? frame.children.filter(item => item instanceof KSvg.FrameSvgItem && ["decoration", "decoration-inactive"].includes(item.prefix)) : []
-        delegate: Repeater {
-            id: deviceFrame
+    // KSvg scales the frame's nine pieces off a 125% output's pixel grid. Paint the artwork drawn in device
+    // pixels in their place, under the caption and buttons.
+    Instantiator {
+        model: frame.classicCaptionAt120Dpi ? frame.children.filter(item => item instanceof KSvg.FrameSvgItem && ["decoration", "decoration-inactive"].includes(String(item.prefix))) : []
+        delegate: Binding {
             required property Item modelData
-            model: Theme.deviceFramePieces(Math.round(modelData.width * frame.outputScale), Math.round(modelData.height * frame.outputScale))
-            delegate: KSvg.SvgItem {
-                required property var modelData
-                parent: deviceFrame.modelData
-                x: modelData.x / frame.outputScale
-                y: modelData.y / frame.outputScale
-                width: modelData.width / frame.outputScale
-                height: modelData.height / frame.outputScale
-                smooth: false
-                imagePath: frame.auroraeTheme.decorationPath.replace(/\.svg$/, "-120.svg")
-                elementId: deviceFrame.modelData.prefix + "-" + modelData.name
-                visible: !decoration.client.maximized
-            }
+            target: modelData
+            property: "visible"
+            value: false
+        }
+    }
+    Repeater {
+        model: frame.classicCaptionAt120Dpi && !decoration.client.maximized ? Theme.deviceFramePieces(Math.round(decoration.client.width * frame.outputScale), Math.round(decoration.client.height * frame.outputScale)) : []
+        delegate: KSvg.SvgItem {
+            required property var modelData
+            z: -1
+            x: modelData.left / frame.outputScale
+            y: modelData.top / frame.outputScale
+            width: modelData.width / frame.outputScale
+            height: modelData.height / frame.outputScale
+            smooth: false
+            imagePath: frame.auroraeTheme.decorationPath.replace(/\.svg$/, "-120.svg")
+            elementId: (decoration.client.active ? "decoration-" : "decoration-inactive-") + modelData.name
         }
     }
 
@@ -142,8 +188,10 @@ SystemAurorae {
                         readonly property bool deviceCanvas: frame.classicCaptionAt120Dpi || frame.lunaCaptionAt120Dpi
                         readonly property real rasterScale: deviceCanvas ? frame.outputScale : 1
                         readonly property int extraPixel: frame.lunaCaptionAt120Dpi ? 1 : 0
-                        width: (Math.ceil(stateDelegate.control.width * frame.outputScale) + extraPixel) / rasterScale
-                        height: (Math.ceil(stateDelegate.control.height * frame.outputScale) + extraPixel) / rasterScale
+                        // KSvg rasterises whole logical pixels. The classic canvas is drawn as a whole number of them.
+                        readonly property size deviceSize: frame.classicCaptionAt120Dpi ? naturalSize : Qt.size(Math.ceil(stateDelegate.control.width * frame.outputScale) + extraPixel, Math.ceil(stateDelegate.control.height * frame.outputScale) + extraPixel)
+                        width: deviceSize.width / rasterScale
+                        height: deviceSize.height / rasterScale
                         scale: rasterScale / frame.outputScale
                         transformOrigin: Item.TopLeft
                         smooth: false

@@ -117,19 +117,29 @@ def test_failed_launch_is_recoverable_and_does_not_report_success(app, tmp_path)
     w.reject()
 
 
+PREVIEW_COMMAND = [sys.executable, str(model.ROOT / "installer/render_preview.py")]
+PREVIEW_ENVIRONMENT = os.environ | {
+    "QT_QPA_PLATFORM": "offscreen",
+    "QT_QUICK_BACKEND": "software",
+    "QT_SCALE_FACTOR": "1",
+}
+
+
 def render(key, value, state):
     from PySide6.QtGui import QPixmap
 
     result = subprocess.run(
-        [sys.executable, str(model.ROOT / "installer/render_preview.py")],
+        PREVIEW_COMMAND,
         input=json.dumps([key, value, state]).encode(),
         check=False,
         capture_output=True,
-        env=os.environ | {"QT_QPA_PLATFORM": "offscreen", "QT_QUICK_BACKEND": "software", "QT_SCALE_FACTOR": "1"},
+        env=PREVIEW_ENVIRONMENT,
         timeout=20,
     )
     if result.returncode:
-        raise ValueError((result.stdout or result.stderr).decode())
+        raise ValueError(
+            f"exit {result.returncode}: " + (result.stderr or result.stdout).decode(errors="replace")[-2000:]
+        )
     pixmap = QPixmap()
     assert pixmap.loadFromData(result.stdout, "PNG")
     return pixmap
@@ -570,6 +580,22 @@ def test_desktop_component_renders_selected_theme(app, look):
     preset = model.backend.read_key_values(model.ROOT / f"looks/{look}.conf")
     if preset["BACKGROUND_MODE"] == "color":
         assert image.toImage().pixelColor(2, 2) == QColor(preset["BACKGROUND_COLOR"])
+
+
+def test_luna_desktop_preview_exits_cleanly_in_24_of_24_runs():
+    request = json.dumps(["component", "desktop", {"look": "luna"}]).encode()
+    previews = [
+        subprocess.Popen(
+            PREVIEW_COMMAND,
+            stdin=subprocess.PIPE,
+            stdout=subprocess.DEVNULL,
+            stderr=subprocess.PIPE,
+            env=PREVIEW_ENVIRONMENT,
+        )
+        for _ in range(24)
+    ]
+    errors = [preview.communicate(request, timeout=120)[1].decode() for preview in previews]
+    assert [(preview.returncode, error) for preview, error in zip(previews, errors, strict=True)] == [(0, "")] * 24
 
 
 @pytest.mark.parametrize("full", [False, True])

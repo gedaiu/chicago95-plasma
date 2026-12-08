@@ -47,6 +47,10 @@ INTERACTIONS = {
 }
 
 
+# Device pixels of the classic KWin frame's right and bottom borders past their artwork at 120 DPI.
+CLASSIC_KWIN_REMAINDER_120 = (1, 2)
+
+
 def painted_bottom(screenshot, bounds):
     """Include the outer bevel row when GTK paints past KWin's rounded edge."""
     left, _, right, bottom = bounds
@@ -64,7 +68,7 @@ def painted_bottom(screenshot, bounds):
     return bottom
 
 
-def capture(session, scale, *, views=False, native_geometry=None, renderers=RENDERERS, states=None):
+def capture(session, scale, *, views=False, native_geometry=None, renderers=RENDERERS, states=None, icon=None):
     states = states or (("views",) if views else ("active", "inactive", "interaction"))
     work = session.work
     classic = session.look in CLASSIC_LOOKS
@@ -89,6 +93,7 @@ def capture(session, scale, *, views=False, native_geometry=None, renderers=REND
             "GALLERY_RENDERERS": " ".join(renderers),
             "GALLERY_STATES": " ".join(states),
             "GALLERY_GTK3_BUFFER": "1" if classic else "0",
+            **({"GALLERY_ICON": str(icon)} if icon else {}),
         },
         session.screen,
         scale=scale,
@@ -126,6 +131,10 @@ def capture(session, scale, *, views=False, native_geometry=None, renderers=REND
                     # corresponding transparent pixel on the trailing side.
                     box[0] -= 1
                     box[2] -= 1
+                if classic and scale == 1.25 and renderer == "qt":
+                    # Leave out the transparent remainder of KWin's right and bottom borders.
+                    box[2] -= CLASSIC_KWIN_REMAINDER_120[0]
+                    box[3] -= CLASSIC_KWIN_REMAINDER_120[1]
                 if (classic or luna) and scale == 1.25 and renderer == "gtk4":
                     box[3] = painted_bottom(screenshot, box)
                 frame = screenshot.crop(box)

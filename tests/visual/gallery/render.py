@@ -18,6 +18,9 @@ REPO = Path(__file__).resolve().parents[3]
 
 
 def default_application_icon(look):
+    # A classic reference pair supplies the icon Windows itself drew in the caption.
+    if "GALLERY_ICON" in os.environ:
+        return Path(os.environ["GALLERY_ICON"])
     flags = REPO / "plasmoids/org.chicago95.start/contents/images"
     if look in ("1995", "2000"):
         return flags / "logo-flag-16.png"

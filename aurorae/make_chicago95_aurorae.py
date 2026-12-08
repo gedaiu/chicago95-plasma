@@ -18,12 +18,10 @@ from pathlib import Path
 
 from bevel import (
     CAPTION_120_GLYPHS,
-    CAPTION_H_120,
-    CAPTION_W_120,
-    caption_button_120,
     caption_face,
     caption_glyph,
     disabled_caption_glyph,
+    native_caption_button_120,
     rect,
     ring_color,
     run_length_rows,
@@ -168,19 +166,18 @@ def maximized_pieces(prefix, title_colors, x0):
 # At 125% KSvg scales the frame's pieces off the output's pixel grid. The decoration paints these instead: the
 # four-pixel bevel, the 23-row title and the face row under it, one unit to a device pixel.
 DEVICE_FRAME_120 = dict(border=4, title_height=23, top_height=28)
-if args.dpi == 120:
-    (OUT / "decoration-120.svg").write_text(
-        svg(
-            2 * (FRAME + 8),
-            FRAME,
-            "\n".join(
-                [
-                    frame_pieces("decoration-", ACTIVE_TITLE, 0, **DEVICE_FRAME_120),
-                    frame_pieces("decoration-inactive-", INACTIVE_TITLE, FRAME + 8, **DEVICE_FRAME_120),
-                ]
-            ),
-        )
+(OUT / "decoration-120.svg").write_text(
+    svg(
+        2 * (FRAME + 8),
+        FRAME,
+        "\n".join(
+            [
+                frame_pieces("decoration-", ACTIVE_TITLE, 0, **DEVICE_FRAME_120),
+                frame_pieces("decoration-inactive-", INACTIVE_TITLE, FRAME + 8, **DEVICE_FRAME_120),
+            ]
+        ),
     )
+)
 
 
 def button_face(pressed):
@@ -192,13 +189,15 @@ def glyph(kind, color, dx=0, dy=0):
 
 
 CLOSE_GAP = 2
-CAPTION_SCALE_120 = 1.25
+# KSvg rasterises whole logical pixels: 20x16 of them make this canvas at 125%, one unit to a device pixel.
+CAPTION_CANVAS_120 = (25, 20)
+# The canvas starts with the 20-pixel icon box, a row above the buttons.
+CAPTION_INSET_120 = 1
 
 
 def button_svg(kind, high_dpi=False):
-    gap = (3 if high_dpi else CLOSE_GAP) if kind == "close" else 0
-    width = CAPTION_W_120 if high_dpi else BTN_W
-    height = int(BTN_H * CAPTION_SCALE_120) if high_dpi else BTN_H
+    gap = CLOSE_GAP if kind == "close" else 0
+    width, height = CAPTION_CANVAS_120 if high_dpi else (gap + BTN_W, BTN_H)
     states = {
         "active-center": (False, GLYPH, 0),
         "hover-center": (False, GLYPH, 0),
@@ -212,20 +211,20 @@ def button_svg(kind, high_dpi=False):
     groups = []
     for idx, (element_id, (pressed, color, shift)) in enumerate(states.items()):
         if high_dpi:
-            body = caption_button_120(kind, (FACE, LIGHT, SHADOW, DARK), pressed, element_id.startswith("deactivated"))
-            inset = (height - CAPTION_H_120) // 2
-            body = f'<g transform="translate(0,{inset})">{body}</g>'
+            disabled = element_id.startswith("deactivated")
+            body = native_caption_button_120(kind, (FACE, LIGHT, SHADOW, DARK), pressed, disabled)
         elif color == SHADOW:
             body = button_face(pressed)
             body += disabled_caption_glyph(kind, color, 0, BTN_H - FACE_H - 1)
         else:
             body = button_face(pressed) + glyph(kind, color, shift, shift)
-        cell = width + gap + 4
+        cell = width + 4
+        inset = CAPTION_INSET_120 if high_dpi else 0
         groups.append(
             f'<g id="{element_id}" transform="translate({idx * cell},0)">'
-            f'{rect(0, 0, gap + width, height, "none")}<g transform="translate({gap},0)">{body}</g></g>'
+            f'{rect(0, 0, width, height, "none")}<g transform="translate({gap},{inset})">{body}</g></g>'
         )
-    return svg(len(states) * (width + gap + 4), height, "\n".join(groups))
+    return svg(len(states) * (width + 4), height, "\n".join(groups))
 
 
 for name in ["close", "minimize", "maximize", "restore", "help", "alldesktops", "keepabove", "keepbelow", "shade"]:

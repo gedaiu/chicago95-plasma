@@ -23,34 +23,77 @@ const AERO_144_PIXELS = { resizeBorder: 11, maximizeRestoreWidth: 40, titleBar: 
 // Half a logical pixel of overlap aligns all three glyphs on the 96 DPI grid.
 const AERO_96_BUTTON_SPACING = -0.5;
 
-// Device pixels of the classic frame at 120 DPI: the artwork in decoration-120.svg.
-const CLASSIC_120_PIXELS = { border: 4, top: 28 };
+// Device pixels of the classic frame at 120 DPI: the artwork in decoration-120.svg and the caption buttons.
+const CLASSIC_120_PIXELS = {
+  border: 4,
+  top: 28,
+  title: 23,
+  icon: 20,
+  button: 21,
+  closeGap: 2,
+  titleEdge: 2,
+  captionGap: 4,
+};
+const CLASSIC_120_SCALE = 1.25;
 
-// Where each piece of that artwork goes in a frame of the given device size.
-function deviceFramePieces(width, height) {
-  const { border, top } = CLASSIC_120_PIXELS;
-  const columns = [
-    { suffix: "left", x: 0, width: border },
-    { suffix: "", x: border, width: width - 2 * border },
-    { suffix: "right", x: width - border, width: border },
+// KWin clips a frame's fractional last row and column: the right and bottom borders end in a transparent remainder.
+function classicLayoutAt120Dpi() {
+  const { border, title, icon, button, closeGap, titleEdge, captionGap } = CLASSIC_120_PIXELS;
+  const borders = { borderLeft: 3, borderRight: 4, borderBottom: 5 };
+  const remainder = (borders.borderLeft + borders.borderRight) * CLASSIC_120_SCALE - 2 * border;
+  const buttonWidth = button / CLASSIC_120_SCALE;
+
+  return Object.assign(borders, {
+    buttonWidthMinimize: buttonWidth,
+    buttonWidthMaximizeRestore: buttonWidth,
+    buttonWidthClose: (button + closeGap) / CLASSIC_120_SCALE,
+    titleEdgeRight: (remainder + border + titleEdge) / CLASSIC_120_SCALE,
+    titleEdgeLeft: (border + titleEdge) / CLASSIC_120_SCALE,
+    titleEdgeTop: (border + Math.floor((title - icon) / 2)) / CLASSIC_120_SCALE,
+    titleBorderLeft: captionGap / CLASSIC_120_SCALE,
+  });
+}
+
+// The device row where caption text of the given device height starts: centred in the title, like the icon.
+function captionTopAt120Dpi(textHeight) {
+  const { border, title } = CLASSIC_120_PIXELS;
+
+  return border + Math.floor((title - textHeight) / 2);
+}
+
+// The imported Tahoma Bold strikes hold GDI's monochrome glyphs and advances of the NT captions at 120 DPI.
+const CAPTION_STRIKES_120 = {
+  "Chicago95 Windows 2000 Tahoma": "Chicago95 Windows 2000 Taskbar 120 DPI",
+  Tahoma: "Chicago95 Windows XP Taskbar 120 DPI",
+};
+
+function captionFamilyAt120Dpi(family, installedFamilies) {
+  const strike = CAPTION_STRIKES_120[family];
+
+  return installedFamilies.includes(strike) ? strike : family;
+}
+
+// Captions the decoration can lay out one glyph at a time: no shaping, surrogate pairs or control characters.
+function isPrintableLatin1(text) {
+  return /^[\x20-\x7e\xa0-\xff]*$/.test(text);
+}
+
+// Where each piece of that artwork goes around a client of the given device size.
+function deviceFramePieces(clientWidth, clientHeight) {
+  const { border, top: clientTop } = CLASSIC_120_PIXELS;
+  const clientRight = border + clientWidth;
+  const clientBottom = clientTop + clientHeight;
+
+  return [
+    { name: "topleft", left: 0, top: 0, width: border, height: clientTop },
+    { name: "top", left: border, top: 0, width: clientWidth, height: clientTop },
+    { name: "topright", left: clientRight, top: 0, width: border, height: clientTop },
+    { name: "left", left: 0, top: clientTop, width: border, height: clientHeight },
+    { name: "right", left: clientRight, top: clientTop, width: border, height: clientHeight },
+    { name: "bottomleft", left: 0, top: clientBottom, width: border, height: border },
+    { name: "bottom", left: border, top: clientBottom, width: clientWidth, height: border },
+    { name: "bottomright", left: clientRight, top: clientBottom, width: border, height: border },
   ];
-  const rows = [
-    { prefix: "top", y: 0, height: top },
-    { prefix: "", y: top, height: height - top - border },
-    { prefix: "bottom", y: height - border, height: border },
-  ];
-
-  const pieces = [];
-
-  for (const row of rows) {
-    for (const column of columns) {
-      const name = row.prefix + column.suffix;
-
-      if (name !== "") pieces.push({ name, x: column.x, y: row.y, width: column.width, height: row.height });
-    }
-  }
-
-  return pieces;
 }
 
 function metrics(borderSize, buttonSize, aeroScale = 0) {

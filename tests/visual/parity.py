@@ -14,9 +14,11 @@ from shlex import quote
 import numpy as np
 import pytest
 from aurorae_model import Window
+from classic_theme import CLASSIC_LOOKS
 from conftest import REPO, load_script
 from gallery import comparison as gallery
 from gallery.geometry import match_device_width
+from gallery.window_icon import native_window_icon
 from original_pixels import compare
 from PIL import Image, ImageChops, ImageColor, ImageFilter
 from plasma_session import (
@@ -789,7 +791,11 @@ def gallery_pair(theme, installed, visual_output, *, views=False):
     session = installed(metadata["look"], scale, screen=(820, 580), settings=colors)
     renderers = tuple(os.environ.get("CHICAGO95_GALLERY_RENDERERS", ",".join(gallery.RENDERERS)).split(","))
     assert set(renderers) <= set(gallery.RENDERERS) and renderers
-    frames = gallery.capture(session, scale, views=views, native_geometry=geometry, renderers=renderers)
+    icon = None
+    if session.look in CLASSIC_LOOKS and not views:
+        icon = session.work / "window-icon.png"
+        native_window_icon(native["active"].image, native["inactive"].image, scale).save(icon)
+    frames = gallery.capture(session, scale, views=views, native_geometry=geometry, renderers=renderers, icon=icon)
     # Keep whole windows and frame crops current when a run selects individual controls.
     for (renderer, state), frame in frames.items():
         if native_rgb565:

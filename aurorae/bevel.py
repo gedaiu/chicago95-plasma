@@ -120,11 +120,11 @@ def nine_slice(
 CAPTION_W, CAPTION_H = 16, 14
 
 
-def caption_face(x, y, colours, pressed):
-    """A caption button's 16x14 face at (x, y); colours are (face, light, shadow, dark)."""
+def caption_face(x, y, colours, pressed, size=(CAPTION_W, CAPTION_H)):
+    """A caption button's face at (x, y), 16x14 unless given a size; colours are (face, light, shadow, dark)."""
     face, light, shadow, dark = colours
     tl1, br1, tl2, br2 = (dark, HILIGHT, shadow, light) if pressed else (HILIGHT, dark, light, shadow)
-    w, h = CAPTION_W, CAPTION_H
+    w, h = size
 
     def rim(inset, top_left, bottom_right):
         # The darker side owns both shared corner pixels.
@@ -199,8 +199,20 @@ def caption_glyph_120(kind, color, offset):
     )
 
 
-def caption_button_120(kind, colours, pressed, disabled):
-    body = _caption_face_120(colours, pressed)
+def caption_glyphs_120(kind, shadow, pressed, disabled):
     if disabled:
-        return body + caption_glyph_120(kind, HILIGHT, 1) + caption_glyph_120(kind, colours[2], 0)
-    return body + caption_glyph_120(kind, "#000000", int(pressed))
+        return caption_glyph_120(kind, HILIGHT, 1) + caption_glyph_120(kind, shadow, 0)
+    return caption_glyph_120(kind, "#000000", int(pressed))
+
+
+def caption_button_120(kind, colours, pressed, disabled):
+    return _caption_face_120(colours, pressed) + caption_glyphs_120(kind, colours[2], pressed, disabled)
+
+
+# The caption button Windows draws at 120 DPI, in device pixels.
+NATIVE_CAPTION_SIZE_120 = (21, 19)
+
+
+def native_caption_button_120(kind, colours, pressed, disabled):
+    face = caption_face(0, 0, colours, pressed, NATIVE_CAPTION_SIZE_120)
+    return face + caption_glyphs_120(kind, colours[2], pressed, disabled)

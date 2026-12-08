@@ -995,6 +995,9 @@ SLIDER_GROOVE_TOP, SLIDER_TICK_GAP, SLIDER_TICK_ROWS = 7, 1, 2
 # the top line stops
 # 3 pixels before the ink and starts again 2 after the text (tests/test_control_panel_components_reference.py).
 GROUP_TITLE_INK, GROUP_TITLE_DROP, GROUP_LINE_BEFORE, GROUP_LINE_AFTER = 10, 1, 3, 2
+# The title's device-pixel origin in a group box at 120 DPI: XP sets it two pixels left and a row lower.
+GROUP_TITLE_ORIGIN_120 = {"2001": (9, 1)}
+GROUP_GAP_BEFORE_120 = 2
 RADIO_CAPTION_SHIFT, RADIO_CAPTION_DROP, RADIO_FOCUS_INSETS, RADIO_CAPTION_GAP = 1, 1, (0, -2, 1, 1), 16
 # A spin box as Windows 98 built it, 1:1 from tests/references/win98datetime01.png: a 21-row sunken edit field with a
 # separate up-down control beside it, outside its border: two 16x10 buttons, each with a 1-3 pixel arrow.
@@ -1110,6 +1113,20 @@ def tab_rects(option, rect=None):
     if option.state & QStyle.State_Selected:
         return base.adjusted(-TAB_SPREAD, 0, TAB_SPREAD, 0), base
     return base.adjusted(0, TAB_RISE, 0, 0), base.adjusted(0, TAB_RISE, 0, 0)
+
+
+TAB_PADDING_120 = 11
+
+
+def native_tab_span_120(bar, tab, painted):
+    """Lay the tab out in device pixels as Windows does at 120 DPI: Qt's logical widths round a pixel wide."""
+    metrics = QFontMetrics(device_grid_font(bar.font(), 1.25))
+    index = bar.tabAt(tab.center())
+    widths = [metrics.horizontalAdvance(bar.tabText(position)) + TAB_PADDING_120 for position in range(index + 1)]
+    first, last = index == 0, index == bar.count() - 1
+    left = TAB_INSET * (not first) + sum(widths[:-1])
+    width = widths[-1] + TAB_INSET * (first + last)
+    return QRect(left - floor(tab.left() * 1.25 + 0.5), painted.top(), width, painted.height())
 
 
 def begin_device_pixel_paint(painter, rect):
@@ -1464,6 +1481,18 @@ class ClassicStyle(QProxyStyle):
                 for x, y in RADIO_DOT:
                     painter.fillRect(left + x, top + y, 1, 1, colours["mark"])
             return
+        if (
+            element == QStyle.PE_Frame
+            and self.at_classic_120_dpi(painter)
+            and isinstance(widget, (QPlainTextEdit, QTextEdit, QAbstractItemView))
+            and widget.frameShadow() == QFrame.Sunken
+            and not is_drop_down_list(widget)
+        ):
+            # Qt's logical rings end a device row early; the well also fills the pixel left before the viewport.
+            rect = begin_device_pixel_paint(painter, option.rect)
+            self.paint_device_input_well(painter, rect, option.palette, bool(option.state & QStyle.State_Enabled))
+            painter.restore()
+            return
         if element == QStyle.PE_FrameLineEdit or (
             element == QStyle.PE_Frame
             and self.look == "1995"
@@ -1691,6 +1720,8 @@ class ClassicStyle(QProxyStyle):
         if element in (QStyle.CE_TabBarTabShape, QStyle.CE_TabBarTabLabel) and option.shape == QTabBar.RoundedNorth:
             scaled = self.at_classic_120_dpi(painter)
             rect = begin_device_pixel_paint(painter, option.rect) if scaled else None
+            if scaled and isinstance(widget, QTabBar):
+                rect = native_tab_span_120(widget, option.rect, rect)
             shape, caption = tab_rects(option, rect)
             selected = bool(option.state & QStyle.State_Selected)
             first = option.position in (option.TabPosition.Beginning, option.TabPosition.OnlyOneTab)
@@ -1700,7 +1731,7 @@ class ClassicStyle(QProxyStyle):
             elif scaled:
                 painter.setFont(device_grid_font(painter.font(), 1.25))
                 metrics = painter.fontMetrics()
-                left = caption.left() + (caption.width() - metrics.horizontalAdvance(option.text)) // 2
+                left = caption.left() + (caption.width() - metrics.horizontalAdvance(option.text) + 1) // 2
                 top = caption.top() + max(0, (caption.height() - metrics.height()) // 2)
                 if not selected:
                     top += 1
@@ -2028,6 +2059,43 @@ class ClassicStyle(QProxyStyle):
             {"W": white, ".": face, "S": shadow, "K": black},
         )
 
+    def draw_group_box_120(self, option, painter, widget):
+        """The group box as Windows lays it out at 120 DPI: an etched frame level with the title's middle."""
+        area = begin_device_pixel_paint(painter, option.rect)
+        painter.setFont(device_grid_font(widget.font() if widget else painter.font(), 1.25))
+        metrics = painter.fontMetrics()
+        rail = metrics.height() // 2
+        width, height = area.width(), area.height()
+        title_width = metrics.horizontalAdvance(option.text.replace("&", ""))
+        title_left, title_top = GROUP_TITLE_ORIGIN_120.get(self.look, (11, 0))
+        gap = QRect(title_left - GROUP_GAP_BEFORE_120, rail, title_width + GROUP_GAP_BEFORE_120 + 1, 2)
+        painter.setClipRegion(QRegion(area).subtracted(QRegion(gap)))
+        shadow, light = option.palette.dark(), option.palette.light()
+        drop = height - rail
+        etched_lines = (
+            (0, rail, width - 1, 1, shadow),
+            (0, rail, 1, drop - 1, shadow),
+            (0, height - 2, width - 1, 1, shadow),
+            (width - 2, rail, 1, drop - 1, shadow),
+            (1, rail + 1, width - 3, 1, light),
+            (1, rail + 1, 1, drop - 3, light),
+            (0, height - 1, width, 1, light),
+            (width - 1, rail, 1, drop, light),
+        )
+        for left, top, across, down, brush in etched_lines:
+            painter.fillRect(left, top, across, down, brush)
+        painter.setClipRect(area)
+        self.drawItemText(
+            painter,
+            QRect(title_left, title_top, width - title_left, metrics.height()),
+            Qt.TextShowMnemonic | Qt.AlignLeft | Qt.AlignTop,
+            option.palette,
+            bool(option.state & QStyle.State_Enabled),
+            option.text,
+            QPalette.WindowText,
+        )
+        painter.restore()
+
     def draw_classic_group_box(self, option, painter, widget):
         frame_rect = self.subControlRect(QStyle.CC_GroupBox, option, QStyle.SC_GroupBoxFrame, widget)
         label = self.subControlRect(QStyle.CC_GroupBox, option, QStyle.SC_GroupBoxLabel, widget)
@@ -2221,7 +2289,8 @@ class ClassicStyle(QProxyStyle):
             self.draw_classic_spin_box(option, painter, widget)
             return
         if control == QStyle.CC_GroupBox and option.text and not option.subControls & QStyle.SC_GroupBoxCheckBox:
-            self.draw_classic_group_box(option, painter, widget)
+            draw = self.draw_group_box_120 if self.at_classic_120_dpi(painter) else self.draw_classic_group_box
+            draw(option, painter, widget)
             return
         if control == QStyle.CC_Slider and self.win95_plain_slider(option):
             self.draw_win95_plain_slider(option, painter)
@@ -2643,13 +2712,12 @@ class ClassicStyle(QProxyStyle):
                 # Move only the editor's text contents, retaining the real
                 # field, caret, selection and button hit geometry.
                 leading = 1 if option.direction == Qt.RightToLeft else -1
-                rect.translate(leading, -3 if self.look in ("1995", "1998") else -4)
+                rect.translate(leading, -3)
             elif self.look in CLASSIC_LOOKS and window_scale(widget) == 1.25:
                 leading = 1 if option.direction == Qt.RightToLeft else -1
                 masked = widget.echoMode() in (QLineEdit.Password, QLineEdit.PasswordEchoOnEdit)
-                rect.translate(
-                    leading if self.look in ("1995", "1998") else 0, -4 if self.look == "1998" and masked else -3
-                )
+                nt_dots = masked and self.look in ("2000", "2001")
+                rect.translate(0 if nt_dots else leading, -4 if masked and self.look == "1998" else -3)
             elif widget.font().family() == "Chicago95 Windows 95":
                 masked = widget.echoMode() in (QLineEdit.Password, QLineEdit.PasswordEchoOnEdit)
                 rect.translate(-1, -3 if masked or spin_editor else -2)

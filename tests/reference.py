@@ -201,3 +201,13 @@ def rgb565(image):
     r, g, b = image.convert("RGB").split()
     six = [(v & 252) | (v >> 6) for v in range(256)]
     return Image.merge("RGB", (r.point(RGB5_LEVELS), g.point(six), b.point(RGB5_LEVELS)))
+
+
+def sixteen_colours(image):
+    """Show Windows' 3D light as the face, the way a 16-colour guest display does: DFDFDF is not in its palette."""
+    import numpy as np
+    from PIL import Image
+
+    pixels = np.asarray(image.convert("RGB")).copy()
+    pixels[(pixels == (223, 223, 223)).all(axis=2)] = (192, 192, 192)
+    return Image.fromarray(pixels)

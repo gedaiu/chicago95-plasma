@@ -11,7 +11,7 @@ from PIL import Image
 from PySide6.QtCore import QRectF
 from PySide6.QtGui import QImage, QPainter
 from PySide6.QtSvg import QSvgRenderer
-from reference import REFERENCES, qimage_to_pil, rgb565, theme_references
+from reference import REFERENCES, qimage_to_pil, rgb565, sixteen_colours, theme_references
 
 BUTTONS = ("minimize", "maximize", "close")
 STATES = ("rest", "hover", "pressed", "disabled", "restore", "cancelled")
@@ -70,10 +70,10 @@ def caption_pixels(theme, button, state, look, glass):
         source = theme / f"{button}{suffix}.svg"
         bounds = QRectF(0, 0, width, height)
         if look in CLASSIC:
-            # The classic SVG cell carries an extra row above and below the
-            # actual face, and Close starts after its two-unit space.
-            gap = 3 if button == "close" else 0
-            bounds = QRectF(-gap, -1, width + gap, height + 2)
+            # The sheet holds each 21x19 face without its outer dark edge;
+            # the 25x20 cell starts the face a row down, Close after its gap.
+            gap = 2 if button == "close" else 0
+            bounds = QRectF(-gap, -1, 25, 20)
         if look == "aero" and state == "restore":
             # A maximized native Aero caption clips the top physical row.
             bounds = QRectF(0, -1, width, height + 1)
@@ -83,6 +83,8 @@ def caption_pixels(theme, button, state, look, glass):
     finally:
         painter.end()
     rendered = qimage_to_pil(image)
+    if look in ("1995", "1998"):
+        return sixteen_colours(rendered)
     return rgb565(rendered) if look in ("2000", "2001") else rendered
 
 
