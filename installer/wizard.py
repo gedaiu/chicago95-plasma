@@ -28,7 +28,7 @@ from model import (
 from chicago95distro import read_os_release  # isort: skip  (model puts lib/ on the import path)
 from previews import render, sound_url
 from PySide6.QtCore import QProcess, QProcessEnvironment, QSignalBlocker, Qt
-from PySide6.QtGui import QBrush, QColor, QFont, QFontDatabase, QIcon, QPainter, QPalette, QPen, QPixmap
+from PySide6.QtGui import QBrush, QColor, QFont, QIcon, QLinearGradient, QPainter, QPalette, QPen, QPixmap
 from PySide6.QtWidgets import (
     QApplication,
     QComboBox,
@@ -45,7 +45,6 @@ from PySide6.QtWidgets import (
     QPushButton,
     QRadioButton,
     QSizePolicy,
-    QStyle,
     QToolButton,
     QVBoxLayout,
     QWidget,
@@ -75,21 +74,48 @@ def picture(width=344, height=212):
     return label
 
 
+class CaptionClose(QToolButton):
+    def __init__(self):
+        super().__init__()
+        from appearance import caption_close_face
+
+        self.faces = {pressed: caption_close_face(self, pressed) for pressed in (False, True)}
+
+    def paintEvent(self, event):
+        with QPainter(self) as painter:
+            self.faces[self.isDown()].render(painter)
+
+
 class SetupCaption(QFrame):
     def __init__(self, wizard):
         super().__init__(wizard)
         self.setObjectName("setupCaption")
         layout = QHBoxLayout(self)
-        layout.setContentsMargins(3, 2, 2, 2)
-        layout.setSpacing(4)
-        layout.addWidget(QLabel(wizard.windowTitle()), 1)
-        close = QToolButton()
+        layout.setContentsMargins(2, 2, 2, 2)
+        layout.addStretch()
+        close = CaptionClose()
         close.setObjectName("captionClose")
         close.setAccessibleName("Close")
-        close.setIcon(wizard.style().standardIcon(QStyle.SP_TitleBarCloseButton))
-        close.setFixedSize(18, 17)
+        close.setFocusPolicy(Qt.NoFocus)
+        close.setFixedSize(16, 14)
         close.clicked.connect(wizard.close)
         layout.addWidget(close)
+        font = wizard.font()
+        font.setBold(True)
+        self.setFont(font)
+        self.setFixedHeight(max(18, self.fontMetrics().height() + 2))
+
+    def paintEvent(self, event):
+        active = self.window().isActiveWindow()
+        gradient = QLinearGradient(0, 0, self.width() - 20, 0)
+        gradient.setColorAt(0, QColor("#0a246a" if active else "#808080"))
+        gradient.setColorAt(1, QColor("#a6caf0" if active else "#c0c0c0"))
+        with QPainter(self) as painter:
+            painter.fillRect(self.rect(), gradient)
+            painter.setPen(Qt.white if active else QColor("#d4d0c8"))
+            painter.drawText(
+                self.rect().adjusted(2, 0, -20, 0), Qt.AlignLeft | Qt.AlignVCenter, self.window().windowTitle()
+            )
 
     def mousePressEvent(self, event):
         if event.button() == Qt.LeftButton and self.window().windowHandle():
@@ -105,6 +131,10 @@ SETUP_STEPS = ("Collecting information about your computer", "Selecting componen
 class SetupWizard(QWizard):
     def __init__(self, program=None, dry_only=False):
         super().__init__()
+        from appearance import SetupStyle
+
+        self.setup_style = SetupStyle("Windows")
+        self.setup_style.setParent(self)
         self.dry_only = dry_only
         self.program = str(program or ROOT / "install.sh")
         self.saved = Path.home() / ".config/chicago95/setup.conf"
@@ -136,7 +166,7 @@ class SetupWizard(QWizard):
             size = screen.geometry().size()
             self.linux_defaults["screen"] = f"{size.width()}x{size.height()}@{screen.devicePixelRatio():g}"
         self.setWindowTitle("Chicago95 Setup")
-        self.setWindowIcon(QIcon(str(ROOT / "data/desktop-icons/native/1995/computer.png")))
+        self.setWindowIcon(QIcon(str(ROOT / "data/desktop-icons/native/2000/computer.png")))
         self.setWizardStyle(QWizard.ModernStyle)
         self.setOption(QWizard.NoCancelButton)
         self.setButtonText(QWizard.BackButton, "< Back")
@@ -144,16 +174,17 @@ class SetupWizard(QWizard):
         self.setOption(QWizard.IndependentPages)
         self.setButtonText(QWizard.FinishButton, "Close")
         self.resize(810, 496)
-        self.setSizeGripEnabled(True)
+        self.setSizeGripEnabled(False)
         palette = self.palette()
         for role, colour in (
-            (QPalette.Window, "#c0c0c0"),
-            (QPalette.Button, "#c0c0c0"),
+            (QPalette.Window, "#d4d0c8"),
+            (QPalette.Button, "#d4d0c8"),
             (QPalette.Light, "#ffffff"),
-            (QPalette.Midlight, "#dfdfdf"),
+            (QPalette.Midlight, "#d4d0c8"),
             (QPalette.Dark, "#808080"),
-            (QPalette.Shadow, "#000000"),
-            (QPalette.Highlight, "#000080"),
+            (QPalette.Mid, "#808080"),
+            (QPalette.Shadow, "#404040"),
+            (QPalette.Highlight, "#0a246a"),
             (QPalette.HighlightedText, "#ffffff"),
             (QPalette.Base, "#ffffff"),
         ):
@@ -162,12 +193,15 @@ class SetupWizard(QWizard):
             palette.setColor(role, Qt.black)
             palette.setColor(QPalette.Disabled, role, Qt.darkGray)
         self.setPalette(palette)
-        for family in ("Chicago95 Windows 95", "MS Sans Serif", "MS W98 UI", "Liberation Sans"):
-            if QFontDatabase.hasFamily(family):
-                font = QFont(family)
-                font.setPixelSize(11)
-                self.setFont(font)
-                break
+        font = QFont()
+        font.setFamilies(["Chicago95 Windows 2000 Tahoma", "Tahoma", "Liberation Sans", "Sans Serif"])
+        font.setStyleStrategy(QFont.PreferAntialias | QFont.ForceOutline)
+        font.setPointSizeF(max(10, QApplication.font().pointSizeF()))
+        self.setFont(font)
+        for role in (QWizard.BackButton, QWizard.NextButton, QWizard.FinishButton):
+            button = self.button(role)
+            metrics = button.fontMetrics()
+            button.setFixedSize(max(75, metrics.horizontalAdvance(button.text()) + 16), max(23, metrics.height() + 6))
         self.setPixmap(QWizard.LogoPixmap, QPixmap(str(ROOT / "installer/art/header.png")))
         self.add_bookend(False)
         self.add_components()
@@ -176,6 +210,11 @@ class SetupWizard(QWizard):
         self.installed = False
         self.completion_id = self.add_bookend(True)
         self.currentIdChanged.connect(self.page_changed)
+        self.style_controls(self)
+
+    def style_controls(self, container):
+        for widget in [container, *container.findChildren(QWidget)]:
+            widget.setStyle(self.setup_style)
 
     def add_bookend(self, completion):
         welcome = QWizardPage()
@@ -188,18 +227,18 @@ class SetupWizard(QWizard):
         layout.setSpacing(16)
         illustration = QLabel()
         illustration.setObjectName("welcomeArt")
-        illustration.setFixedWidth(180)
-        illustration.setStyleSheet("background: #090953;")
-        illustration.setAlignment(Qt.AlignBottom | Qt.AlignHCenter)
-        illustration.setPixmap(QPixmap(str(ROOT / "installer/art/watermark.png")))
-        illustration.setScaledContents(True)
+        watermark = QPixmap(str(ROOT / "installer/art/watermark.png"))
+        illustration.setFixedWidth(watermark.width())
+        illustration.setStyleSheet("background-color: #000040;")
+        illustration.setAlignment(Qt.AlignTop | Qt.AlignHCenter)
+        illustration.setPixmap(watermark)
         illustration.setMinimumHeight(0)
         illustration.setSizePolicy(QSizePolicy.Fixed, QSizePolicy.Ignored)
         layout.addWidget(illustration)
         copy = QVBoxLayout()
         copy.setContentsMargins(0, 19, 18, 16)
         title = QLabel(("Completing" if completion else "Welcome to") + " the Chicago95\nSetup Wizard")
-        title.setStyleSheet("font: bold 21px 'Sans Serif'; color: black;")
+        title.setStyleSheet("font-size: 18px; font-weight: bold; color: black;")
         copy.addWidget(title)
         copy.addSpacing(14)
         message = QLabel(
@@ -534,7 +573,8 @@ class SetupWizard(QWizard):
         self.progress.setTextVisible(False)
         self.progress.setFixedHeight(18)
         self.progress.setStyleSheet(
-            "QProgressBar { background:#c0c0c0; border:2px inset #dfdfdf; } QProgressBar::chunk { background:#000080; }"
+            "QProgressBar { background:palette(button); border:2px inset palette(button); }"
+            "QProgressBar::chunk { background:palette(highlight); width:8px; margin-right:2px; }"
         )
         self.progress.hide()
         self.partial_line = ""
@@ -778,10 +818,7 @@ class SetupWindow(QWidget):
         body.setContentsMargins(3, 3, 3, 3)
         body.setSpacing(0)
         self.caption = SetupCaption(self)
-        self.caption.setFixedHeight(21)
-        self.caption.setStyleSheet(
-            "QFrame#setupCaption { background: #000080; } QLabel { color: white; font-weight: bold; }"
-        )
+        self.dialog.setStyle(wizard.setup_style)
         body.addWidget(self.caption)
         wizard.setParent(self, Qt.Widget)
         body.addWidget(wizard, 1)
@@ -806,6 +843,7 @@ class SetupWindow(QWidget):
             alert.button(QMessageBox.No).setText("Continue Setup")
             alert.setDefaultButton(QMessageBox.No)
             alert.setEscapeButton(QMessageBox.No)
+            self.wizard.style_controls(alert)
             alert.finished.connect(self.exit_answered)
             self.exit_alert = alert
         if not self.exit_alert.isVisible():
@@ -838,8 +876,6 @@ if __name__ == "__main__":
     if not any(os.getenv(k) for k in ("DISPLAY", "WAYLAND_DISPLAY", "QT_QPA_PLATFORM")):
         parser.error("Open graphical Setup from a desktop session, or run ./install.sh --plain.")
     app = QApplication(sys.argv)
-    app.setStyle("Windows")
-    app.setPalette(app.style().standardPalette())
     window = SetupWindow(SetupWizard(dry_only=args.dry_run))
     window.show()
     sys.exit(app.exec())

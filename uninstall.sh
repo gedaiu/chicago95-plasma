@@ -51,7 +51,10 @@ while IFS= read -r entry; do
   gsettings-wm:*) gsettings reset org.gnome.desktop.wm.preferences "${entry#gsettings-wm:}" ;;
   kwinrule:*) remove_kwin_rule "${entry#kwinrule:}" ;;
   shortcut:*) kwriteconfig6 --file kglobalshortcutsrc --group services --group "${entry#shortcut:}" --key _launch --delete ;;
-  sddm-output) sudo -H -u sddm sh -s -- restore < "$setup_scripts/sddm-output.sh" ;;
+  sddm-output)
+    # shellcheck disable=SC2024 # the invoking user must open the script: sddm cannot read this checkout
+    sudo -H -u sddm sh -s -- restore <"$setup_scripts/sddm-output.sh"
+    ;;
   display-manager:*)
     if [[ "$(readlink /etc/systemd/system/display-manager.service || true)" == */sddm.service ]]; then
       if [ "$entry" = display-manager: ]; then

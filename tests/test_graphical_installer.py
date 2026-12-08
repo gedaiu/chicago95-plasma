@@ -10,15 +10,15 @@ import pytest
 
 os.environ.setdefault("QT_QPA_PLATFORM", "offscreen")
 from PySide6.QtCore import QProcess, Qt
-from PySide6.QtWidgets import QApplication, QWizard
+from PySide6.QtWidgets import QWizard
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "installer"))
 import model  # noqa: E402
 
 
 @pytest.fixture(scope="session")
-def app():
-    return QApplication.instance() or QApplication([])
+def app(qt_app):
+    return qt_app
 
 
 def advance_to(w, target):
@@ -725,7 +725,7 @@ def test_windows_version_uses_full_capture_for_large_preview(app):
     w.close()
 
 
-def test_setup_uses_win95_face_and_solid_navy_even_for_aero(app):
+def test_setup_keeps_windows_2000_controls_when_aero_is_selected(app):
     from PySide6.QtGui import QColor, QPalette
     from wizard import SetupWizard
 
@@ -735,9 +735,70 @@ def test_setup_uses_win95_face_and_solid_navy_even_for_aero(app):
     w.os_picker.setCurrentIndex(w.os_picker.findData("aero"))
     w.next()
     for role in (QPalette.Window, QPalette.Button):
-        assert w.light.palette().color(role) == QColor("#c0c0c0")
-    assert w.light.palette().color(QPalette.Highlight) == QColor("#000080")
+        assert w.light.palette().color(role) == QColor("#d4d0c8")
+    assert w.light.palette().color(QPalette.Highlight) == QColor("#0a246a")
     w.close()
+
+
+def test_setup_text_uses_smoothed_type_at_ten_points_or_larger(app):
+    from PySide6.QtGui import QFont
+    from wizard import SetupWindow, SetupWizard
+
+    wizard = SetupWizard()
+    frame = SetupWindow(wizard)
+    for control in (frame.caption, wizard.components, wizard.button(QWizard.NextButton)):
+        font = control.font()
+        assert font.pointSizeF() >= 10
+        assert font.styleStrategy() & QFont.PreferAntialias
+    frame.hide()
+
+
+def test_setup_caption_fades_from_navy_to_light_blue(app):
+    from wizard import SetupWindow, SetupWizard
+
+    frame = SetupWindow(SetupWizard())
+    frame.show()
+    app.processEvents()
+    caption = frame.caption.grab().toImage()
+    assert caption.pixelColor(1, 0).name() == "#0a246a"
+    assert caption.pixelColor(caption.width() - 1, 0).name() == "#a6caf0"
+    frame.hide()
+
+
+def test_setup_caption_matches_18px_title_and_16x14_close_face(app):
+    from PySide6.QtWidgets import QToolButton
+    from wizard import SetupWindow, SetupWizard
+
+    frame = SetupWindow(SetupWizard())
+    frame.show()
+    app.processEvents()
+    close = frame.caption.findChild(QToolButton, "captionClose")
+    assert (frame.caption.height(), close.width(), close.height()) == (18, 16, 14)
+    assert close.focusPolicy() == Qt.NoFocus
+    dialog = frame.wizard
+    next_button = dialog.button(QWizard.NextButton)
+    from PySide6.QtTest import QTest
+
+    next_button.setFocus()
+    QTest.keyClick(next_button, Qt.Key_Tab)
+    assert app.focusWidget() is next_button
+    frame.hide()
+
+
+def test_focused_next_has_black_default_border_and_inset_focus_dots(app):
+    from wizard import SetupWindow, SetupWizard
+
+    frame = SetupWindow(SetupWizard())
+    frame.show()
+    button = frame.wizard.button(QWizard.NextButton)
+    button.setFocus(Qt.TabFocusReason)
+    app.processEvents()
+    face = button.grab().toImage()
+    assert [face.pixelColor(10, y).name() for y in range(3)] == ["#000000", "#ffffff", "#d4d0c8"]
+    dots = [face.pixelColor(x, 4).name() for x in range(8, 24)]
+    assert sorted(dots[:2]) == ["#000000", "#d4d0c8"]
+    assert dots == dots[:2] * 8
+    frame.hide()
 
 
 def test_setup_caption_close_respects_running_install(app):

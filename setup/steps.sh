@@ -2010,7 +2010,8 @@ step_sddm() { # login screen; system files, so it asks for the administrator pas
     if [ "${SETUP_DRY_RUN:-0}" = 1 ]; then
       run sudo -H -u sddm sh sddm-output.sh install
     else
-      sudo -H -u sddm sh -c "$(cat "$REPO/setup/sddm-output.sh")" sh install < "$output_profile" || return 1
+      # shellcheck disable=SC2024 # the invoking user must open the profile: sddm cannot read this home
+      sudo -H -u sddm sh -c "$(cat "$REPO/setup/sddm-output.sh")" sh install <"$output_profile" || return 1
     fi
     record "sddm-output"
   fi
