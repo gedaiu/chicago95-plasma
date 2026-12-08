@@ -1,6 +1,6 @@
 "use strict";
 
-// kwinrc [Effect-chicago95zoom]: Minimize, Maximize (setup/animations.conf) and TitleBarHeight.
+// kwinrc [Effect-chicago95zoom]: Minimize, Maximize (setup/animations.conf), TitleBarHeight and WindowTextureTopDown.
 const METRICS = { titleBarHeight: 18, durationMs: 260 };
 const CLASSIC_STRIP_INSET = 4;
 const UNCHOSEN = false;
@@ -24,6 +24,7 @@ class ZoomEffect {
     this.lunaTitleStrip = effect.readConfig("LunaTitleStrip", UNCHOSEN);
     this.classicStripSpeed = effect.readConfig("ClassicStripSpeed", 0);
     this.classicStripMaxMs = effect.readConfig("ClassicStripMaxMs", 0);
+    this.textureTopDown = Number(effect.readConfig("WindowTextureTopDown", UNCHOSEN));
     const palette = effect.readConfig("ClassicStripPalette", "");
     this.classicStripPalette = /^(#[0-9a-f]{6})(,#[0-9a-f]{6})?$/i.test(palette)
       ? palette.split(",").map((color) => parseInt(color.slice(1), 16))
@@ -82,7 +83,11 @@ class ZoomEffect {
       animations: [
         { type: Effect.Size, from: transform.size, to: transform.size },
         { type: Effect.Translation, from: transform.translation, to: transform.translation },
-      ].concat(uniformTracks(Object.assign(uniforms, this.classicColors(window, inset)))),
+      ].concat(
+        uniformTracks(
+          Object.assign(uniforms, this.classicColors(window, inset), { textureTopDown: this.textureTopDown }),
+        ),
+      ),
     });
 
     return true;

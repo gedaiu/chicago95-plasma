@@ -20,9 +20,9 @@ Item {
     required property int taskWidth
 
     Component.onCompleted: {
-        KSvg.ImageSet.basePath = themes
-        KSvg.ImageSet.imageSetName = "SetupPreview"
-        content.active = true
+        KSvg.ImageSet.basePath = themes;
+        KSvg.ImageSet.imageSetName = "SetupPreview";
+        content.active = true;
     }
 
     Loader {
@@ -40,13 +40,16 @@ Item {
                     anchors.verticalCenter: parent.verticalCenter
                     source: panel.startSource
                     onLoaded: {
-                        item.text = panel.label
-                        item.logoSource = panel.logo
-                        item.face = panel.face
-                        item.bevel = panel.bevel
-                        if ("look" in item) item.look = panel.look
-                        if ("windowsLogo" in item) item.windowsLogo = panel.stockLogo
-                        if ("customLogo" in item) item.customLogo = !panel.stockLogo
+                        item.text = panel.label;
+                        item.logoSource = panel.logo;
+                        item.face = panel.face;
+                        item.bevel = panel.bevel;
+                        if ("look" in item)
+                            item.look = panel.look;
+                        if ("windowsLogo" in item)
+                            item.windowsLogo = panel.stockLogo;
+                        if ("customLogo" in item)
+                            item.customLogo = !panel.stockLogo;
                     }
                 }
                 Image {
@@ -65,11 +68,13 @@ Item {
                         height: panel.height - 2
                         source: panel.taskSource
                         onLoaded: {
-                            item.text = modelData
-                            item.icon = panel.icon
-                            item.bevel = panel.bevel
-                            if ("look" in item) item.look = panel.look
-                            if ("windows" in item) item.windows = panel.grouped ? 2 : 1
+                            item.text = modelData;
+                            item.icon = panel.icon;
+                            item.bevel = panel.bevel;
+                            if ("look" in item)
+                                item.look = panel.look;
+                            if ("windows" in item)
+                                item.windows = panel.grouped ? 2 : 1;
                         }
                     }
                 }

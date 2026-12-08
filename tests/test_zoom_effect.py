@@ -191,3 +191,35 @@ def test_windows_98_title_strip_caps_long_travel_without_sluggish_high_dpi_motio
     uniforms = title_strip(zoom, (FRAME, FRAME, ICON), CLASSIC_STRIP, MINIMIZING)["uniforms"]
     assert call(zoom, "classicStripDuration", uniforms, 1.25, {"speed": 3, "maximum": 300}) == 167
     assert call(zoom, "classicStripDuration", uniforms, 3, {"speed": 3, "maximum": 300}) == 300
+
+
+def title_strip_uniforms(zoom, **config):
+    window = json.dumps(
+        {"geometry": FRAME, "expandedGeometry": FRAME, "iconGeometry": ICON, "minimized": True, "normalWindow": True}
+    )
+    settings = json.dumps({"Minimize": True, "LunaTitleStrip": True, **config})
+    evaluate(
+        zoom,
+        f"""Effect.ShaderUniform = "ShaderUniform"; effect.addFragmentShader = function () {{ return 7; }};
+        config = {settings}; handlers.configChanged();
+        var window = Object.assign({window}, {{ minimizedChanged: signal("minimizedChanged"),
+            windowMaximizedStateAboutToChange: signal("aboutToMaximize"),
+            windowMaximizedStateChanged: signal("maximized") }});
+        handlers.windowAdded(window);
+        handlers.minimizedChanged();""",
+    )
+    tracks = evaluate(zoom, "started[started.length - 1].animations")
+    return {track["uniform"]: track["to"] for track in tracks if track["type"] == "ShaderUniform"}
+
+
+@pytest.mark.parametrize(("config", "top_down"), [({}, 0), ({"WindowTextureTopDown": True}, 1)])
+def test_title_strip_shader_reads_the_window_texture_in_the_row_order_setup_found(zoom, config, top_down):
+    assert title_strip_uniforms(zoom, **config)["textureTopDown"] == top_down
+
+
+SHADER = REPO / "kwin-effects/chicago95zoom/contents/shaders/title-strip.frag"
+
+
+def test_title_strip_shader_samples_the_window_only_through_its_row_order():
+    source = SHADER.read_text()
+    assert (source.count("texture(sampler"), "uniform float textureTopDown;" in source) == (1, True)

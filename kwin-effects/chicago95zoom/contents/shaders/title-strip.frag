@@ -8,12 +8,24 @@ uniform float sourceWidth, sourceHeight;
 uniform float stripX, stripY, stripWidth, stripHeight;
 uniform float taskX, taskY, taskWidth, minimizing;
 uniform float classicStart, classicEnd;
+uniform float textureTopDown;
 
 #include "colormanagement.glsl"
 #include "saturation.glsl"
 
 in vec2 texcoord0;
 out vec4 fragColor;
+
+// KWin before 6.8.4 hands the window over flipped, its first line in texture row 0; later ones, its last.
+float textureRow(float row, float rows)
+{
+    return textureTopDown > 0.5 ? row : rows - row;
+}
+
+vec4 windowTexel(vec2 point, vec2 windowSize)
+{
+    return texture(sampler, vec2(point.x, textureRow(point.y, windowSize.y)) / windowSize);
+}
 
 vec3 unpackRgb(float color)
 {
@@ -30,7 +42,7 @@ vec4 paintClassicStrip(vec2 relative, vec2 origin, vec2 windowSize, vec4 source)
     // The bottom row is clear of the title and buttons. Use it to recover the
     // foreground coverage from the live caption, including its antialiased edges.
     vec2 samplePoint = origin + vec2(relative.x, stripHeight - 1.0);
-    vec3 oldBackground = texture(sampler, samplePoint / windowSize).rgb;
+    vec3 oldBackground = windowTexel(samplePoint, windowSize).rgb;
     vec3 foreground = minimizing > 0.5 ? vec3(1.0) : vec3(192.0 / 255.0);
     if (relative.x < 18.0) {
         // Preserve the icon's hue while moving its transparent edges onto the new background.
@@ -47,7 +59,7 @@ vec4 paintClassicStrip(vec2 relative, vec2 origin, vec2 windowSize, vec4 source)
 void main()
 {
     vec2 windowSize = vec2(sourceWidth, sourceHeight);
-    vec2 point = vec2(canvasX, canvasY) + texcoord0 * vec2(canvasWidth, canvasHeight);
+    vec2 point = vec2(canvasX, canvasY) + vec2(texcoord0.x, textureRow(texcoord0.y, 1.0)) * vec2(canvasWidth, canvasHeight);
     float progress = minimizing > 0.5 ? animationProgress : 1.0 - animationProgress;
     vec2 stripOrigin = vec2(stripX, stripY);
     vec2 relative = point - mix(stripOrigin, vec2(taskX, taskY), progress);
@@ -55,10 +67,10 @@ void main()
 
     vec4 result = vec4(0.0);
     if (minimizing > 0.5 && all(greaterThanEqual(point, vec2(0.0))) && all(lessThan(point, windowSize))) {
-        result = texture(sampler, point / windowSize);
+        result = windowTexel(point, windowSize);
     }
     if (all(greaterThanEqual(relative, vec2(0.0))) && all(lessThan(relative, vec2(width, stripHeight)))) {
-        vec4 strip = texture(sampler, (stripOrigin + relative) / windowSize);
+        vec4 strip = windowTexel(stripOrigin + relative, windowSize);
         if (classicStart >= 0.0)
             strip = paintClassicStrip(relative, stripOrigin, windowSize, strip);
         result = strip + result * (1.0 - strip.a);

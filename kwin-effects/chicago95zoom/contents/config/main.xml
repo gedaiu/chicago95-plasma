@@ -27,5 +27,8 @@
             <default>0</default>
         </entry>
         <entry name="ClassicStripPalette" type="String"/>
+        <entry name="WindowTextureTopDown" type="Bool">
+            <default>false</default>
+        </entry>
     </group>
 </kcfg>

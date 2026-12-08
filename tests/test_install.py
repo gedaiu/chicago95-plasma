@@ -91,7 +91,8 @@ def test_setup_continues_after_requesting_missing_font_packages(tmp_path, instal
         "sudo": 'echo "$*" >> "$HOME/sudo.log"\n'
         + ('test "$1" != dnf || touch "$HOME/font-ready"' if install_succeeds else 'test "$1" = -n'),
         "python3": 'case "$2" in *fontTools.fontBuilder*) test -f "$HOME/font-ready"; exit $?;; esac\n'
-        'case "$1" in */make_nt_dialog_fonts.py) touch "$HOME/dialog-generator-ran"; test -f "$HOME/font-ready"; exit $?;; esac\n'
+        'case "$1" in */make_nt_dialog_fonts.py) touch "$HOME/dialog-generator-ran"; '
+        'test -f "$HOME/font-ready"; exit $?;; esac\n'
         'exec /usr/bin/python3 "$@"',
     }
     for name, script in scripts.items():

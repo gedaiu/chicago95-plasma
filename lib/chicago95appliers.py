@@ -1546,12 +1546,20 @@ ZOOM_CAPTIONS = {  # the travelling caption's speed in device pixels per millise
 }
 
 
+def kwin_window_texture_top_down(version):
+    """KWin stopped flipping the window textures it hands to effect shaders in 6.8.4 ("kwin 6.8.3" is flipped)."""
+    release = re.search(r"(\d+)\.(\d+)\.(\d+)", version)
+    return bool(release) and tuple(map(int, release.groups())) < (6, 8, 4)
+
+
 def zoom_titlebar(setup):
     """The title bar zoom effect draws the look's caption: Luna's strip, or the classic gradient at the original's speed."""
     choices, effect = setup.choices, f"Effect-{CHICAGO95_ZOOM}"
     luna = choices["DECORATION"] == "luna"
     setup.kconf("kwinrc", effect, "TitleBarHeight", "30" if luna else "--delete")
     setup.kconf("kwinrc", effect, "LunaTitleStrip", "true" if luna else "--delete")
+    top_down = kwin_window_texture_top_down(setup.output_of("kwin_wayland", "--version"))
+    setup.kconf("kwinrc", effect, "WindowTextureTopDown", "true" if top_down else "--delete")
     active = choices.get("TITLE_ACTIVE", "#000080")
     caption = ZOOM_CAPTIONS.get(f"{choices['LOOK']}:{choices['DECORATION']}", {})
     palette = {"start": active.split(",")[0], "gradient": f"{active.split(',')[0]},{active.split(',')[-1]}"}

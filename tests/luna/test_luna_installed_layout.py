@@ -45,7 +45,7 @@ def installed_home(tmp_path_factory):
         target = Path(destination)
         target.parent.mkdir(parents=True, exist_ok=True)
         shutil.copytree(source, target, dirs_exist_ok=True) if Path(source).is_dir() else shutil.copy(source, target)
-    (home / ".config").mkdir()
+    (home / ".config").mkdir(exist_ok=True)
     (home / ".config/chicago95rc").write_text("[StartMenu]\nstyle=luna\n[Look]\nwidgetStyle=luna\n")
     return home
 

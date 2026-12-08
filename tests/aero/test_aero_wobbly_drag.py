@@ -3,7 +3,7 @@
 import numpy as np
 import pytest
 from aero_model import reference_session
-from plasma_session import missing_programs
+from plasma_session import built_for_kwin, missing_programs
 from reference import screenshot
 
 
@@ -77,13 +77,15 @@ def test_wobbly_drag_leaves_the_wallpaper_clear_outside_the_bent_frame(desktops,
 @pytest.mark.skipif(bool(missing_programs()), reason=f"needs {', '.join(missing_programs())}")
 def test_moving_glass_blurs_stripes_within_the_wobbling_frame(desktops, tmp_path):
     import os
+    import subprocess
     from pathlib import Path
 
     from PIL import Image
     from PySide6.QtCore import QLibraryInfo
 
     plugin_dir = Path(os.environ.get("AERO_TEST_PLUGIN_DIR", QLibraryInfo.path(QLibraryInfo.PluginsPath)))
-    if not (plugin_dir / "kwin/effects/plugins/better_wobblywindows.so").exists():
+    installed_kwin = subprocess.run(["kwin_wayland", "--version"], capture_output=True, text=True, check=False).stdout
+    if not built_for_kwin(plugin_dir / "kwin/effects/plugins/better_wobblywindows.so", installed_kwin):
         pytest.skip("requires Better Wobbly Windows built for the installed KWin")
     wallpaper = tmp_path / "stripes.png"
     stripe = Image.new("RGB", (1024, 768), "#ef1980")
@@ -161,3 +163,16 @@ def test_moving_glass_blurs_stripes_within_the_wobbling_frame(desktops, tmp_path
         outside = left[:, None] - np.arange(20, 120)
         rows = np.arange(230, 365)[:, None]
         assert np.median(np.ptp(pixels[rows, outside, 0], axis=1)) >= 140
+
+
+@pytest.mark.parametrize(("kwin", "loads"), [("kwin 6.8.3\n", True), ("kwin 6.8.4\n", False), ("", False)])
+def test_kwin_loads_only_an_effect_plugin_built_for_its_own_release(tmp_path, kwin, loads):
+
+    plugin = tmp_path / "effect.so"
+    plugin.write_bytes(b"\x7fELF x%org.kde.kwin.EffectPluginFactory6.8.3\x00more")
+    assert built_for_kwin(plugin, kwin) == loads
+
+
+def test_a_missing_effect_plugin_is_built_for_no_kwin(tmp_path):
+
+    assert built_for_kwin(tmp_path / "absent.so", "kwin 6.8.3\n") is False

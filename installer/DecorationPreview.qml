@@ -19,8 +19,8 @@ Item {
         settings: previewSettings
         Component.onCompleted: {
             if (client) {
-                client.caption = "Run"
-                client.active = true
+                client.caption = "Run";
+                client.active = true;
             }
         }
     }

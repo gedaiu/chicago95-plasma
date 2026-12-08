@@ -310,6 +310,16 @@ def missing_programs():
     return [program for program in REQUIRED_PROGRAMS if not shutil.which(program)]
 
 
+def built_for_kwin(plugin, kwin_version):
+    """KWin loads a native effect only when its plugin names KWin's own release ("kwin 6.8.4")."""
+    release = kwin_version.split()[-1].encode() if kwin_version.split() else None
+    return (
+        bool(release)
+        and plugin.is_file()
+        and b"org.kde.kwin.EffectPluginFactory" + release + b"\0" in plugin.read_bytes()
+    )
+
+
 def desktop_file(folder, name, title, icon, extra=""):
     path = folder / f"{name}.desktop"
     path.write_text(f"[Desktop Entry]\nType=Application\nName={title}\nIcon={icon}\nExec=true\n{extra}")
