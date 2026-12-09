@@ -792,9 +792,11 @@ def gallery_pair(theme, installed, visual_output, *, views=False):
     renderers = tuple(os.environ.get("CHICAGO95_GALLERY_RENDERERS", ",".join(gallery.RENDERERS)).split(","))
     assert set(renderers) <= set(gallery.RENDERERS) and renderers
     icon = None
-    if session.look in CLASSIC_LOOKS and not views:
+    if session.look in CLASSIC_LOOKS:
         icon = session.work / "window-icon.png"
-        native_window_icon(native["active"].image, native["inactive"].image, scale).save(icon)
+        # The views window is the same program: its icon is the one the two main-page captions give.
+        captions = [Image.open(reference / f"{state}.png").convert("RGB") for state in ("active", "inactive")]
+        native_window_icon(*captions, scale).save(icon)
     frames = gallery.capture(session, scale, views=views, native_geometry=geometry, renderers=renderers, icon=icon)
     # Keep whole windows and frame crops current when a run selects individual controls.
     for (renderer, state), frame in frames.items():

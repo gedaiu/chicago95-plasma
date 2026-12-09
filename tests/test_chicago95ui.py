@@ -254,3 +254,30 @@ def test_applying_the_style_survives_a_collection_of_400_unreachable_widgets_whi
         check=False,
     )
     assert (result.returncode, result.stdout) == (0, "restyled\n")
+
+
+def test_an_xp_field_at_120_dpi_links_the_tahoma_strike_after_its_own_family(qt_app):
+    import chicago95ui
+    from PySide6.QtGui import QFont
+    from PySide6.QtWidgets import QLineEdit
+
+    style = chicago95ui.ClassicStyle("windows")
+    style.look, style.caption_dpi = "2001", "120"
+    field = QLineEdit()
+    field.setFont(QFont("Chicago95 Windows 98 120 DPI"))
+    style.polish(field)
+    assert field.font().families() == ["Chicago95 Windows 98 120 DPI", "Chicago95 Windows XP Tahoma 120 DPI"]
+
+
+@pytest.mark.parametrize(("look", "dpi"), [("2001", "96"), ("2000", "120"), ("1998", "120")])
+def test_a_field_outside_xp_at_120_dpi_keeps_its_own_family(qt_app, look, dpi):
+    import chicago95ui
+    from PySide6.QtGui import QFont
+    from PySide6.QtWidgets import QLineEdit
+
+    style = chicago95ui.ClassicStyle("windows")
+    style.look, style.caption_dpi = look, dpi
+    field = QLineEdit()
+    field.setFont(QFont("Chicago95 Windows 98 120 DPI"))
+    style.polish(field)
+    assert field.font().families() == ["Chicago95 Windows 98 120 DPI"]

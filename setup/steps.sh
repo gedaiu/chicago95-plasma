@@ -1343,24 +1343,30 @@ install_luna_plasmoid_files() {
 }
 
 # Build only from the imported VM fonts. The standard Tahoma face remains the fallback.
+# build_nt_strike <generator> <source> <dest> [generator arguments]
+build_nt_strike() {
+  local generator="$REPO/setup/$1" source="$2" dest="$3"
+  shift 3
+  [ -f "$source" ] || return 0
+  if [[ "$dest" -nt "$source" && "$dest" -nt "$generator" && "$dest" -nt "$REPO/setup/make_nt_task_font.py" &&
+    "$dest" -nt "$REPO/setup/font_strikes.py" && "$dest" -nt "$REPO/setup/tahoma-bold-taskbar-strikes.json" ]]; then
+    return 0
+  fi
+  if run python3 "$generator" "$source" "$dest" "$@" && [ -f "$dest" ]; then
+    record "$dest"
+    run fc-cache "${dest%/*}"
+  fi
+  return 0
+}
+
 install_nt_task_fonts() {
   [ "${SETUP_HAS_FONT_TOOLS:-1}" = 1 ] || return 0
-  local root="${XDG_DATA_HOME:-$HOME/.local/share}/fonts/Chicago95" edition source dest
+  local root="${XDG_DATA_HOME:-$HOME/.local/share}/fonts/Chicago95" edition
   for edition in 2000 XP; do
-    source="$root/Windows$edition/tahomabd.ttf"
-    dest="$root/Windows$edition/Taskbar-120-Bold.ttf"
-    [ -f "$source" ] || continue
-    if [[ "$dest" -nt "$source" && "$dest" -nt "$REPO/setup/make_nt_task_font.py" &&
-      "$dest" -nt "$REPO/setup/font_strikes.py" && "$dest" -nt "$REPO/setup/tahoma-bold-taskbar-strikes.json" ]]; then
-      continue
-    fi
-    if run python3 "$REPO/setup/make_nt_task_font.py" "$source" "$dest" "$edition" &&
-      [ -f "$dest" ]; then
-      record "$dest"
-      run fc-cache "${dest%/*}"
-    fi
+    build_nt_strike make_nt_task_font.py "$root/Windows$edition/tahomabd.ttf" \
+      "$root/Windows$edition/Taskbar-120-Bold.ttf" "$edition"
   done
-  return 0
+  build_nt_strike make_nt_field_font.py "$root/WindowsXP/tahoma.ttf" "$root/WindowsXP/Tahoma-120-Regular.ttf"
 }
 
 step_taskbar() {
