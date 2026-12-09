@@ -6,6 +6,7 @@ Every tool then calls make_app() instead of QApplication() directly.
 """
 
 import configparser
+import gc
 import glob
 import os
 import re
@@ -132,6 +133,7 @@ from PySide6.QtWidgets import (
     QLabel,
     QLineEdit,
     QListView,
+    QMenuBar,
     QPlainTextEdit,
     QProgressBar,
     QProxyStyle,
@@ -148,6 +150,7 @@ from PySide6.QtWidgets import (
     QTabBar,
     QTextEdit,
     QToolBar,
+    QToolButton,
     QTreeView,
     QWidget,
 )
@@ -701,7 +704,7 @@ def paint_win9x_bitmap_text(painter, text, font, x, baseline, *, mnemonics=True)
 def draw_stock_bitmap_label(painter, rect, flags, palette, enabled, text, role):
     """Keep integral GDI glyph advances in single-line 120-DPI stock labels."""
     label = painter.device()
-    if not isinstance(label, QLabel) or not enabled or not flags & Qt.AlignVCenter:
+    if not isinstance(label, QLabel) or not flags & Qt.AlignVCenter:
         return False
     font = painter.font()
     transform = painter.deviceTransform()
@@ -733,8 +736,13 @@ def draw_stock_bitmap_label(painter, rect, flags, palette, enabled, text, role):
     path, _, ascent, descent = win9x_bitmap_text(text, font, 1.25, mnemonics=False)
     area = begin_device_pixel_paint(painter, rect)
     painter.setClipRect(area, Qt.IntersectClip)
-    painter.translate(0, (area.height() + ascent - descent) // 2)
+    painter.translate(-int(isinstance(label.parentWidget(), QStatusBar)), (area.height() + ascent - descent) // 2)
     painter.setRenderHint(QPainter.Antialiasing, False)
+    if not enabled:
+        painter.fillPath(path.translated(1, 1), palette.light())
+        painter.fillPath(path, palette.dark())
+        painter.restore()
+        return True
     painter.fillPath(path, painter.pen().brush() if role == QPalette.NoRole else palette.brush(role))
     painter.restore()
     return True
@@ -788,12 +796,23 @@ def device_grid_font(font, scale):
     return snapped
 
 
+def set_application_style(app, style):
+    """Qt walks a snapshot of every widget while the style's Python hooks run: a collection then would free
+    unreachable widgets under it."""
+    collecting = gc.isenabled()
+    gc.collect()
+    gc.disable()
+    app.setStyle(style)
+    if collecting:
+        gc.enable()
+
+
 def apply_style(app):
     """The controls, palette and font of the look's widget style: Luna's, else the classic ones."""
     if widget_style() == "aero":
         base = QStyleFactory.create("kvantum")
         using_fallback = base is None
-        app.setStyle(AeroDeviceStyle(base if base is not None else QStyleFactory.create("Fusion")))
+        set_application_style(app, AeroDeviceStyle(base if base is not None else QStyleFactory.create("Fusion")))
         # Kvantum can supply its own palette before the KDE platform theme
         # loads. Use the installed Aero surface colors in either Qt backend.
         surface = read_scheme(
@@ -819,13 +838,13 @@ def apply_style(app):
         app.setFont(ui_font(12))
         return
     if not luna_widgets():
-        app.setStyle(classic_style())
+        set_application_style(app, classic_style())
         app.setPalette(retro_palette(read_scheme()))
         app.setFont(ui_font())
         return
     import chicago95luna
 
-    app.setStyle(chicago95luna.LunaStyle())
+    set_application_style(app, chicago95luna.LunaStyle())
     app.setPalette(chicago95luna.luna_palette())
     font = chicago95luna.luna_font()
     font_rendering(font, font.styleStrategy())
@@ -1116,9 +1135,34 @@ def tab_rects(option, rect=None):
 
 
 TAB_PADDING_120 = 11
+TOOLBAR_CAPTION_TOP_120 = 17
+# Measured on the 120 DPI toolbar: a captioned button is its caption plus 10 pixels, at least 38 wide.
+TOOLBAR_BUTTON_PADDING_120, TOOLBAR_BUTTON_MINIMUM_120 = 10, 38
 
 
-def native_tab_span_120(bar, tab, painted):
+def native_toolbar_caption_left_120(button, metrics, to_device):
+    """The device column where Windows starts this toolbar button's caption, laying the row out in device pixels."""
+    captioned = [sibling for sibling in button.parentWidget().findChildren(QToolButton) if sibling.isVisible()]
+    row = sorted(captioned, key=lambda sibling: sibling.x())
+    advances = [metrics.horizontalAdvance(sibling.text().replace("&", "")) for sibling in row[: row.index(button) + 1]]
+    widths = [max(advance + TOOLBAR_BUTTON_PADDING_120, TOOLBAR_BUTTON_MINIMUM_120) for advance in advances]
+    row_left = floor(to_device.map(QPointF(row[0].x() - button.x(), 0)).x() + 0.5)
+    return row_left + sum(widths[:-1]) + (widths[-1] - advances[-1]) // 2
+
+
+# Device pixels Windows 98 leaves on each side of a menu bar title at 120 DPI.
+MENU_TITLE_PADDING_120 = 8
+
+
+def native_menu_title_left_120(bar, item, font):
+    """Where Windows 98 starts a menu bar title at 120 DPI, in device pixels from the bar's left edge."""
+    actions = bar.actions()
+    before = actions[: actions.index(bar.actionAt(item.center()))]
+    widths = [win9x_bitmap_text(action.text(), font, 1.25)[1] + 2 * MENU_TITLE_PADDING_120 for action in before]
+    return MENU_TITLE_PADDING_120 + sum(widths)
+
+
+def native_tab_span_120(bar, tab, painted, to_device):
     """Lay the tab out in device pixels as Windows does at 120 DPI: Qt's logical widths round a pixel wide."""
     metrics = QFontMetrics(device_grid_font(bar.font(), 1.25))
     index = bar.tabAt(tab.center())
@@ -1126,7 +1170,8 @@ def native_tab_span_120(bar, tab, painted):
     first, last = index == 0, index == bar.count() - 1
     left = TAB_INSET * (not first) + sum(widths[:-1])
     width = widths[-1] + TAB_INSET * (first + last)
-    return QRect(left - floor(tab.left() * 1.25 + 0.5), painted.top(), width, painted.height())
+    bar_left, tab_left = (floor(to_device.map(QPointF(edge, 0)).x() + 0.5) for edge in (0, tab.left()))
+    return QRect(left - (tab_left - bar_left), painted.top(), width, painted.height())
 
 
 def begin_device_pixel_paint(painter, rect):
@@ -1406,11 +1451,16 @@ class ClassicStyle(QProxyStyle):
             bar = widget.parentWidget() if widget is not None else None
             if isinstance(bar, QStatusBar):
                 rect.setRight(min(rect.right(), bar.rect().right()))
+            scaled = self.at_classic_120_dpi(painter)
+            if scaled:
+                rect = begin_device_pixel_paint(painter, rect)
             dark, light = option.palette.dark(), option.palette.light()
             painter.fillRect(rect.left(), rect.top(), rect.width() - 1, 1, dark)
             painter.fillRect(rect.left(), rect.top(), 1, rect.height() - 1, dark)
             painter.fillRect(rect.left(), rect.bottom(), rect.width(), 1, light)
             painter.fillRect(rect.right(), rect.top(), 1, rect.height(), light)
+            if scaled:
+                painter.restore()
             return
         if self.look in CLASSIC_LOOKS and element == QStyle.PE_FrameTabWidget and option.shape == QTabBar.RoundedNorth:
             scaled = self.at_classic_120_dpi(painter)
@@ -1580,6 +1630,9 @@ class ClassicStyle(QProxyStyle):
             state = QIcon.State.On if option.state & QStyle.State_On else QIcon.State.Off
             pixmap = option.icon.pixmap(option.iconSize, painter.device().devicePixelRatioF(), mode, state)
             self.drawItemPixmap(painter, icon, Qt.AlignCenter, pixmap)
+            if self.at_classic_120_dpi(painter):
+                self.draw_toolbar_caption_120(option, painter, rect, widget)
+                return
             label = rect.adjusted(3, option.iconSize.height() + 2, -3, 0)
             label.setHeight(option.fontMetrics.height())
             if label.width() >= option.fontMetrics.size(Qt.TextShowMnemonic, option.text).width():
@@ -1719,9 +1772,10 @@ class ClassicStyle(QProxyStyle):
             return
         if element in (QStyle.CE_TabBarTabShape, QStyle.CE_TabBarTabLabel) and option.shape == QTabBar.RoundedNorth:
             scaled = self.at_classic_120_dpi(painter)
+            to_device = painter.deviceTransform()
             rect = begin_device_pixel_paint(painter, option.rect) if scaled else None
             if scaled and isinstance(widget, QTabBar):
-                rect = native_tab_span_120(widget, option.rect, rect)
+                rect = native_tab_span_120(widget, option.rect, rect, to_device)
             shape, caption = tab_rects(option, rect)
             selected = bool(option.state & QStyle.State_Selected)
             first = option.position in (option.TabPosition.Beginning, option.TabPosition.OnlyOneTab)
@@ -1747,6 +1801,11 @@ class ClassicStyle(QProxyStyle):
             if scaled:
                 painter.restore()
             return
+        resting = not option.state & (QStyle.State_Selected | QStyle.State_Sunken)
+        titled_bar = element == QStyle.CE_MenuBarItem and isinstance(widget, QMenuBar)
+        if titled_bar and resting and self.look == "1998" and self.at_classic_120_dpi(painter):
+            self.draw_menu_bar_title_120(option, painter, widget)
+            return
         # A checked item of an exclusive group carries a round bullet, as the originals' menus do, not a tick.
         if element == QStyle.CE_MenuItem and option.checkType == option.CheckType.Exclusive and option.checked:
             plain = type(option)(option)
@@ -1760,6 +1819,24 @@ class ClassicStyle(QProxyStyle):
                 painter.fillRect(left + inset, top + row, width, 1, colour)
             return
         super().drawControl(element, option, painter, widget)
+
+    def draw_toolbar_caption_120(self, option, painter, rect, button):
+        """A toolbar button's caption where Windows puts it at 120 DPI: Qt's logical row lands it five pixels low."""
+        to_device = painter.deviceTransform()
+        area_left = floor(to_device.map(QPointF(rect.left(), 0)).x() + 0.5)
+        begin_device_pixel_paint(painter, rect)
+        painter.setFont(device_grid_font(painter.font(), 1.25))
+        metrics = painter.fontMetrics()
+        caption = option.text.replace("&", "")
+        left = native_toolbar_caption_left_120(button, metrics, to_device) - area_left
+        baseline = TOOLBAR_CAPTION_TOP_120 + metrics.ascent()
+        if not option.state & QStyle.State_Enabled:
+            painter.setPen(option.palette.light().color())
+            painter.drawText(left + 1, baseline + 1, caption)
+        enabled = option.state & QStyle.State_Enabled
+        painter.setPen((option.palette.buttonText() if enabled else option.palette.dark()).color())
+        painter.drawText(left, baseline, caption)
+        painter.restore()
 
     def win95_toolbar_label(self, option, widget):
         return (
@@ -1818,6 +1895,21 @@ class ClassicStyle(QProxyStyle):
             label = painter.device()
             rect = rect.translated(1, 0) if isinstance(label.parentWidget(), QStatusBar) else rect.translated(0, -1)
         super().drawItemText(painter, rect, flags, palette, enabled, text, role)
+
+    def draw_menu_bar_title_120(self, option, painter, bar):
+        """Qt spaces a menu title's glyphs on fractional pixels at 125%: draw 98's strike on the device grid."""
+        blank = type(option)(option)
+        blank.text = ""
+        super().drawControl(QStyle.CE_MenuBarItem, blank, painter, bar)
+        font = painter.font()
+        path, _, ascent, descent = win9x_bitmap_text(option.text, font, 1.25)
+        row = begin_device_pixel_paint(painter, QRect(0, option.rect.top(), bar.width(), option.rect.height()))
+        left = native_menu_title_left_120(bar, option.rect, font)
+        painter.translate(left, (row.height() + ascent - descent) // 2 + 1)
+        painter.setRenderHint(QPainter.Antialiasing, False)
+        enabled = option.state & QStyle.State_Enabled
+        painter.fillPath(path, option.palette.buttonText() if enabled else option.palette.dark())
+        painter.restore()
 
     def draw_scaled_button_label(self, option, painter):
         rect = begin_device_pixel_paint(painter, option.rect)
@@ -2716,8 +2808,8 @@ class ClassicStyle(QProxyStyle):
             elif self.look in CLASSIC_LOOKS and window_scale(widget) == 1.25:
                 leading = 1 if option.direction == Qt.RightToLeft else -1
                 masked = widget.echoMode() in (QLineEdit.Password, QLineEdit.PasswordEchoOnEdit)
-                nt_dots = masked and self.look in ("2000", "2001")
-                rect.translate(0 if nt_dots else leading, -4 if masked and self.look == "1998" else -3)
+                xp_dots = masked and self.look == "2001"
+                rect.translate(0 if xp_dots else leading, -4 if masked and self.look in ("1998", "2000") else -3)
             elif widget.font().family() == "Chicago95 Windows 95":
                 masked = widget.echoMode() in (QLineEdit.Password, QLineEdit.PasswordEchoOnEdit)
                 rect.translate(-1, -3 if masked or spin_editor else -2)

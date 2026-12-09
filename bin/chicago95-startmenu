@@ -1186,7 +1186,7 @@ def apply_classic_menu_look(app):
     style = RetroMenuStyle("Windows")
     style.look = banner_settings()["style"]
     style.underline_shortcuts = style.look != "2000"
-    app.setStyle(style)
+    chicago95ui.set_application_style(app, style)
     app.setPalette(chicago95ui.retro_palette(chicago95ui.read_scheme()))
     menu_font = chicago95ui.classic_ui_font(style.look, round(11 * UI_SCALE))
     if style.look == "2001" and app.devicePixelRatio() == 1:
@@ -1210,14 +1210,14 @@ def apply_classic_menu_look(app):
 def apply_luna_menu_look(app):
     import chicago95luna
 
-    app.setStyle(chicago95luna.LunaStyle())
+    chicago95ui.set_application_style(app, chicago95luna.LunaStyle())
     app.setPalette(chicago95luna.luna_palette())
     app.setFont(chicago95luna.luna_font())
 
 
 def apply_retro_look(app):
     if banner_settings()["style"] == "aero":
-        app.setStyle("Fusion")
+        chicago95ui.set_application_style(app, "Fusion")
     else:
         {True: apply_luna_menu_look, False: apply_classic_menu_look}[is_luna_menu()](app)
     # The KDE platform theme can switch menu icons off session-wide; classic menus always show them.

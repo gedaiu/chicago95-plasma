@@ -118,7 +118,7 @@ def test_failed_launch_is_recoverable_and_does_not_report_success(app, tmp_path)
 
 
 PREVIEW_COMMAND = [sys.executable, str(model.ROOT / "installer/render_preview.py")]
-PREVIEW_ENVIRONMENT = os.environ | {
+PREVIEW_SETTINGS = {
     "QT_QPA_PLATFORM": "offscreen",
     "QT_QUICK_BACKEND": "software",
     "QT_SCALE_FACTOR": "1",
@@ -133,7 +133,7 @@ def render(key, value, state):
         input=json.dumps([key, value, state]).encode(),
         check=False,
         capture_output=True,
-        env=PREVIEW_ENVIRONMENT,
+        env=os.environ | PREVIEW_SETTINGS,
         timeout=20,
     )
     if result.returncode:
@@ -590,7 +590,7 @@ def test_luna_desktop_preview_exits_cleanly_in_24_of_24_runs():
             stdin=subprocess.PIPE,
             stdout=subprocess.DEVNULL,
             stderr=subprocess.PIPE,
-            env=PREVIEW_ENVIRONMENT,
+            env=os.environ | PREVIEW_SETTINGS,
         )
         for _ in range(24)
     ]

@@ -213,3 +213,44 @@ assert label.grab().save(sys.argv[1])
     with Image.open(output) as actual:
         assert actual.size == expected.size
         assert ImageChops.difference(actual.convert("RGB"), expected).getbbox() is None
+
+
+RESTYLE_WHILE_COLLECTING = textwrap.dedent("""
+    import gc
+    import sys
+    sys.path.insert(0, {lib!r})
+    import chicago95ui
+    from PySide6.QtWidgets import QApplication, QWidget
+    app = QApplication([])
+    chicago95ui.apply_style(app)
+    windows = [QWidget() for _ in range(20)]
+    for window in windows:
+        window.show()
+    app.processEvents()
+    app.setStyle("Fusion")
+    polish = chicago95ui.ClassicStyle.polish
+    def collecting_polish(self, target):
+        gc.collect()
+        return polish(self, target)
+    chicago95ui.ClassicStyle.polish = collecting_polish
+    gc.disable()
+    for _ in range(400):
+        unreachable = QWidget()
+        unreachable.itself = unreachable
+    del unreachable
+    chicago95ui.apply_style(app)
+    print("restyled")
+""")
+
+
+def test_applying_the_style_survives_a_collection_of_400_unreachable_widgets_while_qt_polishes():
+    script = RESTYLE_WHILE_COLLECTING.format(lib=str(REPO / "lib"))
+    result = subprocess.run(
+        [sys.executable, "-c", script],
+        capture_output=True,
+        text=True,
+        env=os.environ | {"QT_QPA_PLATFORM": "offscreen"},
+        timeout=60,
+        check=False,
+    )
+    assert (result.returncode, result.stdout) == (0, "restyled\n")
