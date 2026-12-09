@@ -5,7 +5,7 @@ import os
 import sys
 from pathlib import Path
 
-from geometry import fit_axis, fit_control, match_device_width
+from geometry import fit_axis, fit_control, fit_device_control, match_device_width, snap_child_span
 from navigation import gtk_menu, gtk_views, qt_views
 
 views = "--views" in sys.argv
@@ -274,9 +274,19 @@ def gtk_gallery(version):
             return x + bounds.get_x(), y + bounds.get_y()
         return canvas.translate_coordinates(window, 0, 0)
 
+    # GTK 4 paints a box edge between device pixels as a blend, and cannot snap it. On the classic looks the
+    # gallery snaps every node itself and tells the theme how far each box passes its last painted pixel.
+    device_grid = modern and classic
+    overhangs = {}
+    device_rules = Gtk.CssProvider()
+    if device_grid:
+        Gtk.StyleContext.add_provider_for_display(window.get_display(), device_rules, Gtk.STYLE_PROVIDER_PRIORITY_USER + 1)
+
     def align_controls(surface_origin=(0, 0)):
         origin = tuple(a + b for a, b in zip(client_offset(), surface_origin, strict=True))
         targets = native.get("controls", {})
+        # Measure the layout again without the translations of an earlier alignment.
+        device_rules.load_from_string("")
         for key, widget in widgets.items():
             if key == "menu-bar/rest":
                 continue
@@ -291,11 +301,105 @@ def gtk_gallery(version):
                     )
                 else:
                     minimum = widget.get_preferred_width()[0], widget.get_preferred_height()[0]
-                x, y, width, height = fit_control((x, y, width, height), targets[key], origin, scale, minimum)
+                if device_grid:
+                    (x, y, width, height), overhangs[key] = fit_device_control(targets[key], origin, scale, minimum)
+                else:
+                    x, y, width, height = fit_control((x, y, width, height), targets[key], origin, scale, minimum)
                 widget.set_size_request(width, height)
                 canvas.move(widget, x, y)
             elif not modern and classic and scale == 1.25 and key.startswith("button/"):
                 canvas.move(widget, match_device_width(x, width, scale, origin[0]), y)
+        if device_grid:
+            # Measure the layout alone first, then where the theme's own translations put each node.
+            device_rules.load_from_string("* { transform: none; }")
+            GLib.timeout_add(50, measure_layout, targets)
+        return False
+
+    def spans(box):
+        return (
+            (box.get_x() * scale, (box.get_x() + box.get_width()) * scale),
+            (box.get_y() * scale, (box.get_y() + box.get_height()) * scale),
+        )
+
+    def painted_nodes(root):
+        """Every visible node below root with its spans in root's coordinates, parents first."""
+        pending = [(root, None)]
+        while pending:
+            parent, parent_index = pending.pop()
+            child = parent.get_first_child()
+            while child:
+                ok, box = child.compute_bounds(root)
+                if ok and child.get_mapped() and box.get_width() > 0 and box.get_height() > 0:
+                    yield child, parent_index, spans(box)
+                    pending.append((child, child))
+                child = child.get_next_sibling()
+
+    def measure_layout(targets):
+        layouts = {
+            node: node_spans for key in overhangs for node, _, node_spans in painted_nodes(widgets[key])
+        }
+        device_rules.load_from_string("")
+        GLib.timeout_add(50, snap_to_device_grid, targets, layouts)
+        return False
+
+    def text_origin(widget):
+        if not isinstance(widget, (Gtk.Label, Gtk.Text)):
+            return None
+        ok, own = widget.compute_bounds(widget)
+        assert ok
+        x, y = widget.get_layout_offsets() if isinstance(widget, Gtk.Label) else (0, 0)
+        return x - own.get_x(), y - own.get_y()
+
+    def snap_to_device_grid(targets, layouts):
+        rules = []
+
+        def declare(widget, translation, themed, painted):
+            name = f"gallery-device-{len(rules)}"
+            widget.add_css_class(name)
+            x, y = (f"{offset / scale:.4g}px" for offset in translation)
+            right, bottom = (
+                f"{(span[1] - span[0] - (pixels[1] - pixels[0])) / scale:.4g}px"
+                for span, pixels in zip(themed, painted, strict=True)
+            )
+            rules.append(
+                f"/* DEBUG {widget.get_css_name()} {themed} {painted} */ .{name} {{ transform: translate({x}, {y}); "
+                f"--device-overhang-x: {right}; --device-overhang-y: {bottom}; }}"
+            )
+
+        for key in overhangs:
+            root = widgets[key]
+            ok, box = root.compute_bounds(root)
+            assert ok, key
+            # A widget's own coordinates start inside its border and padding.
+            root_spans = spans(box)
+            grid = tuple(span[0] for span in root_spans)
+            root_painted = tuple(
+                (first, first + extent) for first, extent in zip(grid, targets[key][2:], strict=True)
+            )
+            declare(root, (0, 0), root_spans, root_painted)
+            # themed spans, painted pixels and the translation already applied to each node's subtree
+            placed = {None: (root_spans, root_painted, (0, 0))}
+            for node, parent, themed in painted_nodes(root):
+                if node not in layouts:
+                    continue
+                if parent not in placed:
+                    continue
+                above_themed, above_painted, above_moved = placed[parent]
+                painted = [
+                    list(snap_child_span(*axis)) for axis in zip(above_themed, above_painted, themed, strict=True)
+                ]
+                text = text_origin(node)
+                if text:
+                    # Glyphs are sharp from a whole pixel: text snaps where it starts, not where its box does.
+                    for axis, offset in enumerate(text):
+                        phase = (painted[axis][0] + offset * scale - grid[axis]) % 1
+                        shift = 1 - phase if phase > 0.5 + 1e-6 else -phase
+                        painted[axis] = [edge + shift for edge in painted[axis]]
+                moved = tuple(pixels[0] - span[0] for pixels, span in zip(painted, layouts[node], strict=True))
+                declare(node, [own - above for own, above in zip(moved, above_moved, strict=True)], themed, painted)
+                placed[node] = (themed, painted, moved)
+        Path("device-rules-debug.css").write_text("\n".join(rules))  # DEBUG
+        device_rules.load_from_string("\n".join(rules))
         return False
 
     if scale != 1:
@@ -321,7 +425,10 @@ def gtk_gallery(version):
             if modern:
                 ok, box = widget.compute_bounds(canvas)
                 assert ok, key
-                boxes[key] = [box.get_x(), box.get_y(), box.get_width(), box.get_height()]
+                # Graphene keeps single precision: a fractional position returns with noise a tie would round on.
+                right, bottom = overhangs.get(key, (0, 0))
+                painted = (box.get_x(), box.get_y(), box.get_width() - right, box.get_height() - bottom)
+                boxes[key] = [round(n, 3) for n in painted]
             else:
                 x, y = widget.translate_coordinates(canvas, 0, 0)
                 boxes[key] = [x, y, widget.get_allocated_width(), widget.get_allocated_height()]

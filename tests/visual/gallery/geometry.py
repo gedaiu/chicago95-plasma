@@ -59,3 +59,38 @@ def fit_control(rect, expected, origin, scale, minimum=(1, 1)):
     x, width = fit_axis(x, width, left, target_width, origin[0], scale, minimum=minimum[0])
     y, height = fit_axis(y, height, top, target_height, origin[1], scale, minimum=minimum[1])
     return x, y, width, height
+
+
+def fit_device_axis(expected_start, expected_extent, origin, scale, *, minimum=1):
+    """Start a GTK 4 allocation on the native pixel: its position may be fractional, its extent is whole.
+
+    The third value is the overhang, the part of that whole extent past the native span.
+    """
+    start = (pixels(origin, scale) + expected_start) / scale - origin
+    size = max(math.ceil(expected_extent / scale - 1e-9), minimum)
+    return start, size, size - expected_extent / scale
+
+
+def fit_device_control(expected, origin, scale, minimum=(1, 1)):
+    left, top, width, height = expected
+    x, width, right = fit_device_axis(left, width, origin[0], scale, minimum=minimum[0])
+    y, height, bottom = fit_device_axis(top, height, origin[1], scale, minimum=minimum[1])
+    return (x, y, width, height), (right, bottom)
+
+
+def whole_pixels(gap):
+    # Two logical pixels are 2.5 device pixels at 125%: a classic two-pixel bevel stays two pixels.
+    return math.ceil(gap - 0.5 - 1e-6)
+
+
+def snap_child_span(parent_layout, parent_painted, child_layout):
+    """The whole device pixels a child paints, once its parent paints parent_painted of its layout span."""
+    lead = whole_pixels(child_layout[0] - parent_layout[0])
+    trail = whole_pixels(parent_layout[1] - child_layout[1])
+    extent = math.floor(child_layout[1] - child_layout[0] + 1e-6)
+    narrow = 2 * (child_layout[1] - child_layout[0]) < parent_layout[1] - parent_layout[0]
+    if narrow and parent_layout[1] - child_layout[1] < child_layout[0] - parent_layout[0]:
+        end = parent_painted[1] - trail
+        return end - extent, end
+    start = parent_painted[0] + lead
+    return start, min(start + extent, parent_painted[1] - trail)
