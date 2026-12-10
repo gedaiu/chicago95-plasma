@@ -607,8 +607,39 @@ def test_120dpi_gtk4_progress_trough_is_layered_rings_with_round_corners_ending_
     assert rule_bodies(rules, "progressbar.horizontal > trough, progressbar.horizontal > trough > progress") == [
         "  min-height: 15px;"
     ]
+
+
+def test_120dpi_gtk4_progress_chunks_are_gap_stripes_over_the_smooth_ramp_without_a_repeated_texture():
+    rules = (COMMITTED / "progress-120dpi-gtk4.css").read_text()
     assert rule_bodies(rules, "progressbar.horizontal > trough > progress:not(.pulse)") == [
-        "  background-size: 32px 13.6px;\n  background-position: left 0.8px;\n  background-repeat: repeat-x;"
+        "  background-image: repeating-linear-gradient(to right, transparent 0px, transparent 4.8px, "
+        "#ffffff 4.8px, #ffffff 6.4px), "
+        "linear-gradient(to bottom, #b6f0b9 0%, #28d32f 35%, #28d02f 73%, #95ea94 100%);\n"
+        "  background-size: 100% 13.6px;\n  background-position: left 0.8px;\n  background-repeat: no-repeat;"
+    ]
+
+
+def test_120dpi_gtk4_vertical_progress_stacks_four_pixel_chunks_under_a_pale_band_from_the_bottom():
+    rules = (COMMITTED / "progress-120dpi-gtk4.css").read_text()
+    assert rule_bodies(rules, "progressbar.vertical > trough") == ["  padding: 0 2px 3px 2px;", "  min-width: 15px;"]
+    assert rule_bodies(rules, "progressbar.vertical > trough > progress:not(.pulse)") == [
+        "  background-image: repeating-linear-gradient(to top, transparent 0px, transparent 3.2px, "
+        "#f7f3f7 3.2px, #f7f3f7 4.8px, #ffffff 4.8px, #ffffff 6.4px), "
+        "linear-gradient(to right, #b6f0b9 0%, #28d32f 35%, #28d02f 73%, #95ea94 100%);\n"
+        "  background-size: 13.6px calc(100% - var(--device-overhang-y, 0px));\n"
+        "  background-position: 0.8px top;\n  background-repeat: no-repeat;"
+    ]
+
+
+def test_120dpi_gtk4_right_to_left_progress_mirrors_the_trough_and_runs_chunks_from_the_right():
+    rules = (COMMITTED / "progress-120dpi-gtk4.css").read_text()
+    assert rule_bodies(rules, "progressbar.horizontal:dir(rtl) > trough") == ["  padding: 2px 3px 2px 0;"]
+    assert rule_bodies(rules, "progressbar.horizontal:dir(rtl) > trough > progress:not(.pulse)") == [
+        "  background-image: repeating-linear-gradient(to left, transparent 0px, transparent 4.8px, "
+        "#ffffff 4.8px, #ffffff 6.4px), "
+        "linear-gradient(to bottom, #b6f0b9 0%, #28d32f 35%, #28d02f 73%, #95ea94 100%);\n"
+        "  background-size: calc(100% - var(--device-overhang-x, 0px)) 13.6px;\n"
+        "  background-position: left 0.8px;"
     ]
 
 

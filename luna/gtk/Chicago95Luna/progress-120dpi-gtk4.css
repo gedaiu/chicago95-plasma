@@ -14,7 +14,33 @@ progressbar.horizontal > trough, progressbar.horizontal > trough > progress {
 }
 
 progressbar.horizontal > trough > progress:not(.pulse) {
-  background-size: 32px 13.6px;
+  background-image: repeating-linear-gradient(to right, transparent 0px, transparent 4.8px, #ffffff 4.8px, #ffffff 6.4px), linear-gradient(to bottom, #b6f0b9 0%, #28d32f 35%, #28d02f 73%, #95ea94 100%);
+  background-size: 100% 13.6px;
   background-position: left 0.8px;
-  background-repeat: repeat-x;
+  background-repeat: no-repeat;
+}
+
+progressbar.horizontal:dir(rtl) > trough {
+  padding: 2px 3px 2px 0;
+}
+
+progressbar.horizontal:dir(rtl) > trough > progress:not(.pulse) {
+  background-image: repeating-linear-gradient(to left, transparent 0px, transparent 4.8px, #ffffff 4.8px, #ffffff 6.4px), linear-gradient(to bottom, #b6f0b9 0%, #28d32f 35%, #28d02f 73%, #95ea94 100%);
+  background-size: calc(100% - var(--device-overhang-x, 0px)) 13.6px;
+  background-position: left 0.8px;
+}
+
+progressbar.vertical > trough {
+  padding: 0 2px 3px 2px;
+}
+
+progressbar.vertical > trough, progressbar.vertical > trough > progress {
+  min-width: 15px;
+}
+
+progressbar.vertical > trough > progress:not(.pulse) {
+  background-image: repeating-linear-gradient(to top, transparent 0px, transparent 3.2px, #f7f3f7 3.2px, #f7f3f7 4.8px, #ffffff 4.8px, #ffffff 6.4px), linear-gradient(to right, #b6f0b9 0%, #28d32f 35%, #28d02f 73%, #95ea94 100%);
+  background-size: 13.6px calc(100% - var(--device-overhang-y, 0px));
+  background-position: 0.8px top;
+  background-repeat: no-repeat;
 }

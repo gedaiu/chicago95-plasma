@@ -1503,6 +1503,17 @@ def device_box(rings, face, marks=()):
     }
 
 
+def device_progress_chunks(travel, across, gaps=(("#ffffff", 2),)):
+    period = kvantum.marks.PROGRESS_120_PERIOD
+    edges = [period - sum(length for _, length in gaps)]
+    bands = ["transparent 0px", f"transparent {edges[0] * DEVICE_STROKE:g}px"]
+    for colour, length in gaps:
+        edges.append(edges[-1] + length)
+        bands += [f"{colour} {edges[-2] * DEVICE_STROKE:g}px", f"{colour} {edges[-1] * DEVICE_STROKE:g}px"]
+    ramp = ", ".join(f"{colour} {at * 100:g}%" for at, colour in kvantum.marks.PROGRESS_120_RAMP)
+    return f"repeating-linear-gradient(to {travel}, {', '.join(bands)}), linear-gradient(to {across}, {ramp})"
+
+
 def device_group_box():
     """The group box frame: one device pixel wide, round at the corners, starting half way down the title."""
     colour, top, corner = stops.GROUP_BORDER, "6.4px", 3.2
@@ -1875,9 +1886,8 @@ def write_theme(out):
     )
     (out / "progress-120dpi.css").write_text("\n".join(rules))
     (out / "progress-120dpi-gtk3.css").write_text("\n".join(dense_rules))
-    # GSK layers the inset shadows in the opposite order from GTK 3.
-    # Its full trough also starts the repeated image a quarter device pixel
-    # earlier than the native segment; partial troughs retain their phase.
+    # GSK redraws a repeated texture a third of a device row late, so the
+    # GTK4 segments are gradient layers instead of the tiled drawing.
     (out / "progress-120dpi-gtk4.css").write_text(
         "\n".join(
             (
@@ -1896,9 +1906,29 @@ def write_theme(out):
                 ),
                 block(
                     "progressbar.horizontal > trough > progress:not(.pulse)",
-                    background_size="32px 13.6px",
+                    background_image=device_progress_chunks("right", "bottom"),
+                    background_size="100% 13.6px",
                     background_position="left 0.8px",
-                    background_repeat="repeat-x",
+                    background_repeat="no-repeat",
+                ),
+                block("progressbar.horizontal:dir(rtl) > trough", padding="2px 3px 2px 0"),
+                block(
+                    "progressbar.horizontal:dir(rtl) > trough > progress:not(.pulse)",
+                    background_image=device_progress_chunks("left", "bottom"),
+                    background_size=f"calc(100% - {DEVICE_OVERHANG_X}) 13.6px",
+                    background_position="left 0.8px",
+                ),
+                block("progressbar.vertical > trough", padding="0 2px 3px 2px"),
+                block(
+                    "progressbar.vertical > trough, progressbar.vertical > trough > progress",
+                    min_width="15px",
+                ),
+                block(
+                    "progressbar.vertical > trough > progress:not(.pulse)",
+                    background_image=device_progress_chunks("top", "right", (("#f7f3f7", 2), ("#ffffff", 2))),
+                    background_size=f"13.6px calc(100% - {DEVICE_OVERHANG_Y})",
+                    background_position="0.8px top",
+                    background_repeat="no-repeat",
                 ),
             )
         )
