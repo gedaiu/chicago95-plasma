@@ -1437,10 +1437,19 @@ def solid(colour):
     return f"linear-gradient({colour}, {colour})"
 
 
-def round_corners(colour, outside, inner, outer, tile):
+def soft_ring(colour, inner, outer, outside="transparent"):
+    """Radial stops for a ring between two radii whose edges fade over half a device pixel."""
+    fade = DEVICE_STROKE / 4
+    return (
+        f"transparent {inner - fade:g}px, {colour} {inner + fade:g}px, "
+        f"{colour} {outer - fade:g}px, {outside} {outer + fade:g}px"
+    )
+
+
+def round_corners(colour, outside, inner, outer):
     """Four corner tiles: a quarter ring of the frame colour between two radii, the outside colour beyond it."""
     far_x, far_y = f"calc(100% - {DEVICE_OVERHANG_X})", f"calc(100% - {DEVICE_OVERHANG_Y})"
-    ring = f"transparent {inner}, {colour} {inner}, {colour} {outer}, {outside} {outer}"
+    ring, tile = soft_ring(colour, inner, outer, outside), f"{outer:g}px"
     return [
         (f"radial-gradient(circle at {centre}, {ring})", position, f"{tile} {tile}")
         for centre, position in (
@@ -1500,7 +1509,7 @@ def device_group_box():
     far_x, far_y = f"calc(100% - {DEVICE_OVERHANG_X})", f"calc(100% - {DEVICE_OVERHANG_Y})"
     across = f"calc(100% - {2 * corner:g}px - {DEVICE_OVERHANG_X}) {DEVICE_STROKE}px"
     down = f"{DEVICE_STROKE}px calc(100% - {top} - {2 * corner:g}px - {DEVICE_OVERHANG_Y})"
-    ring = f"transparent 2.4px, {colour} 2.4px, {colour} 3.12px, transparent 3.12px"
+    ring = soft_ring(colour, corner - DEVICE_STROKE, corner)
     layers = [
         (f"linear-gradient({colour}, {colour})", position, size)
         for position, size in (
@@ -1878,7 +1887,7 @@ def write_theme(out):
                     **device_box(
                         ["#686868", ("#BEBEBE", "#EFEFEF"), ("#EFEFEF", "#ffffff")],
                         "#ffffff",
-                        marks=round_corners("#686868", "#ffffff", "1.6px", "2.4px", "2.4px"),
+                        marks=round_corners("#686868", "#ffffff", 1.6, 2.4),
                     ),
                 ),
                 block(

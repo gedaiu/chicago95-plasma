@@ -530,7 +530,7 @@ def test_120dpi_gtk4_group_box_frame_runs_through_the_middle_of_its_blue_title()
     frame = rule_bodies(rules, "frame")[0]
     assert "  border: none;\n" in frame
     assert (
-        "radial-gradient(circle at 100% 100%, transparent 2.4px, #D0D0BF 2.4px, #D0D0BF 3.12px, transparent 3.12px)"
+        "radial-gradient(circle at 100% 100%, transparent 2.2px, #D0D0BF 2.6px, #D0D0BF 3px, transparent 3.4px)"
         in frame
     )
     assert "3.2px 6.4px, 3.2px calc(100% - var(--device-overhang-y, 0px))" in frame
@@ -610,3 +610,17 @@ def test_120dpi_gtk4_progress_trough_is_layered_rings_with_round_corners_ending_
     assert rule_bodies(rules, "progressbar.horizontal > trough > progress:not(.pulse)") == [
         "  background-size: 32px 13.6px;\n  background-position: left 0.8px;\n  background-repeat: repeat-x;"
     ]
+
+
+@pytest.mark.parametrize("sheet", ["controls-120dpi-gtk4.css", "progress-120dpi-gtk4.css"])
+def test_120dpi_gtk4_round_corners_have_softened_edges(sheet):
+    rings = re.findall(r"radial-gradient\(circle at [^,]+, ([^)]+)\)", (COMMITTED / sheet).read_text())
+    assert len(rings) == 4
+    for ring in rings:
+        radii = [float(stop.rsplit(" ", 1)[1].removesuffix("px")) for stop in ring.split(", ")]
+        assert radii == sorted(set(radii)), "two stops at one radius are a hard edge"
+
+
+def test_120dpi_gtk4_progress_trough_corner_fades_from_frame_to_white():
+    rules = (COMMITTED / "progress-120dpi-gtk4.css").read_text()
+    assert "transparent 1.4px, #686868 1.8px, #686868 2.2px, #ffffff 2.6px)" in rules
