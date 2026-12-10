@@ -630,7 +630,15 @@ def qt_gallery():
             widgets[key] = menu
             continue
         if kind in ("toolbar", "status-bar", "tree", "table"):
-            widget = qt_views(W, window, kind, classic=classic, icon_size=round(16 / scale) if not classic else 16)
+            widget = qt_views(
+                W,
+                window,
+                kind,
+                classic=classic,
+                icon_size=round(16 / scale) if not classic else 16,
+                # The Win32 gallery sets a 330-DIP first pane with SB_SETPARTS.
+                sized_first_pane=classic or look == "luna",
+            )
         elif kind == "button":
             widget = W.QPushButton("Button", window)
             widget.setDefault(state == "default")

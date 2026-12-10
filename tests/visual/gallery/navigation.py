@@ -187,7 +187,7 @@ def gtk_data_view(Gtk, view):
     return frame
 
 
-def qt_views(W, window, kind, *, classic=False, icon_size=16):
+def qt_views(W, window, kind, *, classic=False, icon_size=16, sized_first_pane=False):
     if kind == "toolbar":
         bar = W.QToolBar(window)
         from PySide6.QtCore import QSize, Qt
@@ -206,7 +206,7 @@ def qt_views(W, window, kind, *, classic=False, icon_size=16):
     if kind == "status-bar":
         bar = W.QStatusBar(window)
         bar.setSizeGripEnabled(False)
-        if not classic:
+        if not sized_first_pane:
             bar.addWidget(W.QLabel("Ready"), 1)
             bar.addPermanentWidget(W.QLabel("1 item"))
             return bar

@@ -22,7 +22,7 @@ Every colour and size was sampled from the 1x originals in tests/references (x, 
 from functools import lru_cache
 from math import ceil, floor
 
-from PySide6.QtCore import QPointF, QRect, QRectF, QSize, Qt
+from PySide6.QtCore import QPoint, QPointF, QRect, QRectF, QSize, Qt
 from PySide6.QtGui import (
     QColor,
     QFont,
@@ -38,7 +38,7 @@ from PySide6.QtGui import (
     QRegion,
 )
 from PySide6.QtSvg import QSvgRenderer
-from PySide6.QtWidgets import QApplication, QFrame, QProxyStyle, QStyle, QStyleOptionButton, QTabBar
+from PySide6.QtWidgets import QApplication, QFrame, QProxyStyle, QStyle, QStyleOptionButton, QStyleOptionTab, QTabBar
 
 BUTTON_BORDER = "#003C74"
 BUTTON_BORDER_DISABLED = "#C9C7BA"
@@ -116,7 +116,18 @@ TAB_BOTTOM_ROW = "#ECEBE6"
 TAB_HOVER_TOP = ["#FFC73C", "#FFC73C"]
 TAB_HEIGHT = 21
 TAB_RAISE = 2
+TAB_120_HEIGHT = 20
+TAB_120_STRIP_ROWS = 23
+TAB_120_SPREAD = 2
+TAB_120_END_ROOM = 2
+TAB_BASE_OVERLAP = 1
+TAB_120_SPACE = {QStyle.PM_TabBarTabHSpace: 9, QStyle.PM_TabBarTabVSpace: 6}
 TAB_PAGE_FILL = ("#FCFCFE", "#F4F3EE")
+# Where the page's fill leaves its top colour and where it reaches its bottom one, by scale: XP's tab body reaches
+# its beige before the lower fifth of a 96-DPI page and by the middle of a 120-DPI one, which also keeps a white
+# edge inside its left and bottom border.
+TAB_PAGE_SHADOW = ("#D6CFBD", "#E7E3D6")
+TAB_PAGE_FADE = {1: (0.035, 0.8), 1.25: (0.08, 0.57)}
 NORTH_TAB_SHAPES = (QTabBar.RoundedNorth, QTabBar.TriangularNorth)
 
 PROGRESS_FRAME = "#68A3C6"
@@ -670,6 +681,47 @@ def paint_group_label(painter, option, label_rect):
     painter.drawText(label_rect, Qt.AlignLeft | Qt.AlignVCenter | Qt.TextShowMnemonic | Qt.TextSingleLine, option.text)
 
 
+def layout_scale(widget):
+    """A widget is measured before Wayland configures its window, when it still reports the scale of 1."""
+    from chicago95ui import window_scale
+
+    return window_scale(widget)
+
+
+def tab_metric(metric, scale):
+    """XP's 120-DPI tab is 24 device rows high and narrower than a scaled 96-DPI one."""
+    return (TAB_120_SPACE if scale == 1.25 else PIXEL_METRICS)[metric]
+
+
+def tab_height(scale):
+    return TAB_120_HEIGHT if scale == 1.25 else TAB_HEIGHT
+
+
+def tab_end_room(index, count, scale):
+    """XP's 120 DPI tabs stand two pixels in from the bar's start, and its last tab spreads two past its end when
+    selected: the first and last tab are that much wider than their bodies."""
+    if scale != 1.25:
+        return 0
+    return TAB_120_END_ROOM * ((index == 0) + (index == count - 1))
+
+
+def tab_body(rect, position, scale):
+    if scale != 1.25:
+        return rect
+    lone = position == QStyleOptionTab.TabPosition.OnlyOneTab
+    first = lone or position == QStyleOptionTab.TabPosition.Beginning
+    last = lone or position == QStyleOptionTab.TabPosition.End
+    return rect.adjusted(TAB_120_END_ROOM * first, 0, -TAB_120_END_ROOM * last, 0)
+
+
+def tab_size(option, base, widget):
+    if widget is None:
+        return QSize(base.width(), max(base.height(), TAB_HEIGHT))
+    scale = layout_scale(widget)
+    room = tab_end_room(option.tabIndex, widget.count(), scale) if isinstance(widget, QTabBar) else 0
+    return QSize(base.width() + room, max(base.height(), tab_height(scale)))
+
+
 def tab_edges(option):
     position = option.position
     open_left = position in (option.TabPosition.Beginning, option.TabPosition.OnlyOneTab)
@@ -692,46 +744,106 @@ def paint_selected_tab(painter, rect):
     painter.fillRect(rect.right(), top, 1, 1, QColor(TAB_SELECTED_TOP[0]))
 
 
-def paint_unselected_tab(painter, rect, hovered=False):
+def paint_unselected_tab(painter, rect, hovered=False, side=TAB_BORDER):
     top, bottom = tab_body_rows(rect, False)
     body = QRect(rect.left(), top + 1, rect.width(), bottom - top)
     fill_rows(painter, body, gradient_rows(TAB_GRADIENT, body.height() - 1) + [TAB_BOTTOM_ROW])
     painter.fillRect(rect.left(), top, rect.width(), 1, QColor(TAB_TOP_BORDER))
     if hovered:
         fill_rows(painter, QRect(rect.left() + 1, top, rect.width() - 2, 2), TAB_HOVER_TOP)
-    painter.fillRect(rect.left(), top, 1, bottom - top + 1, QColor(TAB_BORDER))
-    painter.fillRect(rect.right(), top, 1, bottom - top + 1, QColor(TAB_BORDER))
+    painter.fillRect(rect.left(), top, 1, bottom - top + 1, QColor(side))
+    painter.fillRect(rect.right(), top, 1, bottom - top + 1, QColor(side))
+
+
+def half_up(value):
+    return floor(value + 0.5)
+
+
+def tab_cells(painter, rect):
+    """At 120 DPI, the device pixels the rect covers on the window, with the painter turned to draw in them: a
+    logical line would smear over two rows there, and tab bar and page sit at fractional device positions, so only
+    the window's own pixels put a page's shadow on the last pixel its widget owns. The rect itself at any other
+    scale."""
+    scale = painter.device().devicePixelRatioF()
+    if scale != 1.25:
+        return rect
+    origin = painter.deviceTransform().map(QPointF(0, 0))
+    snapped = QPoint(half_up(origin.x()), half_up(origin.y()))
+    painter.scale(1 / scale, 1 / scale)
+    painter.translate(snapped.x() - origin.x(), snapped.y() - origin.y())
+    left, top = (half_up(start + edge * scale) for start, edge in ((origin.x(), rect.left()), (origin.y(), rect.top())))
+    right, bottom = (
+        half_up(start + (edge + 1) * scale) for start, edge in ((origin.x(), rect.right()), (origin.y(), rect.bottom()))
+    )
+    return QRect(left - snapped.x(), top - snapped.y(), right - left, bottom - top)
+
+
+def paint_tab_shape_120(painter, option):
+    """XP's 120 DPI tabs keep the two pixel spread of the selected tab in device pixels, on both sides of every
+    tab, and their resting tabs wear the blue-grey of their top line all round."""
+    selected = bool(option.state & QStyle.State_Selected)
+    body = tab_body(option.rect, option.position, 1.25)
+    rect = tab_cells(painter, QRect(option.rect.topLeft(), body.bottomRight()))
+    if body.left() > option.rect.left():
+        rect.setLeft(rect.left() + TAB_120_SPREAD)
+    rect.setHeight(TAB_120_STRIP_ROWS + 1)
+    if selected:
+        paint_selected_tab(painter, rect.adjusted(-TAB_120_SPREAD, 0, TAB_120_SPREAD, 0))
+        return
+    paint_unselected_tab(painter, rect, bool(option.state & QStyle.State_MouseOver), TAB_TOP_BORDER)
 
 
 def paint_tab_shape(painter, option):
-    selected = bool(option.state & QStyle.State_Selected)
-    left_spread, right_spread = tab_edges(option) if selected else (0, 0)
-    rect = option.rect.adjusted(-left_spread, 0, right_spread, 0)
     painter.save()
     painter.setRenderHint(QPainter.Antialiasing, False)
-    if selected:
+    if painter.device().devicePixelRatioF() == 1.25:
+        paint_tab_shape_120(painter, option)
+        painter.restore()
+        return
+    left_spread, right_spread = tab_edges(option) if option.state & QStyle.State_Selected else (0, 0)
+    rect = option.rect.adjusted(-left_spread, 0, right_spread, 0)
+    if option.state & QStyle.State_Selected:
         paint_selected_tab(painter, rect)
     else:
         paint_unselected_tab(painter, rect, bool(option.state & QStyle.State_MouseOver))
     painter.restore()
 
 
+def paint_tab_page_shadow(painter, rect):
+    for inset, colour in enumerate(reversed(TAB_PAGE_SHADOW)):
+        painter.fillRect(rect.right() - inset, rect.top(), 1, rect.height() - inset, QColor(colour))
+        painter.fillRect(rect.left(), rect.bottom() - inset, rect.width() - inset, 1, QColor(colour))
+
+
 def paint_tab_page(painter, option):
-    rect = option.rect
-    inner = rect.adjusted(1, 1, -1, -1)
+    scale = painter.device().devicePixelRatioF()
     painter.save()
     painter.setRenderHint(QPainter.Antialiasing, False)
+    strip = max(option.tabBarSize.height() - TAB_BASE_OVERLAP, 0) if scale == 1.25 else 0
+    rect = tab_cells(painter, option.rect.adjusted(0, -strip, 0, 0))
+    if strip:
+        rect.setTop(rect.top() + TAB_120_STRIP_ROWS)
+    if scale == 1.25:
+        paint_tab_page_shadow(painter, rect)
+        rect = rect.adjusted(0, 0, -len(TAB_PAGE_SHADOW), -len(TAB_PAGE_SHADOW))
+    inner = rect.adjusted(1, 1, -1, -1)
     top, bottom = (QColor(colour) for colour in TAB_PAGE_FILL)
     gradient = QLinearGradient(0, inner.top(), 0, inner.bottom() + 1)
-    # XP's tab body reaches its beige fill before the lower fifth of the page.
-    gradient.setStops([(0, top), (0.035, top), (0.8, bottom), (1, bottom)])
+    start, end = TAB_PAGE_FADE.get(scale, TAB_PAGE_FADE[1])
+    gradient.setStops([(0, top), (start, top), (end, bottom), (1, bottom)])
     painter.fillRect(inner, gradient)
+    if scale == 1.25:
+        stroke_rect(painter, inner, "#FFFFFF")
+        painter.fillRect(inner.left(), inner.top(), inner.width(), 1, gradient)
     stroke_rect(painter, rect, TAB_BORDER)
     painter.restore()
 
 
 def paint_tab_base(painter, option):
-    painter.fillRect(option.rect.left(), option.rect.bottom(), option.rect.width(), 1, QColor(TAB_BORDER))
+    painter.save()
+    rect = tab_cells(painter, option.rect)
+    painter.fillRect(rect.left(), rect.bottom(), rect.width(), 1, QColor(TAB_BORDER))
+    painter.restore()
 
 
 def blue_button_rows(height, pressed):
@@ -942,7 +1054,7 @@ PIXEL_METRICS = {
     QStyle.PM_ExclusiveIndicatorHeight: INDICATOR_SIZE,
     QStyle.PM_TabBarTabHSpace: 12,
     QStyle.PM_TabBarTabVSpace: 8,
-    QStyle.PM_TabBarBaseOverlap: 1,
+    QStyle.PM_TabBarBaseOverlap: TAB_BASE_OVERLAP,
     QStyle.PM_TabBarTabShiftHorizontal: 0,
     QStyle.PM_TabBarTabShiftVertical: 0,
     QStyle.PM_MenuHMargin: 1,
@@ -1013,6 +1125,8 @@ class LunaStyle(QProxyStyle):
     def pixelMetric(self, metric, option=None, widget=None):
         if metric == QStyle.PM_MenuHMargin and widget is not None and widget.property("lunaStartMenuCascade"):
             return 4
+        if metric in TAB_120_SPACE and widget is not None:
+            return tab_metric(metric, layout_scale(widget))
         if metric in PIXEL_METRICS:
             return PIXEL_METRICS[metric]
         return super().pixelMetric(metric, option, widget)
@@ -1190,6 +1304,8 @@ class LunaStyle(QProxyStyle):
         rect = super().subElementRect(element, option, widget)
         if element == QStyle.SE_LineEditContents and widget is not None:
             return field_text_rect(rect, widget.devicePixelRatioF())
+        if element == QStyle.SE_TabBarTabText and widget is not None:
+            return tab_body(rect, option.position, layout_scale(widget))
         return rect
 
     def sizeFromContents(self, contents_type, option, size, widget=None):
@@ -1203,7 +1319,7 @@ class LunaStyle(QProxyStyle):
             )
         adjusters = {
             QStyle.CT_MenuItem: lambda: menu_item_size(option, base),
-            QStyle.CT_TabBarTab: lambda: QSize(base.width(), max(base.height(), TAB_HEIGHT)),
+            QStyle.CT_TabBarTab: lambda: tab_size(option, base, widget),
             QStyle.CT_ComboBox: lambda: QSize(base.width(), max(base.height(), FIELD_HEIGHT)),
             QStyle.CT_SpinBox: lambda: QSize(base.width(), max(base.height(), FIELD_HEIGHT)),
             QStyle.CT_PushButton: lambda: push_button_size(option, base),

@@ -11,11 +11,15 @@ from PySide6.QtWidgets import (
     QProgressBar,
     QPushButton,
     QStyle,
+    QStyleOption,
     QStyleOptionButton,
     QStyleOptionComboBox,
     QStyleOptionFrame,
     QStyleOptionMenuItem,
     QStyleOptionSpinBox,
+    QStyleOptionTab,
+    QStyleOptionTabWidgetFrame,
+    QTabBar,
     QTabWidget,
 )
 from reference import qimage_to_pil, rgb565
@@ -281,6 +285,154 @@ def uniform_cells(rows, scale):
     at 1.5x a cell is 2x2, as at 2x; at 1x it is the pixel itself. Alternating 1 and 2 pixel cells made the
     arrows' edges look broken."""
     return sum(row.count("#") for row in rows) * max(1, round(scale)) ** 2
+
+
+@pytest.mark.parametrize(
+    ("scale", "expected"),
+    [(1, (12, 8, 21)), (1.25, (9, 6, 20)), (1.5, (12, 8, 21))],
+)
+def test_tab_spacing_and_height_shrink_to_xp_24_device_rows_only_at_120_dpi(scale, expected):
+    assert (
+        luna_style.tab_metric(QStyle.PM_TabBarTabHSpace, scale),
+        luna_style.tab_metric(QStyle.PM_TabBarTabVSpace, scale),
+        luna_style.tab_height(scale),
+    ) == expected
+
+
+def tab_at_120_dpi(style, state, element=QStyle.CE_TabBarTabShape):
+    option = QStyleOptionTab()
+    option.rect = QRect(4, 0, 52, 20)
+    option.state = state
+    option.shape = QTabBar.RoundedNorth
+    option.position = QStyleOptionTab.TabPosition.OnlyOneTab
+    return painted_at_scale(1.25, 64, 24, lambda p: style.drawControl(element, option, p))
+
+
+def test_selected_lone_tab_at_120_dpi_is_bordered_on_columns_5_and_69_and_ends_on_row_23(style):
+    image = tab_at_120_dpi(style, QStyle.State_Enabled | QStyle.State_Selected)
+
+    assert {
+        "cap": [hex_at(image, 30, y) for y in range(4)],
+        "left": [hex_at(image, x, 10) for x in (4, 5, 6)],
+        "right": [hex_at(image, x, 10) for x in (68, 69, 70)],
+        "end": [hex_at(image, 30, y) for y in (23, 24)],
+    } == {
+        "cap": ["#E68B2C", "#FFC83C", "#FFC73C", "#FCFCFE"],
+        "left": [WINDOW_FACE, "#919B9C", "#FCFCFE"],
+        "right": ["#FCFCFE", "#919B9C", WINDOW_FACE],
+        "end": ["#FCFCFE", WINDOW_FACE],
+    }
+
+
+def test_resting_tab_at_120_dpi_starts_two_device_rows_lower_and_stops_above_the_page_line(style):
+    image = tab_at_120_dpi(style, QStyle.State_Enabled)
+
+    assert [hex_at(image, 30, y) for y in (1, 2, 22, 23)] == [WINDOW_FACE, "#91A7B4", "#ECEBE6", WINDOW_FACE]
+
+
+def test_resting_lone_tab_at_120_dpi_is_bordered_blue_grey_two_device_pixels_inside_the_selected_one(style):
+    image = tab_at_120_dpi(style, QStyle.State_Enabled)
+
+    assert [hex_at(image, x, 10) for x in (6, 7, 67, 68)] == [WINDOW_FACE, "#91A7B4", "#91A7B4", WINDOW_FACE]
+
+
+@pytest.mark.parametrize(
+    ("index", "count", "scale", "expected"),
+    [(0, 2, 1.25, 2), (1, 2, 1.25, 2), (1, 3, 1.25, 0), (0, 1, 1.25, 4), (0, 2, 1, 0), (1, 2, 1.5, 0)],
+)
+def test_first_and_last_tab_each_gain_two_pixels_of_end_room_only_at_120_dpi(index, count, scale, expected):
+    assert luna_style.tab_end_room(index, count, scale) == expected
+
+
+@pytest.mark.parametrize(
+    ("position", "scale", "expected"),
+    [
+        (QStyleOptionTab.TabPosition.Beginning, 1.25, QRect(12, 0, 48, 20)),
+        (QStyleOptionTab.TabPosition.Middle, 1.25, QRect(10, 0, 50, 20)),
+        (QStyleOptionTab.TabPosition.End, 1.25, QRect(10, 0, 48, 20)),
+        (QStyleOptionTab.TabPosition.OnlyOneTab, 1.25, QRect(12, 0, 46, 20)),
+        (QStyleOptionTab.TabPosition.Beginning, 1, QRect(10, 0, 50, 20)),
+    ],
+)
+def test_tab_body_leaves_the_end_room_of_a_first_or_last_tab_only_at_120_dpi(position, scale, expected):
+    assert luna_style.tab_body(QRect(10, 0, 50, 20), position, scale) == expected
+
+
+def test_tab_page_at_120_dpi_is_outlined_by_one_device_pixel_from_row_23_under_a_20_pixel_tab_bar(style):
+    option = QStyleOptionTabWidgetFrame()
+    option.rect = QRect(0, 19, 60, 21)
+    option.tabBarSize = QSize(60, 20)
+    image = painted_at_scale(1.25, 60, 40, lambda p: style.drawPrimitive(QStyle.PE_FrameTabWidget, option, p))
+
+    assert [hex_at(image, 30, y) for y in (22, 23, 24)] == [WINDOW_FACE, "#919B9C", "#FCFCFE"]
+
+
+def test_tab_page_at_120_dpi_has_a_white_edge_inside_its_border_and_a_two_pixel_shadow_right_and_below(style):
+    option = QStyleOptionTabWidgetFrame()
+    option.rect = QRect(0, 0, 60, 40)
+    image = painted_at_scale(1.25, 60, 40, lambda p: style.drawPrimitive(QStyle.PE_FrameTabWidget, option, p))
+
+    assert {
+        "left": [hex_at(image, x, 30) for x in (0, 1)],
+        "right": [hex_at(image, x, 30) for x in (71, 72, 73, 74)],
+        "bottom": [hex_at(image, 30, y) for y in (46, 47, 48, 49)],
+        "fill": [hex_at(image, 30, y) for y in (2, 30, 45)],
+    } == {
+        "left": ["#919B9C", "#FFFFFF"],
+        "right": ["#FFFFFF", "#919B9C", "#D6CFBD", "#E7E3D6"],
+        "bottom": ["#FFFFFF", "#919B9C", "#D6CFBD", "#E7E3D6"],
+        "fill": ["#FCFCFE", "#F4F3EE", "#F4F3EE"],
+    }
+
+
+def status_bar_column(style, scale, x):
+    option = QStyleOption()
+    option.rect = QRect(0, 0, 160, 20)
+    image = painted_at_scale(scale, 160, 20, lambda p: style.drawPrimitive(QStyle.PE_PanelStatusBar, option, p))
+    return [hex_at(image, x, y) for y in range(image.height())]
+
+
+def test_status_bar_at_120_dpi_shades_four_device_rows_from_its_top_and_nine_from_its_bottom(style):
+    assert status_bar_column(style, 1.25, 120) == [
+        *("#969286", "#B8BCB0", "#D6D6C5", "#E8E4D2"),
+        *[WINDOW_FACE] * 12,
+        *("#EEEAD6", "#ECEAD6", "#EBE8D6", "#E8E6D4", "#E6E5D0", "#E2E0CB", "#DED9C6", "#DCD6C6", "#D8DCC8"),
+    ]
+
+
+def test_status_bar_at_120_dpi_starts_under_a_highlight_that_fades_out_by_its_41st_device_pixel(style):
+    option = QStyleOption()
+    option.rect = QRect(0, 0, 160, 20)
+    image = painted_at_scale(1.25, 160, 20, lambda p: style.drawPrimitive(QStyle.PE_PanelStatusBar, option, p))
+
+    assert [hex_at(image, x, 10) for x in (0, 41, 120)] == ["#EEF0EA", WINDOW_FACE, WINDOW_FACE]
+
+
+def status_pane_frame(style, scale):
+    option = QStyleOption()
+    option.rect = QRect(0, 0, 80, 20)
+    return painted_at_scale(scale, 80, 20, lambda p: style.drawPrimitive(QStyle.PE_FrameStatusBarItem, option, p))
+
+
+def test_status_pane_at_120_dpi_ends_in_a_dark_then_a_white_device_column_between_the_shaded_rows(style):
+    image = status_pane_frame(style, 1.25)
+
+    assert [[hex_at(image, x, y) for x in (97, 98, 99)] for y in (3, 4, 22, 23)] == [
+        [WINDOW_FACE] * 3,
+        [WINDOW_FACE, "#CAC6B2", "#FFFFFF"],
+        [WINDOW_FACE, "#CAC6B2", "#FFFFFF"],
+        [WINDOW_FACE] * 3,
+    ]
+
+
+def test_status_pane_at_96_dpi_has_no_frame(style):
+    image = status_pane_frame(style, 1)
+
+    assert count_of(image, WINDOW_FACE) == 80 * 20
+
+
+def test_status_bar_at_96_dpi_stays_a_flat_face_under_one_line(style):
+    assert status_bar_column(style, 1, 120) == ["#ACA899", *[WINDOW_FACE] * 19]
 
 
 @pytest.mark.parametrize(("scale", "side"), [(1, 13), (1.5, 16), (2, 25)])

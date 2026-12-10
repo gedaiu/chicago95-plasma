@@ -12,9 +12,12 @@ grips, frames, tree branch boxes and focus rectangles.
   focus         1px dotted #000000
 """
 
+from math import floor
+
 from chicago95luna import (
     FIELD_BORDER,
     blend_rows,
+    device_pixels,
     fill_rows,
     gradient_rows,
     rounded_path,
@@ -22,8 +25,8 @@ from chicago95luna import (
     stroke_rounded,
 )
 from PySide6.QtCore import QRect, Qt
-from PySide6.QtGui import QColor, QPainter, QPalette, QPen
-from PySide6.QtWidgets import QStyle
+from PySide6.QtGui import QColor, QLinearGradient, QPainter, QPalette, QPen
+from PySide6.QtWidgets import QStyle, QWidget
 
 TOOL_HOVER_FACE, TOOL_HOVER_BORDER = "#FFFFFF", "#7A98AF"
 TOOL_PRESSED_FACE = ["#DCDAD1", "#E1E0D8", "#EBEAE5"]
@@ -31,6 +34,28 @@ TOOL_PRESSED_BORDER = "#9D9D92"
 TOOL_RADIUS = 3
 TIP_FACE, TIP_BORDER = "#FFFFE1", "#000000"
 BAR_FACE, BAR_LINE = "#ECE9D8", "#ACA899"
+STATUS_120_TOP_ROWS = ("#969286", "#B8BCB0", "#D6D6C5", "#E8E4D2")
+STATUS_120_BOTTOM_ROWS = (
+    "#EEEAD6",
+    "#ECEAD6",
+    "#EBE8D6",
+    "#E8E6D4",
+    "#E6E5D0",
+    "#E2E0CB",
+    "#DED9C6",
+    "#DCD6C6",
+    "#D8DCC8",
+)
+# Device pixels from the bar's end, and the colour laid over it there.
+STATUS_120_HIGHLIGHT = ((0, (238, 240, 234, 255)), (29, (238, 240, 234, 112)), (41, (238, 240, 234, 0)))
+STATUS_120_EDGE_GLOW = (
+    (0, (238, 240, 234, 77)),
+    (5, (238, 240, 234, 41)),
+    (25, (238, 240, 234, 36)),
+    (40, (238, 240, 234, 0)),
+)
+STATUS_120_SEPARATOR = ("#CAC6B2", "#FFFFFF")
+STATUS_120_END_TINT = ((0, (236, 233, 176, 31)), (11, (236, 233, 176, 31)), (13, (236, 233, 176, 0)))
 GRIP_DOT, GRIP_SHADOW = "#ACA899", "#FFFFFF"
 BRANCH_BORDER = "#7898B5"
 BRANCH_FACE = ("#FFFFFF", "#D2CCBF")
@@ -77,7 +102,61 @@ def paint_menu_bar_item(painter, option):
     painter.drawText(option.rect, Qt.AlignCenter | Qt.TextShowMnemonic | Qt.TextSingleLine, option.text)
 
 
+def fading(start, end, stops):
+    gradient = QLinearGradient(start, 0, end, 0)
+    gradient.setCoordinateMode(QLinearGradient.LogicalMode)
+    reach = abs(end - start)
+    gradient.setStops([(distance / reach, QColor(*colour)) for distance, colour in stops])
+    return gradient
+
+
+def paint_status_bar_120(painter, option):
+    """XP's 120-DPI bar: device rows shaded from each edge, a highlight fading in from the left, fainter over the
+    shaded rows, and a right end with a little blue drained from it."""
+    painter.save()
+    bar, _ = device_pixels(painter, option.rect)
+    left, right, width = bar.left(), bar.right() + 1, bar.width()
+    top_rows, lit_bottom_rows = len(STATUS_120_TOP_ROWS), 6
+    bottom = bar.bottom() + 1 - len(STATUS_120_BOTTOM_ROWS)
+    face = QRect(left, bar.top() + top_rows, width, bar.height() - top_rows - lit_bottom_rows)
+    painter.fillRect(bar, QColor(BAR_FACE))
+    fill_rows(painter, QRect(left, bar.top(), width, top_rows), STATUS_120_TOP_ROWS)
+    fill_rows(painter, QRect(left, bottom, width, len(STATUS_120_BOTTOM_ROWS)), STATUS_120_BOTTOM_ROWS)
+    painter.fillRect(
+        face.intersected(QRect(left, face.top(), 41, face.height())), fading(left, left + 41, STATUS_120_HIGHLIGHT)
+    )
+    for edge in (QRect(left, bar.top(), 40, top_rows), QRect(left, face.bottom() + 1, 40, lit_bottom_rows)):
+        painter.fillRect(edge, fading(left, left + 40, STATUS_120_EDGE_GLOW))
+    painter.fillRect(QRect(right - 13, face.top(), 13, face.height()), fading(right, right - 13, STATUS_120_END_TINT))
+    painter.restore()
+
+
+def device_extent(painter):
+    """The painted surface in device pixels: a widget measures itself in logical pixels, an image in its own."""
+    surface = painter.device()
+    scale = surface.devicePixelRatioF() if isinstance(surface, QWidget) else 1
+    return floor(surface.width() * scale + 0.5), floor(surface.height() * scale + 0.5)
+
+
+def paint_status_pane_end(painter, option):
+    """XP's 120-DPI pane ends in a separator inside the face between the bar's shaded rows; panes have no frame.
+    The last pane's frame reaches past the bar, whose end the separator keeps to."""
+    scale = painter.device().devicePixelRatioF()
+    if scale != 1.25:
+        return
+    bar_width, bar_height = device_extent(painter)
+    end = min(floor((option.rect.left() + option.rect.width()) * scale + 0.5), bar_width)
+    top = len(STATUS_120_TOP_ROWS)
+    painter.save()
+    painter.scale(1 / scale, 1 / scale)
+    for column, colour in enumerate(STATUS_120_SEPARATOR, start=end - len(STATUS_120_SEPARATOR)):
+        painter.fillRect(column, top, 1, bar_height - top - 2, QColor(colour))
+    painter.restore()
+
+
 def paint_status_bar(painter, option):
+    if painter.device().devicePixelRatioF() == 1.25:
+        return paint_status_bar_120(painter, option)
     painter.fillRect(option.rect, QColor(BAR_FACE))
     painter.fillRect(option.rect.left(), option.rect.top(), option.rect.width(), 1, QColor(BAR_LINE))
 
@@ -133,6 +212,7 @@ PRIMITIVE_PAINTERS = {
     QStyle.PE_PanelTipLabel: paint_tip_label,
     QStyle.PE_PanelMenuBar: paint_menu_bar_area,
     QStyle.PE_PanelStatusBar: paint_status_bar,
+    QStyle.PE_FrameStatusBarItem: paint_status_pane_end,
     QStyle.PE_Frame: paint_frame,
     QStyle.PE_IndicatorBranch: paint_branch,
     QStyle.PE_FrameFocusRect: paint_focus_rect,
