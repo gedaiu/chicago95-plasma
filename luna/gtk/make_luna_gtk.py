@@ -108,13 +108,14 @@ def rgba(colour, opacity):
     return f"rgba({int(colour[1:3], 16)}, {int(colour[3:5], 16)}, {int(colour[5:7], 16)}, {opacity})"
 
 
-def side_shading(overlay, direction):
-    """Aurorae's title side overlay: (distance from the frame edge, colour, opacity), held to SIDE_SHADING_WIDTH."""
-    stops_text = ", ".join(f"{rgba(colour, opacity)} {distance}px" for distance, colour, opacity in overlay)
+def side_shading(overlay, direction, unit=1):
+    """Aurorae's title side overlay: (distance from the frame edge, colour, opacity), held to SIDE_SHADING_WIDTH.
+    The unit is the CSS length of one overlay pixel."""
+    stops_text = ", ".join(f"{rgba(colour, opacity)} {distance * unit:g}px" for distance, colour, opacity in overlay)
     _, last_colour, last_opacity = overlay[-1]
+    width = f"{SIDE_SHADING_WIDTH * unit:g}px"
     return (
-        f"linear-gradient(to {direction}, {stops_text}, {rgba(last_colour, last_opacity)} {SIDE_SHADING_WIDTH}px, "
-        f"transparent {SIDE_SHADING_WIDTH}px)"
+        f"linear-gradient(to {direction}, {stops_text}, {rgba(last_colour, last_opacity)} {width}, transparent {width})"
     )
 
 
@@ -677,7 +678,33 @@ def block(selectors, **properties):
 TITLE_BARS = ("headerbar.titlebar", ".titlebar.default-decoration", "messagedialog .titlebar")
 
 
-def titlebar_state(state, gradient, overlay, caption):
+TITLE_120_BITMAP_ROWS, TITLE_120_ROWS, TITLE_120_TOP_ROWS = 30, 36, 10
+TITLE_120_FACES = {"title-active": "title-active.svg", "title-inactive": "title-inactive.svg"}
+
+
+def title_120_svg(name):
+    """The title gradient as a texture of one row per device pixel. At 120 DPI XP keeps each row of the title bitmap
+    one device pixel high from both edges and stretches the flat band after the tenth row. A stop sits at its row's
+    centre, where the rasteriser samples it; GSK would average a CSS gradient across each pixel and smear the top
+    rows."""
+    stretch = TITLE_120_ROWS - TITLE_120_BITMAP_ROWS
+
+    def device_row(offset):
+        row = round(offset * (TITLE_120_BITMAP_ROWS - 1))
+        return row if row < TITLE_120_TOP_ROWS else row + stretch
+
+    stops_text = "".join(
+        f'<stop offset="{(device_row(offset) + 0.5) / TITLE_120_ROWS:.5g}" stop-color="{colour}"/>'
+        for offset, colour in GRADIENTS[name]
+    )
+    return (
+        f'<svg xmlns="http://www.w3.org/2000/svg" width="8" height="{TITLE_120_ROWS}">'
+        f'<linearGradient id="rows" x1="0" y1="0" x2="0" y2="1">{stops_text}</linearGradient>'
+        f'<rect width="8" height="{TITLE_120_ROWS}" fill="url(#rows)"/></svg>\n'
+    )
+
+
+def titlebar_state(state, gradient, overlay, caption, *, device_face=None):
     """The bar paints the gradient; its title label only the caption text, or it would lay a shorter gradient of its
     own over the bar's."""
     bars = [bar + state for bar in TITLE_BARS]
@@ -688,11 +715,21 @@ def titlebar_state(state, gradient, overlay, caption):
         font_size=CAPTION_SIZE,
         font_weight="bold",
     )
+    face, unit = dict(background_color=GRADIENTS[gradient][0][1]), 1
+    if device_face:
+        # XP does not scale the ends of the title bitmap with the DPI.
+        unit = DEVICE_STROKE
+        face = dict(
+            background_color=GRADIENTS[gradient][-1][1],
+            background_size=f"auto, auto, 100% {TITLE_120_ROWS * DEVICE_STROKE:g}px",
+            background_repeat="no-repeat",
+        )
     return block(
         ", ".join(bars),
-        background_image=f"{side_shading(overlay['left'], 'right')}, {side_shading(overlay['right'], 'left')}, "
-        + vertical(gradient),
-        background_color=GRADIENTS[gradient][0][1],
+        background_image=f"{side_shading(overlay['left'], 'right', unit)}, "
+        f"{side_shading(overlay['right'], 'left', unit)}, "
+        + (caption_url(device_face) if device_face else vertical(gradient)),
+        **face,
         border_radius=f"{TITLE_RADIUS}px {TITLE_RADIUS}px 0 0",
         **text,
     ) + block(", ".join(f"{bar} .title" for bar in bars), **text)
@@ -817,15 +854,17 @@ def window_frame_css(gtk3, dpi):
     width = 4
     if dpi == 120:
         width = 3 if gtk3 else css_pixels(4, dpi)
-    # GTK 4's fractional bottom inset draws a partial fifth row at 120 DPI.
-    bottom = 3 if dpi == 120 else width
+    # GTK lays out whole pixels, so the GTK 4 content stops three of them above the bottom edge, under the four
+    # one-device-pixel bands' 3.2.
+    bottom = width
+    bottom_padding = 3 if dpi == 120 else bottom
     # Keep every color band inside the allocated frame at 120 DPI.
     band_width = width / len(palette.PALETTE["border_left"])
     bottom_band_width = bottom / len(palette.PALETTE["border_bottom"])
     active = dict(
         border="none",
         border_radius="6px 6px 0 0",
-        padding=f"0 {width:g}px {bottom:g}px",
+        padding=f"0 {width:g}px {bottom_padding:g}px",
         margin="0",
         box_shadow=band_shadow(
             None,
@@ -849,19 +888,33 @@ def window_frame_css(gtk3, dpi):
             bottom_band_width=bottom_band_width,
         ),
     )
-    if dpi == 120:
-        title_padding = "0 4px 1px" if gtk3 else "1px 4px 2px"
+    if dpi == 120 and gtk3:
         # A custom single-line GTK 3 title has no subtitle row contributing
         # to its natural minimum. Keep the 36-device-pixel restored caption.
-        sizing = {"min_height": "28px"} if gtk3 else {}
-        rules += block(f"{restored_csd(False)} headerbar.titlebar", padding=title_padding, **sizing)
+        rules += block(f"{restored_csd(False)} headerbar.titlebar", padding="0 4px 1px", min_height="28px")
+    if dpi == 120 and not gtk3:
+        # XP's title bitmap spans the frame's sides, so the bar reaches over them. GTK lays out whole pixels: the
+        # frame takes three, and five from the right edge the caption faces are half a device pixel short of XP's.
+        rules += block(
+            f"{restored_csd(False)} headerbar.titlebar", padding="1px 5px 2px 4px", margin=f"0 -{int(width)}px"
+        )
+        rules += block(
+            f"{restored_csd(False)} headerbar windowcontrols", transform=f"translateX({css_pixels(0.5, dpi):g}px)"
+        )
+        # XP starts the caption seven device pixels in; four whole pixels are five of them.
+        rules += block(
+            f"{restored_csd(False)} headerbar.titlebar box.start", transform=f"translateX({css_pixels(2, dpi):g}px)"
+        )
     return rules
 
 
 def titlebar_block(active, inactive, caption, assets=Path("../caption"), *, gtk3=False, dpi=96):
+    faces = {name: assets / TITLE_120_FACES[name] if dpi == 120 and not gtk3 else None for name in (active, inactive)}
     return (
-        titlebar_state("", active, aurorae_stops.SIDE_OVERLAY, "#FFFFFF")
-        + titlebar_state(":backdrop", inactive, aurorae_stops.INACTIVE_SIDE_OVERLAY, caption)
+        titlebar_state("", active, aurorae_stops.SIDE_OVERLAY, "#FFFFFF", device_face=faces[active])
+        + titlebar_state(
+            ":backdrop", inactive, aurorae_stops.INACTIVE_SIDE_OVERLAY, caption, device_face=faces[inactive]
+        )
         + caption_controls(assets, gtk3=gtk3, dpi=dpi)
         + window_frame_css(gtk3, dpi)
     )
@@ -1392,6 +1445,9 @@ def build_index():
 
 def write_caption_faces(folder, large, *, density=1):
     folder.mkdir(parents=True, exist_ok=True)
+    if large and density == 1:
+        for name, filename in TITLE_120_FACES.items():
+            (folder / filename).write_text(title_120_svg(name))
     intrinsic = (density * aurorae.BUTTON,) * 2 if density > 1 else None
     for kind in CAPTION_KINDS:
         for index in sorted({aurorae.caption_art_index(kind, index) for _, index in CAPTION_STATES}):
@@ -1711,6 +1767,312 @@ def device_toolbar_rules():
     yield block(".toolbar > button.text-below > box > label", margin_top="2px")
 
 
+TAB_120_FRAME, TAB_120_EDGE = "#919B9C", "#91A7B4"
+TAB_120_SHADOWS = ("#d4ccbc", "#e4e2d4")
+# Colours at the device-row edges, as for the status bar.
+TAB_120_CAP = "#d0481c 0, #fcce3c 0.8px, #fcc63c 1.6px, #fcc63c 2.4px"
+TAB_120_GLOW, TAB_120_SHADE = "#f4eedc", "rgba(0, 0, 0, 0.05)"
+TAB_120_FACE = (
+    "#ffffff 0.4px, #fffafd 1.2px, #fdf9f5 2px, #f5f5f4 2.8px, #f4f4f1 6.8px, #f4f2ed 7.6px, #f3f1ec 13.2px, "
+    "#ece9e4 14px"
+)
+# Each stop is where a channel of the native ramp crosses into its next rgb565 step.
+TAB_120_PAGE = (
+    "#ffffff, #fefcfd 6.25%, #f9faf8 27.1%, #f8f7f6 33.3%, #f6f5f0 52.1%, #f6f4ee 54.2%, #f5f2ec 56.5%, #f5f2ec"
+)
+TAB_120_CORNER = 2.4
+
+
+def layered(layers):
+    """Background properties of (image, position, size) layers, the first one on top."""
+    images, positions, sizes = zip(*layers, strict=True)
+    return dict(
+        background_color="transparent",
+        background_image=", ".join(images),
+        background_position=", ".join(positions),
+        background_size=", ".join(sizes),
+        background_repeat="no-repeat",
+    )
+
+
+def far(inset=0.0, overhang=DEVICE_OVERHANG_X):
+    return f"calc(100% - {inset:g}px - {overhang})"
+
+
+TREE_120_BRANCH = "#7898B5"
+TREE_120_BRANCH_FACE = "165deg, #ffffff 20%, #f7f7f7 45%, #c6baa5"
+TREE_120_LINE = "#ACA899"
+TREE_120_BOX = (7.2, 4.8, 7.2)
+
+
+def tree_120_branch_box(*, collapsed):
+    """XP's nine-device-pixel branch box: a round-cornered ring over a face that darkens to the lower right, a minus,
+    and a plus while collapsed. One dot of the root's connector shows to its left."""
+    left, top, side = TREE_120_BOX
+    stroke, corner = DEVICE_STROKE, DEVICE_STROKE
+    right, bottom, middle = left + side - stroke, top + side - stroke, side / 2 - stroke / 2
+    straight = f"{side - 2 * corner:g}px"
+    ring = soft_ring(TREE_120_BRANCH, corner - stroke, corner)
+    bars = [(solid("#000000"), f"{left + 2 * stroke:g}px {top + middle:g}px", f"{side - 4 * stroke:g}px {stroke:g}px")]
+    if collapsed:
+        bars.append(
+            (solid("#000000"), f"{left + middle:g}px {top + 2 * stroke:g}px", f"{stroke:g}px {side - 4 * stroke:g}px")
+        )
+    corners = [
+        (f"radial-gradient(circle at {at}, {ring})", f"{x:g}px {y:g}px", f"{corner:g}px {corner:g}px")
+        for at, x, y in (
+            ("100% 100%", left, top),
+            ("0 100%", left + side - corner, top),
+            ("100% 0", left, top + side - corner),
+            ("0 0", left + side - corner, top + side - corner),
+        )
+    ]
+    edges = [
+        (solid(TREE_120_BRANCH), f"{left + corner:g}px {top:g}px", f"{straight} {stroke:g}px"),
+        (solid(TREE_120_BRANCH), f"{left + corner:g}px {bottom:g}px", f"{straight} {stroke:g}px"),
+        (solid(TREE_120_BRANCH), f"{left:g}px {top + corner:g}px", f"{stroke:g}px {straight}"),
+        (solid(TREE_120_BRANCH), f"{right:g}px {top + corner:g}px", f"{stroke:g}px {straight}"),
+    ]
+    face = (
+        f"linear-gradient({TREE_120_BRANCH_FACE})",
+        f"{left + stroke:g}px {top + stroke:g}px",
+        f"{side - 2 * stroke:g}px {side - 2 * stroke:g}px",
+    )
+    stub = (solid(TREE_120_LINE), f"{left - 2 * stroke:g}px {top + middle:g}px", f"{stroke:g}px {stroke:g}px")
+    return layered([*bars, *corners, *edges, face, stub])
+
+
+def tree_120_dots(direction):
+    stroke = DEVICE_STROKE
+    dots = f"{TREE_120_LINE} 0, {TREE_120_LINE} {stroke:g}px, transparent {stroke:g}px, transparent {2 * stroke:g}px"
+    return f"repeating-linear-gradient(to {direction}, {dots})"
+
+
+TREE_120_ELBOW = (TREE_120_BOX[0] + TREE_120_BOX[2] / 2 - DEVICE_STROKE / 2, 8.0)
+TREE_120_LABEL_GAP = 6.4
+
+
+def tree_120_elbow():
+    """The dotted connector of a leaf: down the branch column to the row's middle, then across towards the label."""
+    column, middle = TREE_120_ELBOW
+    stroke = DEVICE_STROKE
+    return layered(
+        [
+            (tree_120_dots("bottom"), f"{column:g}px 0", f"{stroke:g}px {middle + stroke:g}px"),
+            (tree_120_dots("right"), f"{column:g}px {middle:g}px", f"{far(column)} {stroke:g}px"),
+        ]
+    )
+
+
+def tree_120_label(*, leaf):
+    """The label reaches three pixels back over the indent so that its box and its text both start on a device pixel.
+    Its selection colour starts two device pixels before the text; a leaf's connector ends in the gap."""
+    selection = (
+        solid("var(--tree-selection)"),
+        f"{TREE_120_LABEL_GAP:g}px 0",
+        f"{far(TREE_120_LABEL_GAP)} {far(0, DEVICE_OVERHANG_Y)}",
+    )
+    if not leaf:
+        return layered([selection])
+    stroke = DEVICE_STROKE
+    return layered(
+        [
+            (tree_120_dots("right"), f"{4 * stroke:g}px {TREE_120_ELBOW[1]:g}px", f"{3 * stroke:g}px {stroke:g}px"),
+            selection,
+        ]
+    )
+
+
+def device_tree_rules():
+    """XP's tree view: 18-device-pixel rows, a 19-pixel indent, and the selection on the label alone, in the face
+    colour until the view has the focus. The expander covers the row's own selection colour."""
+    bare = dict(border="none", box_shadow="none", outline="none")
+    step = dict(min_width="15px", _gtk_icon_size="14px")
+    yield block("listview.view", padding="2px 1px 1px", **device_box([FIELD_BORDER], "#ffffff"))
+    yield block("listview.view > row", min_height="14px", padding="0", **bare)
+    yield block("listview.view > row > treeexpander", background_color="#ffffff", color="#000000")
+    yield block("treeexpander > indent", **step)
+    yield block("treeexpander > indent:nth-last-child(2)", **tree_120_elbow())
+    yield block(
+        "treeexpander > expander",
+        **step,
+        min_height="14px",
+        _gtk_icon_source="none",
+        **tree_120_branch_box(collapsed=True),
+    )
+    yield block("treeexpander > expander:checked", **tree_120_branch_box(collapsed=False))
+    yield block(
+        "treeexpander > label",
+        margin="0 0 0 -3px",
+        padding="0 2px 0 8px",
+        **{"--tree-selection": "transparent"},
+        **tree_120_label(leaf=False),
+    )
+    yield block("treeexpander > indent + label", **tree_120_label(leaf=True))
+    yield block("row:selected > treeexpander > label", **{"--tree-selection": FACE})
+    yield block(
+        "listview:focus-within > row:selected > treeexpander > label",
+        color="#ffffff",
+        **{"--tree-selection": SELECTION},
+    )
+
+
+# Colours at the device-row edges of the header's three shaded rows, as for the status bar.
+TABLE_120_SHADE_EDGES = (FACE, "#D8D3C2", "#D4D1C2", "#C2BDAE")
+TABLE_120_HOT_EDGES = ("#F9A900", "#F9B93E", "#F9C654", "#E3911F")
+TABLE_120_SEPARATOR = ("#C7C5B2", "#ffffff")
+TABLE_120_PRESSED = "#DEDFD8"
+TABLE_120_HEADER_ROWS = 24
+
+
+def table_120_header_band(edges, left, width):
+    """The header's face over 21 device rows and its three shaded rows, from a left offset."""
+    top, face = 2 * DEVICE_STROKE, (TABLE_120_HEADER_ROWS - 3) * DEVICE_STROKE
+    return [
+        (device_row_gradient(edges), f"{left:g}px {top + face:g}px", f"{width} {device_rows(edges):g}px"),
+        (solid(FACE), f"{left:g}px {top:g}px", f"{width} {face:g}px"),
+    ]
+
+
+def table_120_column_end():
+    """A dark and a white device column closing a header button, three rows clear of the header's top."""
+    top, height = f"{3 * DEVICE_STROKE:g}px", f"{17 * DEVICE_STROKE:g}px"
+    dark, light = TABLE_120_SEPARATOR
+    return [
+        (solid(dark), f"{far(DEVICE_STROKE)} {top}", f"{DEVICE_STROKE}px {height}"),
+        (solid(light), f"{far()} {top}", f"{DEVICE_STROKE}px {height}"),
+    ]
+
+
+def device_table_rules():
+    """XP's report list: the field box holds a white ring, then a header band across its whole width, which the view
+    paints itself because its header is only as wide as the columns. A header button is flat and ends in a separator."""
+    bare = dict(border="none", box_shadow="none", outline="none", border_radius="0")
+    inside = 2 * DEVICE_STROKE
+    band = table_120_header_band(TABLE_120_SHADE_EDGES, inside, far(2 * inside))
+    hot = (
+        device_row_gradient(TABLE_120_HOT_EDGES),
+        f"0 {(TABLE_120_HEADER_ROWS - 3) * DEVICE_STROKE:g}px",
+        f"{far(2 * DEVICE_STROKE)} {device_rows(TABLE_120_HOT_EDGES):g}px",
+    )
+    pressed = (solid(TABLE_120_PRESSED), "0 0", f"{far()} {far(0, DEVICE_OVERHANG_Y)}")
+    yield block("columnview.view", padding="2px", **device_box([FIELD_BORDER, "#ffffff"], "#ffffff", marks=band))
+    yield block("columnview > header", background="none", **bare)
+    yield block(
+        "columnview > header > button", min_height="19px", padding="0 7px", **bare, **layered(table_120_column_end())
+    )
+    yield block("columnview > header > button:hover", **layered([*table_120_column_end(), hot]))
+    yield block("columnview > header > button:active", **layered([*table_120_column_end(), pressed]))
+    yield block("columnview > listview.view", padding="0", background="none")
+    yield block("columnview > listview.view > row", min_height="13px")
+    yield block("columnview > listview.view > row > cell", padding="0 4px")
+
+
+def tab_120_corner(at, inside, edge):
+    fade, inner = DEVICE_STROKE / 4, TAB_120_CORNER - DEVICE_STROKE
+    stops = (
+        f"{inside} {inner - fade:g}px, {edge} {inner + fade:g}px, {edge} {TAB_120_CORNER - fade:g}px, "
+        f"transparent {TAB_120_CORNER + fade:g}px"
+    )
+    return f"radial-gradient(circle at {at}, {stops})"
+
+
+def tab_120_unselected(edge, *, left_border=True):
+    """A resting tab: 21 device rows from two under the header's top, round at the top corners, with a two-pixel
+    glow past its right border. The tab after a selected one has its left border under that tab."""
+    corner, tile = TAB_120_CORNER, f"{TAB_120_CORNER:g}px {TAB_120_CORNER:g}px"
+    top, sides, body, glow = "1.6px", "4px", "14.4px", 2 * DEVICE_STROKE
+    start = corner if left_border else 0
+    layers = [
+        (tab_120_corner("0 100%", "#ffffff", edge), f"{far(glow)} {top}", tile),
+        (solid(TAB_120_GLOW), f"{far()} {sides}", f"{glow:g}px {body}"),
+        (solid(edge), f"{start:g}px {top}", f"{far(start + corner + glow)} 0.8px"),
+        (solid(edge), f"{far(glow)} {sides}", f"0.8px {body}"),
+        (f"linear-gradient(to right, transparent, {TAB_120_SHADE})", f"{far(glow + 0.8)} 2.4px", "1.6px 16px"),
+        (solid("#ffffff"), f"{start:g}px 2.4px", f"{far(start + corner + glow)} 1.6px"),
+        (f"linear-gradient(to bottom, {TAB_120_FACE})", f"0 {sides}", f"{far(glow + 0.8)} {body}"),
+    ]
+    if left_border:
+        layers[:0] = [
+            (tab_120_corner("100% 100%", "#ffffff", edge), f"0 {top}", tile),
+            (solid(edge), f"0 {sides}", f"0.8px {body}"),
+        ]
+    return layered(layers)
+
+
+def tab_120_selected():
+    """The selected tab: an orange cap from the header's top over a white face that runs through the page's
+    top border."""
+    tile = f"{TAB_120_CORNER:g}px {TAB_120_CORNER:g}px"
+    return layered(
+        [
+            (tab_120_corner("100% 100%", "#FFC73C", "#E68B2C"), "0 0", tile),
+            (tab_120_corner("0 100%", "#FFC73C", "#E68B2C"), f"{far()} 0", tile),
+            (
+                f"linear-gradient(to bottom, {TAB_120_CAP})",
+                f"{TAB_120_CORNER:g}px 0",
+                f"{far(2 * TAB_120_CORNER)} 2.4px",
+            ),
+            (solid(TAB_120_FRAME), "0 2.4px", "0.8px 16px"),
+            (solid(TAB_120_FRAME), f"{far()} 2.4px", "0.8px 16px"),
+            (solid("#ffffff"), "0.8px 2.4px", f"{far(1.6)} 16.8px"),
+        ]
+    )
+
+
+def device_notebook_rules():
+    """XP's tabs on the device grid. The header is 25 device rows: the tabs, the page's top border and its first
+    row, so that every node starts on a whole pixel."""
+    header, tab = "notebook > header.top", "notebook > header.top > tabs > tab"
+    near_shadow, far_shadow = TAB_120_SHADOWS
+    yield block(
+        header,
+        **layered(
+            [
+                (solid(far_shadow), f"{far()} 18.4px", "0.8px 1.6px"),
+                (solid(near_shadow), f"{far(0.8)} 19.2px", "0.8px 0.8px"),
+                (solid(TAB_120_FRAME), "0 19.2px", "0.8px 0.8px"),
+                (solid(TAB_120_FRAME), f"{far(1.6)} 19.2px", "0.8px 0.8px"),
+                (solid(TAB_120_FRAME), "0 18.4px", f"{far(1.6)} 0.8px"),
+                (solid("#ffffff"), "0.8px 19.2px", f"{far(3.2)} 0.8px"),
+            ]
+        ),
+    )
+    resting = dict(min_height="20px", margin="0 -1px 0 0", padding="0 6px 0 4px")
+    following = dict(min_height="20px", margin="0", padding="0 5px 0 3px")
+    yield block(tab, **resting, **tab_120_unselected(TAB_120_EDGE))
+    yield block(f"{tab}:hover", **tab_120_unselected("#E68B2C"))
+    yield block(f"{tab}:first-child", margin_left="2px")
+    yield block(
+        f"{tab}:checked", min_height="20px", margin="0 -1px 0 -2px", padding="0 7px 0 6px", **tab_120_selected()
+    )
+    yield block(f"{tab}:checked + tab", **following, **tab_120_unselected(TAB_120_EDGE, left_border=False))
+    yield block(f"{tab}:checked + tab:hover", **tab_120_unselected("#E68B2C", left_border=False))
+    yield block(f"{tab}:first-child:checked", margin_left="0")
+    yield block(f"{tab}:checked label", padding="0 0 2px")
+    down = far(overhang=DEVICE_OVERHANG_Y)
+    yield block(
+        f"{header} + stack",
+        padding="0 1px 1px",
+        border="none",
+        **layered(
+            [
+                (solid(TAB_120_FRAME), "0 0", f"0.8px {far(1.6, DEVICE_OVERHANG_Y)}"),
+                (solid(TAB_120_FRAME), f"{far(1.6)} 0", f"0.8px {far(1.6, DEVICE_OVERHANG_Y)}"),
+                (solid(TAB_120_FRAME), f"0 {far(1.6, DEVICE_OVERHANG_Y)}", f"{far(1.6)} 0.8px"),
+                (solid(near_shadow), f"{far(0.8)} 0", f"0.8px {far(0.8, DEVICE_OVERHANG_Y)}"),
+                (solid(near_shadow), f"0.8px {far(0.8, DEVICE_OVERHANG_Y)}", f"{far(1.6)} 0.8px"),
+                (solid(far_shadow), f"{far()} 0", f"0.8px {down}"),
+                (solid(far_shadow), f"0 {down}", f"{far()} 0.8px"),
+                (solid("#ffffff"), f"{far(2.4)} 0", f"0.8px {far(2.4, DEVICE_OVERHANG_Y)}"),
+                (solid("#ffffff"), "0.8px 0", f"0.8px {far(2.4, DEVICE_OVERHANG_Y)}"),
+                (solid("#ffffff"), f"0.8px {far(2.4, DEVICE_OVERHANG_Y)}", f"{far(3.2)} 0.8px"),
+                (f"linear-gradient(to bottom, {TAB_120_PAGE})", "1.6px 0", f"{far(4.8)} {far(3.2, DEVICE_OVERHANG_Y)}"),
+            ]
+        ),
+    )
+
+
 def device_control_rules():
     inner_height = f"calc(100% - 1.6px - {DEVICE_OVERHANG_Y})"
     return [
@@ -1729,6 +2091,9 @@ def device_control_rules():
         *device_status_bar_rules(),
         *device_menu_bar_rules(),
         *device_toolbar_rules(),
+        *device_notebook_rules(),
+        *device_tree_rules(),
+        *device_table_rules(),
         *device_stacked_spin(),
         block("dropdown > button.toggle", padding="0 0 4px 3px", **device_box([FIELD_BORDER], "#ffffff")),
         block(

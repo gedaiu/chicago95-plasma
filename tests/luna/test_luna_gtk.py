@@ -77,15 +77,49 @@ def test_committed_theme_equals_generator_output(tmp_path):
     } == {path.relative_to(COMMITTED).as_posix(): path.read_bytes() for path in COMMITTED.rglob("*") if path.is_file()}
 
 
-@pytest.mark.parametrize("gtk3", (True, False))
-def test_120dpi_window_frame_bands_fit_inside_the_allocated_padding(gtk3):
+def test_120dpi_title_face_keeps_one_device_row_per_bitmap_row_and_stretches_after_the_tenth():
+    face = generator.title_120_svg("title-active")
+    stops = re.findall(r'<stop offset="([^"]+)" stop-color="([^"]+)"/>', face)
+    assert face.startswith('<svg xmlns="http://www.w3.org/2000/svg" width="8" height="36">')
+    assert stops[:2] == [("0.013889", "#0058EE"), ("0.041667", "#3F97FF")]
+    assert stops[8:10] == [("0.26389", "#0054E3"), ("0.45833", "#0055E5")]
+    assert stops[-1] == ("0.98611", "#0043CF")
+
+
+def test_120dpi_gtk4_title_bar_paints_the_device_row_face_under_its_side_shading():
+    css = generator.titlebar_block("title-active", "title-inactive", generator.INACTIVE_CAPTION, dpi=120)
+    assert re.findall(r'url\("\.\./caption/(title-[a-z]+\.svg)"\);\n  background-color', css) == [
+        "title-active.svg",
+        "title-inactive.svg",
+    ]
+    assert css.count("  background-size: auto, auto, 100% 28.8px;\n  background-repeat: no-repeat;\n") == 2
+
+
+def test_120dpi_gtk4_title_side_shading_is_measured_in_device_pixels_as_xp_does_not_scale_the_bitmap_ends():
+    css = generator.titlebar_block("title-active", "title-inactive", generator.INACTIVE_CAPTION, dpi=120)
+    assert "linear-gradient(to right, rgba(0, 5, 177, 0.78) 0px, rgba(0, 74, 218, 0.7) 2.4px, " in css
+    assert "rgba(22, 135, 250, 0.12) 22.4px, transparent 22.4px)" in css
+
+
+def test_120dpi_gtk4_title_bar_reaches_over_the_frame_sides():
+    css = generator.window_frame_css(False, 120)
+    restored = generator.restored_csd(False)
+    assert rule_bodies(css, f"{restored} headerbar.titlebar") == ["  padding: 1px 5px 2px 4px;\n  margin: 0 -3px;"]
+    assert rule_bodies(css, f"{restored} headerbar windowcontrols") == ["  transform: translateX(0.4px);"]
+    assert rule_bodies(css, f"{restored} headerbar.titlebar box.start") == ["  transform: translateX(1.6px);"]
+
+
+@pytest.mark.parametrize(("gtk3", "depths"), [(True, (3, 3, 3)), (False, (3.2, 3.2, 3))])
+def test_120dpi_window_frame_bands_fit_inside_the_allocated_padding(gtk3, depths):
+    side_bands, bottom_bands, bottom_padding = depths
     css = generator.window_frame_css(gtk3, 120)
     side, bottom = map(float, re.search(r"padding: 0 ([0-9.]+)px ([0-9.]+)px;", css).groups())
 
+    assert (side, bottom) == (side_bands, bottom_padding)
     for shadow in re.findall(r"box-shadow: ([^;]+);", css):
         bands = re.findall(r"inset (?:-?([0-9.]+)px 0|0 -?([0-9.]+)px) #", shadow)
-        assert max(float(horizontal) for horizontal, _ in bands if horizontal) == side
-        assert max(float(vertical) for _, vertical in bands if vertical) == bottom
+        assert max(float(horizontal) for horizontal, _ in bands if horizontal) == side_bands
+        assert max(float(vertical) for _, vertical in bands if vertical) == bottom_bands
 
 
 @pytest.mark.parametrize("version", ["3.0", "4.0"])
@@ -759,6 +793,94 @@ def test_120dpi_gtk4_toolbar_button_is_its_caption_plus_ten_device_pixels_and_at
     assert rule_bodies(rules, ".toolbar > button.text-below > box > label") == ["  margin-top: 2px;"]
 
 
+def test_120dpi_gtk4_selected_tab_grows_two_pixels_over_the_tab_before_it_and_keeps_its_caption_in_place():
+    rules = (COMMITTED / "controls-120dpi-gtk4.css").read_text()
+    tab = "notebook > header.top > tabs > tab"
+    (plain,) = rule_bodies(rules, tab)
+    (selected,) = rule_bodies(rules, f"{tab}:checked")
+    (following,) = rule_bodies(rules, f"{tab}:checked + tab")
+    assert plain.startswith("  min-height: 20px;\n  margin: 0 -1px 0 0;\n  padding: 0 6px 0 4px;\n")
+    assert selected.startswith("  min-height: 20px;\n  margin: 0 -1px 0 -2px;\n  padding: 0 7px 0 6px;\n")
+    assert following.startswith("  min-height: 20px;\n  margin: 0;\n  padding: 0 5px 0 3px;\n")
+    assert rule_bodies(rules, f"{tab}:first-child") == ["  margin-left: 2px;"]
+    assert rule_bodies(rules, f"{tab}:first-child:checked") == ["  margin-left: 0;"]
+    assert rule_bodies(rules, f"{tab}:checked label") == ["  padding: 0 0 2px;"]
+    for body in (rule_bodies(rules, "notebook > header.top")[0], plain, selected, following):
+        assert "  background-repeat: no-repeat;" in body
+
+
+def test_120dpi_gtk4_tab_page_draws_its_frame_bevel_and_two_pixel_shadow_as_device_layers():
+    rules = (COMMITTED / "controls-120dpi-gtk4.css").read_text()
+    (page,) = rule_bodies(rules, "notebook > header.top + stack")
+    assert page.startswith("  padding: 0 1px 1px;\n  border: none;\n")
+    assert "linear-gradient(to bottom, #ffffff, #fefcfd 6.25%, #f9faf8 27.1%," in page
+    assert "  background-repeat: no-repeat;" in page
+
+
+def test_120dpi_gtk4_tree_rows_are_fourteen_pixels_with_a_fifteen_pixel_indent_inside_a_field_box():
+    rules = (COMMITTED / "controls-120dpi-gtk4.css").read_text()
+    (view,) = rule_bodies(rules, "listview.view")
+    (row,) = rule_bodies(rules, "listview.view > row")
+    assert view.startswith("  padding: 2px 1px 1px;\n")
+    assert row.startswith("  min-height: 14px;\n  padding: 0;\n")
+    assert rule_bodies(rules, "treeexpander > indent") == ["  min-width: 15px;\n  -gtk-icon-size: 14px;"]
+
+
+def test_120dpi_gtk4_tree_branch_box_is_a_drawn_ring_with_a_minus_that_gains_a_plus_bar_when_collapsed():
+    rules = (COMMITTED / "controls-120dpi-gtk4.css").read_text()
+    (collapsed,) = rule_bodies(rules, "treeexpander > expander")
+    (expanded,) = rule_bodies(rules, "treeexpander > expander:checked")
+    bar = "linear-gradient(#000000, #000000)"
+    assert "  -gtk-icon-source: none;\n" in collapsed
+    assert (collapsed.count(bar), expanded.count(bar)) == (2, 1)
+    assert "linear-gradient(165deg, #ffffff 20%, #f7f7f7 45%, #c6baa5)" in expanded
+    assert expanded.count("radial-gradient(circle at ") == 4
+
+
+def test_120dpi_gtk4_tree_selection_is_the_label_alone_in_face_colour_until_the_view_has_the_focus():
+    rules = (COMMITTED / "controls-120dpi-gtk4.css").read_text()
+    (label,) = rule_bodies(rules, "treeexpander > label")
+    assert rule_bodies(rules, "listview.view > row > treeexpander") == [
+        "  background-color: #ffffff;\n  color: #000000;"
+    ]
+    assert label.startswith("  margin: 0 0 0 -3px;\n  padding: 0 2px 0 8px;\n  --tree-selection: transparent;\n")
+    assert "linear-gradient(var(--tree-selection), var(--tree-selection))" in label
+    assert rule_bodies(rules, "row:selected > treeexpander > label") == ["  --tree-selection: #ECE9D8;"]
+    assert rule_bodies(rules, "listview:focus-within > row:selected > treeexpander > label") == [
+        "  color: #ffffff;\n  --tree-selection: #316AC5;"
+    ]
+
+
+def test_120dpi_gtk4_tree_leaf_hangs_from_a_dotted_elbow_that_ends_in_its_label():
+    rules = (COMMITTED / "controls-120dpi-gtk4.css").read_text()
+    dots = "(to {}, #ACA899 0, #ACA899 0.8px, transparent 0.8px, transparent 1.6px)"
+    (elbow,) = rule_bodies(rules, "treeexpander > indent:nth-last-child(2)")
+    (label,) = rule_bodies(rules, "treeexpander > indent + label")
+    assert "repeating-linear-gradient" + dots.format("bottom") in elbow
+    assert "repeating-linear-gradient" + dots.format("right") in elbow
+    assert "repeating-linear-gradient" + dots.format("right") in label
+
+
+def test_120dpi_gtk4_table_paints_a_white_ring_and_the_header_band_across_its_whole_width():
+    rules = (COMMITTED / "controls-120dpi-gtk4.css").read_text()
+    (view,) = rule_bodies(rules, "columnview.view")
+    assert view.startswith("  padding: 2px;\n  border: none;\n")
+    assert "linear-gradient(to bottom, #ECE9D8 0px, #D8D3C2 0.8px, #D4D1C2 1.6px, #C2BDAE 2.4px)" in view
+    assert rule_bodies(rules, "columnview > listview.view") == ["  padding: 0;\n  background: none;"]
+    assert rule_bodies(rules, "columnview > listview.view > row") == ["  min-height: 13px;"]
+    assert rule_bodies(rules, "columnview > listview.view > row > cell") == ["  padding: 0 4px;"]
+
+
+def test_120dpi_gtk4_table_header_button_is_flat_and_ends_in_a_dark_and_a_white_device_column():
+    rules = (COMMITTED / "controls-120dpi-gtk4.css").read_text()
+    (button,) = rule_bodies(rules, "columnview > header > button")
+    (hot,) = rule_bodies(rules, "columnview > header > button:hover")
+    assert button.startswith("  min-height: 19px;\n  padding: 0 7px;\n  border: none;\n  box-shadow: none;\n")
+    assert "  background-image: linear-gradient(#C7C5B2, #C7C5B2), linear-gradient(#ffffff, #ffffff);\n" in button
+    assert "  background-size: 0.8px 13.6px, 0.8px 13.6px;\n" in button
+    assert "linear-gradient(to bottom, #F9A900 0px, #F9B93E 0.8px, #F9C654 1.6px, #E3911F 2.4px)" in hot
+
+
 def test_120dpi_gtk4_radio_art_starts_on_the_indicator_first_pixel():
     rules = (COMMITTED / "controls-120dpi-gtk4.css").read_text()
     assert rule_bodies(rules, "checkbutton > radio") == ["  background-position: left top;"]
@@ -907,7 +1029,7 @@ def test_120dpi_gtk4_right_to_left_progress_mirrors_the_trough_and_runs_chunks_f
 @pytest.mark.parametrize("sheet", ["controls-120dpi-gtk4.css", "progress-120dpi-gtk4.css"])
 def test_120dpi_gtk4_round_corners_have_softened_edges(sheet):
     rings = re.findall(r"radial-gradient\(circle at [^,]+, ([^)]+)\)", (COMMITTED / sheet).read_text())
-    assert len(rings) == 4
+    assert rings
     for ring in rings:
         radii = [float(stop.rsplit(" ", 1)[1].removesuffix("px")) for stop in ring.split(", ")]
         assert radii == sorted(set(radii)), "two stops at one radius are a hard edge"

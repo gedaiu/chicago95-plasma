@@ -192,6 +192,232 @@ menubar > item > label {
   margin-top: 2px;
 }
 
+notebook > header.top {
+  background-color: transparent;
+  background-image: linear-gradient(#e4e2d4, #e4e2d4), linear-gradient(#d4ccbc, #d4ccbc), linear-gradient(#919B9C, #919B9C), linear-gradient(#919B9C, #919B9C), linear-gradient(#919B9C, #919B9C), linear-gradient(#ffffff, #ffffff);
+  background-position: calc(100% - 0px - var(--device-overhang-x, 0px)) 18.4px, calc(100% - 0.8px - var(--device-overhang-x, 0px)) 19.2px, 0 19.2px, calc(100% - 1.6px - var(--device-overhang-x, 0px)) 19.2px, 0 18.4px, 0.8px 19.2px;
+  background-size: 0.8px 1.6px, 0.8px 0.8px, 0.8px 0.8px, 0.8px 0.8px, calc(100% - 1.6px - var(--device-overhang-x, 0px)) 0.8px, calc(100% - 3.2px - var(--device-overhang-x, 0px)) 0.8px;
+  background-repeat: no-repeat;
+}
+
+notebook > header.top > tabs > tab {
+  min-height: 20px;
+  margin: 0 -1px 0 0;
+  padding: 0 6px 0 4px;
+  background-color: transparent;
+  background-image: radial-gradient(circle at 100% 100%, #ffffff 1.4px, #91A7B4 1.8px, #91A7B4 2.2px, transparent 2.6px), linear-gradient(#91A7B4, #91A7B4), radial-gradient(circle at 0 100%, #ffffff 1.4px, #91A7B4 1.8px, #91A7B4 2.2px, transparent 2.6px), linear-gradient(#f4eedc, #f4eedc), linear-gradient(#91A7B4, #91A7B4), linear-gradient(#91A7B4, #91A7B4), linear-gradient(to right, transparent, rgba(0, 0, 0, 0.05)), linear-gradient(#ffffff, #ffffff), linear-gradient(to bottom, #ffffff 0.4px, #fffafd 1.2px, #fdf9f5 2px, #f5f5f4 2.8px, #f4f4f1 6.8px, #f4f2ed 7.6px, #f3f1ec 13.2px, #ece9e4 14px);
+  background-position: 0 1.6px, 0 4px, calc(100% - 1.6px - var(--device-overhang-x, 0px)) 1.6px, calc(100% - 0px - var(--device-overhang-x, 0px)) 4px, 2.4px 1.6px, calc(100% - 1.6px - var(--device-overhang-x, 0px)) 4px, calc(100% - 2.4px - var(--device-overhang-x, 0px)) 2.4px, 2.4px 2.4px, 0 4px;
+  background-size: 2.4px 2.4px, 0.8px 14.4px, 2.4px 2.4px, 1.6px 14.4px, calc(100% - 6.4px - var(--device-overhang-x, 0px)) 0.8px, 0.8px 14.4px, 1.6px 16px, calc(100% - 6.4px - var(--device-overhang-x, 0px)) 1.6px, calc(100% - 2.4px - var(--device-overhang-x, 0px)) 14.4px;
+  background-repeat: no-repeat;
+}
+
+notebook > header.top > tabs > tab:hover {
+  background-color: transparent;
+  background-image: radial-gradient(circle at 100% 100%, #ffffff 1.4px, #E68B2C 1.8px, #E68B2C 2.2px, transparent 2.6px), linear-gradient(#E68B2C, #E68B2C), radial-gradient(circle at 0 100%, #ffffff 1.4px, #E68B2C 1.8px, #E68B2C 2.2px, transparent 2.6px), linear-gradient(#f4eedc, #f4eedc), linear-gradient(#E68B2C, #E68B2C), linear-gradient(#E68B2C, #E68B2C), linear-gradient(to right, transparent, rgba(0, 0, 0, 0.05)), linear-gradient(#ffffff, #ffffff), linear-gradient(to bottom, #ffffff 0.4px, #fffafd 1.2px, #fdf9f5 2px, #f5f5f4 2.8px, #f4f4f1 6.8px, #f4f2ed 7.6px, #f3f1ec 13.2px, #ece9e4 14px);
+  background-position: 0 1.6px, 0 4px, calc(100% - 1.6px - var(--device-overhang-x, 0px)) 1.6px, calc(100% - 0px - var(--device-overhang-x, 0px)) 4px, 2.4px 1.6px, calc(100% - 1.6px - var(--device-overhang-x, 0px)) 4px, calc(100% - 2.4px - var(--device-overhang-x, 0px)) 2.4px, 2.4px 2.4px, 0 4px;
+  background-size: 2.4px 2.4px, 0.8px 14.4px, 2.4px 2.4px, 1.6px 14.4px, calc(100% - 6.4px - var(--device-overhang-x, 0px)) 0.8px, 0.8px 14.4px, 1.6px 16px, calc(100% - 6.4px - var(--device-overhang-x, 0px)) 1.6px, calc(100% - 2.4px - var(--device-overhang-x, 0px)) 14.4px;
+  background-repeat: no-repeat;
+}
+
+notebook > header.top > tabs > tab:first-child {
+  margin-left: 2px;
+}
+
+notebook > header.top > tabs > tab:checked {
+  min-height: 20px;
+  margin: 0 -1px 0 -2px;
+  padding: 0 7px 0 6px;
+  background-color: transparent;
+  background-image: radial-gradient(circle at 100% 100%, #FFC73C 1.4px, #E68B2C 1.8px, #E68B2C 2.2px, transparent 2.6px), radial-gradient(circle at 0 100%, #FFC73C 1.4px, #E68B2C 1.8px, #E68B2C 2.2px, transparent 2.6px), linear-gradient(to bottom, #d0481c 0, #fcce3c 0.8px, #fcc63c 1.6px, #fcc63c 2.4px), linear-gradient(#919B9C, #919B9C), linear-gradient(#919B9C, #919B9C), linear-gradient(#ffffff, #ffffff);
+  background-position: 0 0, calc(100% - 0px - var(--device-overhang-x, 0px)) 0, 2.4px 0, 0 2.4px, calc(100% - 0px - var(--device-overhang-x, 0px)) 2.4px, 0.8px 2.4px;
+  background-size: 2.4px 2.4px, 2.4px 2.4px, calc(100% - 4.8px - var(--device-overhang-x, 0px)) 2.4px, 0.8px 16px, 0.8px 16px, calc(100% - 1.6px - var(--device-overhang-x, 0px)) 16.8px;
+  background-repeat: no-repeat;
+}
+
+notebook > header.top > tabs > tab:checked + tab {
+  min-height: 20px;
+  margin: 0;
+  padding: 0 5px 0 3px;
+  background-color: transparent;
+  background-image: radial-gradient(circle at 0 100%, #ffffff 1.4px, #91A7B4 1.8px, #91A7B4 2.2px, transparent 2.6px), linear-gradient(#f4eedc, #f4eedc), linear-gradient(#91A7B4, #91A7B4), linear-gradient(#91A7B4, #91A7B4), linear-gradient(to right, transparent, rgba(0, 0, 0, 0.05)), linear-gradient(#ffffff, #ffffff), linear-gradient(to bottom, #ffffff 0.4px, #fffafd 1.2px, #fdf9f5 2px, #f5f5f4 2.8px, #f4f4f1 6.8px, #f4f2ed 7.6px, #f3f1ec 13.2px, #ece9e4 14px);
+  background-position: calc(100% - 1.6px - var(--device-overhang-x, 0px)) 1.6px, calc(100% - 0px - var(--device-overhang-x, 0px)) 4px, 0px 1.6px, calc(100% - 1.6px - var(--device-overhang-x, 0px)) 4px, calc(100% - 2.4px - var(--device-overhang-x, 0px)) 2.4px, 0px 2.4px, 0 4px;
+  background-size: 2.4px 2.4px, 1.6px 14.4px, calc(100% - 4px - var(--device-overhang-x, 0px)) 0.8px, 0.8px 14.4px, 1.6px 16px, calc(100% - 4px - var(--device-overhang-x, 0px)) 1.6px, calc(100% - 2.4px - var(--device-overhang-x, 0px)) 14.4px;
+  background-repeat: no-repeat;
+}
+
+notebook > header.top > tabs > tab:checked + tab:hover {
+  background-color: transparent;
+  background-image: radial-gradient(circle at 0 100%, #ffffff 1.4px, #E68B2C 1.8px, #E68B2C 2.2px, transparent 2.6px), linear-gradient(#f4eedc, #f4eedc), linear-gradient(#E68B2C, #E68B2C), linear-gradient(#E68B2C, #E68B2C), linear-gradient(to right, transparent, rgba(0, 0, 0, 0.05)), linear-gradient(#ffffff, #ffffff), linear-gradient(to bottom, #ffffff 0.4px, #fffafd 1.2px, #fdf9f5 2px, #f5f5f4 2.8px, #f4f4f1 6.8px, #f4f2ed 7.6px, #f3f1ec 13.2px, #ece9e4 14px);
+  background-position: calc(100% - 1.6px - var(--device-overhang-x, 0px)) 1.6px, calc(100% - 0px - var(--device-overhang-x, 0px)) 4px, 0px 1.6px, calc(100% - 1.6px - var(--device-overhang-x, 0px)) 4px, calc(100% - 2.4px - var(--device-overhang-x, 0px)) 2.4px, 0px 2.4px, 0 4px;
+  background-size: 2.4px 2.4px, 1.6px 14.4px, calc(100% - 4px - var(--device-overhang-x, 0px)) 0.8px, 0.8px 14.4px, 1.6px 16px, calc(100% - 4px - var(--device-overhang-x, 0px)) 1.6px, calc(100% - 2.4px - var(--device-overhang-x, 0px)) 14.4px;
+  background-repeat: no-repeat;
+}
+
+notebook > header.top > tabs > tab:first-child:checked {
+  margin-left: 0;
+}
+
+notebook > header.top > tabs > tab:checked label {
+  padding: 0 0 2px;
+}
+
+notebook > header.top + stack {
+  padding: 0 1px 1px;
+  border: none;
+  background-color: transparent;
+  background-image: linear-gradient(#919B9C, #919B9C), linear-gradient(#919B9C, #919B9C), linear-gradient(#919B9C, #919B9C), linear-gradient(#d4ccbc, #d4ccbc), linear-gradient(#d4ccbc, #d4ccbc), linear-gradient(#e4e2d4, #e4e2d4), linear-gradient(#e4e2d4, #e4e2d4), linear-gradient(#ffffff, #ffffff), linear-gradient(#ffffff, #ffffff), linear-gradient(#ffffff, #ffffff), linear-gradient(to bottom, #ffffff, #fefcfd 6.25%, #f9faf8 27.1%, #f8f7f6 33.3%, #f6f5f0 52.1%, #f6f4ee 54.2%, #f5f2ec 56.5%, #f5f2ec);
+  background-position: 0 0, calc(100% - 1.6px - var(--device-overhang-x, 0px)) 0, 0 calc(100% - 1.6px - var(--device-overhang-y, 0px)), calc(100% - 0.8px - var(--device-overhang-x, 0px)) 0, 0.8px calc(100% - 0.8px - var(--device-overhang-y, 0px)), calc(100% - 0px - var(--device-overhang-x, 0px)) 0, 0 calc(100% - 0px - var(--device-overhang-y, 0px)), calc(100% - 2.4px - var(--device-overhang-x, 0px)) 0, 0.8px 0, 0.8px calc(100% - 2.4px - var(--device-overhang-y, 0px)), 1.6px 0;
+  background-size: 0.8px calc(100% - 1.6px - var(--device-overhang-y, 0px)), 0.8px calc(100% - 1.6px - var(--device-overhang-y, 0px)), calc(100% - 1.6px - var(--device-overhang-x, 0px)) 0.8px, 0.8px calc(100% - 0.8px - var(--device-overhang-y, 0px)), calc(100% - 1.6px - var(--device-overhang-x, 0px)) 0.8px, 0.8px calc(100% - 0px - var(--device-overhang-y, 0px)), calc(100% - 0px - var(--device-overhang-x, 0px)) 0.8px, 0.8px calc(100% - 2.4px - var(--device-overhang-y, 0px)), 0.8px calc(100% - 2.4px - var(--device-overhang-y, 0px)), calc(100% - 3.2px - var(--device-overhang-x, 0px)) 0.8px, calc(100% - 4.8px - var(--device-overhang-x, 0px)) calc(100% - 3.2px - var(--device-overhang-y, 0px));
+  background-repeat: no-repeat;
+}
+
+listview.view {
+  padding: 2px 1px 1px;
+  border: none;
+  box-shadow: none;
+  background-color: transparent;
+  background-image: linear-gradient(#7F9DB9, #7F9DB9), linear-gradient(#7F9DB9, #7F9DB9), linear-gradient(#7F9DB9, #7F9DB9), linear-gradient(#7F9DB9, #7F9DB9), linear-gradient(#ffffff, #ffffff);
+  background-position: 0px 0px, 0px calc(100% - 0px - var(--device-overhang-y, 0px)), 0px 0px, calc(100% - 0px - var(--device-overhang-x, 0px)) 0px, 0.8px 0.8px;
+  background-size: calc(100% - 0px - var(--device-overhang-x, 0px)) 0.8px, calc(100% - 0px - var(--device-overhang-x, 0px)) 0.8px, 0.8px calc(100% - 0px - var(--device-overhang-y, 0px)), 0.8px calc(100% - 0px - var(--device-overhang-y, 0px)), calc(100% - 1.6px - var(--device-overhang-x, 0px)) calc(100% - 1.6px - var(--device-overhang-y, 0px));
+  background-repeat: no-repeat;
+}
+
+listview.view > row {
+  min-height: 14px;
+  padding: 0;
+  border: none;
+  box-shadow: none;
+  outline: none;
+}
+
+listview.view > row > treeexpander {
+  background-color: #ffffff;
+  color: #000000;
+}
+
+treeexpander > indent {
+  min-width: 15px;
+  -gtk-icon-size: 14px;
+}
+
+treeexpander > indent:nth-last-child(2) {
+  background-color: transparent;
+  background-image: repeating-linear-gradient(to bottom, #ACA899 0, #ACA899 0.8px, transparent 0.8px, transparent 1.6px), repeating-linear-gradient(to right, #ACA899 0, #ACA899 0.8px, transparent 0.8px, transparent 1.6px);
+  background-position: 10.4px 0, 10.4px 8px;
+  background-size: 0.8px 8.8px, calc(100% - 10.4px - var(--device-overhang-x, 0px)) 0.8px;
+  background-repeat: no-repeat;
+}
+
+treeexpander > expander {
+  min-width: 15px;
+  -gtk-icon-size: 14px;
+  min-height: 14px;
+  -gtk-icon-source: none;
+  background-color: transparent;
+  background-image: linear-gradient(#000000, #000000), linear-gradient(#000000, #000000), radial-gradient(circle at 100% 100%, transparent -0.2px, #7898B5 0.2px, #7898B5 0.6px, transparent 1px), radial-gradient(circle at 0 100%, transparent -0.2px, #7898B5 0.2px, #7898B5 0.6px, transparent 1px), radial-gradient(circle at 100% 0, transparent -0.2px, #7898B5 0.2px, #7898B5 0.6px, transparent 1px), radial-gradient(circle at 0 0, transparent -0.2px, #7898B5 0.2px, #7898B5 0.6px, transparent 1px), linear-gradient(#7898B5, #7898B5), linear-gradient(#7898B5, #7898B5), linear-gradient(#7898B5, #7898B5), linear-gradient(#7898B5, #7898B5), linear-gradient(165deg, #ffffff 20%, #f7f7f7 45%, #c6baa5), linear-gradient(#ACA899, #ACA899);
+  background-position: 8.8px 8px, 10.4px 6.4px, 7.2px 4.8px, 13.6px 4.8px, 7.2px 11.2px, 13.6px 11.2px, 8px 4.8px, 8px 11.2px, 7.2px 5.6px, 13.6px 5.6px, 8px 5.6px, 5.6px 8px;
+  background-size: 4px 0.8px, 0.8px 4px, 0.8px 0.8px, 0.8px 0.8px, 0.8px 0.8px, 0.8px 0.8px, 5.6px 0.8px, 5.6px 0.8px, 0.8px 5.6px, 0.8px 5.6px, 5.6px 5.6px, 0.8px 0.8px;
+  background-repeat: no-repeat;
+}
+
+treeexpander > expander:checked {
+  background-color: transparent;
+  background-image: linear-gradient(#000000, #000000), radial-gradient(circle at 100% 100%, transparent -0.2px, #7898B5 0.2px, #7898B5 0.6px, transparent 1px), radial-gradient(circle at 0 100%, transparent -0.2px, #7898B5 0.2px, #7898B5 0.6px, transparent 1px), radial-gradient(circle at 100% 0, transparent -0.2px, #7898B5 0.2px, #7898B5 0.6px, transparent 1px), radial-gradient(circle at 0 0, transparent -0.2px, #7898B5 0.2px, #7898B5 0.6px, transparent 1px), linear-gradient(#7898B5, #7898B5), linear-gradient(#7898B5, #7898B5), linear-gradient(#7898B5, #7898B5), linear-gradient(#7898B5, #7898B5), linear-gradient(165deg, #ffffff 20%, #f7f7f7 45%, #c6baa5), linear-gradient(#ACA899, #ACA899);
+  background-position: 8.8px 8px, 7.2px 4.8px, 13.6px 4.8px, 7.2px 11.2px, 13.6px 11.2px, 8px 4.8px, 8px 11.2px, 7.2px 5.6px, 13.6px 5.6px, 8px 5.6px, 5.6px 8px;
+  background-size: 4px 0.8px, 0.8px 0.8px, 0.8px 0.8px, 0.8px 0.8px, 0.8px 0.8px, 5.6px 0.8px, 5.6px 0.8px, 0.8px 5.6px, 0.8px 5.6px, 5.6px 5.6px, 0.8px 0.8px;
+  background-repeat: no-repeat;
+}
+
+treeexpander > label {
+  margin: 0 0 0 -3px;
+  padding: 0 2px 0 8px;
+  --tree-selection: transparent;
+  background-color: transparent;
+  background-image: linear-gradient(var(--tree-selection), var(--tree-selection));
+  background-position: 6.4px 0;
+  background-size: calc(100% - 6.4px - var(--device-overhang-x, 0px)) calc(100% - 0px - var(--device-overhang-y, 0px));
+  background-repeat: no-repeat;
+}
+
+treeexpander > indent + label {
+  background-color: transparent;
+  background-image: repeating-linear-gradient(to right, #ACA899 0, #ACA899 0.8px, transparent 0.8px, transparent 1.6px), linear-gradient(var(--tree-selection), var(--tree-selection));
+  background-position: 3.2px 8px, 6.4px 0;
+  background-size: 2.4px 0.8px, calc(100% - 6.4px - var(--device-overhang-x, 0px)) calc(100% - 0px - var(--device-overhang-y, 0px));
+  background-repeat: no-repeat;
+}
+
+row:selected > treeexpander > label {
+  --tree-selection: #ECE9D8;
+}
+
+listview:focus-within > row:selected > treeexpander > label {
+  color: #ffffff;
+  --tree-selection: #316AC5;
+}
+
+columnview.view {
+  padding: 2px;
+  border: none;
+  box-shadow: none;
+  background-color: transparent;
+  background-image: linear-gradient(to bottom, #ECE9D8 0px, #D8D3C2 0.8px, #D4D1C2 1.6px, #C2BDAE 2.4px), linear-gradient(#ECE9D8, #ECE9D8), linear-gradient(#7F9DB9, #7F9DB9), linear-gradient(#7F9DB9, #7F9DB9), linear-gradient(#7F9DB9, #7F9DB9), linear-gradient(#7F9DB9, #7F9DB9), linear-gradient(#ffffff, #ffffff), linear-gradient(#ffffff, #ffffff), linear-gradient(#ffffff, #ffffff), linear-gradient(#ffffff, #ffffff), linear-gradient(#ffffff, #ffffff);
+  background-position: 1.6px 18.4px, 1.6px 1.6px, 0px 0px, 0px calc(100% - 0px - var(--device-overhang-y, 0px)), 0px 0px, calc(100% - 0px - var(--device-overhang-x, 0px)) 0px, 0.8px 0.8px, 0.8px calc(100% - 0.8px - var(--device-overhang-y, 0px)), 0.8px 0.8px, calc(100% - 0.8px - var(--device-overhang-x, 0px)) 0.8px, 1.6px 1.6px;
+  background-size: calc(100% - 3.2px - var(--device-overhang-x, 0px)) 2.4px, calc(100% - 3.2px - var(--device-overhang-x, 0px)) 16.8px, calc(100% - 0px - var(--device-overhang-x, 0px)) 0.8px, calc(100% - 0px - var(--device-overhang-x, 0px)) 0.8px, 0.8px calc(100% - 0px - var(--device-overhang-y, 0px)), 0.8px calc(100% - 0px - var(--device-overhang-y, 0px)), calc(100% - 1.6px - var(--device-overhang-x, 0px)) 0.8px, calc(100% - 1.6px - var(--device-overhang-x, 0px)) 0.8px, 0.8px calc(100% - 1.6px - var(--device-overhang-y, 0px)), 0.8px calc(100% - 1.6px - var(--device-overhang-y, 0px)), calc(100% - 3.2px - var(--device-overhang-x, 0px)) calc(100% - 3.2px - var(--device-overhang-y, 0px));
+  background-repeat: no-repeat;
+}
+
+columnview > header {
+  background: none;
+  border: none;
+  box-shadow: none;
+  outline: none;
+  border-radius: 0;
+}
+
+columnview > header > button {
+  min-height: 19px;
+  padding: 0 7px;
+  border: none;
+  box-shadow: none;
+  outline: none;
+  border-radius: 0;
+  background-color: transparent;
+  background-image: linear-gradient(#C7C5B2, #C7C5B2), linear-gradient(#ffffff, #ffffff);
+  background-position: calc(100% - 0.8px - var(--device-overhang-x, 0px)) 2.4px, calc(100% - 0px - var(--device-overhang-x, 0px)) 2.4px;
+  background-size: 0.8px 13.6px, 0.8px 13.6px;
+  background-repeat: no-repeat;
+}
+
+columnview > header > button:hover {
+  background-color: transparent;
+  background-image: linear-gradient(#C7C5B2, #C7C5B2), linear-gradient(#ffffff, #ffffff), linear-gradient(to bottom, #F9A900 0px, #F9B93E 0.8px, #F9C654 1.6px, #E3911F 2.4px);
+  background-position: calc(100% - 0.8px - var(--device-overhang-x, 0px)) 2.4px, calc(100% - 0px - var(--device-overhang-x, 0px)) 2.4px, 0 16.8px;
+  background-size: 0.8px 13.6px, 0.8px 13.6px, calc(100% - 1.6px - var(--device-overhang-x, 0px)) 2.4px;
+  background-repeat: no-repeat;
+}
+
+columnview > header > button:active {
+  background-color: transparent;
+  background-image: linear-gradient(#C7C5B2, #C7C5B2), linear-gradient(#ffffff, #ffffff), linear-gradient(#DEDFD8, #DEDFD8);
+  background-position: calc(100% - 0.8px - var(--device-overhang-x, 0px)) 2.4px, calc(100% - 0px - var(--device-overhang-x, 0px)) 2.4px, 0 0;
+  background-size: 0.8px 13.6px, 0.8px 13.6px, calc(100% - 0px - var(--device-overhang-x, 0px)) calc(100% - 0px - var(--device-overhang-y, 0px));
+  background-repeat: no-repeat;
+}
+
+columnview > listview.view {
+  padding: 0;
+  background: none;
+}
+
+columnview > listview.view > row {
+  min-height: 13px;
+}
+
+columnview > listview.view > row > cell {
+  padding: 0 4px;
+}
+
 box.chicago95-stacked-spin {
   border: none;
   box-shadow: none;
