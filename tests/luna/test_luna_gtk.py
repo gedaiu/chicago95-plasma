@@ -88,7 +88,7 @@ def test_120dpi_title_face_keeps_one_device_row_per_bitmap_row_and_stretches_aft
 
 def test_120dpi_gtk4_title_bar_paints_the_device_row_face_under_its_side_shading():
     css = generator.titlebar_block("title-active", "title-inactive", generator.INACTIVE_CAPTION, dpi=120)
-    assert re.findall(r'url\("\.\./caption/(title-[a-z]+\.svg)"\);\n  background-color', css) == [
+    assert re.findall(r'url\("\.\./caption/(title-[a-z]+\.svg)"\);\n  background-color: transparent;', css) == [
         "title-active.svg",
         "title-inactive.svg",
     ]
@@ -105,8 +105,8 @@ def test_120dpi_gtk4_title_bar_reaches_over_the_frame_sides():
     css = generator.window_frame_css(False, 120)
     restored = generator.restored_csd(False)
     assert rule_bodies(css, f"{restored} headerbar.titlebar") == ["  padding: 1px 5px 2px 4px;\n  margin: 0 -3px;"]
-    assert rule_bodies(css, f"{restored} headerbar windowcontrols") == ["  transform: translateX(0.4px);"]
-    assert rule_bodies(css, f"{restored} headerbar.titlebar box.start") == ["  transform: translateX(1.6px);"]
+    assert rule_bodies(css, f"{restored} headerbar windowcontrols") == ["  transform: translate(0.4px, 1.6px);"]
+    assert rule_bodies(css, f"{restored} headerbar.titlebar box.start") == ["  transform: translate(1.6px, 1.6px);"]
 
 
 @pytest.mark.parametrize(("gtk3", "depths"), [(True, (3, 3, 3)), (False, (3.2, 3.2, 3))])
@@ -465,7 +465,8 @@ def test_all_gtk_control_assets_are_referenced_vectors(version):
 
     assets = COMMITTED / f"gtk-{version}" / "assets"
     shipped = {p.name for p in assets.iterdir()}
-    referenced = set(re.findall(r'url\("assets/([^"]+)"\)', css(version)))
+    sheets = css(version) + ((COMMITTED / "controls-120dpi-gtk4.css").read_text() if version == "4.0" else "")
+    referenced = set(re.findall(r'url\("assets/([^"]+)"\)', sheets))
     assert shipped == referenced
     for name in shipped:
         assert name.endswith(".svg")
@@ -756,13 +757,23 @@ def test_120dpi_gtk4_text_view_is_a_field_box_two_pixels_around_its_text(state, 
 
 def test_120dpi_gtk4_status_bar_shades_its_top_four_and_bottom_nine_device_rows_under_a_left_highlight():
     rules = (COMMITTED / "controls-120dpi-gtk4.css").read_text()
+    glow = (
+        "linear-gradient(to right, rgba(238, 240, 234, 0.3), rgba(238, 240, 234, 0.16) 4px, "
+        "rgba(238, 240, 234, 0.14) 20px, rgba(238, 240, 234, 0) 32px)"
+    )
     assert rule_bodies(rules, ".statusbar, statusbar > box, statusbar > frame") == [
         "  background-image: linear-gradient(to right, #eef0ea, rgba(238, 240, 234, 0.44) 23.2px, "
-        "rgba(238, 240, 234, 0) 32.8px), linear-gradient(to bottom, #84786b 0px, #a9ada2 0.8px, #c8ccbf 1.6px, "
+        f"rgba(238, 240, 234, 0) 32.8px), {glow}, {glow}, "
+        "linear-gradient(to left, rgba(236, 233, 176, 0.12), rgba(236, 233, 176, 0.12) 8.8px, "
+        "rgba(236, 233, 176, 0) 10.4px), "
+        "linear-gradient(to bottom, #84786b 0px, #a9ada2 0.8px, #c8ccbf 1.6px, "
         "#e5e0cb 2.4px, #ECE9D8 3.2px), linear-gradient(to bottom, #eeead6 0px, #edebd6 0.8px, #ecead6 1.6px, "
         "#eae7d5 2.4px, #e7e6d3 3.2px, #e4e4ce 4px, #e0ddc8 4.8px, #ddd5c5 5.6px, #dad8c7 6.4px, #d7e1ca 7.2px);\n"
-        "  background-size: 32.8px calc(100% - 8px - var(--device-overhang-y, 0px)), 100% 3.2px, 100% 7.2px;\n"
-        "  background-position: left 3.2px, left top, left calc(100% - var(--device-overhang-y, 0px));\n"
+        "  background-size: 32.8px calc(100% - 8px - var(--device-overhang-y, 0px)), 32px 3.2px, 32px 4.8px, "
+        "10.4px calc(100% - 8px - var(--device-overhang-y, 0px)), 100% 3.2px, 100% 7.2px;\n"
+        "  background-position: left 3.2px, left top, left calc(100% - var(--device-overhang-y, 0px)), "
+        "calc(100% - var(--device-overhang-x, 0px)) 3.2px, left top, "
+        "left calc(100% - var(--device-overhang-y, 0px));\n"
         "  background-repeat: no-repeat;"
     ]
 
@@ -932,7 +943,9 @@ def test_120dpi_gtk4_dropdown_holds_a_19_by_20_device_pixel_arrow_button_inside_
     assert "  padding: 0 0 4px 3px;\n" in field
     assert "linear-gradient(#7F9DB9, #7F9DB9), " * 4 + "linear-gradient(#ffffff, #ffffff);" in field
     assert rule_bodies(rules, "dropdown > button.toggle > box > arrow") == [
-        "  min-width: 17px;\n  margin: 0 0 -4px;\n  background-position: 0 1.6px;\n  background-size: 15.2px 16px;"
+        "  min-width: 17px;\n  margin: 0 0 -4px;\n"
+        '  background-image: url("assets/combo-rest.svg");\n'
+        "  background-position: 0 1.6px;\n  background-size: 15.2px 16px;"
     ]
     assert rule_bodies(rules, "dropdown > button > box > stack > row") == ["  padding: 0;"]
 
@@ -962,16 +975,57 @@ def test_120dpi_gtk4_stacked_spin_box_holds_two_19_by_13_device_pixel_buttons():
         "  min-height: 13px;\n  padding: 2px 3px 9px 2px;"
     ]
     assert rule_bodies(rules, "box.chicago95-stacked-spin > box > button.up") == [
-        '  background-image: url("assets/stepper-up.svg");\n  background-position: 0 1.6px;'
+        '  background-image: url("assets/spin-up.svg");\n  background-position: 0 1.6px;'
     ]
     assert rule_bodies(rules, "box.chicago95-stacked-spin > box > button.down") == [
-        '  background-image: url("assets/stepper-down.svg");\n  background-position: 0 0;'
+        '  background-image: url("assets/spin-down.svg");\n  background-position: 0 0;'
+    ]
+    assert rule_bodies(rules, "box.chicago95-stacked-spin > box > button.down:disabled") == [
+        '  background-image: url("assets/spin-down-disabled.svg");'
     ]
     assert (
         "  min-width: 17px;\n  min-height: 12px;\n"
         in rule_bodies(rules, "box.chicago95-stacked-spin > box > button")[0]
     )
     assert "  background-size: 15.2px 10.4px;" in rule_bodies(rules, "box.chicago95-stacked-spin > box > button")[0]
+
+
+@pytest.mark.parametrize(("state", "ink"), [("normal", "#4D6185"), ("disabled", "#CAC9C2")])
+def test_120dpi_spin_plate_is_a_closed_outline_and_face_under_a_chevron_and_the_lower_half_is_turned_over(state, ink):
+    upper, lower = (generator.spin_120_svg(direction, state) for direction in ("up", "down"))
+    turned = ' transform="translate(0 14) scale(1 -1)"'
+    assert upper.startswith('<svg xmlns="http://www.w3.org/2000/svg" width="19" height="13">')
+    assert f'<path d="M9.5 5L13.5 9H10L9.5 8L9 9H5.5Z" fill="{ink}"/>' in upper
+    assert f'<path{turned} d="M9.5 5L13.5 9H10L9.5 8L9 9H5.5Z" fill="{ink}"/>' in lower
+    assert (upper.count("<path"), re.findall(r' d="[^"]+"', upper)[0][-2]) == (3, "Z")
+    assert "crispEdges" not in upper + lower
+
+
+@pytest.mark.parametrize(("state", "ink"), [("rest", "#4D6185"), ("disabled", "#CAC9C2")])
+def test_120dpi_combo_plate_is_a_round_cornered_outline_and_face_under_a_two_pixel_thick_chevron(state, ink):
+    plate = generator.combo_120_svg(state)
+    assert plate.startswith('<svg xmlns="http://www.w3.org/2000/svg" width="19" height="20">')
+    assert f'<path d="M6.5 7L9.5 10L12.5 7L14 8.5L9.5 13L5 8.5Z" fill="{ink}"/>' in plate
+    assert plate.count("<rect") == 2
+    assert plate.count('x1="0" y1="0" x2="1" y2="1"') == 2
+    assert "crispEdges" not in plate
+
+
+@pytest.mark.parametrize(
+    ("state", "name"), [("", "rest"), (":hover", "hover"), (":checked", "pressed"), (":disabled", "disabled")]
+)
+def test_120dpi_gtk4_dropdown_arrow_is_the_device_pixel_plate_in_every_state(state, name):
+    rules = (COMMITTED / "controls-120dpi-gtk4.css").read_text()
+    assert f'  background-image: url("assets/combo-{name}.svg");' in (
+        rule_bodies(rules, f"dropdown > button.toggle{state} > box > arrow")[0].splitlines()
+    )
+
+
+def test_120dpi_gtk4_disabled_spin_box_keeps_a_white_compartment_around_its_plates():
+    rules = (COMMITTED / "controls-120dpi-gtk4.css").read_text()
+    field = rule_bodies(rules, "box.chicago95-stacked-spin:disabled")[0]
+    assert "  background-image: linear-gradient(#ffffff, #ffffff), linear-gradient(#7F9DB9, #7F9DB9), " in field
+    assert "  background-size: 16.8px calc(100% - 1.6px - var(--device-overhang-y, 0px)), " in field
 
 
 def test_120dpi_progress_chunk_is_a_smooth_ramp_at_any_resolution():

@@ -19,6 +19,8 @@ import shutil
 import subprocess
 import sys
 import tempfile
+import time
+import uuid
 from collections import namedtuple
 from pathlib import Path
 
@@ -404,6 +406,28 @@ def window_commands(work, applications, windows):
     return "\n".join(commands)
 
 
+def commands_with_home(home):
+    """The names of the running processes whose home is this folder."""
+    listing = subprocess.run(
+        ["pgrep", "--env", f"HOME={home}", "--list-name"], capture_output=True, text=True, check=False
+    )
+    return sorted(line.split(maxsplit=1)[1] for line in listing.stdout.splitlines())
+
+
+def run_reaping(command, *, env, log, cwd=None):
+    """Run command and stop whatever it leaves running. A private bus activates desktop services (the portal, the
+    secret service, gvfs and its discovery helper) that outlive it in sessions of their own and would pile up under
+    the user's service manager; each inherits the mark this run puts in its environment."""
+    mark = f"CHICAGO95_TEST_RUN={uuid.uuid4()}"
+    name, value = mark.split("=")
+    subprocess.run(command, env={**env, name: value}, cwd=cwd, stdout=log, stderr=subprocess.STDOUT, check=False)
+    # A dying service may still be starting a helper: ask until none carries the mark, then insist.
+    for signal_name in ["TERM"] * 20 + ["KILL"] * 5:
+        if subprocess.run(["pkill", f"--signal={signal_name}", "--env", mark], check=False).returncode:
+            return
+        time.sleep(0.1)
+
+
 def run_session(work, script, environment, screen, xwayland=False, scale=1, recording=False):
     """Run script in a nested KWin whose logical screen is screen, at scale device pixels per logical pixel."""
     (work / script.name).chmod(0o755)
@@ -440,7 +464,7 @@ def run_session(work, script, environment, screen, xwayland=False, scale=1, reco
         str(script),
     ]
     with open(work / log_name, "w") as log:
-        subprocess.run(command, env=environment, cwd=work, stdout=log, stderr=subprocess.STDOUT, check=False)
+        run_reaping(command, env=environment, cwd=work, log=log)
     if not verified.is_file():
         raise RuntimeError(f"Could not verify {scale * 96:g} DPI in nested KWin. See {work / log_name}")
 

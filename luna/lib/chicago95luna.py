@@ -383,10 +383,16 @@ def paint_field_frame(painter, rect, option):
 
 
 def paint_line_edit_panel(painter, option):
-    enabled = bool(option.state & QStyle.State_Enabled)
-    painter.fillRect(option.rect, option.palette.brush(QPalette.Base if enabled else QPalette.Window))
+    editable = bool(option.state & QStyle.State_Enabled) and not option.state & QStyle.State_ReadOnly
+    painter.fillRect(option.rect, option.palette.brush(QPalette.Base if editable else QPalette.Window))
     if getattr(option, "lineWidth", 1) > 0:
         paint_field_frame(painter, option.rect, option)
+
+
+def field_text_rect(rect, scale):
+    """XP's edit control starts its text at the top of the field. At 120 DPI the field is taller than its font
+    needs, and the middle Qt chooses lies three pixels lower."""
+    return rect.translated(0, -3) if scale == 1.25 else rect
 
 
 def indicator_box(rect):
@@ -1179,6 +1185,12 @@ class LunaStyle(QProxyStyle):
             QStyle.SC_SpinBoxFrame: option.rect,
         }
         return rects.get(sub_control) or super().subControlRect(QStyle.CC_SpinBox, option, sub_control, widget)
+
+    def subElementRect(self, element, option, widget=None):
+        rect = super().subElementRect(element, option, widget)
+        if element == QStyle.SE_LineEditContents and widget is not None:
+            return field_text_rect(rect, widget.devicePixelRatioF())
+        return rect
 
     def sizeFromContents(self, contents_type, option, size, widget=None):
         base = super().sizeFromContents(contents_type, option, size, widget)

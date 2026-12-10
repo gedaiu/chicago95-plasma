@@ -7,6 +7,7 @@ import time
 
 import chicago95ui
 import pytest
+from plasma_session import commands_with_home
 from PySide6.QtCore import QPoint, QSize
 from PySide6.QtGui import QPixmap
 from PySide6.QtWidgets import QApplication, QStyle, QStyleOptionMenuItem
@@ -639,12 +640,22 @@ def test_panel_can_toggle_the_resident_menu_on_a_private_session_bus(startmenu, 
             test "$owner" = "($visible,)"
         done
     """
+    # A bus with no service directories: the menu's toolkit would otherwise activate the desktop portal on it, and
+    # that outlives the bus.
+    bus = tmp_path / "session.conf"
+    bus.write_text(
+        "<busconfig><type>session</type><listen>unix:tmpdir=/tmp</listen>"
+        '<policy context="default"><allow send_destination="*" eavesdrop="true"/><allow eavesdrop="true"/>'
+        '<allow own="*"/></policy></busconfig>'
+    )
     subprocess.run(
-        ["dbus-run-session", "--", "sh", "-ec", script, "test", startmenu.__file__],
+        ["dbus-run-session", f"--config-file={bus}", "--", "sh", "-ec", script, "test", startmenu.__file__],
         env={**os.environ, "HOME": str(tmp_path), "XDG_RUNTIME_DIR": str(tmp_path), "QT_QPA_PLATFORM": "offscreen"},
         check=True,
         timeout=30,
     )
+
+    assert commands_with_home(tmp_path) == []
 
 
 @pytest.mark.parametrize("content", [None, "not a pid", "99999999"])

@@ -159,6 +159,97 @@ def stepper_svg(direction, disabled=False):
     return svg.replace(STEPPER_ARROW, stops.DISABLED_TEXT) if disabled else svg
 
 
+SPIN_120_SIZE = (19, 13)
+SPIN_120_PLATE = {
+    "normal": {"edge": "#B8CBF7", "face": ("#D2DCFF", "#C6D4FF", "#B5CEFF"), "ink": "#4D6185"},
+    "disabled": {"edge": "#E7E6DE", "face": ("#F6F4EF", "#F1EFE9", "#EDEBE5"), "ink": "#CAC9C2"},
+}
+COMBO_120_SIZE = (19, 20)
+COMBO_120_PLATE = {
+    "rest": {
+        "edge": ("#D6E3FF", "#BDCFF7", "#B5C7F7"),
+        "face": ("#E7EBFF", "#CEDBFF", "#C6D5FF", "#B8CFFF", "#ADCBFF"),
+        "ink": "#4D6185",
+    },
+    "hover": {
+        "edge": ("#E4EDFF", "#CEDBFA", "#C4D4FA"),
+        "face": ("#F4F6FF", "#E0E8FF", "#D8E3FF", "#CCDDFF", "#C2DAFF"),
+        "ink": "#4D6185",
+    },
+    "pressed": {
+        "edge": ("#9FB4EC", "#A8BCF0", "#B5C9F7"),
+        "face": ("#A3BAF2", "#AEC0F4", "#B5C7F7", "#BDCFFA", "#C6D7FF"),
+        "ink": stops.ARROW_PRESSED,
+    },
+    "disabled": {
+        "edge": ("#EFEBE2", "#E7E7DE", "#E7E6DE"),
+        "face": ("#F7F5F1", "#F5F2EC", "#F1EFE9", "#EFEDE6", "#EDEBE5"),
+        "ink": "#CAC9C2",
+    },
+}
+COMBO_120_CHEVRON = "M6.5 7L9.5 10L12.5 7L14 8.5L9.5 13L5 8.5Z"
+
+
+def diagonal_gradient(name, colours, end=1):
+    step = end / (len(colours) - 1)
+    stops_markup = "".join(
+        f'<stop offset="{index * step:g}" stop-color="{colour}"/>' for index, colour in enumerate(colours)
+    )
+    return f'<linearGradient id="{name}" x1="0" y1="0" x2="1" y2="1">{stops_markup}</linearGradient>'
+
+
+def plate_120_gradients(colours, lit):
+    stops_markup = "".join(
+        f'<stop offset="{offset}" stop-color="{colour}"/>'
+        for offset, colour in zip((0, 0.5, 1), colours["face"], strict=True)
+    )
+    return (
+        f'<defs><linearGradient id="face" x1="0" y1="0" x2="1" y2="0.35">{stops_markup}</linearGradient>'
+        '<linearGradient id="lit" x1="0" y1="0" x2="0" y2="1">'
+        f'<stop offset="0" stop-color="#ffffff" stop-opacity="{lit}"/>'
+        '<stop offset="1" stop-color="#ffffff" stop-opacity="0"/></linearGradient></defs>'
+    )
+
+
+def combo_120_svg(state):
+    """XP's 120-DPI dropdown button: an edge and a face that both darken from the top left corner to the bottom
+    right one, round at every corner, under a chevron two pixels thick."""
+    width, height = COMBO_120_SIZE
+    colours = COMBO_120_PLATE[state]
+    return (
+        f'<svg xmlns="http://www.w3.org/2000/svg" width="{width}" height="{height}">'
+        f"<defs>{diagonal_gradient('edge', colours['edge'], end=0.5)}"
+        f"{diagonal_gradient('face', colours['face'])}</defs>"
+        f'<rect width="{width}" height="{height}" rx="1.5" fill="url(#edge)"/>'
+        f'<rect x="1" y="1" width="{width - 2}" height="{height - 2}" rx="0.6" fill="url(#face)"/>'
+        f'<path d="{COMBO_120_CHEVRON}" fill="{colours["ink"]}"/></svg>\n'
+    )
+
+
+SPIN_120_OUTLINE = "M0 13V1.5Q0 0 1.5 0H17.5Q19 0 19 1.5V13Z"
+SPIN_120_FACE = "M1 13V1.6Q1 1 1.6 1H17.4Q18 1 18 1.6V13Z"
+SPIN_120_CHEVRON = "M9.5 5L13.5 9H10L9.5 8L9 9H5.5Z"
+
+
+def spin_120_svg(direction, state):
+    """Half of XP's 120-DPI spin plate: a flat face lit from the upper left inside a one-pixel edge that is round at
+    the two outer corners, under a chevron. The lower half is the upper one turned over, its chevron about the
+    chevron's own rows, and is lit half as much."""
+    width, height = SPIN_120_SIZE
+    colours = SPIN_120_PLATE[state]
+    upper = direction == "up"
+    turned = "" if upper else f' transform="translate(0 {height}) scale(1 -1)"'
+    pointing = "" if upper else f' transform="translate(0 {height + 1}) scale(1 -1)"'
+    return (
+        f'<svg xmlns="http://www.w3.org/2000/svg" width="{width}" height="{height}">'
+        f"{plate_120_gradients(colours, 0.5 if upper else 0.25)}"
+        f'<g{turned}><path d="{SPIN_120_OUTLINE}" fill="{colours["edge"]}"/>'
+        f'<path d="{SPIN_120_FACE}" fill="url(#face)"/></g>'
+        f'<rect x="1" y="{1 if upper else 0}" width="{width - 2}" height="4" fill="url(#lit)"/>'
+        f'<path{pointing} d="{SPIN_120_CHEVRON}" fill="{colours["ink"]}"/></svg>\n'
+    )
+
+
 def stepper_image(direction, disabled=False):
     suffix = "-disabled" if disabled else ""
     return f'url("assets/stepper-{direction}{suffix}.svg")'
@@ -720,7 +811,8 @@ def titlebar_state(state, gradient, overlay, caption, *, device_face=None):
         # XP does not scale the ends of the title bitmap with the DPI.
         unit = DEVICE_STROKE
         face = dict(
-            background_color=GRADIENTS[gradient][-1][1],
+            # The bar is a quarter of a device pixel taller than the face: that sliver stays the window's.
+            background_color="transparent",
             background_size=f"auto, auto, 100% {TITLE_120_ROWS * DEVICE_STROKE:g}px",
             background_repeat="no-repeat",
         )
@@ -898,12 +990,15 @@ def window_frame_css(gtk3, dpi):
         rules += block(
             f"{restored_csd(False)} headerbar.titlebar", padding="1px 5px 2px 4px", margin=f"0 -{int(width)}px"
         )
+        # XP's caption row sits two device pixels lower than GTK centres it, and starts seven in, where four whole
+        # pixels are five.
+        lower = css_pixels(2, dpi)
         rules += block(
-            f"{restored_csd(False)} headerbar windowcontrols", transform=f"translateX({css_pixels(0.5, dpi):g}px)"
+            f"{restored_csd(False)} headerbar windowcontrols",
+            transform=f"translate({css_pixels(0.5, dpi):g}px, {lower:g}px)",
         )
-        # XP starts the caption seven device pixels in; four whole pixels are five of them.
         rules += block(
-            f"{restored_csd(False)} headerbar.titlebar box.start", transform=f"translateX({css_pixels(2, dpi):g}px)"
+            f"{restored_csd(False)} headerbar.titlebar box.start", transform=f"translate({lower:g}px, {lower:g}px)"
         )
     return rules
 
@@ -1614,7 +1709,12 @@ def device_stacked_spin():
     stepper = f"{widget} > box > button"
     bare = dict(min_width="0", min_height="0", padding="0", margin="0", border="none", box_shadow="none")
     yield block(widget, **device_box([FIELD_BORDER], "#ffffff"))
-    yield block(f"{widget}:disabled", **device_box([FIELD_BORDER], FACE))
+    compartment = (
+        solid("#ffffff"),
+        f"{far(DEVICE_STROKE)} {DEVICE_STROKE}px",
+        f"{21 * DEVICE_STROKE:g}px {far(2 * DEVICE_STROKE, DEVICE_OVERHANG_Y)}",
+    )
+    yield block(f"{widget}:disabled", **device_box([FIELD_BORDER], FACE, marks=[compartment]))
     yield block(editor, background="none", **bare)
     yield block(f"{editor} > button", background="none", _gtk_icon_source="none", **bare)
     yield block(f"{editor} > text", min_height="13px", padding="2px 3px 9px 2px")
@@ -1629,12 +1729,10 @@ def device_stacked_spin():
     for direction, position in (("up", "0 1.6px"), ("down", "0 0")):
         yield block(
             f"{stepper}.{direction}",
-            background_image=f'url("assets/stepper-{direction}.svg")',
+            background_image=f'url("assets/spin-{direction}.svg")',
             background_position=position,
         )
-        yield block(
-            f"{stepper}.{direction}:disabled", background_image=f'url("assets/stepper-{direction}-disabled.svg")'
-        )
+        yield block(f"{stepper}.{direction}:disabled", background_image=f'url("assets/spin-{direction}-disabled.svg")')
 
 
 def device_scale_rules():
@@ -1712,6 +1810,11 @@ STATUS_120_BOTTOM_EDGES = (
 )
 STATUS_120_SEPARATOR = ("#ffffff", "#CAC6B2")
 STATUS_120_HIGHLIGHT = "#eef0ea, rgba(238, 240, 234, 0.44) 23.2px, rgba(238, 240, 234, 0) 32.8px"
+STATUS_120_EDGE_GLOW = (
+    "rgba(238, 240, 234, 0.3), rgba(238, 240, 234, 0.16) 4px, rgba(238, 240, 234, 0.14) 20px, "
+    "rgba(238, 240, 234, 0) 32px"
+)
+STATUS_120_END_TINT = "rgba(236, 233, 176, 0.12), rgba(236, 233, 176, 0.12) 8.8px, rgba(236, 233, 176, 0) 10.4px"
 
 
 def device_row_gradient(edges):
@@ -1724,18 +1827,32 @@ def device_rows(edges):
 
 
 def device_status_bar_rules():
-    """XP shades the bar from each edge under a highlight fading from the left; a pane ends in a separator inside
-    the face between."""
+    """XP shades the bar from each edge under a highlight fading from the left, fainter over the shaded rows, and
+    drains a little blue from the right end; a pane ends in a separator inside the face between."""
     shades = (STATUS_120_TOP_EDGES, STATUS_120_BOTTOM_EDGES)
-    sizes = [f"100% {device_rows(edges):g}px" for edges in shades]
     face_top, face_bottom = device_rows(STATUS_120_TOP_EDGES), 6 * DEVICE_STROKE
+    face_height = f"calc(100% - {face_top + face_bottom:g}px - {DEVICE_OVERHANG_Y})"
+    bottom = f"left calc(100% - {DEVICE_OVERHANG_Y})"
+    glow = f"linear-gradient(to right, {STATUS_120_EDGE_GLOW})"
+    layers = [
+        (f"linear-gradient(to right, {STATUS_120_HIGHLIGHT})", f"32.8px {face_height}", f"left {face_top:g}px"),
+        (glow, f"32px {face_top:g}px", "left top"),
+        (glow, f"32px {face_bottom:g}px", bottom),
+        (
+            f"linear-gradient(to left, {STATUS_120_END_TINT})",
+            f"10.4px {face_height}",
+            f"calc(100% - {DEVICE_OVERHANG_X}) {face_top:g}px",
+        ),
+        *(
+            (device_row_gradient(edges), f"100% {device_rows(edges):g}px", position)
+            for edges, position in zip(shades, ("left top", bottom), strict=True)
+        ),
+    ]
     yield block(
         ".statusbar, statusbar > box, statusbar > frame",
-        background_image=", ".join(
-            [f"linear-gradient(to right, {STATUS_120_HIGHLIGHT})", *(device_row_gradient(edges) for edges in shades)]
-        ),
-        background_size=", ".join([f"32.8px calc(100% - {face_top + face_bottom:g}px - {DEVICE_OVERHANG_Y})", *sizes]),
-        background_position=f"left {face_top:g}px, left top, left calc(100% - {DEVICE_OVERHANG_Y})",
+        background_image=", ".join(image for image, _, _ in layers),
+        background_size=", ".join(size for _, size, _ in layers),
+        background_position=", ".join(position for _, _, position in layers),
         background_repeat="no-repeat",
     )
     top, bottom = face_top, 2 * DEVICE_STROKE
@@ -2111,12 +2228,17 @@ def device_control_rules():
                 ],
             ),
         ),
+        *(
+            block(f"dropdown > button.toggle{state} > box > arrow", background_image=f'url("assets/combo-{name}.svg")')
+            for state, name in ((":hover", "hover"), (":checked", "pressed"), (":disabled", "disabled"))
+        ),
         block("dropdown > button > box > stack > row label:disabled", text_shadow="none"),
         block("dropdown > button > box > stack > row", padding="0"),
         block(
             "dropdown > button.toggle > box > arrow",
             min_width="17px",
             margin="0 0 -4px",
+            background_image='url("assets/combo-rest.svg")',
             background_position="0 1.6px",
             background_size="15.2px 16px",
         ),
@@ -2589,6 +2711,12 @@ def write_theme(out):
             for disabled in (False, True):
                 suffix = "-disabled" if disabled else ""
                 (assets / f"stepper-{direction}{suffix}.svg").write_text(stepper_svg(direction, disabled))
+        if version == "4.0":
+            for state in COMBO_120_PLATE:
+                (assets / f"combo-{state}.svg").write_text(combo_120_svg(state))
+            for direction in ("up", "down"):
+                (assets / f"spin-{direction}.svg").write_text(spin_120_svg(direction, "normal"))
+                (assets / f"spin-{direction}-disabled.svg").write_text(spin_120_svg(direction, "disabled"))
         (out / f"gtk-{version}" / "gtk.css").write_text(build_css(version))
     (out / "index.theme").write_text(build_index())
 

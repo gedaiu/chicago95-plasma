@@ -1,9 +1,17 @@
 """The nested-session harness's own parts (plasma_session.py)."""
 
+import os
 from pathlib import Path
 
 import pytest
-from plasma_session import enforce_screenshot, link_user_assets, setup_key, work_folder
+from plasma_session import commands_with_home, enforce_screenshot, link_user_assets, run_reaping, setup_key, work_folder
+
+
+def test_run_reaping_stops_the_background_sleep_its_command_leaves_behind(tmp_path):
+    with open(tmp_path / "log", "w") as log:
+        run_reaping(["sh", "-c", "sleep 600 &"], env={"PATH": os.environ["PATH"], "HOME": str(tmp_path)}, log=log)
+
+    assert commands_with_home(tmp_path) == []
 
 
 def test_work_folder_is_made_in_the_memory_filesystem_under_a_short_c95_name(tmp_path):

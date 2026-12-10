@@ -13,6 +13,7 @@ from PySide6.QtWidgets import (
     QStyle,
     QStyleOptionButton,
     QStyleOptionComboBox,
+    QStyleOptionFrame,
     QStyleOptionMenuItem,
     QStyleOptionSpinBox,
     QTabWidget,
@@ -197,6 +198,29 @@ def test_default_push_button_has_blue_ring_inside_border(style):
     image = paint_button_option(style, QStyle.State_None, QStyleOptionButton.DefaultButton)
 
     assert [hex_at(image, 37, 2), hex_at(image, 37, 3)] == ["#CEE7FF", "#BCD4F6"]
+
+
+@pytest.mark.parametrize(
+    ("state", "face"),
+    [
+        (QStyle.State_Enabled, "#FFFFFF"),
+        (QStyle.State_Enabled | QStyle.State_ReadOnly, WINDOW_FACE),
+        (QStyle.State_None, WINDOW_FACE),
+    ],
+)
+def test_line_edit_panel_is_white_only_while_it_can_be_edited(style, state, face):
+    option = QStyleOptionFrame()
+    option.rect = QRect(0, 0, 40, 20)
+    option.state = state
+    option.lineWidth = 1
+    option.palette = luna_style.luna_palette()
+    image = painted(40, 20, lambda painter: style.drawPrimitive(QStyle.PE_PanelLineEdit, option, painter))
+    assert hex_at(image, 20, 10) == face
+
+
+@pytest.mark.parametrize(("scale", "top"), [(1, 4), (1.25, 1), (1.5, 4)])
+def test_field_text_rect_rises_three_pixels_in_the_taller_field_of_120_dpi(scale, top):
+    assert luna_style.field_text_rect(QRect(3, 4, 90, 15), scale) == QRect(3, top, 90, 15)
 
 
 def painted_at_scale(scale, width, height, paint):
@@ -474,7 +498,7 @@ def test_menu_item_icon_at_one_and_a_half_scale_sits_in_the_middle_of_its_row(st
 @pytest.mark.parametrize(
     "state,expected",
     [
-        (QStyle.State_Enabled, "#ffffff"),
+        (QStyle.State_Enabled, "#FFFFFF"),
         (QStyle.State_Enabled | QStyle.State_MouseOver, "#fff3ce"),
         (QStyle.State_Enabled | QStyle.State_Sunken, "#d6cfc6"),
         (QStyle.State_Enabled | QStyle.State_On, "#d6cfc6"),
