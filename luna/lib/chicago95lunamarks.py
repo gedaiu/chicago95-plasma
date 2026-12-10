@@ -43,10 +43,14 @@ def tick_svg(size, colour):
     return "".join(polygons)
 
 
-def radio_gradient(size):
-    x, y, radius, colours = RADIO_GLOSS[size]
+def gloss_gradient(gloss):
+    x, y, radius, colours = gloss
     stops = "".join(f'<stop offset="{i / 2:g}" stop-color="{colour}"/>' for i, colour in enumerate(colours))
     return f'<radialGradient id="radioMark" cx="{x:g}" cy="{y:g}" r="{radius:g}">{stops}</radialGradient>'
+
+
+def radio_gradient(size):
+    return gloss_gradient(RADIO_GLOSS[size])
 
 
 # XP ships a separate face at each DPI. The centres of their diagonal
@@ -72,29 +76,31 @@ RADIO_FACES = {
 }
 
 
+def radio_face_paint(size, state):
+    """Return the gradient definition, its fill and the hot inner disc of a face."""
+    if state == "disabled":
+        return "", "none", ""
+    centre = size / 2
+    face = "normal" if size == 16 and state == "checked" else state
+    start, end, dark, middle, light = RADIO_FACES[size][face]
+    inner = ""
+    if state == "hover":
+        inset = {13: 3, 16: 3, 25: 5}[size]
+        inner_colour = "#ffffff" if size == 16 else "#f1efdf"
+        inner = f'<circle cx="{centre}" cy="{centre}" r="{centre - inset}" fill="{inner_colour}"/>'
+    name = "radioFace" + state.title()
+    stops = "".join(f'<stop offset="{at}" stop-color="{c}"/>' for at, c in ((start, dark), (0.5, middle), (end, light)))
+    return f'<linearGradient id="{name}" x2="100%" y2="100%">{stops}</linearGradient>', f"url(#{name})", inner
+
+
 def radio_face(size, state):
     """Return SVG paint definitions and circles in native SP3 resource coordinates."""
     centre = size / 2
     radius = centre - 0.5
+    definitions, fill, inner = radio_face_paint(size, state)
     border = "#1c5180"
-    fill = "none"
-    definitions = ""
-    inner = ""
     if state == "disabled":
         border = RADIO_DISABLED if size == 25 else "#cac8bb"
-    else:
-        face = "normal" if size == 16 and state == "checked" else state
-        start, end, dark, middle, light = RADIO_FACES[size][face]
-        if state == "hover":
-            inset = {13: 3, 16: 3, 25: 5}[size]
-            inner_colour = "#ffffff" if size == 16 else "#f1efdf"
-            inner = f'<circle cx="{centre}" cy="{centre}" r="{centre - inset}" fill="{inner_colour}"/>'
-        name = "radioFace" + state.title()
-        stops = "".join(
-            f'<stop offset="{at}" stop-color="{c}"/>' for at, c in ((start, dark), (0.5, middle), (end, light))
-        )
-        definitions = f'<linearGradient id="{name}" x2="100%" y2="100%">{stops}</linearGradient>'
-        fill = f"url(#{name})"
     # At 96 DPI the SP3 rim tapers at the four cardinal points.
     if size == 13 and state != "disabled":
         outline = '<path d="M6.5 .5q5.5 .5 6 6q-.5 5.5-6 6q-5.5-.5-6-6q.5-5.5 6-6z" stroke-linejoin="round"'
@@ -383,4 +389,50 @@ def button_120_svg(width, height, state, *, density=1, region=None):
     return (
         f'<svg xmlns="http://www.w3.org/2000/svg" width="{round(w * density)}" height="{round(h * density)}" '
         f'viewBox="{x} {y} {w} {h}" preserveAspectRatio="none"><defs>{definitions}</defs>{shapes}</svg>\n'
+    )
+
+
+# The native 120-DPI rim is antialiased wider than a one-pixel stroke: it
+# fades in from the first radius, is opaque between the middle two and fades
+# out to the last. The green mark has the same feathered edge.
+RADIO_120_RIM = (6.4, 7.4, 7.45, 8.3)
+RADIO_120_RIM_EXTENT = 9
+RADIO_120_RIM_COLOUR = {"disabled": "#d3d1c4"}
+RADIO_120_FACE_RADIUS = 7.7
+RADIO_120_MARK_RADIUS, RADIO_120_MARK_FEATHER = 4.05, 0.65
+RADIO_120_GLOSS = (0.27, 0.29, 0.58, ("#64e46a", "#4dcb46", "#25a625"))
+RADIO_120_DISABLED_MARK = "#c0bcb5"
+RADIO_120_SVG = '<svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 16 16">'
+
+
+def radio_120_face_svg(state):
+    definitions, fill, inner = radio_face_paint(16, state)
+    colour = RADIO_120_RIM_COLOUR.get(state, "#245584")
+    stops = "".join(
+        f'<stop offset="{radius / RADIO_120_RIM_EXTENT:.4f}" stop-color="{colour}"{opacity}/>'
+        for radius, opacity in zip(RADIO_120_RIM, (' stop-opacity="0"', "", "", ' stop-opacity="0"'), strict=True)
+    )
+    rim = (
+        f'<radialGradient id="radioRim" gradientUnits="userSpaceOnUse" cx="8" cy="8" r="{RADIO_120_RIM_EXTENT}">'
+        f"{stops}</radialGradient>"
+    )
+    disc = "" if fill == "none" else f'<circle cx="8" cy="8" r="{RADIO_120_FACE_RADIUS}" fill="{fill}"/>'
+    return (
+        f"{RADIO_120_SVG}<defs>{definitions}{rim}</defs>{disc}{inner}"
+        f'<circle cx="8" cy="8" r="{RADIO_120_RIM_EXTENT}" fill="url(#radioRim)"/></svg>\n'
+    )
+
+
+def radio_120_mark_svg(state):
+    extent = RADIO_120_MARK_RADIUS + RADIO_120_MARK_FEATHER
+    solid = (RADIO_120_MARK_RADIUS - RADIO_120_MARK_FEATHER) / extent
+    disabled = state == "disabled"
+    gloss = "" if disabled else gloss_gradient(RADIO_120_GLOSS)
+    fill = RADIO_120_DISABLED_MARK if disabled else "url(#radioMark)"
+    return (
+        f"{RADIO_120_SVG}<defs>{gloss}"
+        f'<radialGradient id="radioMarkFeather" gradientUnits="userSpaceOnUse" cx="8" cy="8" r="{extent:g}">'
+        f'<stop offset="{solid:.4f}" stop-color="#fff"/><stop offset="1" stop-color="#000"/></radialGradient>'
+        f'<mask id="radioMarkEdge"><circle cx="8" cy="8" r="{extent:g}" fill="url(#radioMarkFeather)"/></mask></defs>'
+        f'<circle cx="8" cy="8" r="{extent:g}" fill="{fill}" mask="url(#radioMarkEdge)"/></svg>\n'
     )

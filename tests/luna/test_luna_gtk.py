@@ -498,6 +498,50 @@ def test_120dpi_gtk4_fields_draw_one_device_pixel_frames_ending_at_the_last_whol
     assert rule_bodies(rules, "entry:disabled > text") == ["  color: #ACA899;"]
 
 
+@pytest.mark.parametrize(
+    ("state", "rim"), [("normal", "#245584"), ("hover", "#245584"), ("pressed", "#245584"), ("disabled", "#d3d1c4")]
+)
+def test_120dpi_radio_rim_is_a_soft_ring_that_fades_on_both_sides(state, rim):
+    face = (COMMITTED / "radio-120dpi" / f"face-{state}.svg").read_text()
+    assert "stroke=" not in face
+    assert (
+        '<radialGradient id="radioRim" gradientUnits="userSpaceOnUse" cx="8" cy="8" r="9">'
+        f'<stop offset="0.7111" stop-color="{rim}" stop-opacity="0"/>'
+        f'<stop offset="0.8222" stop-color="{rim}"/>'
+        f'<stop offset="0.8278" stop-color="{rim}"/>'
+        f'<stop offset="0.9222" stop-color="{rim}" stop-opacity="0"/></radialGradient>'
+    ) in face
+    assert face.endswith('<circle cx="8" cy="8" r="9" fill="url(#radioRim)"/></svg>\n')
+
+
+def test_120dpi_radio_face_gradient_fills_a_disc_under_the_rim():
+    face = (COMMITTED / "radio-120dpi" / "face-normal.svg").read_text()
+    assert '<circle cx="8" cy="8" r="7.7" fill="url(#radioFaceNormal)"/>' in face
+    assert "radioFace" not in (COMMITTED / "radio-120dpi" / "face-disabled.svg").read_text()
+
+
+@pytest.mark.parametrize(
+    ("state", "fill"),
+    [("normal", 'url(#radioMark)" mask="url(#radioMarkEdge)'), ("disabled", '#c0bcb5" mask="url(#radioMarkEdge)')],
+)
+def test_120dpi_radio_mark_is_a_disc_with_a_feathered_edge(state, fill):
+    mark = (COMMITTED / "radio-120dpi" / f"mark-{state}.svg").read_text()
+    assert (
+        '<radialGradient id="radioMarkFeather" gradientUnits="userSpaceOnUse" cx="8" cy="8" r="4.7">'
+        '<stop offset="0.7234" stop-color="#fff"/><stop offset="1" stop-color="#000"/></radialGradient>'
+        '<mask id="radioMarkEdge"><circle cx="8" cy="8" r="4.7" fill="url(#radioMarkFeather)"/></mask>'
+    ) in mark
+    assert f'<circle cx="8" cy="8" r="4.7" fill="{fill}"/></svg>' in mark
+
+
+def test_120dpi_radio_mark_gloss_is_lit_from_the_upper_left():
+    mark = (COMMITTED / "radio-120dpi" / "mark-normal.svg").read_text()
+    assert (
+        '<radialGradient id="radioMark" cx="0.27" cy="0.29" r="0.58"><stop offset="0" stop-color="#64e46a"/>'
+        '<stop offset="0.5" stop-color="#4dcb46"/><stop offset="1" stop-color="#25a625"/></radialGradient>'
+    ) in mark
+
+
 def test_120dpi_gtk4_radio_art_starts_on_the_indicator_first_pixel():
     rules = (COMMITTED / "controls-120dpi-gtk4.css").read_text()
     assert rule_bodies(rules, "checkbutton > radio") == ["  background-position: left top;"]

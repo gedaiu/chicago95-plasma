@@ -1691,14 +1691,9 @@ def write_theme(out):
     radio_assets.mkdir(parents=True, exist_ok=True)
     marks = kvantum.marks
     for state in ("normal", "hover", "pressed", "disabled"):
-        (radio_assets / f"face-{state}.svg").write_text(marks.radio_face_svg(16, state, 16))
+        (radio_assets / f"face-{state}.svg").write_text(marks.radio_120_face_svg(state))
     for state in ("normal", "disabled"):
-        gradient = marks.radio_gradient(16) if state == "normal" else ""
-        fill = "url(#radioMark)" if gradient else marks.RADIO_DISABLED
-        (radio_assets / f"mark-{state}.svg").write_text(
-            '<svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 16 16">'
-            f'<defs>{gradient}</defs><circle cx="8" cy="8" r="{marks.RADIO_RADIUS[16]:g}" fill="{fill}"/></svg>\n'
-        )
+        (radio_assets / f"mark-{state}.svg").write_text(marks.radio_120_mark_svg(state))
     (out / "radio-120dpi.css").write_text("\n".join(radio_rules("radio-120dpi")))
     button_assets = out / "button-120dpi"
     button_assets.mkdir(parents=True, exist_ok=True)
