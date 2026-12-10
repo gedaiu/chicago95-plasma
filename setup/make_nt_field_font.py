@@ -1,20 +1,26 @@
-"""Build the 8-point, 120 DPI Tahoma strike Windows XP links into a field, from locally imported Tahoma."""
+"""Build a 120 DPI Tahoma strike of Windows XP from locally imported Tahoma: the 8-point one it links into a field,
+or its menu font, whose 11 pixel height scales to 14."""
 
 import argparse
 from pathlib import Path
 
 from make_nt_task_font import make_tahoma_strike
 
-FAMILY = "Chicago95 Windows XP Tahoma 120 DPI"
+STRIKES = {
+    "field": ("Chicago95 Windows XP Tahoma 120 DPI", 13),
+    "menu": ("Chicago95 Windows XP Menu 120 DPI", 14),
+}
 
 
-def make_field_font(source, destination):
-    return make_tahoma_strike(source, destination, FAMILY, 13, False)
+def make_field_font(source, destination, strike="field"):
+    family, size = STRIKES[strike]
+    return make_tahoma_strike(source, destination, family, size, False)
 
 
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("source", type=Path)
     parser.add_argument("destination", type=Path)
+    parser.add_argument("strike", nargs="?", default="field", choices=STRIKES)
     args = parser.parse_args()
-    make_field_font(args.source, args.destination)
+    make_field_font(args.source, args.destination, args.strike)

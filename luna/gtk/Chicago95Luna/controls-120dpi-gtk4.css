@@ -43,6 +43,155 @@ frame {
   background-repeat: no-repeat;
 }
 
+scale.horizontal {
+  padding: 0 9px;
+}
+
+scale.horizontal > trough {
+  margin: 0 -1px 3px;
+  background-image: linear-gradient(#9c9e9c, #9c9e9c), linear-gradient(to bottom, #f7f5f3, #f7ede3), linear-gradient(#ffffff, #ffffff);
+  background-size: calc(100% - var(--device-overhang-x, 0px)) 0.8px, calc(100% - var(--device-overhang-x, 0px)) 1.6px, calc(100% - var(--device-overhang-x, 0px)) 0.8px;
+  background-position: 0 0.8px, 0 1.6px, 0 3.2px;
+  background-repeat: no-repeat;
+}
+
+scale.horizontal > trough > slider, scale.horizontal.marks-after:not(.marks-before) > trough > slider {
+  min-width: 11px;
+  min-height: 22px;
+  margin: -8px 0 -10px;
+  background-image: url("slider-120dpi/horizontal-normal.svg");
+  background-size: 10.4px 20.8px;
+  background-position: left 0.8px;
+}
+
+scale.horizontal > trough > slider:hover, scale.horizontal.marks-after:not(.marks-before) > trough > slider:hover {
+  background-image: url("slider-120dpi/horizontal-hover.svg");
+}
+
+scale.horizontal > trough > slider:active, scale.horizontal.marks-after:not(.marks-before) > trough > slider:active {
+  background-image: url("slider-120dpi/horizontal-pressed.svg");
+}
+
+scale.horizontal > trough > slider:disabled, scale.horizontal.marks-after:not(.marks-before) > trough > slider:disabled {
+  background-image: url("slider-120dpi/horizontal-disabled.svg");
+}
+
+scale.vertical {
+  padding: 9px 0;
+}
+
+scale.vertical > trough {
+  margin: -1px 5px -1px 0;
+  background-image: linear-gradient(#9c9694, #9c9694), linear-gradient(to right, #ebe7e3, #fbf7f3), linear-gradient(#ffffff, #ffffff);
+  background-size: 0.8px calc(100% - var(--device-overhang-y, 0px)), 1.6px calc(100% - var(--device-overhang-y, 0px)), 0.8px calc(100% - var(--device-overhang-y, 0px));
+  background-position: 0.8px 0, 1.6px 0, 3.2px 0;
+  background-repeat: no-repeat;
+}
+
+scale.vertical > trough > slider, scale.vertical.marks-after:not(.marks-before) > trough > slider {
+  min-width: 22px;
+  min-height: 11px;
+  margin: 0 -10px 0 -8px;
+  background-image: url("slider-120dpi/vertical-normal.svg");
+  background-size: 20.8px 10.4px;
+  background-position: 0.8px top;
+}
+
+scale.vertical > trough > slider:hover, scale.vertical.marks-after:not(.marks-before) > trough > slider:hover {
+  background-image: url("slider-120dpi/vertical-hover.svg");
+}
+
+scale.vertical > trough > slider:active, scale.vertical.marks-after:not(.marks-before) > trough > slider:active {
+  background-image: url("slider-120dpi/vertical-pressed.svg");
+}
+
+scale.vertical > trough > slider:disabled, scale.vertical.marks-after:not(.marks-before) > trough > slider:disabled {
+  background-image: url("slider-120dpi/vertical-disabled.svg");
+}
+
+list {
+  padding: 2px 1px 2px 2px;
+  border: none;
+  box-shadow: none;
+  background-color: transparent;
+  background-image: linear-gradient(#7F9DB9, #7F9DB9), linear-gradient(#7F9DB9, #7F9DB9), linear-gradient(#7F9DB9, #7F9DB9), linear-gradient(#7F9DB9, #7F9DB9), linear-gradient(#ffffff, #ffffff);
+  background-position: 0px 0px, 0px calc(100% - 0px - var(--device-overhang-y, 0px)), 0px 0px, calc(100% - 0px - var(--device-overhang-x, 0px)) 0px, 0.8px 0.8px;
+  background-size: calc(100% - 0px - var(--device-overhang-x, 0px)) 0.8px, calc(100% - 0px - var(--device-overhang-x, 0px)) 0.8px, 0.8px calc(100% - 0px - var(--device-overhang-y, 0px)), 0.8px calc(100% - 0px - var(--device-overhang-y, 0px)), calc(100% - 1.6px - var(--device-overhang-x, 0px)) calc(100% - 1.6px - var(--device-overhang-y, 0px));
+  background-repeat: no-repeat;
+}
+
+list > row {
+  min-height: 13px;
+  padding: 0 0 0 1px;
+  border: none;
+  box-shadow: none;
+  outline: none;
+}
+
+list > row:selected {
+  background-color: transparent;
+  background-image: linear-gradient(#316AC5, #316AC5);
+  background-size: calc(100% - var(--device-overhang-x, 0px)) calc(100% - var(--device-overhang-y, 0px));
+  background-repeat: no-repeat;
+}
+
+textview.view {
+  padding: 2px;
+  border: none;
+  box-shadow: none;
+  background-color: transparent;
+  background-image: linear-gradient(#7F9DB9, #7F9DB9), linear-gradient(#7F9DB9, #7F9DB9), linear-gradient(#7F9DB9, #7F9DB9), linear-gradient(#7F9DB9, #7F9DB9), linear-gradient(#ffffff, #ffffff);
+  background-position: 0px 0px, 0px calc(100% - 0px - var(--device-overhang-y, 0px)), 0px 0px, calc(100% - 0px - var(--device-overhang-x, 0px)) 0px, 0.8px 0.8px;
+  background-size: calc(100% - 0px - var(--device-overhang-x, 0px)) 0.8px, calc(100% - 0px - var(--device-overhang-x, 0px)) 0.8px, 0.8px calc(100% - 0px - var(--device-overhang-y, 0px)), 0.8px calc(100% - 0px - var(--device-overhang-y, 0px)), calc(100% - 1.6px - var(--device-overhang-x, 0px)) calc(100% - 1.6px - var(--device-overhang-y, 0px));
+  background-repeat: no-repeat;
+}
+
+textview.view:disabled {
+  border: none;
+  box-shadow: none;
+  background-color: transparent;
+  background-image: linear-gradient(#7F9DB9, #7F9DB9), linear-gradient(#7F9DB9, #7F9DB9), linear-gradient(#7F9DB9, #7F9DB9), linear-gradient(#7F9DB9, #7F9DB9), linear-gradient(#ECE9D8, #ECE9D8);
+  background-position: 0px 0px, 0px calc(100% - 0px - var(--device-overhang-y, 0px)), 0px 0px, calc(100% - 0px - var(--device-overhang-x, 0px)) 0px, 0.8px 0.8px;
+  background-size: calc(100% - 0px - var(--device-overhang-x, 0px)) 0.8px, calc(100% - 0px - var(--device-overhang-x, 0px)) 0.8px, 0.8px calc(100% - 0px - var(--device-overhang-y, 0px)), 0.8px calc(100% - 0px - var(--device-overhang-y, 0px)), calc(100% - 1.6px - var(--device-overhang-x, 0px)) calc(100% - 1.6px - var(--device-overhang-y, 0px));
+  background-repeat: no-repeat;
+}
+
+textview > text {
+  background-color: transparent;
+}
+
+.statusbar, statusbar > box, statusbar > frame {
+  background-image: linear-gradient(to right, #eef0ea, rgba(238, 240, 234, 0.44) 23.2px, rgba(238, 240, 234, 0) 32.8px), linear-gradient(to bottom, #84786b 0px, #a9ada2 0.8px, #c8ccbf 1.6px, #e5e0cb 2.4px, #ECE9D8 3.2px), linear-gradient(to bottom, #eeead6 0px, #edebd6 0.8px, #ecead6 1.6px, #eae7d5 2.4px, #e7e6d3 3.2px, #e4e4ce 4px, #e0ddc8 4.8px, #ddd5c5 5.6px, #dad8c7 6.4px, #d7e1ca 7.2px);
+  background-size: 32.8px calc(100% - 8px - var(--device-overhang-y, 0px)), 100% 3.2px, 100% 7.2px;
+  background-position: left 3.2px, left top, left calc(100% - var(--device-overhang-y, 0px));
+  background-repeat: no-repeat;
+}
+
+.statusbar > .status-pane:last-child, .statusbar > .status-pane:not(:last-child) {
+  background-image: linear-gradient(#ffffff, #ffffff), linear-gradient(#CAC6B2, #CAC6B2);
+  background-size: 0.8px calc(100% - 4.8px - var(--device-overhang-y, 0px));
+  background-position: calc(100% - var(--device-overhang-x, 0px)) 3.2px, calc(100% - 0.8px - var(--device-overhang-x, 0px)) 3.2px;
+  background-repeat: no-repeat;
+}
+
+menubar > item {
+  padding: 0 6px;
+}
+
+menubar > item > label {
+  font-family: "Chicago95 Windows XP Menu 120 DPI", Tahoma, "Wine Tahoma", "DejaVu Sans Condensed", sans-serif;
+  font-size: 8.25pt;
+}
+
+.toolbar > button.text-below {
+  min-width: 23px;
+  padding: 0 3px;
+}
+
+.toolbar > button.text-below > box > label {
+  margin-top: 2px;
+}
+
 box.chicago95-stacked-spin {
   border: none;
   box-shadow: none;

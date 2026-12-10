@@ -78,7 +78,7 @@ scrollbar.horizontal slider:not(:disabled):not(:hover):not(:active) {
   box-shadow: none;
   background-color: transparent;
   background-image: url("scrollbar-120dpi/grip-horizontal@2.svg"), url("scrollbar-120dpi/thumb-horizontal-normal@2.svg");
-  background-size: 6.4px 7.2px, 100% 100%;
+  background-size: 6.4px 5.6px, 100% 100%;
   background-position: center;
   background-repeat: no-repeat;
   min-width: 14px;
@@ -91,7 +91,7 @@ scrollbar.horizontal slider:hover:not(:disabled) {
   box-shadow: none;
   background-color: transparent;
   background-image: url("scrollbar-120dpi/grip-horizontal@2.svg"), url("scrollbar-120dpi/thumb-horizontal-hover@2.svg");
-  background-size: 6.4px 7.2px, 100% 100%;
+  background-size: 6.4px 5.6px, 100% 100%;
   background-position: center;
   background-repeat: no-repeat;
   min-width: 14px;
@@ -104,7 +104,7 @@ scrollbar.horizontal slider:active:not(:disabled) {
   box-shadow: none;
   background-color: transparent;
   background-image: url("scrollbar-120dpi/grip-horizontal@2.svg"), url("scrollbar-120dpi/thumb-horizontal-pressed@2.svg");
-  background-size: 6.4px 7.2px, 100% 100%;
+  background-size: 6.4px 5.6px, 100% 100%;
   background-position: center;
   background-repeat: no-repeat;
   min-width: 14px;
@@ -198,7 +198,7 @@ scrollbar.vertical slider:not(:disabled):not(:hover):not(:active) {
   box-shadow: none;
   background-color: transparent;
   background-image: url("scrollbar-120dpi/grip-vertical@2.svg"), url("scrollbar-120dpi/thumb-vertical-normal@2.svg");
-  background-size: 7.2px 6.4px, 100% 100%;
+  background-size: 5.6px 6.4px, 100% 100%;
   background-position: center;
   background-repeat: no-repeat;
   min-width: 18px;
@@ -211,7 +211,7 @@ scrollbar.vertical slider:hover:not(:disabled) {
   box-shadow: none;
   background-color: transparent;
   background-image: url("scrollbar-120dpi/grip-vertical@2.svg"), url("scrollbar-120dpi/thumb-vertical-hover@2.svg");
-  background-size: 7.2px 6.4px, 100% 100%;
+  background-size: 5.6px 6.4px, 100% 100%;
   background-position: center;
   background-repeat: no-repeat;
   min-width: 18px;
@@ -224,7 +224,7 @@ scrollbar.vertical slider:active:not(:disabled) {
   box-shadow: none;
   background-color: transparent;
   background-image: url("scrollbar-120dpi/grip-vertical@2.svg"), url("scrollbar-120dpi/thumb-vertical-pressed@2.svg");
-  background-size: 7.2px 6.4px, 100% 100%;
+  background-size: 5.6px 6.4px, 100% 100%;
   background-position: center;
   background-repeat: no-repeat;
   min-width: 18px;

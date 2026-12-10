@@ -68,3 +68,47 @@ def test_xp_field_strike_has_the_six_pixel_bullet_on_an_eight_pixel_advance(tmp_
             8 * pixel,
             ["........", "..####..", ".######.", ".######.", ".######.", ".######.", "..####..", "........"],
         )
+
+
+def test_xp_menu_strike_draws_tahoma_fourteen_pixels_high_with_a_ten_pixel_capital(tmp_path):
+    import os
+    import subprocess
+    import sys
+    from pathlib import Path
+
+    import pytest
+    from fontTools.ttLib import TTFont
+
+    data = Path(os.environ.get("XDG_DATA_HOME") or Path.home() / ".local/share")
+    tahoma = data / "fonts/Chicago95/WindowsXP/tahoma.ttf"
+    if not tahoma.is_file():
+        pytest.skip("Import the VM fonts with setup/import-windows-nt-fonts.py")
+    strike = tmp_path / "Menu-120-Regular.ttf"
+    subprocess.run([sys.executable, REPO / "setup/make_nt_field_font.py", tahoma, strike, "menu"], check=True)
+    with TTFont(strike) as font:
+        capital = font.getBestCmap()[ord("F")]
+        glyphs = font.getGlyphSet()
+        pixel = 64
+
+        def inked(x, y):
+            pen = PointInsidePen(glyphs, ((x + 0.5) * pixel, (y + 0.5) * pixel))
+            glyphs[capital].draw(pen)
+            return pen.getResult()
+
+        rows = ["".join("#" if inked(x, y) else "." for x in range(8)) for y in range(10, -1, -1)]
+        assert (font["name"].getDebugName(1), rows) == (
+            "Chicago95 Windows XP Menu 120 DPI",
+            [
+                "........",
+                "######..",
+                "#.......",
+                "#.......",
+                "#.......",
+                "######..",
+                "#.......",
+                "#.......",
+                "#.......",
+                "#.......",
+                "#.......",
+            ],
+        )

@@ -466,7 +466,9 @@ elif sys.argv[3] == "Chicago95Luna" and sys.argv[7] == "120":
     block += rules.read_text().replace('url("progress-120dpi/', f'url("{theme.as_uri()}/progress-120dpi/')
     if version == "gtk4":
         controls = (source.parent.parent / "luna/gtk/Chicago95Luna/controls-120dpi-gtk4.css").read_text()
-        block += controls.replace('url("assets/', f'url("{theme.as_uri()}/gtk-4.0/assets/')
+        for folder, installed in (("assets", "gtk-4.0/assets"), ("slider-120dpi", "slider-120dpi")):
+            controls = controls.replace(f'url("{folder}/', f'url("{theme.as_uri()}/{installed}/')
+        block += controls
 if sys.argv[3] == "Chicago95Aero" and sys.argv[7] == "144":
     from aero_progress import aero_progress_css
     block += aero_progress_css(gtk3=sys.argv[4] == "3.0")
@@ -1357,7 +1359,8 @@ build_nt_strike() {
   fi
   if run python3 "$generator" "$source" "$dest" "$@" && [ -f "$dest" ]; then
     record "$dest"
-    run fc-cache "${dest%/*}"
+    # Without -f fontconfig trusts a cache written in the same second as the font.
+    run fc-cache -f "${dest%/*}"
   fi
   return 0
 }
@@ -1370,6 +1373,7 @@ install_nt_task_fonts() {
       "$root/Windows$edition/Taskbar-120-Bold.ttf" "$edition"
   done
   build_nt_strike make_nt_field_font.py "$root/WindowsXP/tahoma.ttf" "$root/WindowsXP/Tahoma-120-Regular.ttf"
+  build_nt_strike make_nt_field_font.py "$root/WindowsXP/tahoma.ttf" "$root/WindowsXP/Menu-120-Regular.ttf" menu
 }
 
 step_taskbar() {

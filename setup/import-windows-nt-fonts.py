@@ -77,6 +77,7 @@ def main():
                 from make_nt_field_font import make_field_font
 
                 make_field_font(sources["tahoma.ttf"], Path(scratch) / "Tahoma-120-Regular.ttf")
+                make_field_font(sources["tahoma.ttf"], Path(scratch) / "Menu-120-Regular.ttf", "menu")
             for path in Path(scratch).iterdir():
                 path.replace(destination / path.name)
     except (OSError, ValueError, struct.error) as error:

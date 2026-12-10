@@ -27,7 +27,11 @@ def compare_cluster(shot, scale, maximized=False):
     pixels = np.asarray(shot.convert("RGB"), dtype=int)
     red, green, blue = pixels.transpose(2, 0, 1)
     y, x = np.where((red > 145) & (red > green + 50) & (red > blue + 50))
-    assert x.size and x.max() - x.min() >= round(44 * scale), "missing red Close face"
+    assert x.size, "missing red Close face"
+    # Red further down is the window's content, an orange volume icon among it.
+    caption = y < y.min() + reference.height
+    y, x = y[caption], x[caption]
+    assert x.max() - x.min() >= round(44 * scale), "missing red Close face"
 
     def glyph_masks(cluster):
         masks = []

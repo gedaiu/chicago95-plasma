@@ -2347,6 +2347,8 @@ def test_luna_radio_uses_120dpi_assets_in_both_gtk_versions(tmp_path):
         assert f'url("{button}")' in css
         assert ("repeating-linear-gradient(to right, transparent 0px, transparent 4.8px" in css) == (sheet != gtk3)
         assert ("entry.chicago95-read-only:not(:disabled), entry:disabled {" in css) == (sheet != gtk3)
+        thumb = (tmp_path / ".themes/Chicago95Luna/slider-120dpi/horizontal-normal.svg").as_uri()
+        assert (f'url("{thumb}")' in css) == (sheet != gtk3)
         stepper = (tmp_path / ".themes/Chicago95Luna/gtk-4.0/assets/stepper-up.svg").as_uri()
         assert (f'box.chicago95-stacked-spin > box > button.up {{\n  background-image: url("{stepper}")' in css) == (
             sheet != gtk3

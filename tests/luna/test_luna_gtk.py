@@ -542,6 +542,223 @@ def test_120dpi_radio_mark_gloss_is_lit_from_the_upper_left():
     ) in mark
 
 
+@pytest.mark.parametrize(
+    ("orientation", "extent", "sizes", "positions"),
+    [
+        (
+            "horizontal",
+            "min-height: 19px",
+            "16.8px 18.4px, 16.8px 18.4px, calc(100% - var(--device-overhang-x, 0px)) 18.4px",
+            "left top, calc(100% - var(--device-overhang-x, 0px)) top, left top",
+        ),
+        (
+            "vertical",
+            "min-width: 19px",
+            "18.4px 16.8px, 18.4px 16.8px, 18.4px calc(100% - var(--device-overhang-y, 0px))",
+            "left top, left calc(100% - var(--device-overhang-y, 0px)), left top",
+        ),
+    ],
+)
+def test_120dpi_gtk4_scrollbar_art_is_anchored_to_whole_device_pixels(orientation, extent, sizes, positions):
+    rules = (COMMITTED / "scrollbar-120dpi.css").read_text()
+    for trough in rule_bodies(rules, f"scrollbar.{orientation} trough") + rule_bodies(
+        rules, f"scrollbar.{orientation}:disabled trough"
+    ):
+        assert f"  background-size: {sizes};\n  background-position: {positions};\n" in trough
+        assert f"  {extent};" in trough
+        assert "  background-repeat: no-repeat;" in trough
+    slider = rule_bodies(rules, f"scrollbar.{orientation} slider:not(:disabled):not(:hover):not(:active)")[0]
+    assert f"  {extent};" in slider
+    assert sizes.rsplit(", ", 1)[1] + ";" in slider
+
+
+def test_120dpi_scroll_stepper_is_a_closed_white_outline_over_one_offset_shadow_in_both_orientations():
+    marks = generator.kvantum.marks
+    across = marks.scrollbar_120_stepper_svg(True, False, "normal", include_arrow=False)
+    down = marks.scrollbar_120_stepper_svg(False, False, "normal", include_arrow=False)
+    assert 'width="21" height="23" viewBox="0 0 21 23"' in across
+    assert 'width="23" height="21" viewBox="0 0 23 21"' in down
+    assert (
+        '<g transform="translate(0 1)"><rect x="1" y="1" width="20" height="21" rx="2" fill="url(#shadow)"/>'
+        '<rect width="20" height="21" rx="2" fill="white"/>'
+    ) in across
+    assert (
+        '<g transform="translate(1 0)"><rect x="1" y="1" width="21" height="20" rx="2" fill="url(#shadow)"/>'
+        '<rect width="21" height="20" rx="2" fill="white"/>'
+    ) in down
+    assert '<stop offset="0" stop-color="#9cb6d6"/><stop offset="1" stop-color="#7b9ed6"/>' in across
+    assert "stop-opacity" not in across
+
+
+def test_120dpi_horizontal_scroll_thumb_is_the_vertical_one_transposed():
+    marks = generator.kvantum.marks
+    down = marks.scrollbar_120_thumb_svg(18, False, "normal")
+    across = marks.scrollbar_120_thumb_svg(18, True, "normal")
+    assert 'width="23" height="18" viewBox="0 0 23 18"' in down
+    assert 'width="18" height="23" viewBox="0 0 18 23"' in across
+    assert down.split("<g ")[1].split(">", 1)[1] == across.split("<g ")[1].split(">", 1)[1]
+    assert '<g transform="translate(1 0)">' in down
+    assert '<g transform="matrix(0 1 1 0 0 1)">' in across
+
+
+def test_120dpi_scroll_grip_is_four_light_ridges_each_with_a_dark_one_down_and_right():
+    marks = generator.kvantum.marks
+    assert marks.scrollbar_120_ridges(7, 5) == (
+        '<path d="M7 5h6v1h-6zM7 7h6v1h-6zM7 9h6v1h-6zM7 11h6v1h-6z" fill="#eef4fe"/>'
+        '<path d="M8 6h6v1h-6zM8 8h6v1h-6zM8 10h6v1h-6zM8 12h6v1h-6z" fill="#8cb1fe"/>'
+    )
+    assert 'width="7" height="8" viewBox="0 0 7 8"' in marks.scrollbar_120_grip_svg(False)
+    assert 'width="8" height="7" viewBox="0 0 8 7"' in marks.scrollbar_120_grip_svg(True)
+
+
+@pytest.mark.parametrize("state", ["normal", "hover", "pressed", "disabled"])
+def test_120dpi_scroll_tile_gradients_are_smooth_at_any_resolution(state):
+    marks = generator.kvantum.marks
+    for art in (marks.scrollbar_120_stepper_svg(True, True, state), marks.scrollbar_120_thumb_svg(28, True, state)):
+        for body in re.findall(r"<linearGradient[^>]*>(.*?)</linearGradient>", art):
+            offsets = [float(offset) for offset in re.findall(r'offset="([^"]+)"', body)]
+            assert offsets == sorted(set(offsets)), "two stops at one offset are a hard edge"
+
+
+@pytest.mark.parametrize(
+    ("orientation", "size", "position"),
+    [
+        ("horizontal", "6.4px 5.6px", "calc(50% - var(--device-overhang-x, 0px) / 2) 6.4px, left top"),
+        ("vertical", "5.6px 6.4px", "6.4px calc(50% - var(--device-overhang-y, 0px) / 2), left top"),
+    ],
+)
+def test_120dpi_gtk4_scroll_grip_sits_on_whole_device_pixels(orientation, size, position):
+    rules = (COMMITTED / "scrollbar-120dpi.css").read_text()
+    slider = rule_bodies(rules, f"scrollbar.{orientation} slider:not(:disabled):not(:hover):not(:active)")[0]
+    assert f"  background-size: {size}, " in slider
+    assert f"  background-position: {position};" in slider
+
+
+def test_120dpi_slider_thumb_is_one_pointed_outline_around_a_clipped_body_without_pixel_stripes():
+    thumb = generator.slider.thumb_120_svg(True, "normal")
+    assert 'width="13" height="26" viewBox="0 0 13 26"' in thumb
+    assert '<path d="M1.5 0H11.5Q13 0 13 1.5V19.5L6.5 26L0 19.5V1.5Q0 0 1.5 0Z" fill="url(#edge)"/>' in thumb
+    assert '<path d="M1 19.1L6.5 24.6L12 19.1" fill="none" stroke="url(#tip)" stroke-width="2.4"/>' in thumb
+    assert "crispEdges" not in thumb
+    assert thumb.count("<path") == 4, "the outline, the body, its clip and the accent along the point"
+
+
+def test_120dpi_vertical_slider_thumb_is_the_horizontal_one_transposed():
+    across = generator.slider.thumb_120_svg(True, "disabled")
+    down = generator.slider.thumb_120_svg(False, "disabled")
+    assert 'width="26" height="13" viewBox="0 0 26 13"' in down
+    assert down.split("</defs>")[1] == '<g transform="matrix(0 1 1 0 0 0)">' + across.split("</defs>")[1].replace(
+        "</svg>", "</g></svg>"
+    )
+    assert 'stop-color="#bdbead"' in across
+
+
+@pytest.mark.parametrize(
+    ("orientation", "padding", "trough", "slider"),
+    [
+        (
+            "horizontal",
+            "0 9px",
+            "  margin: 0 -1px 3px;\n"
+            "  background-image: linear-gradient(#9c9e9c, #9c9e9c), linear-gradient(to bottom, #f7f5f3, #f7ede3), "
+            "linear-gradient(#ffffff, #ffffff);\n"
+            "  background-size: calc(100% - var(--device-overhang-x, 0px)) 0.8px, "
+            "calc(100% - var(--device-overhang-x, 0px)) 1.6px, calc(100% - var(--device-overhang-x, 0px)) 0.8px;\n"
+            "  background-position: 0 0.8px, 0 1.6px, 0 3.2px;\n  background-repeat: no-repeat;",
+            "  min-width: 11px;\n  min-height: 22px;\n  margin: -8px 0 -10px;\n"
+            '  background-image: url("slider-120dpi/horizontal-normal.svg");\n'
+            "  background-size: 10.4px 20.8px;\n  background-position: left 0.8px;",
+        ),
+        (
+            "vertical",
+            "9px 0",
+            "  margin: -1px 5px -1px 0;\n"
+            "  background-image: linear-gradient(#9c9694, #9c9694), linear-gradient(to right, #ebe7e3, #fbf7f3), "
+            "linear-gradient(#ffffff, #ffffff);\n"
+            "  background-size: 0.8px calc(100% - var(--device-overhang-y, 0px)), "
+            "1.6px calc(100% - var(--device-overhang-y, 0px)), 0.8px calc(100% - var(--device-overhang-y, 0px));\n"
+            "  background-position: 0.8px 0, 1.6px 0, 3.2px 0;\n  background-repeat: no-repeat;",
+            "  min-width: 22px;\n  min-height: 11px;\n  margin: 0 -10px 0 -8px;\n"
+            '  background-image: url("slider-120dpi/vertical-normal.svg");\n'
+            "  background-size: 20.8px 10.4px;\n  background-position: 0.8px top;",
+        ),
+    ],
+)
+def test_120dpi_gtk4_scale_draws_its_groove_and_pointed_thumb_one_device_pixel_into_whole_pixel_nodes(
+    orientation, padding, trough, slider
+):
+    rules = (COMMITTED / "controls-120dpi-gtk4.css").read_text()
+    assert rule_bodies(rules, f"scale.{orientation}") == [f"  padding: {padding};"]
+    assert rule_bodies(rules, f"scale.{orientation} > trough") == [trough]
+    plain, marked = f"scale.{orientation} > trough > slider", f"scale.{orientation}.marks-after:not(.marks-before)"
+    assert rule_bodies(rules, f"{plain}, {marked} > trough > slider") == [slider]
+    assert (COMMITTED / "slider-120dpi" / f"{orientation}-hover.svg").exists()
+
+
+def test_120dpi_gtk4_list_is_a_field_box_whose_selected_row_fills_sixteen_device_rows():
+    rules = (COMMITTED / "controls-120dpi-gtk4.css").read_text()
+    (box,) = rule_bodies(rules, "list")
+    assert box.startswith("  padding: 2px 1px 2px 2px;\n  border: none;")
+    assert "linear-gradient(#7F9DB9, #7F9DB9)" in box and "linear-gradient(#ffffff, #ffffff)" in box
+    assert rule_bodies(rules, "list > row") == [
+        "  min-height: 13px;\n  padding: 0 0 0 1px;\n  border: none;\n  box-shadow: none;\n  outline: none;"
+    ]
+    assert rule_bodies(rules, "list > row:selected") == [
+        "  background-color: transparent;\n"
+        "  background-image: linear-gradient(#316AC5, #316AC5);\n"
+        "  background-size: calc(100% - var(--device-overhang-x, 0px)) calc(100% - var(--device-overhang-y, 0px));\n"
+        "  background-repeat: no-repeat;"
+    ]
+
+
+@pytest.mark.parametrize(("state", "face"), [("", "#ffffff"), (":disabled", "#ECE9D8")])
+def test_120dpi_gtk4_text_view_is_a_field_box_two_pixels_around_its_text(state, face):
+    rules = (COMMITTED / "controls-120dpi-gtk4.css").read_text()
+    (box,) = rule_bodies(rules, f"textview.view{state}")
+    assert ("  padding: 2px;\n  border: none;\n  box-shadow: none;" in box) == (state == "")
+    assert "linear-gradient(#7F9DB9, #7F9DB9)" in box and f"linear-gradient({face}, {face})" in box
+    assert rule_bodies(rules, "textview > text") == ["  background-color: transparent;"]
+
+
+def test_120dpi_gtk4_status_bar_shades_its_top_four_and_bottom_nine_device_rows_under_a_left_highlight():
+    rules = (COMMITTED / "controls-120dpi-gtk4.css").read_text()
+    assert rule_bodies(rules, ".statusbar, statusbar > box, statusbar > frame") == [
+        "  background-image: linear-gradient(to right, #eef0ea, rgba(238, 240, 234, 0.44) 23.2px, "
+        "rgba(238, 240, 234, 0) 32.8px), linear-gradient(to bottom, #84786b 0px, #a9ada2 0.8px, #c8ccbf 1.6px, "
+        "#e5e0cb 2.4px, #ECE9D8 3.2px), linear-gradient(to bottom, #eeead6 0px, #edebd6 0.8px, #ecead6 1.6px, "
+        "#eae7d5 2.4px, #e7e6d3 3.2px, #e4e4ce 4px, #e0ddc8 4.8px, #ddd5c5 5.6px, #dad8c7 6.4px, #d7e1ca 7.2px);\n"
+        "  background-size: 32.8px calc(100% - 8px - var(--device-overhang-y, 0px)), 100% 3.2px, 100% 7.2px;\n"
+        "  background-position: left 3.2px, left top, left calc(100% - var(--device-overhang-y, 0px));\n"
+        "  background-repeat: no-repeat;"
+    ]
+
+
+def test_120dpi_gtk4_status_pane_ends_in_a_separator_between_the_shaded_rows():
+    rules = (COMMITTED / "controls-120dpi-gtk4.css").read_text()
+    assert rule_bodies(rules, ".statusbar > .status-pane:last-child, .statusbar > .status-pane:not(:last-child)") == [
+        "  background-image: linear-gradient(#ffffff, #ffffff), linear-gradient(#CAC6B2, #CAC6B2);\n"
+        "  background-size: 0.8px calc(100% - 4.8px - var(--device-overhang-y, 0px));\n"
+        "  background-position: calc(100% - var(--device-overhang-x, 0px)) 3.2px, "
+        "calc(100% - 0.8px - var(--device-overhang-x, 0px)) 3.2px;\n"
+        "  background-repeat: no-repeat;"
+    ]
+
+
+def test_120dpi_gtk4_menu_bar_item_draws_the_fourteen_pixel_menu_strike_six_pixels_from_its_sides():
+    rules = (COMMITTED / "controls-120dpi-gtk4.css").read_text()
+    assert rule_bodies(rules, "menubar > item") == ["  padding: 0 6px;"]
+    assert rule_bodies(rules, "menubar > item > label") == [
+        '  font-family: "Chicago95 Windows XP Menu 120 DPI", Tahoma, "Wine Tahoma", "DejaVu Sans Condensed", '
+        "sans-serif;\n  font-size: 8.25pt;"
+    ]
+
+
+def test_120dpi_gtk4_toolbar_button_is_its_caption_plus_ten_device_pixels_and_at_least_thirty_eight():
+    rules = (COMMITTED / "controls-120dpi-gtk4.css").read_text()
+    assert rule_bodies(rules, ".toolbar > button.text-below") == ["  min-width: 23px;\n  padding: 0 3px;"]
+    assert rule_bodies(rules, ".toolbar > button.text-below > box > label") == ["  margin-top: 2px;"]
+
+
 def test_120dpi_gtk4_radio_art_starts_on_the_indicator_first_pixel():
     rules = (COMMITTED / "controls-120dpi-gtk4.css").read_text()
     assert rule_bodies(rules, "checkbutton > radio") == ["  background-position: left top;"]

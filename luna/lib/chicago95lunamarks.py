@@ -221,12 +221,18 @@ def progress_120_tile_svg(vertical=False, *, gtk3_2x=False):
 SCROLL_120_CROSS = 23
 SCROLL_120_STEPPER = 21
 SCROLL_120_TROUGH = ((0, "#f0f0e8"), (0.4, "#f8f8f3"), (0.75, "#f8fcfe"))
+# Each face: its three colours, where the middle one sits and how far the
+# gradient leans from top-to-bottom (0) to left-to-right (1).
 SCROLL_120_FACES = {
-    "normal": ("#d8e1fb", "#bfd1fb", "#abd0fc"),
-    "hover": ("#eff5ff", "#d9e5ff", "#c1d5ff"),
-    "pressed": ("#a7c0ed", "#b5ccf6", "#c4d5ff"),
-    "disabled": ("#f8f4f2", "#ebede4", "#ede8e3"),
+    "normal": (("#d5e7ff", "#c8d3ff", "#abc9f7"), 0.35, 0.55),
+    "hover": (("#eff5ff", "#d9e5ff", "#c1d5ff"), 0.5, 0.5),
+    "pressed": (("#a7c0ed", "#b5ccf6", "#c4d5ff"), 0.5, 0.5),
+    "disabled": (("#f5f5f1", "#efefe7", "#efe7e7"), 0.4, 0.5),
 }
+SCROLL_120_THUMB_FACE = (("#cad5fd", "#c6d7ff", "#b3cdfb"), 0.5, 0.95)
+SCROLL_120_RIMS = {"normal": ("#c2cdf3", "#b5c7f7"), "disabled": ("#e9e9e0", "#e3e3de")}
+# A tile casts one shadow a pixel down and to the right: lighter beside it, dark below.
+SCROLL_120_SHADOWS = {"normal": ("#9cb6d6", "#7b9ed6"), "disabled": ("#cecfbd", "#c6c7ad")}
 
 
 def scroll_120_gradient(name, colours, *, diagonal=False, weight=None):
@@ -255,24 +261,38 @@ def scrollbar_120_trough_svg(horizontal, *, gtk3_2x=False):
     return scroll_120_svg(1, horizontal, gradient, shapes, gtk3_2x=gtk3_2x)
 
 
-def scrollbar_120_face(length, state, *, thumb=False):
-    disabled = state == "disabled"
-    border = "#e9e6da" if disabled else "#bdcbf7"
-    shadow = "#c9cbb6" if disabled else "#86a4d6"
-    colours = SCROLL_120_FACES[state]
-    weight, mid = (0.575, 0.55) if disabled else (0.525, 0.5) if state == "normal" else (0.5, 0.5)
+def scroll_120_tile(width, height, state, *, thumb=False):
+    """Return paint definitions and shapes of a raised tile over its shadow, as drawn in a vertical bar."""
+    across, down = width - 1, height - 1
+    beside, below = SCROLL_120_SHADOWS.get(state, SCROLL_120_SHADOWS["normal"])
+    colours, middle, lean = SCROLL_120_FACES[state]
     if thumb:
-        weight = 0
-        if state == "normal":
-            colours, mid = ("#ced8fc", "#bed3fb", "#b0ccfb"), 0.75
-    gradient = scroll_120_gradient("face", tuple(zip((0, mid, 1), colours, strict=True)), weight=weight)
-    shapes = (
-        f'<rect x="1" y="2" width="{length - 1}" height="21" rx="2" fill="{shadow}"/>'
-        f'<rect y="1" width="{length - 1}" height="21" rx="2" fill="white"/>'
-        f'<rect x="1" y="2" width="{length - 3}" height="19" rx="1.5" fill="{border}"/>'
-        f'<rect x="2" y="3" width="{length - 5}" height="17" rx="1" fill="url(#face)"/>'
+        normal_colours, middle, lean = SCROLL_120_THUMB_FACE
+        colours = normal_colours if state == "normal" else colours
+    definitions = (
+        '<linearGradient id="shadow" x1="1" y1="0" x2="0" y2="1">'
+        f'<stop offset="0" stop-color="{beside}"/><stop offset="1" stop-color="{below}"/></linearGradient>'
+        + scroll_120_gradient(
+            "rim", tuple(zip((0, 1), SCROLL_120_RIMS.get(state, SCROLL_120_RIMS["normal"]), strict=True)), weight=0.5
+        )
+        + scroll_120_gradient("face", tuple(zip((0, middle, 1), colours, strict=True)), weight=lean)
     )
-    return gradient, shapes
+    shapes = (
+        f'<rect x="1" y="1" width="{across}" height="{down}" rx="2" fill="url(#shadow)"/>'
+        f'<rect width="{across}" height="{down}" rx="2" fill="white"/>'
+        f'<rect x="1" y="1" width="{across - 2}" height="{down - 2}" rx="1.5" fill="url(#rim)"/>'
+        f'<rect x="2" y="2" width="{across - 4}" height="{down - 4}" rx="1" fill="url(#face)"/>'
+    )
+    return definitions, shapes
+
+
+def scroll_120_tile_svg(width, height, placement, definitions, shapes, *, gtk3_2x=False):
+    physical = (round(width * 1.6), round(height * 1.6)) if gtk3_2x else (width, height)
+    return (
+        f'<svg xmlns="http://www.w3.org/2000/svg" width="{physical[0]}" height="{physical[1]}" '
+        f'viewBox="0 0 {width} {height}" preserveAspectRatio="none">'
+        f'<defs>{definitions}</defs><g transform="{placement}">{shapes}</g></svg>\n'
+    )
 
 
 def scrollbar_120_arrow_points(horizontal, forward):
@@ -286,37 +306,40 @@ def scrollbar_120_arrow_points(horizontal, forward):
 
 
 def scrollbar_120_stepper_svg(horizontal, forward, state, *, include_arrow=True, gtk3_2x=False):
-    gradient, shapes = scrollbar_120_face(SCROLL_120_STEPPER, state)
+    width, height = (SCROLL_120_STEPPER, SCROLL_120_CROSS) if horizontal else (SCROLL_120_CROSS, SCROLL_120_STEPPER)
+    definitions, shapes = scroll_120_tile(width - (not horizontal), height - horizontal, state)
     if include_arrow:
         arrow = "#cecbc6" if state == "disabled" else "#4b6083"
-        points = " ".join(f"{x:g},{y:g}" for x, y in scrollbar_120_arrow_points(horizontal, forward))
+        chevron = scrollbar_120_arrow_points(horizontal, forward)
+        points = " ".join(f"{x:g},{y - 1:g}" if horizontal else f"{y - 1:g},{x:g}" for x, y in chevron)
         shapes += f'<polygon points="{points}" fill="{arrow}" shape-rendering="crispEdges"/>'
-    return scroll_120_svg(SCROLL_120_STEPPER, horizontal, gradient, shapes, gtk3_2x=gtk3_2x)
+    placement = "translate(0 1)" if horizontal else "translate(1 0)"
+    return scroll_120_tile_svg(width, height, placement, definitions, shapes, gtk3_2x=gtk3_2x)
 
 
 def scrollbar_120_ridges(left, top):
-    """Four dark ridges over one light bar: ridges drawn edge to edge would show seams at a fractional scale."""
-    ridges = "".join(f"M{left + offset} {top}h1v9h-1z" for offset in range(1, 8, 2))
-    return f'<rect x="{left}" y="{top}" width="8" height="9" fill="#edf5ff"/><path d="{ridges}" fill="#8db2ff"/>'
+    """Four light ridges of a vertical thumb, each with a dark one a pixel down and to the right."""
+    light = "".join(f"M{left} {top + row}h6v1h-6z" for row in range(0, 8, 2))
+    dark = "".join(f"M{left + 1} {top + row}h6v1h-6z" for row in range(1, 8, 2))
+    return f'<path d="{light}" fill="#eef4fe"/><path d="{dark}" fill="#8cb1fe"/>'
 
 
 def scrollbar_120_thumb_svg(length, horizontal, state, *, include_grip=True, gtk3_2x=False):
     length = max(6, length)
-    gradient, shapes = scrollbar_120_face(length, state, thumb=True)
+    definitions, shapes = scroll_120_tile(SCROLL_120_CROSS - 1, length, state, thumb=True)
     if include_grip and length >= 14:
-        shapes += scrollbar_120_ridges((length - 8) // 2, 7)
-    return scroll_120_svg(length, horizontal, gradient, shapes, gtk3_2x=gtk3_2x)
+        shapes += scrollbar_120_ridges(7, (length - 8) // 2)
+    if horizontal:
+        return scroll_120_tile_svg(
+            length, SCROLL_120_CROSS, "matrix(0 1 1 0 0 1)", definitions, shapes, gtk3_2x=gtk3_2x
+        )
+    return scroll_120_tile_svg(SCROLL_120_CROSS, length, "translate(1 0)", definitions, shapes, gtk3_2x=gtk3_2x)
 
 
 def scrollbar_120_grip_svg(horizontal, *, gtk3_2x=False):
-    width, height = (8, 9) if horizontal else (9, 8)
-    transform = "" if horizontal else ' transform="matrix(0 1 1 0 0 0)"'
-    shapes = scrollbar_120_ridges(0, 0)
-    return (
-        f'<svg xmlns="http://www.w3.org/2000/svg" width="{round(width * 1.6) if gtk3_2x else width}" '
-        f'height="{round(height * 1.6) if gtk3_2x else height}" viewBox="0 0 {width} {height}">'
-        f"<g{transform}>{shapes}</g></svg>\n"
-    )
+    width, height = (8, 7) if horizontal else (7, 8)
+    placement = "matrix(0 1 1 0 0 0)" if horizontal else "translate(0 0)"
+    return scroll_120_tile_svg(width, height, placement, "", scrollbar_120_ridges(0, 0), gtk3_2x=gtk3_2x)
 
 
 BUTTON_120_NORMAL = (

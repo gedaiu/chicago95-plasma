@@ -1581,6 +1581,136 @@ def device_stacked_spin():
         )
 
 
+def device_scale_rules():
+    """The 120-DPI track bar. GTK places its nodes on whole logical pixels, half a device pixel above the native
+    rows, so the groove and the thumb are drawn one device pixel into nodes that leave room for it."""
+    states = (("normal", ""), ("hover", ":hover"), ("pressed", ":active"), ("disabled", ":disabled"))
+    rows = (DEVICE_STROKE, 2 * DEVICE_STROKE, 4 * DEVICE_STROKE)
+    depths = (DEVICE_STROKE, 2 * DEVICE_STROKE, DEVICE_STROKE)
+    for orientation in ("horizontal", "vertical"):
+        horizontal = orientation == "horizontal"
+        length = f"calc(100% - {DEVICE_OVERHANG_X if horizontal else DEVICE_OVERHANG_Y})"
+        edge, face, glint = slider.GROOVE_120[orientation]
+        across = "bottom" if horizontal else "right"
+        yield block(f"scale.{orientation}", padding="0 9px" if horizontal else "9px 0")
+        yield block(
+            f"scale.{orientation} > trough",
+            margin="0 -1px 3px" if horizontal else "-1px 5px -1px 0",
+            background_image=f"{solid(edge)}, linear-gradient(to {across}, {face[0]}, {face[1]}), {solid(glint)}",
+            background_size=", ".join(
+                f"{length} {depth:g}px" if horizontal else f"{depth:g}px {length}" for depth in depths
+            ),
+            background_position=", ".join(f"0 {at:g}px" if horizontal else f"{at:g}px 0" for at in rows),
+            background_repeat="no-repeat",
+        )
+        for state, pseudo in states:
+            marked = f"scale.{orientation}.marks-after:not(.marks-before) > trough > slider{pseudo}"
+            placement = {
+                "min_width": "11px" if horizontal else "22px",
+                "min_height": "22px" if horizontal else "11px",
+                "margin": "-8px 0 -10px" if horizontal else "0 -10px 0 -8px",
+            }
+            sizing = {
+                "background_size": "10.4px 20.8px" if horizontal else "20.8px 10.4px",
+                "background_position": f"left {DEVICE_STROKE}px" if horizontal else f"{DEVICE_STROKE}px top",
+            }
+            yield block(
+                f"scale.{orientation} > trough > slider{pseudo}, {marked}",
+                **({} if pseudo else placement),
+                background_image=f'url("slider-120dpi/{orientation}-{state}.svg")',
+                **({} if pseudo else sizing),
+            )
+
+
+def device_view_rules():
+    """The list and the text view in XP's field box. A list row is 16 device pixels of selection colour."""
+    fill = f"calc(100% - {DEVICE_OVERHANG_X}) calc(100% - {DEVICE_OVERHANG_Y})"
+    bare = dict(border="none", box_shadow="none", outline="none")
+    yield block("list", padding="2px 1px 2px 2px", **device_box([FIELD_BORDER], "#ffffff"))
+    yield block("list > row", min_height="13px", padding="0 0 0 1px", **bare)
+    yield block(
+        "list > row:selected",
+        background_color="transparent",
+        background_image=f"linear-gradient({SELECTION}, {SELECTION})",
+        background_size=fill,
+        background_repeat="no-repeat",
+    )
+    yield block("textview.view", padding="2px", **device_box([FIELD_BORDER], "#ffffff"))
+    yield block("textview.view:disabled", **device_box([FIELD_BORDER], FACE))
+    yield block("textview > text", background_color="transparent")
+
+
+# Colours at the device-row edges: GSK averages a gradient across each pixel, which is exact between two stops.
+STATUS_120_TOP_EDGES = ("#84786b", "#a9ada2", "#c8ccbf", "#e5e0cb", FACE)
+STATUS_120_BOTTOM_EDGES = (
+    "#eeead6",
+    "#edebd6",
+    "#ecead6",
+    "#eae7d5",
+    "#e7e6d3",
+    "#e4e4ce",
+    "#e0ddc8",
+    "#ddd5c5",
+    "#dad8c7",
+    "#d7e1ca",
+)
+STATUS_120_SEPARATOR = ("#ffffff", "#CAC6B2")
+STATUS_120_HIGHLIGHT = "#eef0ea, rgba(238, 240, 234, 0.44) 23.2px, rgba(238, 240, 234, 0) 32.8px"
+
+
+def device_row_gradient(edges):
+    stops = ", ".join(f"{colour} {row * DEVICE_STROKE:g}px" for row, colour in enumerate(edges))
+    return f"linear-gradient(to bottom, {stops})"
+
+
+def device_rows(edges):
+    return (len(edges) - 1) * DEVICE_STROKE
+
+
+def device_status_bar_rules():
+    """XP shades the bar from each edge under a highlight fading from the left; a pane ends in a separator inside
+    the face between."""
+    shades = (STATUS_120_TOP_EDGES, STATUS_120_BOTTOM_EDGES)
+    sizes = [f"100% {device_rows(edges):g}px" for edges in shades]
+    face_top, face_bottom = device_rows(STATUS_120_TOP_EDGES), 6 * DEVICE_STROKE
+    yield block(
+        ".statusbar, statusbar > box, statusbar > frame",
+        background_image=", ".join(
+            [f"linear-gradient(to right, {STATUS_120_HIGHLIGHT})", *(device_row_gradient(edges) for edges in shades)]
+        ),
+        background_size=", ".join([f"32.8px calc(100% - {face_top + face_bottom:g}px - {DEVICE_OVERHANG_Y})", *sizes]),
+        background_position=f"left {face_top:g}px, left top, left calc(100% - {DEVICE_OVERHANG_Y})",
+        background_repeat="no-repeat",
+    )
+    top, bottom = face_top, 2 * DEVICE_STROKE
+    yield block(
+        ".statusbar > .status-pane:last-child, .statusbar > .status-pane:not(:last-child)",
+        background_image=", ".join(f"linear-gradient({colour}, {colour})" for colour in STATUS_120_SEPARATOR),
+        background_size=f"{DEVICE_STROKE}px calc(100% - {top + bottom:g}px - {DEVICE_OVERHANG_Y})",
+        background_position=f"calc(100% - {DEVICE_OVERHANG_X}) {top:g}px, "
+        f"calc(100% - {DEVICE_STROKE}px - {DEVICE_OVERHANG_X}) {top:g}px",
+        background_repeat="no-repeat",
+    )
+
+
+def device_menu_bar_rules():
+    """XP scales the menu font's 11 pixel height to 14, where 8 points are 13: Setup builds that strike on the
+    13.75 pixel em of an 8.25 point font."""
+    yield block("menubar > item", padding="0 6px")
+    yield block(
+        "menubar > item > label",
+        font_family=f'"Chicago95 Windows XP Menu 120 DPI", {FONT_FAMILY}',
+        font_size="8.25pt",
+    )
+
+
+def device_toolbar_rules():
+    """A captioned XP toolbar button is its caption and 10 device pixels, at least 38 wide; the caption starts
+    two rows under the image lane. The button's transparent border is one of the four pixels beside the caption."""
+    yield block(".toolbar > button.text-below", min_width="23px", padding="0 3px")
+    yield block(".toolbar > button.text-below > box > label", margin_top="2px")
+
+
 def device_control_rules():
     inner_height = f"calc(100% - 1.6px - {DEVICE_OVERHANG_Y})"
     return [
@@ -1594,6 +1724,11 @@ def device_control_rules():
         ),
         block("checkbutton > radio", background_position="left top"),
         device_group_box(),
+        *device_scale_rules(),
+        *device_view_rules(),
+        *device_status_bar_rules(),
+        *device_menu_bar_rules(),
+        *device_toolbar_rules(),
         *device_stacked_spin(),
         block("dropdown > button.toggle", padding="0 0 4px 3px", **device_box([FIELD_BORDER], "#ffffff")),
         block(
@@ -1929,6 +2064,13 @@ def write_theme(out):
         )
     )
     (out / "controls-120dpi-gtk4.css").write_text("\n".join(device_control_rules()))
+    slider_assets = out / "slider-120dpi"
+    slider_assets.mkdir(parents=True, exist_ok=True)
+    for orientation in ("horizontal", "vertical"):
+        for state in ("normal", "hover", "pressed", "disabled"):
+            (slider_assets / f"{orientation}-{state}.svg").write_text(
+                slider.thumb_120_svg(orientation == "horizontal", state)
+            )
     scroll_assets = out / "scrollbar-120dpi"
     scroll_assets.mkdir(parents=True, exist_ok=True)
     for gtk3 in (False, True):
@@ -1941,6 +2083,12 @@ def write_theme(out):
             (scroll_assets / tile).write_text(marks.scrollbar_120_trough_svg(horizontal, gtk3_2x=gtk3))
             url = lambda name: f'url("scrollbar-120dpi/{name}")'  # noqa: E731
             step_size = "16.8px 18.4px" if horizontal else "18.4px 16.8px"
+            # GTK lays out whole logical pixels: 19px holds the 23 device
+            # pixels of the bar, and the art stops at the last whole one.
+            device_cross = {} if gtk3 else {"min_height" if horizontal else "min_width": "19px"}
+            device_length = (
+                f"calc(100% - {DEVICE_OVERHANG_X}) 18.4px" if horizontal else f"18.4px calc(100% - {DEVICE_OVERHANG_Y})"
+            )
             for forward, direction in ((False, "back"), (True, "forward")):
                 for state in ("normal", "hover", "pressed", "disabled"):
                     name = f"{orientation}-{direction}-{state}{suffix}.svg"
@@ -1981,18 +2129,24 @@ def write_theme(out):
                         block(
                             f"{selector}{pseudo} trough",
                             background_image=layers,
-                            background_size=f"{step_size}, {step_size}, 100% 100%",
-                            # The horizontal GSK trough starts half a device
-                            # pixel above the native stepper artwork.
-                            background_position="left calc(50% + .4px), right calc(50% + .4px), center"
+                            background_size=f"{step_size}, {step_size}, {device_length}",
+                            background_position=f"left top, calc(100% - {DEVICE_OVERHANG_X}) top, left top"
                             if horizontal
-                            else "center top, center bottom, center",
+                            else f"left top, left calc(100% - {DEVICE_OVERHANG_Y}), left top",
+                            # GSK redraws a repeated texture off the device grid.
+                            background_repeat="no-repeat",
                             padding="0 17px" if horizontal else "17px 0",
+                            **device_cross,
                         )
                     )
             grip = f"grip-{orientation}{suffix}.svg"
             (scroll_assets / grip).write_text(marks.scrollbar_120_grip_svg(horizontal, gtk3_2x=gtk3))
-            grip_size = "6.4px 7.2px" if horizontal else "7.2px 6.4px"
+            grip_size = "6.4px 5.6px" if horizontal else "5.6px 6.4px"
+            grip_position = (
+                f"calc(50% - {DEVICE_OVERHANG_X} / 2) 6.4px"
+                if horizontal
+                else f"6.4px calc(50% - {DEVICE_OVERHANG_Y} / 2)"
+            )
             for state, pseudo in (
                 ("normal", ":not(:disabled):not(:hover):not(:active)"),
                 ("hover", ":hover:not(:disabled)"),
@@ -2012,11 +2166,14 @@ def write_theme(out):
                         box_shadow="none",
                         background_color="transparent",
                         background_image=f"{url(grip)}, {url(name)}",
-                        background_size=f"{grip_size}, 100% 100%",
-                        background_position="center",
+                        background_size=f"{grip_size}, {'100% 100%' if gtk3 else device_length}",
+                        background_position="center" if gtk3 else f"{grip_position}, left top",
                         background_repeat="no-repeat",
-                        min_width="14px" if horizontal else "18px",
-                        min_height="18px" if horizontal else "14px",
+                        **{
+                            "min_width": "14px" if horizontal else "18px",
+                            "min_height": "18px" if horizontal else "14px",
+                            **device_cross,
+                        },
                     )
                 )
             rules.append(

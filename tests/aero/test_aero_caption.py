@@ -145,3 +145,15 @@ def test_clicking_maximize_draws_restore_on_the_native_grid(desktops, tmp_path, 
     group.save(tmp_path / "maximized-caption.png")
     exact_original(native_cluster(scale, maximized=True)[0], group)
     assert scores == (1, 1, 1), scores
+
+
+def test_caption_cluster_registers_on_the_close_face_when_an_orange_volume_icon_sits_lower_left():
+    from caption_cluster import compare_cluster, native_cluster
+    from PIL import Image
+
+    native, _ = native_cluster(1)
+    shot = Image.new("RGB", (400, 300), "white")
+    shot.paste(native, (280, 20))
+    shot.paste((255, 160, 60), (20, 200, 36, 216))
+    scores, _ = compare_cluster(shot, 1)
+    assert scores == (1.0, 1.0, 1.0)
