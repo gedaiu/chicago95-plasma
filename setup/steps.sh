@@ -454,7 +454,7 @@ if sys.argv[3] == "Chicago95":
         if look == "1995":
             block += classic_radio_css(assets, look)
     if look in CLASSIC_LOOKS and dpi == 120:
-        block += gtk_progress_120_css(gtk3=sys.argv[4] == "3.0")
+        block += gtk_progress_120_css(gtk3=sys.argv[4] == "3.0", look=look)
 elif sys.argv[3] == "Chicago95Luna" and sys.argv[7] == "120":
     theme = Path.home() / ".themes/Chicago95Luna"
     for asset in ("radio-120dpi", "checkbox-120dpi", "progress-120dpi", "scrollbar-120dpi", "button-120dpi"):
@@ -1620,11 +1620,11 @@ size_winamp() {
   show_copy "(Winamp at the screen's scale, ${SETUP_SCALE:-1}x)" "$conf"
 }
 
-gtk_gradient() { # gtk_gradient <colour[,colour]>   a CSS background for a title bar colour or left-to-right pair
-  case "$1" in
-  *,*) printf 'linear-gradient(to right, %s, %s)' "${1%%,*}" "${1##*,}" ;;
-  *) printf 'linear-gradient(to right, %s, %s)' "$1" "$1" ;;
-  esac
+# gtk_gradient <colour[,colour]>   a CSS background for a title bar colour or left-to-right pair, over its end colour
+# for the caption whose gradient stops before the window buttons
+gtk_gradient() {
+  local start="${1%%,*}" end="${1##*,}"
+  printf 'linear-gradient(to right, %s, %s), linear-gradient(%s, %s)' "$start" "$end" "$end" "$end"
 }
 
 # write_gtk_titlebar_css <active> <inactive> <inactive text>   GTK programs on Wayland (Firefox among them) draw their

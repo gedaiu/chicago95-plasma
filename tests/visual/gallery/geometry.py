@@ -94,3 +94,18 @@ def snap_child_span(parent_layout, parent_painted, child_layout):
         return end - extent, end
     start = parent_painted[0] + lead
     return start, min(start + extent, parent_painted[1] - trail)
+
+
+def range_thumb(track, length, fraction):
+    """A thumb on the device grid; GTK itself truncates both of its ends to logical pixels."""
+    first = math.floor(track[0] + (track[1] - track[0] - length) * fraction + 0.5)
+    return first, first + math.floor(length + 0.5)
+
+
+def whole_device_pixels(extent, scale):
+    return math.floor(extent * scale + 1e-6)
+
+
+def device_overhang(extent, scale):
+    """How far a box passes its last whole device pixel, in logical pixels."""
+    return extent - whole_device_pixels(extent, scale) / scale

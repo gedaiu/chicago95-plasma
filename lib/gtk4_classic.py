@@ -4,8 +4,8 @@ if __package__:
     from .classic_theme import DEFAULT_BEVEL
     from .gtk_inputs import (
         CLASSIC_SUNKEN_EDGES,
-        classic_button_bevel_band,
         classic_combo_arrow_assets,
+        classic_gtk4_combo_glyph_css,
         classic_push_buttons,
         classic_stacked_spin_css,
         classic_toggle_button_fill,
@@ -13,14 +13,14 @@ if __package__:
         compiled_gtk_css,
     )
     from .gtk_notebooks import classic_gtk4_notebook_css
-    from .gtk_scrollbars import classic_gtk4_scrollbar_css
-    from .gtk_tree import win95_gtk4_tree_css
+    from .gtk_scrollbars import classic_gtk4_scrollbar_css, classic_scrollbar_checker_120
+    from .gtk_tree import win95_gtk4_tree_css, xp_classic_gtk4_view_margin_css
 else:
     from classic_theme import DEFAULT_BEVEL
     from gtk_inputs import (
         CLASSIC_SUNKEN_EDGES,
-        classic_button_bevel_band,
         classic_combo_arrow_assets,
+        classic_gtk4_combo_glyph_css,
         classic_push_buttons,
         classic_stacked_spin_css,
         classic_toggle_button_fill,
@@ -28,46 +28,24 @@ else:
         compiled_gtk_css,
     )
     from gtk_notebooks import classic_gtk4_notebook_css
-    from gtk_scrollbars import classic_gtk4_scrollbar_css
-    from gtk_tree import win95_gtk4_tree_css
-
-
-def classic_gtk4_entry_alignment(look, dpi):
-    """Align the text node, without moving the field or its caret allocation."""
-    if dpi != 120:
-        return ""
-    x, y = (-0.8, -0.8) if look in ("1995", "1998") else (1.6, 0.8)
-    return f"""
-entry:not(.flat) > text {{ transform: translate({x:g}px, {y:g}px); }}
-entry:not(.flat):dir(rtl) > text {{ transform: translate({-x:g}px, {y:g}px); }}
-"""
+    from gtk_scrollbars import classic_gtk4_scrollbar_css, classic_scrollbar_checker_120
+    from gtk_tree import win95_gtk4_tree_css, xp_classic_gtk4_view_margin_css
 
 
 def classic_gtk4_controls_css(assets, *, look, dpi=96, colours=DEFAULT_BEVEL):
     combo_padding = 1 if dpi == 120 else 2
     combo_arrow, combo_disabled = classic_combo_arrow_assets(assets, colours)
     toggle_fill = classic_toggle_fill_asset(assets)
-    toggle_bevel, toggle_edges = (), ""
+    toggle_face = (
+        f"  background-color: @button_bg_color;\n  background-origin: border-box;\n"
+        f"{classic_toggle_button_fill(assets, toggle_fill, dpi)}"
+    )
     if dpi == 120:
-        # Draw continuous color bands so the checkerboard cannot sit between
-        # the outer and inner strokes. The trailing edges own the bottom corners.
-        trailing = "@border_bright 0.6px, @border_light 0.6px, @border_light 1.4px, transparent 1.4px"
-        toggle_bevel = (
-            f"linear-gradient(to top, {trailing})",
-            f"linear-gradient(to left, {trailing})",
-            "linear-gradient(to right, @border_dark 1.2px, @border_shade 1.2px, @border_shade 2px, transparent 2px)",
-            classic_button_bevel_band("bottom", "shade", 1, 1.8),
-        )
-        toggle_edges = (
-            "  border-left-color: transparent;\n"
-            "  border-bottom-color: transparent;\n"
-            "  border-right-color: transparent;\n"
-            "  box-shadow: none;\n"
-        )
-    # Keep the Windows 98 bitmap font's vertical strokes off the rounding boundary.
-    toggle_caption = "  transform: translateX(0.2px);\n" if look == "1998" and dpi == 120 else ""
-    # The native classic baseline is one output row below the GTK 4 default at 120 DPI.
-    title_alignment = "transform: translateY(0.8px);" if dpi == 120 else ""
+        toggle_face = f'  --device-checker: url("{classic_scrollbar_checker_120(assets).as_uri()}");'
+    # A 16px icon is 20 device pixels: centred in the caption it starts a quarter of one off the grid.
+    caption_icon = (
+        "headerbar.chicago95-caption image {\n  transform: translate(-0.4px, -0.2px);\n}" if dpi == 120 else ""
+    )
     group = "frame:not(.view):not(.border-inset):not(.border-outset):not(.border-ridge)"
     list_box = "list:not(.navigation-sidebar):not(.boxed-list):not(.boxed-list-separate)"
     return f"""
@@ -79,17 +57,15 @@ window:backdrop headerbar.chicago95-caption {{
 headerbar.chicago95-caption .title {{
   padding: 0;
   font-size: 11px;
-  {title_alignment}
+}}
+{caption_icon}
+button.text-button.toggle:not(.flat):checked {{
+{toggle_face}
 }}
 {classic_push_buttons(4, dpi)}
-button.text-button.toggle:not(.flat):checked {{
-  background-color: @button_bg_color;
-  background-origin: border-box;
-{classic_toggle_button_fill(assets, toggle_fill, dpi, bevel=toggle_bevel)}
-{toggle_edges}}}
 button.text-button.toggle:not(.flat):checked > label {{
   text-shadow: none;
-{toggle_caption}}}
+}}
 box.toolbar.flat:not(.osd) {{
   padding: 0;
   border: 0;
@@ -255,6 +231,12 @@ progressbar.horizontal:dir(rtl) > trough {{ padding-left: 3px; padding-right: 2p
         + classic_gtk4_scrollbar_css(assets, toggle_fill, dpi=dpi, colours=colours)
         + win95_gtk4_tree_css(assets, dpi=dpi)
         + classic_stacked_spin_css(assets, dpi=dpi)
-        + (compiled_gtk_css("controls-gtk4-120") if dpi == 120 else "")
-        + classic_gtk4_entry_alignment(look, dpi)
+        + (classic_gtk4_combo_glyph_css(assets) + compiled_gtk_css("controls-gtk4-120") if dpi == 120 else "")
+        + (
+            f"{group} > label {{ transform: translate(-1.6px, 0.8px); }}\n" + xp_classic_gtk4_view_margin_css()
+            if (look, dpi) == ("2001", 120)
+            else ""
+        )
+        # Tahoma's line is a pixel taller than MS Sans Serif's: the menu bar stays 23 device pixels.
+        + ("menubar > item { padding-bottom: 3px; }\n" if look in ("2000", "2001") and dpi == 120 else "")
     )

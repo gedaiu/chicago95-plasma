@@ -9,7 +9,7 @@ from gtk_geometry import GTK3_RESIZE_BORDER_120
 from PIL import Image
 from plasma_session import COMMON, run_session
 
-from .geometry import device_bounds, pixels
+from .geometry import device_bounds, pixels, whole_device_pixels
 from .registration import client_origin
 
 HERE = Path(__file__).parent
@@ -135,7 +135,13 @@ def capture(session, scale, *, views=False, native_geometry=None, renderers=REND
                     # Leave out the transparent remainder of KWin's right and bottom borders.
                     box[2] -= CLASSIC_KWIN_REMAINDER_120[0]
                     box[3] -= CLASSIC_KWIN_REMAINDER_120[1]
-                if (classic or luna) and scale == 1.25 and renderer == "gtk4":
+                if classic and scale == 1.25 and renderer == "gtk4":
+                    # KWin rounds the frame out to device pixels; the theme paints the whole ones of its own size.
+                    box[2:] = (
+                        start + whole_device_pixels(round(extent), scale)
+                        for start, extent in zip(box, (w, h), strict=False)
+                    )
+                if luna and scale == 1.25 and renderer == "gtk4":
                     box[3] = painted_bottom(screenshot, box)
                 frame = screenshot.crop(box)
             left, top = client_origin(frame, scale)

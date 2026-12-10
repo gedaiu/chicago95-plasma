@@ -215,18 +215,6 @@ def test_fractional_scrollbar_pressed_arrow_moves_one_device_pixel(qt_app, horiz
     assert pressed and capture(True) == (initial - pressed) | {(x + 1, y + 1) for x, y in pressed}
 
 
-def test_gtk4_disabled_scrollbar_snaps_both_checker_axes(tmp_path):
-    from gtk_inputs import classic_toggle_fill_asset
-    from gtk_scrollbars import classic_gtk4_scrollbar_css
-
-    css = classic_gtk4_scrollbar_css(tmp_path, classic_toggle_fill_asset(tmp_path), dpi=120)
-    enabled = css.split("scrollbar.horizontal > range > trough {", 1)[1].split("}", 1)[0]
-    disabled = css.split("scrollbar.horizontal:disabled > range > trough {", 1)[1].split("}", 1)[0]
-    assert ", -0.2px 0px;" in enabled
-    assert ", 0.2px 0.4px;" in disabled
-    assert "background-size:" in disabled and "8px 8px;" in disabled
-
-
 @pytest.mark.parametrize("width", [3, 5, 9])
 @pytest.mark.parametrize("upward", [False, True])
 def test_shared_triangle_svg_renders_the_same_device_rows_as_qt(width, upward):
@@ -265,7 +253,7 @@ def test_spin_arrow_uses_a_native_device_canvas(tmp_path, gtk3):
     root = ElementTree.parse(asset).getroot()
     assert (root.get("width"), root.get("height")) == (("10", "8") if gtk3 else ("6", "4"))
     assert asset.as_uri() in css
-    assert "background-size: 5px 4px" in css if gtk3 else "background-size: 4.8px 3.2px" in css
+    assert ("background-size: 5px 4px" in css) == gtk3
     assert asset.as_uri() not in classic_stacked_spin_css(tmp_path, dpi=96, gtk3=gtk3)
 
 
@@ -352,17 +340,6 @@ def test_fractional_entry_well_keeps_crisp_rings_and_correct_fill(qt_app, read_o
     assert image.pixelColor(20, 10) == QColor("white" if enabled and not read_only else "#c0c0c0")
 
 
-@pytest.mark.parametrize("look,x,y", [("1998", "-0.8", "-0.8"), ("2000", "1.6", "0.8"), ("2001", "1.6", "0.8")])
-def test_gtk4_entry_alignment_moves_only_the_text_node(look, x, y):
-    from gtk4_classic import classic_gtk4_entry_alignment
-
-    css = classic_gtk4_entry_alignment(look, 120)
-    assert f"entry:not(.flat) > text {{ transform: translate({x}px, {y}px); }}" in css
-    assert ":dir(rtl)" in css
-    assert "min-height" not in css and "padding" not in css
-    assert not classic_gtk4_entry_alignment(look, 96)
-
-
 @pytest.mark.parametrize("look,left,right", [("1998", 0, 4), ("2000", 2, 2), ("2001", 2, 2)])
 def test_gtk3_entry_alignment_preserves_total_horizontal_inset(tmp_path, look, left, right):
     from gtk_inputs import classic_gtk3_controls_css
@@ -399,16 +376,6 @@ def test_disabled_radio_preserves_white_outer_relief(look, size):
     assert image.pixelColor(size // 2, size // 2) == QColor("#c0c0c0" if look == "1998" else "#d4d0c8")
 
 
-@pytest.mark.parametrize("look,y", [("1998", "-0.6"), ("2000", "-0.6"), ("2001", "-0.2")])
-def test_labelled_gtk4_checkbox_has_independent_device_phase(tmp_path, look, y):
-    from gtk_inputs import classic_checkbox_css
-
-    css = classic_checkbox_css(tmp_path, look, dpi=120)
-    assert f"checkbutton:dir(ltr) > check:nth-last-child(2) {{ transform: translate(0.2px, {y}px);" in css
-    assert f"checkbutton:dir(rtl) > check:nth-last-child(2) {{ transform: translate(-0.2px, {y}px);" in css
-    assert "nth-last-child(2)" not in classic_checkbox_css(tmp_path, look, dpi=96)
-
-
 @pytest.mark.parametrize("look,inset", [("1998", 4), ("2000", 4), ("2001", 2)])
 def test_gtk3_checkbox_caption_redistributes_margins(tmp_path, look, inset):
     from gtk_inputs import classic_checkbox_css
@@ -431,8 +398,8 @@ def test_classic_trackbar_120dpi_uses_shared_thumb_geometry(tmp_path):
     assert (dense.get("width"), dense.get("height"), dense.get("viewBox")) == ("42", "22", "0 0 26.25 13.75")
     assert (native.get("width"), native.get("height")) == ("26", "13")
     assert "background-size: 21px 11px" in gtk3
-    assert "transform: translate(0.6px, -0.4px)" in gtk4
-    assert "min-height: 22px" in gtk4
+    assert "transform" not in gtk4
+    assert "padding: 0 7px 3px;\n  min-height: 22px;\n  background-image: none;" in gtk4
     assert "padding: 7px 4px 6px 0" in gtk4
     assert "slider-vertical%402.svg" in gtk3
 

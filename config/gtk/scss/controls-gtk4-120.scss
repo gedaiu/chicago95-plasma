@@ -1,21 +1,509 @@
 @use "sass:list";
+@use "sass:string";
 @use "bevel";
 
-// The entry already has an outer border. Combo and spin wells need both rings.
+// The field's face is a layer: a background colour would also fill the overhang past the last whole pixel.
 entry:not(.flat) {
-  box-shadow: bevel.ring(bevel.$stroke-120, dark, light);
+  --device-face: #ffffff;
+  border: none;
+  padding: 0 4px 7px 2px;
+  box-shadow: none;
+}
+
+entry:not(.flat):disabled {
+  --device-face: @bg_color;
+}
+
+entry.chicago95-read-only:not(.flat):not(:disabled) {
+  --device-face: @bg_color;
+}
+
+// The grey states reset the background image at a higher specificity than the field itself.
+entry:not(.flat),
+entry:not(.flat):disabled,
+entry.chicago95-read-only:not(.flat):not(:disabled) {
+  @include bevel.device-bevel(((shade, bright), (dark, light)), var(--device-face));
+}
+
+// Two logical pixels of padding are 2.5 device pixels: the text starts on the third.
+entry:not(.flat) > text {
+  transform: translateX(0.4px);
+}
+
+$face: string.unquote("@bg_color");
+$sunken: ((shade, bright), (dark, light));
+$raised: ((light, dark), (bright, shade));
+$mark: var(--device-mark);
+
+dropdown > button.toggle {
+  --device-face: #ffffff;
+  min-height: 0;
+  padding: 0;
+  border: none;
+  box-shadow: none;
+}
+
+dropdown:disabled > button.toggle {
+  --device-face: @bg_color;
 }
 
 dropdown > button.toggle,
-box.chicago95-stacked-spin {
-  box-shadow: list.join(
-    bevel.ring(bevel.$stroke-120, shade, bright),
-    bevel.ring(2 * bevel.$stroke-120, dark, light),
-    comma
+dropdown:disabled > button.toggle,
+dropdown > button.toggle:checked {
+  @include bevel.device-bevel($sunken, var(--device-face));
+}
+
+dropdown > button > box > stack > row {
+  padding: 0 0 0 3px;
+}
+
+dropdown arrow,
+dropdown:disabled arrow {
+  min-width: 18px;
+  min-height: 0;
+  @include bevel.device-bevel(
+    $raised,
+    $face,
+    $top: 1.6px,
+    $right: 1.6px,
+    $bottom: 1.6px,
+    $width: 16px,
+    $marks: bevel.series(($mark, 8px 4.8px, 4px 6.4px))
   );
 }
 
-box.chicago95-stacked-spin > box > button:not(:active),
-box.chicago95-stacked-spin > box > button:disabled {
-  box-shadow: bevel.$raised-120;
+$spin: "box.chicago95-stacked-spin";
+
+#{$spin} {
+  --device-face: #ffffff;
+  padding: 0;
+  box-shadow: none;
+}
+
+#{$spin}:disabled {
+  --device-face: @bg_color;
+}
+
+#{$spin},
+#{$spin}:disabled {
+  @include bevel.device-bevel($sunken, var(--device-face));
+}
+
+#{$spin} > spinbutton > text {
+  padding: 0 2px 7px 2px;
+  transform: translateX(0.4px);
+}
+
+@each $side, $top, $bottom in (up, 1.6px, 0px), (down, 0px, 1.6px) {
+  #{$spin} > box > button.#{$side}:not(:active),
+  #{$spin} > box > button.#{$side}:disabled {
+    min-width: 17px;
+    min-height: 12px;
+    box-shadow: none;
+    @include bevel.device-bevel(
+      $raised,
+      $face,
+      $top: $top,
+      $right: 1.6px,
+      $bottom: $bottom,
+      $width: 15.2px,
+      $marks: bevel.series(($mark, 4.8px 3.2px, 5.6px 4px))
+    );
+  }
+}
+
+progressbar > trough {
+  box-shadow: none;
+  @include bevel.device-bevel(bevel.series((shade, bright)), $face);
+}
+
+// Two logical pixels of padding below would be 2.5 device pixels: the block ends one pixel above the ring.
+progressbar.horizontal > trough {
+  padding: 2px 2px 1px 2px;
+}
+
+// GTK 4 has no stepper nodes: the range draws the trailing arrow button and its trough the leading one.
+scrollbar,
+scrollbar:disabled {
+  background-color: $face;
+  background-image: var(--device-checker);
+  background-size: 8px 8px;
+  background-repeat: repeat;
+}
+
+scrollbar.horizontal > range > trough {
+  padding: 0 16px;
+}
+
+scrollbar.vertical > range > trough {
+  padding: 16px 0;
+}
+
+// A standalone scrollbar is 23 device pixels across, which is 18.4 logical pixels.
+@each $scope, $across in ("", 16px), (":not(scrolledwindow) > ", 19px) {
+  #{$scope}scrollbar.horizontal > range > trough > slider {
+    min-height: $across;
+  }
+  #{$scope}scrollbar.vertical > range > trough > slider {
+    min-width: $across;
+  }
+}
+
+// The arrow is centred for the standalone thickness: a scrolled window's bar is three device pixels thinner.
+@each $scope, $nudge in ("", -0.8px), (":not(scrolledwindow) > ", 0px) {
+  @each $axis, $width, $height, $size, $offset in (horizontal, 16px, null, 16px 18.4px, 0px $nudge),
+    (vertical, null, 16px, 18.4px 16px, $nudge 0px)
+  {
+    $bar: "#{$scope}scrollbar.#{$axis}";
+    #{$bar}:disabled > range,
+    #{$bar} > range {
+      @include bevel.device-bevel(
+        $raised,
+        $face,
+        $width: $width,
+        $height: $height,
+        $marks: bevel.series(($mark, $size, $offset))
+      );
+    }
+    #{$bar}:disabled > range > trough,
+    #{$bar} > range > trough {
+      @include bevel.device-bevel(
+        $raised,
+        $face,
+        $width: $width,
+        $height: $height,
+        $anchor: leading,
+        $marks: bevel.series(($mark, $size, $offset))
+      );
+    }
+  }
+}
+
+scrollbar.overlay-indicator:not(.dragging):not(.hovering) > range > trough > slider,
+scrollbar > range > trough > slider:hover,
+scrollbar > range > trough > slider:active,
+scrollbar > range > trough > slider:backdrop,
+scrollbar > range > trough > slider:disabled,
+scrollbar > range > trough > slider {
+  min-width: 8px;
+  min-height: 8px;
+  border: none;
+  border-image: none;
+  box-shadow: none;
+  @include bevel.device-bevel($raised, $face);
+}
+
+scrollbar:disabled > range > trough > slider:disabled {
+  opacity: 0;
+}
+
+// The channel belongs to the trough, which moves with the thumb: it starts ten device pixels below the thumb's top.
+scale.horizontal:not(.marks-before):not(.marks-after) > trough {
+  @include bevel.device-bevel($sunken, $face, $top: 8px, $height: 3.2px, $anchor: leading);
+}
+
+$list: "list:not(.navigation-sidebar):not(.boxed-list):not(.boxed-list-separate)";
+
+// Two logical pixels on both sides would leave the rows a device pixel short of the far bevel.
+#{$list} {
+  padding: 2px 1px 1px 2px;
+  box-shadow: none;
+  @include bevel.device-bevel($sunken, #ffffff);
+}
+
+#{$list} > row:selected {
+  @include bevel.device-face(string.unquote("@selected_bg_color"));
+}
+
+// The bevel and the row's padding are two device pixels each, where two logical pixels twice make five.
+#{$list} > row > label {
+  transform: translate(-0.8px, -0.4px);
+}
+
+// A text view paints its own text: two pixels of padding would start it on half a device pixel across.
+:not(scrolledwindow) > textview.view:disabled,
+:not(scrolledwindow) > textview {
+  --device-face: #ffffff;
+  padding: 2px 3px 3px 3px;
+  box-shadow: none;
+  @include bevel.device-bevel($sunken, var(--device-face));
+}
+
+:not(scrolledwindow) > textview.view:disabled {
+  --device-face: @bg_color;
+}
+
+$group: "frame:not(.view):not(.border-inset):not(.border-outset):not(.border-ridge)";
+
+#{$group} {
+  @include bevel.device-bevel(((shade, bright), (bright, shade)), transparent, $top: 6.4px);
+}
+
+// The label's text sits on a whole pixel, which puts its two-pixel padding half a device pixel off on each side.
+#{$group} > label {
+  @include bevel.device-face($face, $left: 0.4px, $right: 0.4px);
+}
+
+$stroke: bevel.$stroke-120;
+$tab: "notebook > header.top > tabs > tab";
+$page: ((bright, dark), (light, shade));
+$tab-face: bevel.solid($face);
+// A tab's top corners are cut: one pixel of each ring remains on the diagonal.
+$tab-corners: (
+  ($tab-face, 2 * $stroke $stroke, 0px 0px),
+  ($tab-face, $stroke $stroke, 0px $stroke),
+  (bevel.solid(bevel.device-color(bright)), $stroke $stroke, $stroke $stroke),
+  ($tab-face, 2 * $stroke $stroke, 0px 0px, end),
+  ($tab-face, $stroke $stroke, 0px $stroke, end),
+  (bevel.solid(bevel.device-color(dark)), $stroke $stroke, $stroke $stroke, end)
+);
+
+$tab-foot: ($tab-face, 2 * $stroke $stroke, 0px 24 * $stroke);
+$tab-foot-end: ($tab-face, 2 * $stroke $stroke, 0px 24 * $stroke, end);
+
+// The page starts 23 device pixels down, under a header of 25: the selected tab covers its top edge.
+notebook,
+notebook.frame {
+  @include bevel.device-bevel($page, transparent, $top: 18.4px);
+}
+
+notebook > header.top,
+notebook.frame > header.top {
+  margin: 0;
+  padding: 0;
+  border: none;
+  box-shadow: none;
+  background-color: transparent;
+  background-image: none;
+}
+
+notebook > header.top > tabs {
+  transform: none;
+}
+
+// The notebook draws the page's edge, so that the tabs can cover it.
+notebook > header.top + stack:not(:only-child) {
+  padding: 4px;
+  border: none;
+  box-shadow: none;
+  background-color: transparent;
+}
+
+// A tab's box is a whole logical pixel wider than its tab, and laps over its neighbour by as much.
+#{$tab},
+#{$tab}:hover {
+  min-height: 13px;
+  margin: 2px 0 1px -1px;
+  padding: 2px 6px 2px 4px;
+  border: none;
+  border-image: none;
+  box-shadow: none;
+  @include bevel.device-bevel($page, $face, $right: $stroke, $open-bottom: true, $marks: $tab-corners);
+}
+
+#{$tab}:first-child {
+  margin-left: 2px;
+}
+
+// The selected tab is two device pixels larger on every side but the page's, where its edges stop a row short.
+#{$tab}:checked {
+  min-height: 13px;
+  margin: 0 -2px 0 -3px;
+  padding: 2px 8px 5px 6px;
+  border: none;
+  border-image: none;
+  box-shadow: none;
+  @include bevel.device-bevel(
+    $page,
+    $face,
+    $right: 2 * $stroke,
+    $open-bottom: true,
+    $marks: list.join($tab-corners, ($tab-foot, $tab-foot-end), comma)
+  );
+}
+
+// The first tab's near edge runs on into the page's.
+#{$tab}:checked:first-child {
+  margin-left: 0;
+  @include bevel.device-bevel(
+    $page,
+    $face,
+    $right: 2 * $stroke,
+    $open-bottom: true,
+    $marks: list.append($tab-corners, $tab-foot-end)
+  );
+}
+
+// Text is sharp from a whole device pixel, which the logical padding misses by half of one.
+#{$tab} > label {
+  transform: translateX(0.4px);
+}
+
+#{$tab}:checked > label {
+  transform: translate(0.4px, 0.4px);
+}
+
+// The pane starts two device pixels down: as a margin, two logical pixels would cost it its last row.
+statusbar {
+  margin-top: 0;
+  padding: 2px 0 0;
+  @include bevel.device-bevel(bevel.series((shade, bright)), transparent, $top: 2 * $stroke);
+}
+
+statusbar > box {
+  padding: 0 2px;
+  background: none;
+}
+
+statusbar > box > label {
+  transform: translateX(-0.4px);
+}
+
+// A centred caption would start on a fraction of a device pixel: the padding fixes its line three pixels down.
+menubar > item {
+  min-height: 13px;
+  padding-top: 2px;
+  padding-bottom: 4px;
+}
+
+menubar > item > label {
+  transform: translateY(0.4px);
+}
+
+// The caption's line starts right under the 20-device-pixel image lane, five device pixels in.
+box.toolbar.flat > button.flat.text-below {
+  padding: 0 5px 0 4px;
+}
+
+box.toolbar.flat > button.flat.text-below > box > label {
+  transform: none;
+}
+
+$tree: ":not(columnview) > listview.view:not(.navigation-sidebar)";
+$branch: "#{$tree} > row > treeexpander";
+$dot: 0.8px;
+$shade: string.unquote("@border_shade");
+$dots-across: repeating-linear-gradient(to right, $shade 0 $dot, transparent $dot 2 * $dot);
+$stub: linear-gradient(to right, $shade 0 $dot, transparent $dot 2 * $dot, $shade 2 * $dot);
+$dots-down: repeating-linear-gradient(to bottom, $shade 0 $dot, transparent $dot 2 * $dot);
+
+#{$tree} {
+  border: none;
+  padding: 2px;
+  box-shadow: none;
+  @include bevel.device-bevel($sunken, #ffffff);
+}
+
+// Rows are eighteen device pixels: fifteen logical pixels overlapping the next row by one land on that pitch.
+#{$tree} > row {
+  min-height: 15px;
+  margin-bottom: -1px;
+}
+
+#{$tree} > row:selected {
+  background-color: transparent;
+}
+
+// Half a device pixel up and left keeps the text off the tie between two device pixels in every row.
+#{$branch} > label {
+  transform: translate(-0.4px, -0.4px);
+}
+
+// The label sits where its text is sharp: a quarter device pixel above the row and half a one left of the highlight.
+@mixin tree-selection($color) {
+  @include bevel.device-bevel((), $color, $top: 0.2px, $right: 0.4px, $bottom: -0.2px, $left: 0.4px);
+}
+
+#{$tree} > row:selected > treeexpander > label {
+  background-color: transparent;
+  @include tree-selection(string.unquote("@selected_bg_color"));
+}
+
+#{$tree}:not(:focus-within) > row:selected > treeexpander > label {
+  @include tree-selection($face);
+}
+
+#{$branch} > indent,
+#{$branch} > expander {
+  min-width: 15px;
+}
+
+#{$branch} > expander,
+#{$branch} > expander:checked,
+#{$branch} > expander:disabled {
+  background-image: var(--device-mark), $stub;
+  background-size:
+    7.2px 7.2px,
+    2.4px $dot;
+  background-position:
+    4px 4.8px,
+    12px 8px;
+}
+
+#{$branch} > indent:not(:first-child):nth-last-child(2) {
+  background-image: $dots-across, $dots-down;
+  background-size:
+    7.2px $dot,
+    $dot 8.8px;
+  background-position:
+    7.2px 8px,
+    7.2px 0;
+}
+
+$table: "columnview:not(.navigation-sidebar)";
+$heading: "columnview.view > header > button:not(:active):not(:checked)";
+$band-span: calc(100% - #{4 * $stroke} - #{bevel.$overhang-x});
+$band-start: 2 * $stroke;
+
+@function band($role, $row, $rows: 1) {
+  @return (bevel.solid($role), $band-span $rows * $stroke, $band-start $row * $stroke);
+}
+
+// The header band runs on under the columns to the far bevel: the headings cover their part of it.
+#{$table} {
+  padding: 2px;
+  box-shadow: none;
+  @include bevel.device-bevel(
+    $sunken,
+    #ffffff,
+    $marks: (
+      band(string.unquote("@border_bright"), 2),
+      band(string.unquote("@border_light"), 3),
+      band($face, 4, 16),
+      band($shade, 20),
+      band(string.unquote("@border_dark"), 21)
+    )
+  );
+}
+
+#{$heading} {
+  min-height: 16px;
+  border: none;
+  padding: 0 5px;
+  box-shadow: none;
+  @include bevel.device-bevel($page, $face);
+}
+
+// The blank band after the last column starts with a raised edge of its own.
+#{$heading}:last-child:dir(ltr) {
+  box-shadow:
+    4 * $stroke 0 0 (-2 * $stroke) string.unquote("@border_light"),
+    2 * $stroke 0 0 (-$stroke) string.unquote("@border_bright");
+}
+
+#{$heading} label {
+  padding: 0;
+  transform: translateX(-0.4px);
+}
+
+columnview > listview > row > cell:first-child {
+  padding: 0 3px;
+}
+
+columnview > listview > row > cell:not(:first-child) {
+  padding: 0 4px;
+}
+
+columnview > listview > row > cell > label {
+  transform: translate(-0.4px, -0.8px);
 }

@@ -27,6 +27,8 @@ def classic_top_tab_face(assets, colours=DEFAULT_BEVEL):
 
 def classic_gtk4_notebook_css(*, dpi=96):
     """Lay out the raised top tabs and page edge on the Classic pixel grid."""
+    if dpi == 120:
+        return ""
     css = """
 notebook > header.top,
 notebook.frame > header.top {
@@ -85,14 +87,6 @@ notebook > header.top + stack:not(:only-child) {
 }
 """
 
-    if dpi == 120:
-        # Keep the header and its overlap compact at 125% output scale.
-        css += """
-notebook > header.top > tabs > tab,
-notebook > header.top > tabs > tab:hover,
-notebook > header.top > tabs > tab:checked { min-height: 14px; padding: 0 3px; }
-notebook > header.top > tabs > tab:checked { padding: 0 5px 3px; }
-"""
     return css
 
 

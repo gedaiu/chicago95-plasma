@@ -29,11 +29,13 @@ from bevel import (  # noqa: E402
     CAPTION_W,
     CAPTION_W_120,
     HILIGHT,
+    NATIVE_CAPTION_SIZE_120,
     caption_button_120,
     caption_face,
     caption_glyph,
     caption_glyph_120,
     disabled_caption_glyph,
+    native_caption_button_120,
     rect,
     svg,
 )
@@ -247,11 +249,12 @@ def gtk3_classic_caption_120(kind, colours, pressed, disabled):
 
 def face_url(kind, colours, pressed, disabled, assets, high_dpi, gtk4):
     shift = 1 if pressed else 0
-    if high_dpi:
-        body = caption_button_120(kind, colours, pressed, disabled)
-        # GTK loads the SVG at its intrinsic size. At 125% the CSS size
-        # maps to this 20×18 device grid without enlarging the loaded image.
-        artwork = svg(CAPTION_W_120, CAPTION_H_120, body)
+    device_face = high_dpi and gtk4
+    # GTK loads an SVG at its intrinsic size: the CSS size maps it onto the device grid at 125% unscaled.
+    if device_face:
+        artwork = svg(*NATIVE_CAPTION_SIZE_120, native_caption_button_120(kind, colours, pressed, disabled))
+    elif high_dpi:
+        artwork = svg(CAPTION_W_120, CAPTION_H_120, caption_button_120(kind, colours, pressed, disabled))
     else:
         glyph = (
             disabled_caption_glyph(kind, colours[2], 0, 0) if disabled else caption_glyph(kind, "#000000", shift, shift)
@@ -259,7 +262,7 @@ def face_url(kind, colours, pressed, disabled, assets, high_dpi, gtk4):
         artwork = svg(CAPTION_W, CAPTION_H, caption_face(0, 0, colours, pressed) + glyph)
     if assets is not None:
         state = "disabled" if disabled else "pressed" if pressed else "normal"
-        path = assets / f"{kind}-{state}.svg"
+        path = assets / f"{kind}-{state}{'-device' if device_face else ''}.svg"
         path.write_text(artwork)
         image = f'url("{path.resolve().as_uri()}")'
         if high_dpi and not gtk4:
@@ -470,13 +473,72 @@ def restored_csd(gtk3):
     return selector + " > decoration" if gtk3 else selector
 
 
+def device_frame_css(face, light, shadow, dark):
+    """The frame at 125%: GTK 4 blends a logical pixel across device pixels, so each ring is a layer one device
+    pixel wide. The far rings stop at the overhang, the part of the box past its last whole device pixel, which
+    whoever knows the window's size declares. Three logical pixels of padding are 3.75 device pixels: the content
+    moves the last quarter onto the fourth."""
+    across, down = "var(--frame-overhang-x, 0px)", "var(--frame-overhang-y, 0px)"
+    stroke = 0.8
+    layers = []
+    for ring, (leading, trailing) in enumerate(((light, dark), ("#FFFFFF", shadow))):
+        inset = f"{ring * stroke:g}px" if ring else "0"
+        far = f" - {inset}" if ring else ""
+        layers += [
+            (trailing, f"calc(100% - {across}) {stroke}px", f"0 calc(100%{far} - {down})"),
+            (trailing, f"{stroke}px calc(100% - {down})", f"calc(100%{far} - {across}) 0"),
+            (leading, f"calc(100% - {across}) {stroke}px", f"0 {inset}"),
+            (leading, f"{stroke}px calc(100% - {down})", f"{inset} 0"),
+        ]
+    layers.append((face, f"calc(100% - {across}) calc(100% - {down})", "0 0"))
+    caption = "window.csd headerbar.titlebar.chicago95-caption"
+    return (
+        rule(
+            "window.csd, window.csd:backdrop",
+            padding="3px 4px 4px 3px",
+            border="none",
+            border_radius="0",
+            outline="none",
+            box_shadow="0 0 3px 3px transparent",
+            background_color="transparent",
+            background_origin="border-box",
+            background_clip="border-box",
+            background_repeat="no-repeat",
+            background_image=", ".join(f"linear-gradient({colour}, {colour})" for colour, _, _ in layers),
+            background_size=", ".join(size for _, size, _ in layers),
+            background_position=", ".join(position for _, _, position in layers),
+        )
+        + rule("window.csd > *", transform="translate(0.2px, 0.2px)")
+        # The caption is 23 device pixels, which no whole number of logical pixels is: the band is a layer. Windows
+        # ends the gradient two device pixels before the three buttons, 69 from the far edge, over the end colour.
+        + rule(
+            f"{caption}, {caption}:backdrop",
+            border_bottom="none",
+            padding_bottom="1px",
+            background_color="transparent",
+            background_size="calc(100% - 55.2px) 18.4px, 100% 18.4px",
+            background_repeat="no-repeat",
+        )
+        + rule(
+            ", ".join(f"window.csd.{state}" for state in WHOLE_SCREEN),
+            padding="0",
+            box_shadow="none",
+            background_image="none",
+            background_color=face,
+        )
+        + rule(", ".join(f"window.csd.{state} > *" for state in WHOLE_SCREEN), transform="none")
+    )
+
+
 def frame_css(face, light, shadow, dark, *, dpi=96):
     """A self-drawn window's 4px raised frame, the window decoration's rings: the light and dark outer line, white and
     shadow inside it, then the face. A window filling the screen or tiled to an edge has none, like 9x's maximized
     ones. The transparent outer shadow keeps GTK's resize area around the frame."""
+    if dpi == 120:
+        return device_frame_css(face, light, shadow, dark)
     return rule(
         "window.csd, window.csd:backdrop",
-        padding="2px 2px 2.5px" if dpi == 120 else "3px",
+        padding="3px",
         border="1px solid",
         border_color=f"{light} {dark} {dark} {light}",
         border_radius="0",

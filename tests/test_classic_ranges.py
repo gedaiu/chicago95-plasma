@@ -8,7 +8,7 @@ from pathlib import Path
 import pytest
 from PIL import Image, ImageChops
 from PySide6.QtCore import QRect, Qt
-from PySide6.QtGui import QImage, QPainter
+from PySide6.QtGui import QColor, QImage, QPainter
 from PySide6.QtWidgets import QProgressBar, QScrollBar, QSlider, QStyle, QStyleOptionProgressBar, QStyleOptionSlider
 from reference import qimage_to_pil, rgb565
 
@@ -284,41 +284,40 @@ def test_classic_horizontal_channel_has_reference_bevel(classic_ranges, state):
 
 @pytest.mark.parametrize(("theme", "look"), HIGH_DPI_CLASSIC_LOOKS)
 @pytest.mark.parametrize("axis", ("horizontal", "vertical", "disabled"))
-def test_classic_gtk4_stepper_art_matches_native_at_120_dpi(qt_app, tmp_path, theme, look, axis):
+def test_classic_gtk4_stepper_arrow_is_the_only_ink_inside_the_native_cap_at_120_dpi(
+    qt_app, tmp_path, theme, look, axis
+):
     from classic_scrollbar import SCROLLBAR_STEPPER_120
     from gtk_scrollbars import classic_gtk4_scrollbar_css
     from PySide6.QtSvg import QSvgRenderer
-    from showcase import themed
 
     disabled = axis == "disabled"
     expected, *_ = native_control(theme, f"scrollbar/{axis}", views=disabled)
-    with themed(qt_app, look):
-        palette = qt_app.palette()
-        colours = {
-            role: brush.color().name()
-            for role, brush in (
-                ("face", palette.button()),
-                ("light", palette.midlight()),
-                ("shadow", palette.dark()),
-                ("dark", palette.shadow()),
-            )
-        }
-    css = classic_gtk4_scrollbar_css(tmp_path, tmp_path / "checker.svg", dpi=120, colours=colours)
+    css = classic_gtk4_scrollbar_css(tmp_path, tmp_path / "checker.svg", dpi=120)
     vertical = axis == "vertical"
-    directions = ("up", "down") if vertical else ("left", "right")
-    for end, direction in enumerate(directions):
-        path = tmp_path / f"scrollbar-{direction}-face{'-disabled' if disabled else ''}-120.svg"
-        assert path.as_uri() in css
+    state = ":disabled" if disabled else ""
+    nodes = (" > range > trough", " > range")
+    for end, node in enumerate(nodes):
+        selector = f'scrollbar.{"vertical" if vertical else "horizontal"}{state}{node} {{ --device-mark: url("'
+        path = Path(css.split(selector, 1)[1].split('"', 1)[0].removeprefix("file://"))
+        offset = (expected.height if vertical else expected.width) - SCROLLBAR_STEPPER_120 if end else 0
+        x, y = (0, offset) if vertical else (offset, 0)
+        # The two bevel rings are the theme's: inside them the cap is its face and the arrow.
+        well = expected.crop((x + 2, y + 2, x + SCROLLBAR_STEPPER_120 - 2, y + SCROLLBAR_STEPPER_120 - 2)).convert(
+            "RGB"
+        )
+        face = well.getpixel((0, 0))
         svg = QSvgRenderer(str(path))
         image = QImage(svg.defaultSize(), QImage.Format_RGB32)
+        image.fill(QColor(*face))
         painter = QPainter(image)
         svg.render(painter)
         painter.end()
-        actual = qimage_to_pil(image)
-        offset = (expected.height if vertical else expected.width) - SCROLLBAR_STEPPER_120 if end else 0
-        x, y = (0, offset) if vertical else (offset, 0)
-        cap = expected.crop((x, y, x + actual.width, y + actual.height))
-        assert ImageChops.difference(actual if look == "1998" else rgb565(actual), cap).getbbox() is None
+        drawn = qimage_to_pil(image).convert("RGB")
+        drawn = drawn if look == "1998" else rgb565(drawn)
+        ink = ImageChops.difference(well, Image.new("RGB", well.size, face)).getbbox()
+        own = ImageChops.difference(drawn, Image.new("RGB", drawn.size, face)).getbbox()
+        assert ImageChops.difference(well.crop(ink), drawn.crop(own)).getbbox() is None
 
 
 @pytest.mark.parametrize("horizontal", (True, False))

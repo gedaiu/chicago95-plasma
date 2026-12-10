@@ -1,11 +1,22 @@
 """Real controls painted by the toolkit in a private, installed desktop session."""
 
 import json
+import math
 import os
 import sys
 from pathlib import Path
 
-from geometry import fit_axis, fit_control, fit_device_control, match_device_width, snap_child_span
+from geometry import (
+    device_overhang,
+    fit_axis,
+    fit_control,
+    fit_device_control,
+    match_device_width,
+    pixels,
+    range_thumb,
+    snap_child_span,
+    whole_pixels,
+)
 from navigation import gtk_menu, gtk_views, qt_views
 
 views = "--views" in sys.argv
@@ -64,6 +75,7 @@ def gtk_gallery(version):
     modern = version == 4
     look = os.environ.get("GALLERY_LOOK")
     classic = look in CLASSIC_LOOKS
+    device_grid = modern and classic
     window = Gtk.Window(title="Controls")
     header = Gtk.HeaderBar()
     if look:
@@ -105,7 +117,12 @@ def gtk_gallery(version):
     font = stock_control_font(look, scale)
     if font:
         family, points = font
-        css = f'.gallery-stock-font, .gallery-stock-font * {{ font-family: "{family}"; font-size: {points}pt; }}'
+        # XP links Tahoma into a field for glyphs its font lacks: the password bullet is one.
+        linked = ', "Chicago95 Windows XP Tahoma 120 DPI"' if look == "2001" else ""
+        css = (
+            f'.gallery-stock-font, .gallery-stock-font * {{ font-family: "{family}"; font-size: {points}pt; }}'
+            f' .gallery-stock-font entry > text {{ font-family: "{family}"{linked}; }}'
+        )
         provider = Gtk.CssProvider()
         provider.load_from_data(css.encode())
         if modern:
@@ -130,8 +147,10 @@ def gtk_gallery(version):
         content.set_child(viewport)
         content.set_size_request(*layout["client"])
     if views:
-        # Classic and Luna leave a strip between the menu bar and the canvas.
-        box = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=int(classic or look == "luna"))
+        # Classic and Luna leave a strip between the menu bar and the canvas. On the device grid it is one device
+        # pixel, which the menu bar's own box holds past its last painted row.
+        strip = int(classic or look == "luna") and not (device_grid and scale != 1)
+        box = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=int(strip))
         menu = gtk_menu(Gtk, modern)
         if modern:
             box.append(menu)
@@ -152,7 +171,9 @@ def gtk_gallery(version):
         context.set_source_rgb(1, 0, 1)
         context.paint()
 
-    if modern:
+    if device_grid and scale != 1:
+        marker.add_css_class("gallery-registration")
+    elif modern:
         marker.set_draw_func(lambda _, context, w, h: draw(context))
     else:
         marker.connect("draw", lambda _, context: draw(context))
@@ -166,7 +187,14 @@ def gtk_gallery(version):
             widgets[key] = menu
             continue
         if kind in ("toolbar", "status-bar", "tree", "table"):
-            widget = gtk_views(Gtk, kind, modern, classic=classic, icon_size=round(16 / scale) if not classic else 16)
+            widget = gtk_views(
+                Gtk,
+                kind,
+                modern,
+                classic=classic,
+                icon_size=round(16 / scale) if not classic else 16,
+                device_scale=scale if device_grid else 1,
+            )
         elif kind == "button":
             widget = Gtk.ToggleButton(label="Button") if state == "toggled" else Gtk.Button(label="Button")
             if state == "toggled":
@@ -180,8 +208,8 @@ def gtk_gallery(version):
             widget.set_text("" if state == "empty" else "Sample")
             widget.set_editable(state != "read-only")
             if modern and classic and state == "password":
-                # GTK 4 lets the application choose the password mask.
-                widget.set_invisible_char(classic_password_character(look, gtk=True))
+                # GTK 4 lets the application choose the password mask: at 125% Tahoma's black circle is the XP one.
+                widget.set_invisible_char(classic_password_character(look, gtk=scale == 1))
             widget.set_visibility(state != "password")
         elif kind in ("checkbox", "radio"):
             if kind == "radio":
@@ -274,21 +302,42 @@ def gtk_gallery(version):
             return x + bounds.get_x(), y + bounds.get_y()
         return canvas.translate_coordinates(window, 0, 0)
 
+    def client_origin(surface_origin):
+        origin = tuple(a + b for a, b in zip(client_offset(), surface_origin, strict=True))
+        # Graphene keeps single precision: a fractional position returns with noise a tie would round on.
+        return tuple(round(start, 3) for start in origin) if device_grid else origin
+
     # GTK 4 paints a box edge between device pixels as a blend, and cannot snap it. On the classic looks the
     # gallery snaps every node itself and tells the theme how far each box passes its last painted pixel.
-    device_grid = modern and classic
     overhangs = {}
+    thumbs = {}
+    placed_nodes = []
     device_rules = Gtk.CssProvider()
     if device_grid:
-        Gtk.StyleContext.add_provider_for_display(window.get_display(), device_rules, Gtk.STYLE_PROVIDER_PRIORITY_USER + 1)
+        # The client ends inside a device pixel, where GTK would cut a control snapped onto that whole pixel.
+        canvas.add_css_class("gallery-client")
+        client_rules = Gtk.CssProvider()
+        client_rules.load_from_string(".gallery-client { margin-bottom: -1px; }")
+        for rules in (device_rules, client_rules):
+            Gtk.StyleContext.add_provider_for_display(window.get_display(), rules, Gtk.STYLE_PROVIDER_PRIORITY_USER + 1)
 
     def align_controls(surface_origin=(0, 0)):
-        origin = tuple(a + b for a, b in zip(client_offset(), surface_origin, strict=True))
+        origin = client_origin(surface_origin)
         targets = native.get("controls", {})
         # Measure the layout again without the translations of an earlier alignment.
-        device_rules.load_from_string("")
+        if device_grid:
+            device_rules.load_from_string("")
+        while placed_nodes:
+            placed_nodes.pop().remove_css_class(placed_nodes.pop())
         for key, widget in widgets.items():
             if key == "menu-bar/rest":
+                if device_grid and key in targets:
+                    overhangs[key] = tuple(
+                        size - extent / scale
+                        for size, extent in zip(
+                            (widget.get_width(), widget.get_height()), targets[key][2:], strict=True
+                        )
+                    )
                 continue
             x, y, width, height = control_rect(key, layout["controls"][key])
             if key in targets:
@@ -303,6 +352,8 @@ def gtk_gallery(version):
                     minimum = widget.get_preferred_width()[0], widget.get_preferred_height()[0]
                 if device_grid:
                     (x, y, width, height), overhangs[key] = fit_device_control(targets[key], origin, scale, minimum)
+                    if isinstance(widget, (Gtk.Scrollbar, Gtk.Scale)):
+                        reserve_thumb(widget, targets[key][2:])
                 else:
                     x, y, width, height = fit_control((x, y, width, height), targets[key], origin, scale, minimum)
                 widget.set_size_request(width, height)
@@ -312,8 +363,33 @@ def gtk_gallery(version):
         if device_grid:
             # Measure the layout alone first, then where the theme's own translations put each node.
             device_rules.load_from_string("* { transform: none; }")
-            GLib.timeout_add(50, measure_layout, targets)
+            GLib.timeout_add(50, measure_layout, targets, surface_origin)
         return False
+
+    def reserve_thumb(control, extents):
+        """Give the thumb a box that holds its whole device pixels, in pixels from the control's start."""
+        orientation = control.get_orientation()
+        axis = int(orientation == Gtk.Orientation.VERTICAL)
+        scrolling = isinstance(control, Gtk.Scrollbar)
+        bar = control.get_first_child() if scrolling else control
+        trough = bar.get_first_child()
+        slider = trough.get_last_child()
+        track = [0, extents[axis]]
+        for node in (bar, trough):
+            padding = node.get_style_context().get_padding()
+            lead, trail = ((padding.left, padding.right), (padding.top, padding.bottom))[axis]
+            track = [track[0] + whole_pixels(lead * scale), track[1] - whole_pixels(trail * scale)]
+        adjustment = bar.get_adjustment()
+        page = adjustment.get_page_size() if scrolling else 0
+        reach = adjustment.get_upper() - adjustment.get_lower()
+        length = math.floor(slider.measure(orientation, -1)[0] * scale)
+        if scrolling:
+            length = (track[1] - track[0]) * page / reach
+        thumb = range_thumb(track, length, (adjustment.get_value() - adjustment.get_lower()) / (reach - page))
+        size = [-1, -1]
+        size[axis] = math.ceil((thumb[1] - thumb[0]) / scale)
+        slider.set_size_request(*size)
+        thumbs[slider] = axis, thumb
 
     def spans(box):
         return (
@@ -334,12 +410,10 @@ def gtk_gallery(version):
                     pending.append((child, child))
                 child = child.get_next_sibling()
 
-    def measure_layout(targets):
-        layouts = {
-            node: node_spans for key in overhangs for node, _, node_spans in painted_nodes(widgets[key])
-        }
+    def measure_layout(targets, surface_origin):
+        layouts = {node: node_spans for key in overhangs for node, _, node_spans in painted_nodes(widgets[key])}
         device_rules.load_from_string("")
-        GLib.timeout_add(50, snap_to_device_grid, targets, layouts)
+        GLib.timeout_add(50, snap_to_device_grid, targets, layouts, surface_origin)
         return False
 
     def text_origin(widget):
@@ -350,19 +424,20 @@ def gtk_gallery(version):
         x, y = widget.get_layout_offsets() if isinstance(widget, Gtk.Label) else (0, 0)
         return x - own.get_x(), y - own.get_y()
 
-    def snap_to_device_grid(targets, layouts):
+    def snap_to_device_grid(targets, layouts, surface_origin):
         rules = []
 
         def declare(widget, translation, themed, painted):
             name = f"gallery-device-{len(rules)}"
             widget.add_css_class(name)
+            placed_nodes.extend((name, widget))
             x, y = (f"{offset / scale:.4g}px" for offset in translation)
             right, bottom = (
                 f"{(span[1] - span[0] - (pixels[1] - pixels[0])) / scale:.4g}px"
                 for span, pixels in zip(themed, painted, strict=True)
             )
             rules.append(
-                f"/* DEBUG {widget.get_css_name()} {themed} {painted} */ .{name} {{ transform: translate({x}, {y}); "
+                f".{name} {{ transform: translate({x}, {y}); "
                 f"--device-overhang-x: {right}; --device-overhang-y: {bottom}; }}"
             )
 
@@ -373,9 +448,7 @@ def gtk_gallery(version):
             # A widget's own coordinates start inside its border and padding.
             root_spans = spans(box)
             grid = tuple(span[0] for span in root_spans)
-            root_painted = tuple(
-                (first, first + extent) for first, extent in zip(grid, targets[key][2:], strict=True)
-            )
+            root_painted = tuple((first, first + extent) for first, extent in zip(grid, targets[key][2:], strict=True))
             declare(root, (0, 0), root_spans, root_painted)
             # themed spans, painted pixels and the translation already applied to each node's subtree
             placed = {None: (root_spans, root_painted, (0, 0))}
@@ -390,15 +463,29 @@ def gtk_gallery(version):
                 ]
                 text = text_origin(node)
                 if text:
-                    # Glyphs are sharp from a whole pixel: text snaps where it starts, not where its box does.
+                    # Glyphs are sharp from a whole pixel: text snaps where the theme starts it, not where its box does.
                     for axis, offset in enumerate(text):
-                        phase = (painted[axis][0] + offset * scale - grid[axis]) % 1
-                        shift = 1 - phase if phase > 0.5 + 1e-6 else -phase
-                        painted[axis] = [edge + shift for edge in painted[axis]]
+                        first, last = themed[axis]
+                        phase = (first + offset * scale - grid[axis]) % 1
+                        first += 1 - phase if phase > 0.5 - 1e-6 else -phase
+                        painted[axis] = [first, first + math.floor(last - themed[axis][0] + 1e-6)]
+                if node in thumbs:
+                    axis, thumb = thumbs[node]
+                    painted[axis] = [grid[axis] + edge for edge in thumb]
                 moved = tuple(pixels[0] - span[0] for pixels, span in zip(painted, layouts[node], strict=True))
                 declare(node, [own - above for own, above in zip(moved, above_moved, strict=True)], themed, painted)
                 placed[node] = (themed, painted, moved)
-        Path("device-rules-debug.css").write_text("\n".join(rules))  # DEBUG
+        # The registration square covers whole device pixels from the client's first one.
+        x, y = (f"{pixels(start, scale) / scale - start:.4g}px" for start in client_origin(surface_origin))
+        side = f"{pixels(marker.get_width(), scale) / scale:.4g}px"
+        rules.append(
+            f".gallery-registration {{ transform: translate({x}, {y}); background: no-repeat 0 0 / {side} {side} "
+            "linear-gradient(#FF00FF, #FF00FF); }"
+        )
+        ok, frame = window.compute_bounds(window)
+        assert ok
+        across, down = (device_overhang(extent, scale) for extent in (frame.get_width(), frame.get_height()))
+        rules.append(f"window.csd {{ --frame-overhang-x: {across:.4g}px; --frame-overhang-y: {down:.4g}px; }}")
         device_rules.load_from_string("\n".join(rules))
         return False
 

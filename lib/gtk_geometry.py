@@ -139,22 +139,27 @@ def gtk3_caption_gaps(gap, *, close_gap=None, trailing_margin=0):
     )
 
 
-def gtk_progress_120_css(*, gtk3=False):
+def gtk_progress_120_css(*, gtk3=False, look=None):
     """Keep the repeat period on the device grid at 125% output scale."""
     chunk, gap = PROGRESS_SEGMENTS[120]
     fill, period = css_pixels(chunk, 120), css_pixels(chunk + gap, 120)
     rules = []
-    axes = [("horizontal", "right", "left top"), ("horizontal:dir(rtl)", "left", "right top")]
+    # Sixteen logical pixels are twenty device pixels, of which the GTK 4 block fills nineteen.
+    along, across = (
+        ("100% 100%", "100% 100%") if gtk3 else ("calc(100% - var(--device-overhang-x, 0px)) 15.2px", "15.2px 100%")
+    )
+    axes = [("horizontal", "right", "left top", along), ("horizontal:dir(rtl)", "left", "right top", along)]
     # GTK 3's tiled vertical fill gives cleaner edges at fractional scale.
     if not gtk3:
-        axes.append(("vertical", "top", "left bottom"))
-    for selector, direction, position in axes:
+        axes.append(("vertical", "top", "left calc(100% - var(--device-overhang-y, 0px))", across))
+    for selector, direction, position, size in axes:
         rules.append(f"""
 progressbar.{selector} > trough > progress:not(.pulse) {{
   background-image: repeating-linear-gradient(to {direction},
     @selected_bg_color 0, @selected_bg_color {fill:g}px, transparent {fill:g}px, transparent {period:g}px);
-  background-size: 100% 100%;
+  background-size: {size};
   background-position: {position};
+  background-repeat: no-repeat;
 }}
 """)
     if gtk3:
@@ -165,12 +170,13 @@ progressbar.horizontal > trough > progress:not(.pulse) { margin-left: -1px; marg
 progressbar.horizontal:dir(rtl) > trough > progress:not(.pulse) { margin-left: 1px; margin-right: -1px; }
 """)
     else:
-        # GSK snaps the cross-axis allocation at 125%. Reserve the nearest
-        # logical size for the 19-device-pixel fill, inside the existing bevel.
         rules.append("""
 progressbar.horizontal > trough,
-progressbar.horizontal > trough > progress { min-height: 15px; }
+progressbar.horizontal > trough > progress { min-height: 16px; }
 progressbar.vertical > trough,
-progressbar.vertical > trough > progress { min-width: 15px; }
+progressbar.vertical > trough > progress { min-width: 16px; }
 """)
+        if look == "2001":
+            # XP Classic insets its blocks one device pixel from the far ring, where 98 leaves two.
+            rules.append("progressbar.horizontal > trough { padding-right: 1px; }\n")
     return "".join(rules)

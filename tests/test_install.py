@@ -1531,24 +1531,30 @@ def test_the_look_paints_gtk_drawn_title_bars_in_its_active_and_inactive_colours
     gtk3 = (tmp_path / ".config/gtk-3.0/gtk.css").read_text()
     gtk4 = (tmp_path / ".config/gtk-4.0/gtk.css").read_text()
     caption = tmp_path / "gtk-classic-caption/close-disabled.svg"
-    assert all(caption.as_uri() in sheet for sheet in (gtk3, gtk4))
+    assert caption.as_uri() in gtk3
     assert f'viewBox="0 0 {round(16 * dpi / 96)} {svg_height}"' in caption.read_text()
-    assert f"background-size: 16px {image_height}px;" in gtk4
     if dpi == 120:
+        # GTK 4 paints the 21×19 device pixel face Windows draws at 125%.
+        device_face = caption.with_name("close-disabled-device.svg")
+        assert device_face.as_uri() in gtk4
+        assert 'viewBox="0 0 21 19"' in device_face.read_text()
+        assert "background-size: 16.8px 15.2px;" in gtk4
         # The 2× GTK 3 image carries transparent padding under the native face.
         backing = caption.with_name("close-disabled@2x.svg")
         assert f'-gtk-scaled(url("{caption.as_uri()}"), url("{backing.as_uri()}"))' in gtk3
         assert 'width="32" height="30" viewBox="0 0 20 18.75"' in backing.read_text()
         assert "background-size: 16px auto;" in gtk3
     else:
-        assert f"background-size: 16px {image_height}px;" in gtk3
+        assert caption.as_uri() in gtk4
+        assert all(f"background-size: 16px {image_height}px;" in sheet for sheet in (gtk3, gtk4))
 
     assert (
         gtk3.count("Chicago95 title bars BEGIN"),
         gtk3.startswith("@import 'colors.css';\n"),
-        "linear-gradient(to right, #0A246A, #A6CAF0); background-color: #0A246A; color: #FFFFFF; font-weight: bold"
-        in gtk3,
-        "linear-gradient(to right, #808080, #C0C0C0); background-color: #808080; color: rgb(212,208,200)" in gtk3,
+        "linear-gradient(to right, #0A246A, #A6CAF0), linear-gradient(#A6CAF0, #A6CAF0); background-color: #0A246A; "
+        "color: #FFFFFF; font-weight: bold" in gtk3,
+        "linear-gradient(to right, #808080, #C0C0C0), linear-gradient(#C0C0C0, #C0C0C0); background-color: #808080; "
+        "color: rgb(212,208,200)" in gtk3,
         "headerbar.titlebar:backdrop" in gtk4,
     ) == (1, True, True, True, True)
 

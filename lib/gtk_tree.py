@@ -169,21 +169,36 @@ popover listview.view:not(.navigation-sidebar) {{ padding: 0; }}
         for disabled in (False, True):
             artwork = classic_tree_expander(assets, expanded=expanded, disabled=disabled)
             state = (":checked" if expanded else "") + (":disabled" if disabled else "")
-            rules.append(f"""{branch} > expander{state} {{
-  background-image: url("{artwork.as_uri()}"), {horizontal_dots};
-}}""")
-    if dpi == 120:
-        # The legacy 9px expander is a device-sized glyph, not an 11px
-        # fractionally scaled one. GTK still determines the row's natural
-        # height from its font.
-        rules.append(f"""
+            image = (
+                f'--device-mark: url("{artwork.as_uri()}");'
+                if dpi == 120
+                else f'background-image: url("{artwork.as_uri()}"), {horizontal_dots};'
+            )
+            rules.append(f"{branch} > expander{state} {{\n  {image}\n}}")
+    return "\n".join(rules) + "\n"
+
+
+def xp_classic_gtk4_view_margin_css():
+    """Start a 120 DPI tree three device pixels further in and a table's first column two, as XP Classic does."""
+    branch = ":not(columnview) > listview.view:not(.navigation-sidebar) > row > treeexpander"
+    return f"""
 {branch} > expander,
 {branch} > expander:checked,
 {branch} > expander:disabled {{
-  background-size: 7.2px 7.2px, 2.4px 0.8px;
+  background-image: var(--device-mark), linear-gradient(@border_shade, @border_shade);
+  background-size: 7.2px 7.2px, 0.8px 0.8px;
+  background-position: 6.4px 4.8px, 5.6px 8px;
 }}
-{branch} > indent,
-{branch} > expander {{ min-width: 15.2px; }}
-{view} > row {{ min-height: 14.4px; }}
-""")
-    return "\n".join(rules) + "\n"
+{branch} > indent:not(:first-child):nth-last-child(2) {{
+  /* The elbow ends past the indent: the box grows over the label's padding without moving it. */
+  margin-right: -3px;
+  padding-right: 3px;
+  background-position: 9.6px 8px, 9.6px 0;
+}}
+{branch} > label {{
+  transform: translate(2px, -0.4px);
+}}
+columnview > listview > row > cell:first-child > label {{
+  transform: translate(1.2px, -0.8px);
+}}
+"""

@@ -1,13 +1,598 @@
 entry:not(.flat) {
-  box-shadow: inset 0.8px 0 @border_dark, inset 0 0.8px @border_dark, inset -0.8px 0 @border_light, inset 0 -0.8px @border_light;
+  --device-face: #ffffff;
+  border: none;
+  padding: 0 4px 7px 2px;
+  box-shadow: none;
+}
+
+entry:not(.flat):disabled {
+  --device-face: @bg_color;
+}
+
+entry.chicago95-read-only:not(.flat):not(:disabled) {
+  --device-face: @bg_color;
+}
+
+entry:not(.flat),
+entry:not(.flat):disabled,
+entry.chicago95-read-only:not(.flat):not(:disabled) {
+  background-color: transparent;
+  background-origin: border-box;
+  background-clip: border-box;
+  background-repeat: no-repeat;
+  background-image: linear-gradient(@border_bright, @border_bright), linear-gradient(@border_bright, @border_bright), linear-gradient(@border_shade, @border_shade), linear-gradient(@border_shade, @border_shade), linear-gradient(@border_light, @border_light), linear-gradient(@border_light, @border_light), linear-gradient(@border_dark, @border_dark), linear-gradient(@border_dark, @border_dark), linear-gradient(var(--device-face), var(--device-face));
+  background-size: calc(100% - 0px - var(--device-overhang-x, 0px)) 0.8px, 0.8px calc(100% - 0px - var(--device-overhang-y, 0px)), calc(100% - 0px - var(--device-overhang-x, 0px)) 0.8px, 0.8px calc(100% - 0px - var(--device-overhang-y, 0px)), calc(100% - 0px - var(--device-overhang-x, 0px)) 0.8px, 0.8px calc(100% - 0px - var(--device-overhang-y, 0px)), calc(100% - 0px - var(--device-overhang-x, 0px)) 0.8px, 0.8px calc(100% - 0px - var(--device-overhang-y, 0px)), calc(100% - 0px - var(--device-overhang-x, 0px)) calc(100% - 0px - var(--device-overhang-y, 0px));
+  background-position: 0px calc(100% - 0px - var(--device-overhang-y, 0px)), calc(100% - 0px - var(--device-overhang-x, 0px)) 0px, 0px 0px, 0px 0px, 0px calc(100% - 0.8px - var(--device-overhang-y, 0px)), calc(100% - 0.8px - var(--device-overhang-x, 0px)) 0px, 0px 0.8px, 0.8px 0px, 0px 0px;
+}
+
+entry:not(.flat) > text {
+  transform: translateX(0.4px);
+}
+
+dropdown > button.toggle {
+  --device-face: #ffffff;
+  min-height: 0;
+  padding: 0;
+  border: none;
+  box-shadow: none;
+}
+
+dropdown:disabled > button.toggle {
+  --device-face: @bg_color;
 }
 
 dropdown > button.toggle,
-box.chicago95-stacked-spin {
-  box-shadow: inset 0.8px 0 @border_shade, inset 0 0.8px @border_shade, inset -0.8px 0 @border_bright, inset 0 -0.8px @border_bright, inset 1.6px 0 @border_dark, inset 0 1.6px @border_dark, inset -1.6px 0 @border_light, inset 0 -1.6px @border_light;
+dropdown:disabled > button.toggle,
+dropdown > button.toggle:checked {
+  background-color: transparent;
+  background-origin: border-box;
+  background-clip: border-box;
+  background-repeat: no-repeat;
+  background-image: linear-gradient(@border_bright, @border_bright), linear-gradient(@border_bright, @border_bright), linear-gradient(@border_shade, @border_shade), linear-gradient(@border_shade, @border_shade), linear-gradient(@border_light, @border_light), linear-gradient(@border_light, @border_light), linear-gradient(@border_dark, @border_dark), linear-gradient(@border_dark, @border_dark), linear-gradient(var(--device-face), var(--device-face));
+  background-size: calc(100% - 0px - var(--device-overhang-x, 0px)) 0.8px, 0.8px calc(100% - 0px - var(--device-overhang-y, 0px)), calc(100% - 0px - var(--device-overhang-x, 0px)) 0.8px, 0.8px calc(100% - 0px - var(--device-overhang-y, 0px)), calc(100% - 0px - var(--device-overhang-x, 0px)) 0.8px, 0.8px calc(100% - 0px - var(--device-overhang-y, 0px)), calc(100% - 0px - var(--device-overhang-x, 0px)) 0.8px, 0.8px calc(100% - 0px - var(--device-overhang-y, 0px)), calc(100% - 0px - var(--device-overhang-x, 0px)) calc(100% - 0px - var(--device-overhang-y, 0px));
+  background-position: 0px calc(100% - 0px - var(--device-overhang-y, 0px)), calc(100% - 0px - var(--device-overhang-x, 0px)) 0px, 0px 0px, 0px 0px, 0px calc(100% - 0.8px - var(--device-overhang-y, 0px)), calc(100% - 0.8px - var(--device-overhang-x, 0px)) 0px, 0px 0.8px, 0.8px 0px, 0px 0px;
 }
 
-box.chicago95-stacked-spin > box > button:not(:active),
-box.chicago95-stacked-spin > box > button:disabled {
-  box-shadow: inset 0.8px 0 @border_bright, inset 0 0.8px @border_bright, inset -0.8px 0 @border_dark, inset 0 -0.8px @border_dark, inset 1.6px 0 @border_light, inset 0 1.6px @border_light, inset -1.6px 0 @border_shade, inset 0 -1.6px @border_shade;
+dropdown > button > box > stack > row {
+  padding: 0 0 0 3px;
+}
+
+dropdown arrow,
+dropdown:disabled arrow {
+  min-width: 18px;
+  min-height: 0;
+  background-color: transparent;
+  background-origin: border-box;
+  background-clip: border-box;
+  background-repeat: no-repeat;
+  background-image: var(--device-mark), linear-gradient(@border_dark, @border_dark), linear-gradient(@border_dark, @border_dark), linear-gradient(@border_light, @border_light), linear-gradient(@border_light, @border_light), linear-gradient(@border_shade, @border_shade), linear-gradient(@border_shade, @border_shade), linear-gradient(@border_bright, @border_bright), linear-gradient(@border_bright, @border_bright), linear-gradient(@bg_color, @bg_color);
+  background-size: 8px 4.8px, 16px 0.8px, 0.8px calc(100% - 3.2px - var(--device-overhang-y, 0px)), 16px 0.8px, 0.8px calc(100% - 3.2px - var(--device-overhang-y, 0px)), 16px 0.8px, 0.8px calc(100% - 3.2px - var(--device-overhang-y, 0px)), 16px 0.8px, 0.8px calc(100% - 3.2px - var(--device-overhang-y, 0px)), 16px calc(100% - 3.2px - var(--device-overhang-y, 0px));
+  background-position: calc(100% - 5.6px - var(--device-overhang-x, 0px)) 8px, calc(100% - 1.6px - var(--device-overhang-x, 0px)) calc(100% - 1.6px - var(--device-overhang-y, 0px)), calc(100% - 1.6px - var(--device-overhang-x, 0px)) 1.6px, calc(100% - 1.6px - var(--device-overhang-x, 0px)) 1.6px, calc(100% - 16.8px - var(--device-overhang-x, 0px)) 1.6px, calc(100% - 1.6px - var(--device-overhang-x, 0px)) calc(100% - 2.4px - var(--device-overhang-y, 0px)), calc(100% - 2.4px - var(--device-overhang-x, 0px)) 1.6px, calc(100% - 1.6px - var(--device-overhang-x, 0px)) 2.4px, calc(100% - 16px - var(--device-overhang-x, 0px)) 1.6px, calc(100% - 1.6px - var(--device-overhang-x, 0px)) 1.6px;
+}
+
+box.chicago95-stacked-spin {
+  --device-face: #ffffff;
+  padding: 0;
+  box-shadow: none;
+}
+
+box.chicago95-stacked-spin:disabled {
+  --device-face: @bg_color;
+}
+
+box.chicago95-stacked-spin,
+box.chicago95-stacked-spin:disabled {
+  background-color: transparent;
+  background-origin: border-box;
+  background-clip: border-box;
+  background-repeat: no-repeat;
+  background-image: linear-gradient(@border_bright, @border_bright), linear-gradient(@border_bright, @border_bright), linear-gradient(@border_shade, @border_shade), linear-gradient(@border_shade, @border_shade), linear-gradient(@border_light, @border_light), linear-gradient(@border_light, @border_light), linear-gradient(@border_dark, @border_dark), linear-gradient(@border_dark, @border_dark), linear-gradient(var(--device-face), var(--device-face));
+  background-size: calc(100% - 0px - var(--device-overhang-x, 0px)) 0.8px, 0.8px calc(100% - 0px - var(--device-overhang-y, 0px)), calc(100% - 0px - var(--device-overhang-x, 0px)) 0.8px, 0.8px calc(100% - 0px - var(--device-overhang-y, 0px)), calc(100% - 0px - var(--device-overhang-x, 0px)) 0.8px, 0.8px calc(100% - 0px - var(--device-overhang-y, 0px)), calc(100% - 0px - var(--device-overhang-x, 0px)) 0.8px, 0.8px calc(100% - 0px - var(--device-overhang-y, 0px)), calc(100% - 0px - var(--device-overhang-x, 0px)) calc(100% - 0px - var(--device-overhang-y, 0px));
+  background-position: 0px calc(100% - 0px - var(--device-overhang-y, 0px)), calc(100% - 0px - var(--device-overhang-x, 0px)) 0px, 0px 0px, 0px 0px, 0px calc(100% - 0.8px - var(--device-overhang-y, 0px)), calc(100% - 0.8px - var(--device-overhang-x, 0px)) 0px, 0px 0.8px, 0.8px 0px, 0px 0px;
+}
+
+box.chicago95-stacked-spin > spinbutton > text {
+  padding: 0 2px 7px 2px;
+  transform: translateX(0.4px);
+}
+
+box.chicago95-stacked-spin > box > button.up:not(:active),
+box.chicago95-stacked-spin > box > button.up:disabled {
+  min-width: 17px;
+  min-height: 12px;
+  box-shadow: none;
+  background-color: transparent;
+  background-origin: border-box;
+  background-clip: border-box;
+  background-repeat: no-repeat;
+  background-image: var(--device-mark), linear-gradient(@border_dark, @border_dark), linear-gradient(@border_dark, @border_dark), linear-gradient(@border_light, @border_light), linear-gradient(@border_light, @border_light), linear-gradient(@border_shade, @border_shade), linear-gradient(@border_shade, @border_shade), linear-gradient(@border_bright, @border_bright), linear-gradient(@border_bright, @border_bright), linear-gradient(@bg_color, @bg_color);
+  background-size: 4.8px 3.2px, 15.2px 0.8px, 0.8px calc(100% - 1.6px - var(--device-overhang-y, 0px)), 15.2px 0.8px, 0.8px calc(100% - 1.6px - var(--device-overhang-y, 0px)), 15.2px 0.8px, 0.8px calc(100% - 1.6px - var(--device-overhang-y, 0px)), 15.2px 0.8px, 0.8px calc(100% - 1.6px - var(--device-overhang-y, 0px)), 15.2px calc(100% - 1.6px - var(--device-overhang-y, 0px));
+  background-position: calc(100% - 6.4px - var(--device-overhang-x, 0px)) 5.6px, calc(100% - 1.6px - var(--device-overhang-x, 0px)) calc(100% - 0px - var(--device-overhang-y, 0px)), calc(100% - 1.6px - var(--device-overhang-x, 0px)) 1.6px, calc(100% - 1.6px - var(--device-overhang-x, 0px)) 1.6px, calc(100% - 16px - var(--device-overhang-x, 0px)) 1.6px, calc(100% - 1.6px - var(--device-overhang-x, 0px)) calc(100% - 0.8px - var(--device-overhang-y, 0px)), calc(100% - 2.4px - var(--device-overhang-x, 0px)) 1.6px, calc(100% - 1.6px - var(--device-overhang-x, 0px)) 2.4px, calc(100% - 15.2px - var(--device-overhang-x, 0px)) 1.6px, calc(100% - 1.6px - var(--device-overhang-x, 0px)) 1.6px;
+}
+
+box.chicago95-stacked-spin > box > button.down:not(:active),
+box.chicago95-stacked-spin > box > button.down:disabled {
+  min-width: 17px;
+  min-height: 12px;
+  box-shadow: none;
+  background-color: transparent;
+  background-origin: border-box;
+  background-clip: border-box;
+  background-repeat: no-repeat;
+  background-image: var(--device-mark), linear-gradient(@border_dark, @border_dark), linear-gradient(@border_dark, @border_dark), linear-gradient(@border_light, @border_light), linear-gradient(@border_light, @border_light), linear-gradient(@border_shade, @border_shade), linear-gradient(@border_shade, @border_shade), linear-gradient(@border_bright, @border_bright), linear-gradient(@border_bright, @border_bright), linear-gradient(@bg_color, @bg_color);
+  background-size: 4.8px 3.2px, 15.2px 0.8px, 0.8px calc(100% - 1.6px - var(--device-overhang-y, 0px)), 15.2px 0.8px, 0.8px calc(100% - 1.6px - var(--device-overhang-y, 0px)), 15.2px 0.8px, 0.8px calc(100% - 1.6px - var(--device-overhang-y, 0px)), 15.2px 0.8px, 0.8px calc(100% - 1.6px - var(--device-overhang-y, 0px)), 15.2px calc(100% - 1.6px - var(--device-overhang-y, 0px));
+  background-position: calc(100% - 6.4px - var(--device-overhang-x, 0px)) 4px, calc(100% - 1.6px - var(--device-overhang-x, 0px)) calc(100% - 1.6px - var(--device-overhang-y, 0px)), calc(100% - 1.6px - var(--device-overhang-x, 0px)) 0px, calc(100% - 1.6px - var(--device-overhang-x, 0px)) 0px, calc(100% - 16px - var(--device-overhang-x, 0px)) 0px, calc(100% - 1.6px - var(--device-overhang-x, 0px)) calc(100% - 2.4px - var(--device-overhang-y, 0px)), calc(100% - 2.4px - var(--device-overhang-x, 0px)) 0px, calc(100% - 1.6px - var(--device-overhang-x, 0px)) 0.8px, calc(100% - 15.2px - var(--device-overhang-x, 0px)) 0px, calc(100% - 1.6px - var(--device-overhang-x, 0px)) 0px;
+}
+
+progressbar > trough {
+  box-shadow: none;
+  background-color: transparent;
+  background-origin: border-box;
+  background-clip: border-box;
+  background-repeat: no-repeat;
+  background-image: linear-gradient(@border_bright, @border_bright), linear-gradient(@border_bright, @border_bright), linear-gradient(@border_shade, @border_shade), linear-gradient(@border_shade, @border_shade), linear-gradient(@bg_color, @bg_color);
+  background-size: calc(100% - 0px - var(--device-overhang-x, 0px)) 0.8px, 0.8px calc(100% - 0px - var(--device-overhang-y, 0px)), calc(100% - 0px - var(--device-overhang-x, 0px)) 0.8px, 0.8px calc(100% - 0px - var(--device-overhang-y, 0px)), calc(100% - 0px - var(--device-overhang-x, 0px)) calc(100% - 0px - var(--device-overhang-y, 0px));
+  background-position: 0px calc(100% - 0px - var(--device-overhang-y, 0px)), calc(100% - 0px - var(--device-overhang-x, 0px)) 0px, 0px 0px, 0px 0px, 0px 0px;
+}
+
+progressbar.horizontal > trough {
+  padding: 2px 2px 1px 2px;
+}
+
+scrollbar,
+scrollbar:disabled {
+  background-color: @bg_color;
+  background-image: var(--device-checker);
+  background-size: 8px 8px;
+  background-repeat: repeat;
+}
+
+scrollbar.horizontal > range > trough {
+  padding: 0 16px;
+}
+
+scrollbar.vertical > range > trough {
+  padding: 16px 0;
+}
+
+scrollbar.horizontal > range > trough > slider {
+  min-height: 16px;
+}
+
+scrollbar.vertical > range > trough > slider {
+  min-width: 16px;
+}
+
+:not(scrolledwindow) > scrollbar.horizontal > range > trough > slider {
+  min-height: 19px;
+}
+
+:not(scrolledwindow) > scrollbar.vertical > range > trough > slider {
+  min-width: 19px;
+}
+
+scrollbar.horizontal:disabled > range,
+scrollbar.horizontal > range {
+  background-color: transparent;
+  background-origin: border-box;
+  background-clip: border-box;
+  background-repeat: no-repeat;
+  background-image: var(--device-mark), linear-gradient(@border_dark, @border_dark), linear-gradient(@border_dark, @border_dark), linear-gradient(@border_light, @border_light), linear-gradient(@border_light, @border_light), linear-gradient(@border_shade, @border_shade), linear-gradient(@border_shade, @border_shade), linear-gradient(@border_bright, @border_bright), linear-gradient(@border_bright, @border_bright), linear-gradient(@bg_color, @bg_color);
+  background-size: 16px 18.4px, 16px 0.8px, 0.8px calc(100% - 0px - var(--device-overhang-y, 0px)), 16px 0.8px, 0.8px calc(100% - 0px - var(--device-overhang-y, 0px)), 16px 0.8px, 0.8px calc(100% - 0px - var(--device-overhang-y, 0px)), 16px 0.8px, 0.8px calc(100% - 0px - var(--device-overhang-y, 0px)), 16px calc(100% - 0px - var(--device-overhang-y, 0px));
+  background-position: calc(100% - 0px - var(--device-overhang-x, 0px)) -0.8px, calc(100% - 0px - var(--device-overhang-x, 0px)) calc(100% - 0px - var(--device-overhang-y, 0px)), calc(100% - 0px - var(--device-overhang-x, 0px)) 0px, calc(100% - 0px - var(--device-overhang-x, 0px)) 0px, calc(100% - 15.2px - var(--device-overhang-x, 0px)) 0px, calc(100% - 0px - var(--device-overhang-x, 0px)) calc(100% - 0.8px - var(--device-overhang-y, 0px)), calc(100% - 0.8px - var(--device-overhang-x, 0px)) 0px, calc(100% - 0px - var(--device-overhang-x, 0px)) 0.8px, calc(100% - 14.4px - var(--device-overhang-x, 0px)) 0px, calc(100% - 0px - var(--device-overhang-x, 0px)) 0px;
+}
+
+scrollbar.horizontal:disabled > range > trough,
+scrollbar.horizontal > range > trough {
+  background-color: transparent;
+  background-origin: border-box;
+  background-clip: border-box;
+  background-repeat: no-repeat;
+  background-image: var(--device-mark), linear-gradient(@border_dark, @border_dark), linear-gradient(@border_dark, @border_dark), linear-gradient(@border_light, @border_light), linear-gradient(@border_light, @border_light), linear-gradient(@border_shade, @border_shade), linear-gradient(@border_shade, @border_shade), linear-gradient(@border_bright, @border_bright), linear-gradient(@border_bright, @border_bright), linear-gradient(@bg_color, @bg_color);
+  background-size: 16px 18.4px, 16px 0.8px, 0.8px calc(100% - 0px - var(--device-overhang-y, 0px)), 16px 0.8px, 0.8px calc(100% - 0px - var(--device-overhang-y, 0px)), 16px 0.8px, 0.8px calc(100% - 0px - var(--device-overhang-y, 0px)), 16px 0.8px, 0.8px calc(100% - 0px - var(--device-overhang-y, 0px)), 16px calc(100% - 0px - var(--device-overhang-y, 0px));
+  background-position: 0px -0.8px, 0px calc(100% - 0px - var(--device-overhang-y, 0px)), 15.2px 0px, 0px 0px, 0px 0px, 0px calc(100% - 0.8px - var(--device-overhang-y, 0px)), 14.4px 0px, 0px 0.8px, 0.8px 0px, 0px 0px;
+}
+
+scrollbar.vertical:disabled > range,
+scrollbar.vertical > range {
+  background-color: transparent;
+  background-origin: border-box;
+  background-clip: border-box;
+  background-repeat: no-repeat;
+  background-image: var(--device-mark), linear-gradient(@border_dark, @border_dark), linear-gradient(@border_dark, @border_dark), linear-gradient(@border_light, @border_light), linear-gradient(@border_light, @border_light), linear-gradient(@border_shade, @border_shade), linear-gradient(@border_shade, @border_shade), linear-gradient(@border_bright, @border_bright), linear-gradient(@border_bright, @border_bright), linear-gradient(@bg_color, @bg_color);
+  background-size: 18.4px 16px, calc(100% - 0px - var(--device-overhang-x, 0px)) 0.8px, 0.8px 16px, calc(100% - 0px - var(--device-overhang-x, 0px)) 0.8px, 0.8px 16px, calc(100% - 0px - var(--device-overhang-x, 0px)) 0.8px, 0.8px 16px, calc(100% - 0px - var(--device-overhang-x, 0px)) 0.8px, 0.8px 16px, calc(100% - 0px - var(--device-overhang-x, 0px)) 16px;
+  background-position: -0.8px calc(100% - 0px - var(--device-overhang-y, 0px)), 0px calc(100% - 0px - var(--device-overhang-y, 0px)), calc(100% - 0px - var(--device-overhang-x, 0px)) calc(100% - 0px - var(--device-overhang-y, 0px)), 0px calc(100% - 15.2px - var(--device-overhang-y, 0px)), 0px calc(100% - 0px - var(--device-overhang-y, 0px)), 0px calc(100% - 0.8px - var(--device-overhang-y, 0px)), calc(100% - 0.8px - var(--device-overhang-x, 0px)) calc(100% - 0px - var(--device-overhang-y, 0px)), 0px calc(100% - 14.4px - var(--device-overhang-y, 0px)), 0.8px calc(100% - 0px - var(--device-overhang-y, 0px)), 0px calc(100% - 0px - var(--device-overhang-y, 0px));
+}
+
+scrollbar.vertical:disabled > range > trough,
+scrollbar.vertical > range > trough {
+  background-color: transparent;
+  background-origin: border-box;
+  background-clip: border-box;
+  background-repeat: no-repeat;
+  background-image: var(--device-mark), linear-gradient(@border_dark, @border_dark), linear-gradient(@border_dark, @border_dark), linear-gradient(@border_light, @border_light), linear-gradient(@border_light, @border_light), linear-gradient(@border_shade, @border_shade), linear-gradient(@border_shade, @border_shade), linear-gradient(@border_bright, @border_bright), linear-gradient(@border_bright, @border_bright), linear-gradient(@bg_color, @bg_color);
+  background-size: 18.4px 16px, calc(100% - 0px - var(--device-overhang-x, 0px)) 0.8px, 0.8px 16px, calc(100% - 0px - var(--device-overhang-x, 0px)) 0.8px, 0.8px 16px, calc(100% - 0px - var(--device-overhang-x, 0px)) 0.8px, 0.8px 16px, calc(100% - 0px - var(--device-overhang-x, 0px)) 0.8px, 0.8px 16px, calc(100% - 0px - var(--device-overhang-x, 0px)) 16px;
+  background-position: -0.8px 0px, 0px 15.2px, calc(100% - 0px - var(--device-overhang-x, 0px)) 0px, 0px 0px, 0px 0px, 0px 14.4px, calc(100% - 0.8px - var(--device-overhang-x, 0px)) 0px, 0px 0.8px, 0.8px 0px, 0px 0px;
+}
+
+:not(scrolledwindow) > scrollbar.horizontal:disabled > range,
+:not(scrolledwindow) > scrollbar.horizontal > range {
+  background-color: transparent;
+  background-origin: border-box;
+  background-clip: border-box;
+  background-repeat: no-repeat;
+  background-image: var(--device-mark), linear-gradient(@border_dark, @border_dark), linear-gradient(@border_dark, @border_dark), linear-gradient(@border_light, @border_light), linear-gradient(@border_light, @border_light), linear-gradient(@border_shade, @border_shade), linear-gradient(@border_shade, @border_shade), linear-gradient(@border_bright, @border_bright), linear-gradient(@border_bright, @border_bright), linear-gradient(@bg_color, @bg_color);
+  background-size: 16px 18.4px, 16px 0.8px, 0.8px calc(100% - 0px - var(--device-overhang-y, 0px)), 16px 0.8px, 0.8px calc(100% - 0px - var(--device-overhang-y, 0px)), 16px 0.8px, 0.8px calc(100% - 0px - var(--device-overhang-y, 0px)), 16px 0.8px, 0.8px calc(100% - 0px - var(--device-overhang-y, 0px)), 16px calc(100% - 0px - var(--device-overhang-y, 0px));
+  background-position: calc(100% - 0px - var(--device-overhang-x, 0px)) 0px, calc(100% - 0px - var(--device-overhang-x, 0px)) calc(100% - 0px - var(--device-overhang-y, 0px)), calc(100% - 0px - var(--device-overhang-x, 0px)) 0px, calc(100% - 0px - var(--device-overhang-x, 0px)) 0px, calc(100% - 15.2px - var(--device-overhang-x, 0px)) 0px, calc(100% - 0px - var(--device-overhang-x, 0px)) calc(100% - 0.8px - var(--device-overhang-y, 0px)), calc(100% - 0.8px - var(--device-overhang-x, 0px)) 0px, calc(100% - 0px - var(--device-overhang-x, 0px)) 0.8px, calc(100% - 14.4px - var(--device-overhang-x, 0px)) 0px, calc(100% - 0px - var(--device-overhang-x, 0px)) 0px;
+}
+
+:not(scrolledwindow) > scrollbar.horizontal:disabled > range > trough,
+:not(scrolledwindow) > scrollbar.horizontal > range > trough {
+  background-color: transparent;
+  background-origin: border-box;
+  background-clip: border-box;
+  background-repeat: no-repeat;
+  background-image: var(--device-mark), linear-gradient(@border_dark, @border_dark), linear-gradient(@border_dark, @border_dark), linear-gradient(@border_light, @border_light), linear-gradient(@border_light, @border_light), linear-gradient(@border_shade, @border_shade), linear-gradient(@border_shade, @border_shade), linear-gradient(@border_bright, @border_bright), linear-gradient(@border_bright, @border_bright), linear-gradient(@bg_color, @bg_color);
+  background-size: 16px 18.4px, 16px 0.8px, 0.8px calc(100% - 0px - var(--device-overhang-y, 0px)), 16px 0.8px, 0.8px calc(100% - 0px - var(--device-overhang-y, 0px)), 16px 0.8px, 0.8px calc(100% - 0px - var(--device-overhang-y, 0px)), 16px 0.8px, 0.8px calc(100% - 0px - var(--device-overhang-y, 0px)), 16px calc(100% - 0px - var(--device-overhang-y, 0px));
+  background-position: 0px 0px, 0px calc(100% - 0px - var(--device-overhang-y, 0px)), 15.2px 0px, 0px 0px, 0px 0px, 0px calc(100% - 0.8px - var(--device-overhang-y, 0px)), 14.4px 0px, 0px 0.8px, 0.8px 0px, 0px 0px;
+}
+
+:not(scrolledwindow) > scrollbar.vertical:disabled > range,
+:not(scrolledwindow) > scrollbar.vertical > range {
+  background-color: transparent;
+  background-origin: border-box;
+  background-clip: border-box;
+  background-repeat: no-repeat;
+  background-image: var(--device-mark), linear-gradient(@border_dark, @border_dark), linear-gradient(@border_dark, @border_dark), linear-gradient(@border_light, @border_light), linear-gradient(@border_light, @border_light), linear-gradient(@border_shade, @border_shade), linear-gradient(@border_shade, @border_shade), linear-gradient(@border_bright, @border_bright), linear-gradient(@border_bright, @border_bright), linear-gradient(@bg_color, @bg_color);
+  background-size: 18.4px 16px, calc(100% - 0px - var(--device-overhang-x, 0px)) 0.8px, 0.8px 16px, calc(100% - 0px - var(--device-overhang-x, 0px)) 0.8px, 0.8px 16px, calc(100% - 0px - var(--device-overhang-x, 0px)) 0.8px, 0.8px 16px, calc(100% - 0px - var(--device-overhang-x, 0px)) 0.8px, 0.8px 16px, calc(100% - 0px - var(--device-overhang-x, 0px)) 16px;
+  background-position: 0px calc(100% - 0px - var(--device-overhang-y, 0px)), 0px calc(100% - 0px - var(--device-overhang-y, 0px)), calc(100% - 0px - var(--device-overhang-x, 0px)) calc(100% - 0px - var(--device-overhang-y, 0px)), 0px calc(100% - 15.2px - var(--device-overhang-y, 0px)), 0px calc(100% - 0px - var(--device-overhang-y, 0px)), 0px calc(100% - 0.8px - var(--device-overhang-y, 0px)), calc(100% - 0.8px - var(--device-overhang-x, 0px)) calc(100% - 0px - var(--device-overhang-y, 0px)), 0px calc(100% - 14.4px - var(--device-overhang-y, 0px)), 0.8px calc(100% - 0px - var(--device-overhang-y, 0px)), 0px calc(100% - 0px - var(--device-overhang-y, 0px));
+}
+
+:not(scrolledwindow) > scrollbar.vertical:disabled > range > trough,
+:not(scrolledwindow) > scrollbar.vertical > range > trough {
+  background-color: transparent;
+  background-origin: border-box;
+  background-clip: border-box;
+  background-repeat: no-repeat;
+  background-image: var(--device-mark), linear-gradient(@border_dark, @border_dark), linear-gradient(@border_dark, @border_dark), linear-gradient(@border_light, @border_light), linear-gradient(@border_light, @border_light), linear-gradient(@border_shade, @border_shade), linear-gradient(@border_shade, @border_shade), linear-gradient(@border_bright, @border_bright), linear-gradient(@border_bright, @border_bright), linear-gradient(@bg_color, @bg_color);
+  background-size: 18.4px 16px, calc(100% - 0px - var(--device-overhang-x, 0px)) 0.8px, 0.8px 16px, calc(100% - 0px - var(--device-overhang-x, 0px)) 0.8px, 0.8px 16px, calc(100% - 0px - var(--device-overhang-x, 0px)) 0.8px, 0.8px 16px, calc(100% - 0px - var(--device-overhang-x, 0px)) 0.8px, 0.8px 16px, calc(100% - 0px - var(--device-overhang-x, 0px)) 16px;
+  background-position: 0px 0px, 0px 15.2px, calc(100% - 0px - var(--device-overhang-x, 0px)) 0px, 0px 0px, 0px 0px, 0px 14.4px, calc(100% - 0.8px - var(--device-overhang-x, 0px)) 0px, 0px 0.8px, 0.8px 0px, 0px 0px;
+}
+
+scrollbar.overlay-indicator:not(.dragging):not(.hovering) > range > trough > slider,
+scrollbar > range > trough > slider:hover,
+scrollbar > range > trough > slider:active,
+scrollbar > range > trough > slider:backdrop,
+scrollbar > range > trough > slider:disabled,
+scrollbar > range > trough > slider {
+  min-width: 8px;
+  min-height: 8px;
+  border: none;
+  border-image: none;
+  box-shadow: none;
+  background-color: transparent;
+  background-origin: border-box;
+  background-clip: border-box;
+  background-repeat: no-repeat;
+  background-image: linear-gradient(@border_dark, @border_dark), linear-gradient(@border_dark, @border_dark), linear-gradient(@border_light, @border_light), linear-gradient(@border_light, @border_light), linear-gradient(@border_shade, @border_shade), linear-gradient(@border_shade, @border_shade), linear-gradient(@border_bright, @border_bright), linear-gradient(@border_bright, @border_bright), linear-gradient(@bg_color, @bg_color);
+  background-size: calc(100% - 0px - var(--device-overhang-x, 0px)) 0.8px, 0.8px calc(100% - 0px - var(--device-overhang-y, 0px)), calc(100% - 0px - var(--device-overhang-x, 0px)) 0.8px, 0.8px calc(100% - 0px - var(--device-overhang-y, 0px)), calc(100% - 0px - var(--device-overhang-x, 0px)) 0.8px, 0.8px calc(100% - 0px - var(--device-overhang-y, 0px)), calc(100% - 0px - var(--device-overhang-x, 0px)) 0.8px, 0.8px calc(100% - 0px - var(--device-overhang-y, 0px)), calc(100% - 0px - var(--device-overhang-x, 0px)) calc(100% - 0px - var(--device-overhang-y, 0px));
+  background-position: 0px calc(100% - 0px - var(--device-overhang-y, 0px)), calc(100% - 0px - var(--device-overhang-x, 0px)) 0px, 0px 0px, 0px 0px, 0px calc(100% - 0.8px - var(--device-overhang-y, 0px)), calc(100% - 0.8px - var(--device-overhang-x, 0px)) 0px, 0px 0.8px, 0.8px 0px, 0px 0px;
+}
+
+scrollbar:disabled > range > trough > slider:disabled {
+  opacity: 0;
+}
+
+scale.horizontal:not(.marks-before):not(.marks-after) > trough {
+  background-color: transparent;
+  background-origin: border-box;
+  background-clip: border-box;
+  background-repeat: no-repeat;
+  background-image: linear-gradient(@border_bright, @border_bright), linear-gradient(@border_bright, @border_bright), linear-gradient(@border_shade, @border_shade), linear-gradient(@border_shade, @border_shade), linear-gradient(@border_light, @border_light), linear-gradient(@border_light, @border_light), linear-gradient(@border_dark, @border_dark), linear-gradient(@border_dark, @border_dark), linear-gradient(@bg_color, @bg_color);
+  background-size: calc(100% - 0px - var(--device-overhang-x, 0px)) 0.8px, 0.8px 3.2px, calc(100% - 0px - var(--device-overhang-x, 0px)) 0.8px, 0.8px 3.2px, calc(100% - 0px - var(--device-overhang-x, 0px)) 0.8px, 0.8px 3.2px, calc(100% - 0px - var(--device-overhang-x, 0px)) 0.8px, 0.8px 3.2px, calc(100% - 0px - var(--device-overhang-x, 0px)) 3.2px;
+  background-position: 0px 10.4px, calc(100% - 0px - var(--device-overhang-x, 0px)) 8px, 0px 8px, 0px 8px, 0px 9.6px, calc(100% - 0.8px - var(--device-overhang-x, 0px)) 8px, 0px 8.8px, 0.8px 8px, 0px 8px;
+}
+
+list:not(.navigation-sidebar):not(.boxed-list):not(.boxed-list-separate) {
+  padding: 2px 1px 1px 2px;
+  box-shadow: none;
+  background-color: transparent;
+  background-origin: border-box;
+  background-clip: border-box;
+  background-repeat: no-repeat;
+  background-image: linear-gradient(@border_bright, @border_bright), linear-gradient(@border_bright, @border_bright), linear-gradient(@border_shade, @border_shade), linear-gradient(@border_shade, @border_shade), linear-gradient(@border_light, @border_light), linear-gradient(@border_light, @border_light), linear-gradient(@border_dark, @border_dark), linear-gradient(@border_dark, @border_dark), linear-gradient(#ffffff, #ffffff);
+  background-size: calc(100% - 0px - var(--device-overhang-x, 0px)) 0.8px, 0.8px calc(100% - 0px - var(--device-overhang-y, 0px)), calc(100% - 0px - var(--device-overhang-x, 0px)) 0.8px, 0.8px calc(100% - 0px - var(--device-overhang-y, 0px)), calc(100% - 0px - var(--device-overhang-x, 0px)) 0.8px, 0.8px calc(100% - 0px - var(--device-overhang-y, 0px)), calc(100% - 0px - var(--device-overhang-x, 0px)) 0.8px, 0.8px calc(100% - 0px - var(--device-overhang-y, 0px)), calc(100% - 0px - var(--device-overhang-x, 0px)) calc(100% - 0px - var(--device-overhang-y, 0px));
+  background-position: 0px calc(100% - 0px - var(--device-overhang-y, 0px)), calc(100% - 0px - var(--device-overhang-x, 0px)) 0px, 0px 0px, 0px 0px, 0px calc(100% - 0.8px - var(--device-overhang-y, 0px)), calc(100% - 0.8px - var(--device-overhang-x, 0px)) 0px, 0px 0.8px, 0.8px 0px, 0px 0px;
+}
+
+list:not(.navigation-sidebar):not(.boxed-list):not(.boxed-list-separate) > row:selected {
+  background-color: transparent;
+  background-origin: border-box;
+  background-clip: border-box;
+  background-repeat: no-repeat;
+  background-image: linear-gradient(@selected_bg_color, @selected_bg_color);
+  background-size: calc(100% - 0px - var(--device-overhang-x, 0px)) calc(100% - 0px - var(--device-overhang-y, 0px));
+  background-position: 0px 0px;
+}
+
+list:not(.navigation-sidebar):not(.boxed-list):not(.boxed-list-separate) > row > label {
+  transform: translate(-0.8px, -0.4px);
+}
+
+:not(scrolledwindow) > textview.view:disabled,
+:not(scrolledwindow) > textview {
+  --device-face: #ffffff;
+  padding: 2px 3px 3px 3px;
+  box-shadow: none;
+  background-color: transparent;
+  background-origin: border-box;
+  background-clip: border-box;
+  background-repeat: no-repeat;
+  background-image: linear-gradient(@border_bright, @border_bright), linear-gradient(@border_bright, @border_bright), linear-gradient(@border_shade, @border_shade), linear-gradient(@border_shade, @border_shade), linear-gradient(@border_light, @border_light), linear-gradient(@border_light, @border_light), linear-gradient(@border_dark, @border_dark), linear-gradient(@border_dark, @border_dark), linear-gradient(var(--device-face), var(--device-face));
+  background-size: calc(100% - 0px - var(--device-overhang-x, 0px)) 0.8px, 0.8px calc(100% - 0px - var(--device-overhang-y, 0px)), calc(100% - 0px - var(--device-overhang-x, 0px)) 0.8px, 0.8px calc(100% - 0px - var(--device-overhang-y, 0px)), calc(100% - 0px - var(--device-overhang-x, 0px)) 0.8px, 0.8px calc(100% - 0px - var(--device-overhang-y, 0px)), calc(100% - 0px - var(--device-overhang-x, 0px)) 0.8px, 0.8px calc(100% - 0px - var(--device-overhang-y, 0px)), calc(100% - 0px - var(--device-overhang-x, 0px)) calc(100% - 0px - var(--device-overhang-y, 0px));
+  background-position: 0px calc(100% - 0px - var(--device-overhang-y, 0px)), calc(100% - 0px - var(--device-overhang-x, 0px)) 0px, 0px 0px, 0px 0px, 0px calc(100% - 0.8px - var(--device-overhang-y, 0px)), calc(100% - 0.8px - var(--device-overhang-x, 0px)) 0px, 0px 0.8px, 0.8px 0px, 0px 0px;
+}
+
+:not(scrolledwindow) > textview.view:disabled {
+  --device-face: @bg_color;
+}
+
+frame:not(.view):not(.border-inset):not(.border-outset):not(.border-ridge) {
+  background-color: transparent;
+  background-origin: border-box;
+  background-clip: border-box;
+  background-repeat: no-repeat;
+  background-image: linear-gradient(@border_bright, @border_bright), linear-gradient(@border_bright, @border_bright), linear-gradient(@border_shade, @border_shade), linear-gradient(@border_shade, @border_shade), linear-gradient(@border_shade, @border_shade), linear-gradient(@border_shade, @border_shade), linear-gradient(@border_bright, @border_bright), linear-gradient(@border_bright, @border_bright), linear-gradient(transparent, transparent);
+  background-size: calc(100% - 0px - var(--device-overhang-x, 0px)) 0.8px, 0.8px calc(100% - 6.4px - var(--device-overhang-y, 0px)), calc(100% - 0px - var(--device-overhang-x, 0px)) 0.8px, 0.8px calc(100% - 6.4px - var(--device-overhang-y, 0px)), calc(100% - 0px - var(--device-overhang-x, 0px)) 0.8px, 0.8px calc(100% - 6.4px - var(--device-overhang-y, 0px)), calc(100% - 0px - var(--device-overhang-x, 0px)) 0.8px, 0.8px calc(100% - 6.4px - var(--device-overhang-y, 0px)), calc(100% - 0px - var(--device-overhang-x, 0px)) calc(100% - 6.4px - var(--device-overhang-y, 0px));
+  background-position: 0px calc(100% - 0px - var(--device-overhang-y, 0px)), calc(100% - 0px - var(--device-overhang-x, 0px)) 6.4px, 0px 6.4px, 0px 6.4px, 0px calc(100% - 0.8px - var(--device-overhang-y, 0px)), calc(100% - 0.8px - var(--device-overhang-x, 0px)) 6.4px, 0px 7.2px, 0.8px 6.4px, 0px 6.4px;
+}
+
+frame:not(.view):not(.border-inset):not(.border-outset):not(.border-ridge) > label {
+  background-color: transparent;
+  background-origin: border-box;
+  background-clip: border-box;
+  background-repeat: no-repeat;
+  background-image: linear-gradient(@bg_color, @bg_color);
+  background-size: calc(100% - 0.8px - var(--device-overhang-x, 0px)) calc(100% - 0px - var(--device-overhang-y, 0px));
+  background-position: 0.4px 0px;
+}
+
+notebook,
+notebook.frame {
+  background-color: transparent;
+  background-origin: border-box;
+  background-clip: border-box;
+  background-repeat: no-repeat;
+  background-image: linear-gradient(@border_dark, @border_dark), linear-gradient(@border_dark, @border_dark), linear-gradient(@border_bright, @border_bright), linear-gradient(@border_bright, @border_bright), linear-gradient(@border_shade, @border_shade), linear-gradient(@border_shade, @border_shade), linear-gradient(@border_light, @border_light), linear-gradient(@border_light, @border_light), linear-gradient(transparent, transparent);
+  background-size: calc(100% - 0px - var(--device-overhang-x, 0px)) 0.8px, 0.8px calc(100% - 18.4px - var(--device-overhang-y, 0px)), calc(100% - 0px - var(--device-overhang-x, 0px)) 0.8px, 0.8px calc(100% - 18.4px - var(--device-overhang-y, 0px)), calc(100% - 0px - var(--device-overhang-x, 0px)) 0.8px, 0.8px calc(100% - 18.4px - var(--device-overhang-y, 0px)), calc(100% - 0px - var(--device-overhang-x, 0px)) 0.8px, 0.8px calc(100% - 18.4px - var(--device-overhang-y, 0px)), calc(100% - 0px - var(--device-overhang-x, 0px)) calc(100% - 18.4px - var(--device-overhang-y, 0px));
+  background-position: 0px calc(100% - 0px - var(--device-overhang-y, 0px)), calc(100% - 0px - var(--device-overhang-x, 0px)) 18.4px, 0px 18.4px, 0px 18.4px, 0px calc(100% - 0.8px - var(--device-overhang-y, 0px)), calc(100% - 0.8px - var(--device-overhang-x, 0px)) 18.4px, 0px 19.2px, 0.8px 18.4px, 0px 18.4px;
+}
+
+notebook > header.top,
+notebook.frame > header.top {
+  margin: 0;
+  padding: 0;
+  border: none;
+  box-shadow: none;
+  background-color: transparent;
+  background-image: none;
+}
+
+notebook > header.top > tabs {
+  transform: none;
+}
+
+notebook > header.top + stack:not(:only-child) {
+  padding: 4px;
+  border: none;
+  box-shadow: none;
+  background-color: transparent;
+}
+
+notebook > header.top > tabs > tab,
+notebook > header.top > tabs > tab:hover {
+  min-height: 13px;
+  margin: 2px 0 1px -1px;
+  padding: 2px 6px 2px 4px;
+  border: none;
+  border-image: none;
+  box-shadow: none;
+  background-color: transparent;
+  background-origin: border-box;
+  background-clip: border-box;
+  background-repeat: no-repeat;
+  background-image: linear-gradient(@bg_color, @bg_color), linear-gradient(@bg_color, @bg_color), linear-gradient(@border_bright, @border_bright), linear-gradient(@bg_color, @bg_color), linear-gradient(@bg_color, @bg_color), linear-gradient(@border_dark, @border_dark), linear-gradient(@border_dark, @border_dark), linear-gradient(@border_bright, @border_bright), linear-gradient(@border_bright, @border_bright), linear-gradient(@border_shade, @border_shade), linear-gradient(@border_light, @border_light), linear-gradient(@border_light, @border_light), linear-gradient(@bg_color, @bg_color);
+  background-size: 1.6px 0.8px, 0.8px 0.8px, 0.8px 0.8px, 1.6px 0.8px, 0.8px 0.8px, 0.8px 0.8px, 0.8px calc(100% - 0px - var(--device-overhang-y, 0px)), calc(100% - 0.8px - var(--device-overhang-x, 0px)) 0.8px, 0.8px calc(100% - 0px - var(--device-overhang-y, 0px)), 0.8px calc(100% - 0px - var(--device-overhang-y, 0px)), calc(100% - 0.8px - var(--device-overhang-x, 0px)) 0.8px, 0.8px calc(100% - 0px - var(--device-overhang-y, 0px)), calc(100% - 0.8px - var(--device-overhang-x, 0px)) calc(100% - 0px - var(--device-overhang-y, 0px));
+  background-position: 0px 0px, 0px 0.8px, 0.8px 0.8px, calc(100% - 0.8px - var(--device-overhang-x, 0px)) 0px, calc(100% - 0.8px - var(--device-overhang-x, 0px)) 0.8px, calc(100% - 1.6px - var(--device-overhang-x, 0px)) 0.8px, calc(100% - 0.8px - var(--device-overhang-x, 0px)) 0px, 0px 0px, 0px 0px, calc(100% - 1.6px - var(--device-overhang-x, 0px)) 0px, 0px 0.8px, 0.8px 0px, 0px 0px;
+}
+
+notebook > header.top > tabs > tab:first-child {
+  margin-left: 2px;
+}
+
+notebook > header.top > tabs > tab:checked {
+  min-height: 13px;
+  margin: 0 -2px 0 -3px;
+  padding: 2px 8px 5px 6px;
+  border: none;
+  border-image: none;
+  box-shadow: none;
+  background-color: transparent;
+  background-origin: border-box;
+  background-clip: border-box;
+  background-repeat: no-repeat;
+  background-image: linear-gradient(@bg_color, @bg_color), linear-gradient(@bg_color, @bg_color), linear-gradient(@border_bright, @border_bright), linear-gradient(@bg_color, @bg_color), linear-gradient(@bg_color, @bg_color), linear-gradient(@border_dark, @border_dark), linear-gradient(@bg_color, @bg_color), linear-gradient(@bg_color, @bg_color), linear-gradient(@border_dark, @border_dark), linear-gradient(@border_bright, @border_bright), linear-gradient(@border_bright, @border_bright), linear-gradient(@border_shade, @border_shade), linear-gradient(@border_light, @border_light), linear-gradient(@border_light, @border_light), linear-gradient(@bg_color, @bg_color);
+  background-size: 1.6px 0.8px, 0.8px 0.8px, 0.8px 0.8px, 1.6px 0.8px, 0.8px 0.8px, 0.8px 0.8px, 1.6px 0.8px, 1.6px 0.8px, 0.8px calc(100% - 0px - var(--device-overhang-y, 0px)), calc(100% - 1.6px - var(--device-overhang-x, 0px)) 0.8px, 0.8px calc(100% - 0px - var(--device-overhang-y, 0px)), 0.8px calc(100% - 0px - var(--device-overhang-y, 0px)), calc(100% - 1.6px - var(--device-overhang-x, 0px)) 0.8px, 0.8px calc(100% - 0px - var(--device-overhang-y, 0px)), calc(100% - 1.6px - var(--device-overhang-x, 0px)) calc(100% - 0px - var(--device-overhang-y, 0px));
+  background-position: 0px 0px, 0px 0.8px, 0.8px 0.8px, calc(100% - 1.6px - var(--device-overhang-x, 0px)) 0px, calc(100% - 1.6px - var(--device-overhang-x, 0px)) 0.8px, calc(100% - 2.4px - var(--device-overhang-x, 0px)) 0.8px, 0px 19.2px, calc(100% - 1.6px - var(--device-overhang-x, 0px)) 19.2px, calc(100% - 1.6px - var(--device-overhang-x, 0px)) 0px, 0px 0px, 0px 0px, calc(100% - 2.4px - var(--device-overhang-x, 0px)) 0px, 0px 0.8px, 0.8px 0px, 0px 0px;
+}
+
+notebook > header.top > tabs > tab:checked:first-child {
+  margin-left: 0;
+  background-color: transparent;
+  background-origin: border-box;
+  background-clip: border-box;
+  background-repeat: no-repeat;
+  background-image: linear-gradient(@bg_color, @bg_color), linear-gradient(@bg_color, @bg_color), linear-gradient(@border_bright, @border_bright), linear-gradient(@bg_color, @bg_color), linear-gradient(@bg_color, @bg_color), linear-gradient(@border_dark, @border_dark), linear-gradient(@bg_color, @bg_color), linear-gradient(@border_dark, @border_dark), linear-gradient(@border_bright, @border_bright), linear-gradient(@border_bright, @border_bright), linear-gradient(@border_shade, @border_shade), linear-gradient(@border_light, @border_light), linear-gradient(@border_light, @border_light), linear-gradient(@bg_color, @bg_color);
+  background-size: 1.6px 0.8px, 0.8px 0.8px, 0.8px 0.8px, 1.6px 0.8px, 0.8px 0.8px, 0.8px 0.8px, 1.6px 0.8px, 0.8px calc(100% - 0px - var(--device-overhang-y, 0px)), calc(100% - 1.6px - var(--device-overhang-x, 0px)) 0.8px, 0.8px calc(100% - 0px - var(--device-overhang-y, 0px)), 0.8px calc(100% - 0px - var(--device-overhang-y, 0px)), calc(100% - 1.6px - var(--device-overhang-x, 0px)) 0.8px, 0.8px calc(100% - 0px - var(--device-overhang-y, 0px)), calc(100% - 1.6px - var(--device-overhang-x, 0px)) calc(100% - 0px - var(--device-overhang-y, 0px));
+  background-position: 0px 0px, 0px 0.8px, 0.8px 0.8px, calc(100% - 1.6px - var(--device-overhang-x, 0px)) 0px, calc(100% - 1.6px - var(--device-overhang-x, 0px)) 0.8px, calc(100% - 2.4px - var(--device-overhang-x, 0px)) 0.8px, calc(100% - 1.6px - var(--device-overhang-x, 0px)) 19.2px, calc(100% - 1.6px - var(--device-overhang-x, 0px)) 0px, 0px 0px, 0px 0px, calc(100% - 2.4px - var(--device-overhang-x, 0px)) 0px, 0px 0.8px, 0.8px 0px, 0px 0px;
+}
+
+notebook > header.top > tabs > tab > label {
+  transform: translateX(0.4px);
+}
+
+notebook > header.top > tabs > tab:checked > label {
+  transform: translate(0.4px, 0.4px);
+}
+
+statusbar {
+  margin-top: 0;
+  padding: 2px 0 0;
+  background-color: transparent;
+  background-origin: border-box;
+  background-clip: border-box;
+  background-repeat: no-repeat;
+  background-image: linear-gradient(@border_bright, @border_bright), linear-gradient(@border_bright, @border_bright), linear-gradient(@border_shade, @border_shade), linear-gradient(@border_shade, @border_shade), linear-gradient(transparent, transparent);
+  background-size: calc(100% - 0px - var(--device-overhang-x, 0px)) 0.8px, 0.8px calc(100% - 1.6px - var(--device-overhang-y, 0px)), calc(100% - 0px - var(--device-overhang-x, 0px)) 0.8px, 0.8px calc(100% - 1.6px - var(--device-overhang-y, 0px)), calc(100% - 0px - var(--device-overhang-x, 0px)) calc(100% - 1.6px - var(--device-overhang-y, 0px));
+  background-position: 0px calc(100% - 0px - var(--device-overhang-y, 0px)), calc(100% - 0px - var(--device-overhang-x, 0px)) 1.6px, 0px 1.6px, 0px 1.6px, 0px 1.6px;
+}
+
+statusbar > box {
+  padding: 0 2px;
+  background: none;
+}
+
+statusbar > box > label {
+  transform: translateX(-0.4px);
+}
+
+menubar > item {
+  min-height: 13px;
+  padding-top: 2px;
+  padding-bottom: 4px;
+}
+
+menubar > item > label {
+  transform: translateY(0.4px);
+}
+
+box.toolbar.flat > button.flat.text-below {
+  padding: 0 5px 0 4px;
+}
+
+box.toolbar.flat > button.flat.text-below > box > label {
+  transform: none;
+}
+
+:not(columnview) > listview.view:not(.navigation-sidebar) {
+  border: none;
+  padding: 2px;
+  box-shadow: none;
+  background-color: transparent;
+  background-origin: border-box;
+  background-clip: border-box;
+  background-repeat: no-repeat;
+  background-image: linear-gradient(@border_bright, @border_bright), linear-gradient(@border_bright, @border_bright), linear-gradient(@border_shade, @border_shade), linear-gradient(@border_shade, @border_shade), linear-gradient(@border_light, @border_light), linear-gradient(@border_light, @border_light), linear-gradient(@border_dark, @border_dark), linear-gradient(@border_dark, @border_dark), linear-gradient(#ffffff, #ffffff);
+  background-size: calc(100% - 0px - var(--device-overhang-x, 0px)) 0.8px, 0.8px calc(100% - 0px - var(--device-overhang-y, 0px)), calc(100% - 0px - var(--device-overhang-x, 0px)) 0.8px, 0.8px calc(100% - 0px - var(--device-overhang-y, 0px)), calc(100% - 0px - var(--device-overhang-x, 0px)) 0.8px, 0.8px calc(100% - 0px - var(--device-overhang-y, 0px)), calc(100% - 0px - var(--device-overhang-x, 0px)) 0.8px, 0.8px calc(100% - 0px - var(--device-overhang-y, 0px)), calc(100% - 0px - var(--device-overhang-x, 0px)) calc(100% - 0px - var(--device-overhang-y, 0px));
+  background-position: 0px calc(100% - 0px - var(--device-overhang-y, 0px)), calc(100% - 0px - var(--device-overhang-x, 0px)) 0px, 0px 0px, 0px 0px, 0px calc(100% - 0.8px - var(--device-overhang-y, 0px)), calc(100% - 0.8px - var(--device-overhang-x, 0px)) 0px, 0px 0.8px, 0.8px 0px, 0px 0px;
+}
+
+:not(columnview) > listview.view:not(.navigation-sidebar) > row {
+  min-height: 15px;
+  margin-bottom: -1px;
+}
+
+:not(columnview) > listview.view:not(.navigation-sidebar) > row:selected {
+  background-color: transparent;
+}
+
+:not(columnview) > listview.view:not(.navigation-sidebar) > row > treeexpander > label {
+  transform: translate(-0.4px, -0.4px);
+}
+
+:not(columnview) > listview.view:not(.navigation-sidebar) > row:selected > treeexpander > label {
+  background-color: transparent;
+  background-color: transparent;
+  background-origin: border-box;
+  background-clip: border-box;
+  background-repeat: no-repeat;
+  background-image: linear-gradient(@selected_bg_color, @selected_bg_color);
+  background-size: calc(100% - 0.8px - var(--device-overhang-x, 0px)) calc(100% - 0px - var(--device-overhang-y, 0px));
+  background-position: 0.4px 0.2px;
+}
+
+:not(columnview) > listview.view:not(.navigation-sidebar):not(:focus-within) > row:selected > treeexpander > label {
+  background-color: transparent;
+  background-origin: border-box;
+  background-clip: border-box;
+  background-repeat: no-repeat;
+  background-image: linear-gradient(@bg_color, @bg_color);
+  background-size: calc(100% - 0.8px - var(--device-overhang-x, 0px)) calc(100% - 0px - var(--device-overhang-y, 0px));
+  background-position: 0.4px 0.2px;
+}
+
+:not(columnview) > listview.view:not(.navigation-sidebar) > row > treeexpander > indent,
+:not(columnview) > listview.view:not(.navigation-sidebar) > row > treeexpander > expander {
+  min-width: 15px;
+}
+
+:not(columnview) > listview.view:not(.navigation-sidebar) > row > treeexpander > expander,
+:not(columnview) > listview.view:not(.navigation-sidebar) > row > treeexpander > expander:checked,
+:not(columnview) > listview.view:not(.navigation-sidebar) > row > treeexpander > expander:disabled {
+  background-image: var(--device-mark), linear-gradient(to right, @border_shade 0 0.8px, transparent 0.8px 1.6px, @border_shade 1.6px);
+  background-size: 7.2px 7.2px, 2.4px 0.8px;
+  background-position: 4px 4.8px, 12px 8px;
+}
+
+:not(columnview) > listview.view:not(.navigation-sidebar) > row > treeexpander > indent:not(:first-child):nth-last-child(2) {
+  background-image: repeating-linear-gradient(to right, @border_shade 0 0.8px, transparent 0.8px 1.6px), repeating-linear-gradient(to bottom, @border_shade 0 0.8px, transparent 0.8px 1.6px);
+  background-size: 7.2px 0.8px, 0.8px 8.8px;
+  background-position: 7.2px 8px, 7.2px 0;
+}
+
+columnview:not(.navigation-sidebar) {
+  padding: 2px;
+  box-shadow: none;
+  background-color: transparent;
+  background-origin: border-box;
+  background-clip: border-box;
+  background-repeat: no-repeat;
+  background-image: linear-gradient(@border_bright, @border_bright), linear-gradient(@border_light, @border_light), linear-gradient(@bg_color, @bg_color), linear-gradient(@border_shade, @border_shade), linear-gradient(@border_dark, @border_dark), linear-gradient(@border_bright, @border_bright), linear-gradient(@border_bright, @border_bright), linear-gradient(@border_shade, @border_shade), linear-gradient(@border_shade, @border_shade), linear-gradient(@border_light, @border_light), linear-gradient(@border_light, @border_light), linear-gradient(@border_dark, @border_dark), linear-gradient(@border_dark, @border_dark), linear-gradient(#ffffff, #ffffff);
+  background-size: calc(100% - 3.2px - var(--device-overhang-x, 0px)) 0.8px, calc(100% - 3.2px - var(--device-overhang-x, 0px)) 0.8px, calc(100% - 3.2px - var(--device-overhang-x, 0px)) 12.8px, calc(100% - 3.2px - var(--device-overhang-x, 0px)) 0.8px, calc(100% - 3.2px - var(--device-overhang-x, 0px)) 0.8px, calc(100% - 0px - var(--device-overhang-x, 0px)) 0.8px, 0.8px calc(100% - 0px - var(--device-overhang-y, 0px)), calc(100% - 0px - var(--device-overhang-x, 0px)) 0.8px, 0.8px calc(100% - 0px - var(--device-overhang-y, 0px)), calc(100% - 0px - var(--device-overhang-x, 0px)) 0.8px, 0.8px calc(100% - 0px - var(--device-overhang-y, 0px)), calc(100% - 0px - var(--device-overhang-x, 0px)) 0.8px, 0.8px calc(100% - 0px - var(--device-overhang-y, 0px)), calc(100% - 0px - var(--device-overhang-x, 0px)) calc(100% - 0px - var(--device-overhang-y, 0px));
+  background-position: 1.6px 1.6px, 1.6px 2.4px, 1.6px 3.2px, 1.6px 16px, 1.6px 16.8px, 0px calc(100% - 0px - var(--device-overhang-y, 0px)), calc(100% - 0px - var(--device-overhang-x, 0px)) 0px, 0px 0px, 0px 0px, 0px calc(100% - 0.8px - var(--device-overhang-y, 0px)), calc(100% - 0.8px - var(--device-overhang-x, 0px)) 0px, 0px 0.8px, 0.8px 0px, 0px 0px;
+}
+
+columnview.view > header > button:not(:active):not(:checked) {
+  min-height: 16px;
+  border: none;
+  padding: 0 5px;
+  box-shadow: none;
+  background-color: transparent;
+  background-origin: border-box;
+  background-clip: border-box;
+  background-repeat: no-repeat;
+  background-image: linear-gradient(@border_dark, @border_dark), linear-gradient(@border_dark, @border_dark), linear-gradient(@border_bright, @border_bright), linear-gradient(@border_bright, @border_bright), linear-gradient(@border_shade, @border_shade), linear-gradient(@border_shade, @border_shade), linear-gradient(@border_light, @border_light), linear-gradient(@border_light, @border_light), linear-gradient(@bg_color, @bg_color);
+  background-size: calc(100% - 0px - var(--device-overhang-x, 0px)) 0.8px, 0.8px calc(100% - 0px - var(--device-overhang-y, 0px)), calc(100% - 0px - var(--device-overhang-x, 0px)) 0.8px, 0.8px calc(100% - 0px - var(--device-overhang-y, 0px)), calc(100% - 0px - var(--device-overhang-x, 0px)) 0.8px, 0.8px calc(100% - 0px - var(--device-overhang-y, 0px)), calc(100% - 0px - var(--device-overhang-x, 0px)) 0.8px, 0.8px calc(100% - 0px - var(--device-overhang-y, 0px)), calc(100% - 0px - var(--device-overhang-x, 0px)) calc(100% - 0px - var(--device-overhang-y, 0px));
+  background-position: 0px calc(100% - 0px - var(--device-overhang-y, 0px)), calc(100% - 0px - var(--device-overhang-x, 0px)) 0px, 0px 0px, 0px 0px, 0px calc(100% - 0.8px - var(--device-overhang-y, 0px)), calc(100% - 0.8px - var(--device-overhang-x, 0px)) 0px, 0px 0.8px, 0.8px 0px, 0px 0px;
+}
+
+columnview.view > header > button:not(:active):not(:checked):last-child:dir(ltr) {
+  box-shadow: 3.2px 0 0 -1.6px @border_light, 1.6px 0 0 -0.8px @border_bright;
+}
+
+columnview.view > header > button:not(:active):not(:checked) label {
+  padding: 0;
+  transform: translateX(-0.4px);
+}
+
+columnview > listview > row > cell:first-child {
+  padding: 0 3px;
+}
+
+columnview > listview > row > cell:not(:first-child) {
+  padding: 0 4px;
+}
+
+columnview > listview > row > cell > label {
+  transform: translate(-0.4px, -0.8px);
 }

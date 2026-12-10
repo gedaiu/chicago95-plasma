@@ -70,7 +70,7 @@ def test_120_dpi_caption_assets_fit_each_toolkits_rendering_grid(tmp_path, colou
         for state in ("normal", "pressed", "disabled"):
             filename = f"{kind}-{state}"
             asset3 = tmp_path / f"{filename}@2x.svg"
-            asset4 = tmp_path / f"{filename}.svg"
+            asset4 = tmp_path / f"{filename}-device.svg"
             svg3 = asset3.read_text()
             svg4 = asset4.read_text()
             if kind == "minimize":
@@ -87,16 +87,17 @@ def test_120_dpi_caption_assets_fit_each_toolkits_rendering_grid(tmp_path, colou
                 assert f'width="20" height="{painted_height}"' in svg3
                 assert "background-size: 16px auto;" in rule_body(gtk3, "headerbar button.titlebutton")
             assert '<g shape-rendering="crispEdges">' in svg3
-            assert 'width="20" height="18"' in svg4
-            assert 'viewBox="0 0 20 18"' in svg4
+            assert 'width="20" height="18" viewBox="0 0 20 18"' in (tmp_path / f"{filename}.svg").read_text()
+            assert 'width="21" height="19" viewBox="0 0 21 19"' in svg4
             assert asset3.as_uri() in gtk3
             assert asset4.as_uri() in gtk4
     assert "-gtk-scaled(" in gtk3
     assert not list(tmp_path.glob("*.png"))
     assert "background-position: left top;" in gtk3
-    assert "background-position: left top;" in gtk4
-    assert "transform: translate(0.2px, 0.2px);" in gtk4
-    assert "transform: translate(0.6px, 0.2px);" in gtk4
+    cell = rule_body(gtk4, "headerbar windowcontrols.end > button")
+    assert "min-width: 17px;" in cell
+    assert "background-size: 16.8px 15.2px;" in cell
+    assert "background-position: 0 1.6px;" in cell
     assert "transform: translate(" not in gtk3
 
 
@@ -262,6 +263,54 @@ def test_a_self_drawn_window_gets_the_raised_9x_frame(frame):
     ) == (True, True, True, True)
 
 
+@pytest.fixture(scope="module")
+def device_frame():
+    return gtk_header.frame_css("#C0C0C0", "#DFDFDF", "#808080", "#000000", dpi=120)
+
+
+def test_a_self_drawn_window_at_120_dpi_stacks_two_rings_of_one_device_pixel_inside_its_declared_overhang(device_frame):
+    body = rule_body(device_frame, "window.csd")
+    across, down = "var(--frame-overhang-x, 0px)", "var(--frame-overhang-y, 0px)"
+
+    assert "border: none;" in body
+    assert "padding: 3px 4px 4px 3px;" in body
+    assert "box-shadow: 0 0 3px 3px transparent;" in body
+    assert "background-color: transparent;" in body
+    assert (
+        "background-image: linear-gradient(#000000, #000000), linear-gradient(#000000, #000000), "
+        "linear-gradient(#DFDFDF, #DFDFDF), linear-gradient(#DFDFDF, #DFDFDF), "
+        "linear-gradient(#808080, #808080), linear-gradient(#808080, #808080), "
+        "linear-gradient(#FFFFFF, #FFFFFF), linear-gradient(#FFFFFF, #FFFFFF), "
+        "linear-gradient(#C0C0C0, #C0C0C0);"
+    ) in body
+    assert (
+        f"background-position: 0 calc(100% - {down}), calc(100% - {across}) 0, 0 0, 0 0, "
+        f"0 calc(100% - 0.8px - {down}), calc(100% - 0.8px - {across}) 0, 0 0.8px, 0.8px 0, 0 0;"
+    ) in body
+    assert body.count(f"calc(100% - {across}) 0.8px, 0.8px calc(100% - {down})") == 4
+
+
+def test_a_self_drawn_window_at_120_dpi_starts_its_content_on_the_fourth_device_pixel(device_frame):
+    assert "transform: translate(0.2px, 0.2px);" in rule_body(device_frame, "window.csd > *")
+    assert "transform: none;" in rule_body(device_frame, "window.csd.maximized > *")
+
+
+def test_a_caption_at_120_dpi_is_a_23_device_pixel_band_whose_gradient_ends_69_before_its_far_edge(device_frame):
+    body = rule_body(device_frame, "window.csd headerbar.titlebar.chicago95-caption:backdrop")
+
+    assert "background-size: calc(100% - 55.2px) 18.4px, 100% 18.4px;" in body
+    assert "background-color: transparent;" in body
+    assert "border-bottom: none;" in body
+    assert "padding-bottom: 1px;" in body
+
+
+def test_a_maximized_window_at_120_dpi_fills_its_whole_face(device_frame):
+    body = rule_body(device_frame, "window.csd.maximized")
+
+    assert "background-image: none;" in body
+    assert "background-color: #C0C0C0;" in body
+
+
 def test_a_maximized_window_loses_its_frame(frame):
     assert "padding: 0;" in rule_body(frame, "window.csd.maximized")
 
@@ -387,3 +436,15 @@ def test_the_location_entrys_clear_icon_is_16px_so_it_keeps_the_row_at_the_field
 
 def test_the_stretched_location_entry_keeps_the_address_fields_height(strip):
     assert "margin: 5px 0;" in rule_body(strip, f"{gtk_header.STRIP} .linked > entry")
+
+
+def test_gtk4_caption_buttons_at_120_dpi_follow_the_frame_overhang_and_close_their_quarter_pixel_gaps(tmp_path):
+    gtk4 = gtk_header.caption_css("#C0C0C0", "#DFDFDF", "#808080", "#000000", tmp_path, dpi=120, gtk4=True)
+    controls = "headerbar windowcontrols.end"
+    assert "transform: translateX(0.6px);" in rule_body(gtk4, controls)
+    assert "transform: translateX(calc(1.2px - var(--frame-overhang-x, 0px)));" in rule_body(
+        gtk4, f"window:not(.maximized) {controls}"
+    )
+    assert "transform: translateX(0.6px);" in rule_body(gtk4, f"{controls} > button.maximize")
+    assert "transform: translateX(0.8px);" in rule_body(gtk4, f"{controls} > button.minimize")
+    assert "transform:" not in rule_body(gtk4, f"{controls} > button.close")

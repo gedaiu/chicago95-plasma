@@ -308,11 +308,9 @@ def classic_plain_track_css(orientation, version, assets, colours, dpi):
         # approaches the native leading inset without painting outside the
         # widget or changing its range-axis allocation.
         padding = f"{round(css_pixels(leading, dpi))}px 4px {round(css_pixels(trailing, dpi))}px 0"
-    minimum = "  min-height: 22px;\n" if device_track and horizontal else ""
     rules = [
         f"""{selector} {{
   padding: {padding};
-{minimum}
   background-image: linear-gradient(@border_shade, @border_shade),
     linear-gradient(@border_bright, @border_bright), linear-gradient(@border_light, @border_light),
     linear-gradient(to {direction}, @border_shade {one}, @border_dark {one}, @border_dark {two},
@@ -322,6 +320,9 @@ def classic_plain_track_css(orientation, version, assets, colours, dpi):
 }}
 """
     ]
+    if device_track and horizontal:
+        # The compiled sheet draws the channel on the trough. Windows keeps the strip for tick marks below it.
+        rules = [f"{selector} {{\n  padding: 0 7px 3px;\n  min-height: 22px;\n  background-image: none;\n}}\n"]
     if assets is not None:
         assets.mkdir(parents=True, exist_ok=True)
         width, height = (THUMB_WIDTH_120, THUMB_HEIGHT_120) if high_dpi else (11, 21)
@@ -343,10 +344,6 @@ def classic_plain_track_css(orientation, version, assets, colours, dpi):
   box-shadow: none;
 }}
 """)
-            if high_dpi and horizontal:
-                # Snap the native 13x26 thumb to the GSK device grid.
-                # Use the same phase for enabled and disabled states.
-                rules.append(f"{thumb_selector} {{ transform: translate(0.6px, -0.4px); }}\n")
         for disabled in (False, True):
             state = ":disabled" if disabled else ":not(:disabled)"
             suffix = ("-disabled" if disabled else "") + ("@2" if dense else "")

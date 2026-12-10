@@ -1,5 +1,9 @@
 """Toolkit equivalents of the native navigation and data-view controls."""
 
+import math
+
+from geometry import whole_pixels
+
 
 def gtk_menu(Gtk, modern):
     if modern:
@@ -21,7 +25,7 @@ def gtk_menu(Gtk, modern):
     return bar
 
 
-def gtk_views(Gtk, kind, modern, *, classic=False, icon_size=16):
+def gtk_views(Gtk, kind, modern, *, classic=False, icon_size=16, device_scale=1):
     if kind == "toolbar":
         toolbar = Gtk.Box() if modern else Gtk.Toolbar()
         if modern:
@@ -61,7 +65,12 @@ def gtk_views(Gtk, kind, modern, *, classic=False, icon_size=16):
             return viewport
         return toolbar
     if kind == "status-bar":
-        container = Gtk.Box(spacing=2 if classic else 0)
+        # At 125% the 330-DIP pane is 413 device pixels and the next starts on 415: GTK gets whole logical
+        # boxes that hold them.
+        pane = math.floor(330 * device_scale + 0.5)
+        pane_width = math.ceil(pane / device_scale - 1e-9)
+        gap = round((pane + whole_pixels(2 * device_scale)) / device_scale - pane_width)
+        container = Gtk.Box(spacing=gap if classic else 0)
         if not classic:
             if modern:
                 container.add_css_class("statusbar")
@@ -76,7 +85,7 @@ def gtk_views(Gtk, kind, modern, *, classic=False, icon_size=16):
                 if not classic:
                     label.add_css_class("status-pane")
                 if first_part:
-                    label.set_size_request(330, -1)
+                    label.set_size_request(pane_width, -1)
                 label.set_hexpand(not first_part)
                 container.append(label)
             else:

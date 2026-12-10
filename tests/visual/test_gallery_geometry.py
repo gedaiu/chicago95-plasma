@@ -1,5 +1,13 @@
 import pytest
-from gallery.geometry import device_bounds, fit_device_axis, fit_device_control, snap_child_span
+from gallery.geometry import (
+    device_bounds,
+    device_overhang,
+    fit_device_axis,
+    fit_device_control,
+    range_thumb,
+    snap_child_span,
+    whole_device_pixels,
+)
 
 SCALE = 1.25
 
@@ -53,3 +61,16 @@ def test_a_child_span_keeps_whole_pixel_gaps_from_the_edge_a_narrow_child_is_nea
     parent_layout, parent_painted, child_layout, painted
 ):
     assert snap_child_span(parent_layout, parent_painted, child_layout) == painted
+
+
+@pytest.mark.parametrize(
+    ("track", "length", "fraction", "thumb"),
+    (((20, 162), 28.4, 0.3125, (56, 84)), ((20, 110), 18, 0.3125, (43, 61)), ((9, 174), 13, 0.25, (47, 60))),
+)
+def test_a_thumb_part_way_along_its_track_fills_whole_device_pixels(track, length, fraction, thumb):
+    assert range_thumb(track, length, fraction) == thumb
+
+
+@pytest.mark.parametrize(("extent", "painted", "overhang"), ((479, 598, 0.6), (346, 432, 0.4), (480, 600, 0)))
+def test_a_frame_paints_the_whole_device_pixels_of_its_extent_and_overhangs_by_the_rest(extent, painted, overhang):
+    assert (whole_device_pixels(extent, SCALE), device_overhang(extent, SCALE)) == (painted, pytest.approx(overhang))

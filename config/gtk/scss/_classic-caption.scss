@@ -17,9 +17,16 @@ $height: 14px;
 @if $large {
   $height: 14.4px; // 18 device pixels at 125%
 }
+// GTK 4 paints the 21×19 device pixel face Windows draws at 125%, two device pixels below the caption's top.
+$device-face: $gtk == 4 and $large;
+$cell: 16px;
+@if $device-face {
+  $cell: 17px;
+  $height: 15px;
+}
 
 @include buttons {
-  min-width: 16px;
+  min-width: $cell;
   min-height: $height;
   padding: 0;
   margin: 0;
@@ -29,14 +36,17 @@ $height: 14px;
   outline: none;
   background-color: transparent;
   background-repeat: no-repeat;
-  @if $large {
+  @if $device-face {
+    background-position: 0 1.6px;
+    background-size: 16.8px 15.2px;
+  } @else if $large {
     background-position: left top;
   } @else {
     background-position: center;
   }
   @if $scaled-art {
     background-size: 16px auto;
-  } @else {
+  } @else if not $device-face {
     background-size: 16px $height;
   }
 
@@ -63,20 +73,23 @@ window:backdrop headerbar button:not(.flat):not(:disabled) label {
 @if $gtk == 4 {
   @include buttons(".close") {
     margin-left: 2px;
-    @if $large {
-      transform: translateX(0.4px);
-    }
   }
 
-  // Only restored windows need a quarter-device-pixel translation.
+  // Whole logical pixels lay the buttons out a quarter of a device pixel apart: each moves onto its own pixel, and
+  // the row follows the frame's last whole device pixel.
   @if $large {
-    window:not(.maximized) {
-      @include buttons {
-        transform: translate(0.2px, 0.2px);
-      }
-      @include buttons(".close") {
-        transform: translate(0.6px, 0.2px);
-      }
+    $controls: "headerbar windowcontrols.end";
+    #{$controls} {
+      transform: translateX(0.6px);
+    }
+    window:not(.maximized) #{$controls} {
+      transform: translateX(calc(1.2px - var(--frame-overhang-x, 0px)));
+    }
+    #{$controls} > button.maximize {
+      transform: translateX(0.6px);
+    }
+    #{$controls} > button.minimize {
+      transform: translateX(0.8px);
     }
   }
 } @else {

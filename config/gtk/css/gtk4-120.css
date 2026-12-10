@@ -1,8 +1,8 @@
 headerbar windowcontrols.start > button,
 headerbar windowcontrols.end > button,
 headerbar button.titlebutton {
-  min-width: 16px;
-  min-height: 14.4px;
+  min-width: 17px;
+  min-height: 15px;
   padding: 0;
   margin: 0;
   border: none;
@@ -11,8 +11,8 @@ headerbar button.titlebutton {
   outline: none;
   background-color: transparent;
   background-repeat: no-repeat;
-  background-position: left top;
-  background-size: 16px 14.4px;
+  background-position: 0 1.6px;
+  background-size: 16.8px 15.2px;
 }
 headerbar windowcontrols.start > button > image,
 headerbar windowcontrols.end > button > image,
@@ -36,18 +36,22 @@ headerbar windowcontrols.start > button.close,
 headerbar windowcontrols.end > button.close,
 headerbar button.titlebutton.close {
   margin-left: 2px;
-  transform: translateX(0.4px);
 }
 
-window:not(.maximized) headerbar windowcontrols.start > button,
-window:not(.maximized) headerbar windowcontrols.end > button,
-window:not(.maximized) headerbar button.titlebutton {
-  transform: translate(0.2px, 0.2px);
+headerbar windowcontrols.end {
+  transform: translateX(0.6px);
 }
-window:not(.maximized) headerbar windowcontrols.start > button.close,
-window:not(.maximized) headerbar windowcontrols.end > button.close,
-window:not(.maximized) headerbar button.titlebutton.close {
-  transform: translate(0.6px, 0.2px);
+
+window:not(.maximized) headerbar windowcontrols.end {
+  transform: translateX(calc(1.2px - var(--frame-overhang-x, 0px)));
+}
+
+headerbar windowcontrols.end > button.maximize {
+  transform: translateX(0.6px);
+}
+
+headerbar windowcontrols.end > button.minimize {
+  transform: translateX(0.8px);
 }
 
 headerbar windowcontrols.start > button.minimize, headerbar windowcontrols.start > button.minimize:hover, headerbar windowcontrols.start > button.minimize:backdrop,

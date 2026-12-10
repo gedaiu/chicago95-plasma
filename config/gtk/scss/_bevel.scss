@@ -12,12 +12,6 @@
   @return inset $width 0 $light, inset 0 $width $light, inset (-$width) 0 $dark, inset 0 (-$width) $dark;
 }
 
-// A half device pixel reinforces the partially covered sides at 125%.
-// Keep the top highlight and the adjacent inner bevel at their native colors.
-@function outer-edges-120($leading, $trailing) {
-  @return inset 0.4px 0 $leading, inset -0.4px 0 $trailing, inset 0 -0.4px $trailing;
-}
-
 // The top row ends in the same color as the outer right edge.
 @function top-edge($leading, $trailing, $cap-width) {
   @return linear-gradient(to right, $leading calc(100% - $cap-width), $trailing calc(100% - $cap-width));
@@ -33,7 +27,6 @@
 
 // A Windows bevel stroke is one device pixel at 120 DPI (125% scale).
 $stroke-120: 0.8px;
-$raised-120: list.join(ring($stroke-120, bright, dark), ring(2 * $stroke-120, light, shade), comma);
 
 // Stops are measured from their nearest edge, in logical pixels at 125%.
 @function raised-axis(
@@ -65,4 +58,140 @@ $raised-120: list.join(ring($stroke-120, bright, dark), ring(2 * $stroke-120, li
     );
   }
   @return linear-gradient(to $direction, $stops);
+}
+
+// GTK 4 blends a box edge that falls between device pixels, and cannot snap it. A box that passes its
+// last whole pixel says by how much: the trailing strokes and the face stop there.
+$overhang-x: string.unquote("var(--device-overhang-x, 0px)");
+$overhang-y: string.unquote("var(--device-overhang-y, 0px)");
+
+@function device-color($role) {
+  @if $role == black {
+    @return black;
+  }
+  @return border-color($role);
+}
+
+// A list of one ring or one mark: the formatter drops the trailing comma that would make "((a, b),)" one.
+@function series($items...) {
+  @return $items;
+}
+
+@function solid($color) {
+  @return linear-gradient($color, $color);
+}
+
+// Rings run from the outside in, each (leading role, trailing role) and one device pixel wide at 125%.
+// A trailing stroke owns both of its corners, as the Windows edges do.
+// The insets are device-exact where padding is not: two logical pixels are 2.5 device pixels. An extent
+// fixes one side of the rectangle, measured from its anchor edge.
+
+// Where something $size long sits $offset inside the rectangle, along one axis.
+@function along($offset, $size, $lead, $trail, $extent, $anchor, $overhang) {
+  @if $extent and $anchor == trailing {
+    @return calc(100% - #{$trail + $extent - $offset - $size} - #{$overhang});
+  }
+  @return $lead + $offset;
+}
+
+// Where a stroke sits $inset inside the far side of the rectangle, along one axis.
+@function far($inset, $lead, $trail, $extent, $anchor, $overhang) {
+  @if $extent and $anchor == leading {
+    @return $lead + $extent - $stroke-120 - $inset;
+  }
+  @return calc(100% - #{$trail + $inset} - #{$overhang});
+}
+
+@function extent($lead, $trail, $extent, $overhang) {
+  @if $extent {
+    @return $extent;
+  }
+  @return calc(100% - #{$lead + $trail} - #{$overhang});
+}
+
+// A mark is (image, size, offset inside the rectangle). A fourth element, end, measures the offset across
+// from the rectangle's far side.
+@function mark-position($mark, $across, $down, $right) {
+  $size: list.nth($mark, 2);
+  $offset: list.nth($mark, 3);
+  $y: along(list.nth($offset, 2), list.nth($size, 2), $down...);
+  @if list.length($mark) > 3 {
+    @return calc(100% - #{$right + list.nth($offset, 1)} - #{$overhang-x}) $y;
+  }
+  @return along(list.nth($offset, 1), list.nth($size, 1), $across...) $y;
+}
+
+@mixin device-bevel(
+  $rings,
+  $face,
+  $top: 0px,
+  $right: 0px,
+  $bottom: 0px,
+  $left: 0px,
+  $width: null,
+  $height: null,
+  $anchor: trailing,
+  $marks: (),
+  $open-bottom: false,
+  $pattern: null
+) {
+  $across: $left, $right, $width, $anchor, $overhang-x;
+  $down: $top, $bottom, $height, $anchor, $overhang-y;
+  $span: extent($left, $right, $width, $overhang-x);
+  $rise: extent($top, $bottom, $height, $overhang-y);
+  $images: ();
+  $sizes: ();
+  $positions: ();
+  @each $mark in $marks {
+    $images: list.append($images, list.nth($mark, 1), comma);
+    $sizes: list.append($sizes, list.nth($mark, 2), comma);
+    $positions: list.append($positions, mark-position($mark, $across, $down, $right), comma);
+  }
+  $x: along(0px, $span, $across...);
+  $y: along(0px, $rise, $down...);
+  // Sass counts down from one to zero for a face without rings.
+  @for $index from 1 to list.length($rings) + 1 {
+    $ring: list.nth($rings, $index);
+    $leading: solid(device-color(list.nth($ring, 1)));
+    $trailing: solid(device-color(list.nth($ring, 2)));
+    $inset: ($index - 1) * $stroke-120;
+    @if not $open-bottom {
+      $images: list.append($images, $trailing, comma);
+      $sizes: list.append($sizes, $span $stroke-120, comma);
+      $positions: list.append($positions, $x far($inset, $down...), comma);
+    }
+    $images: list.join($images, ($trailing, $leading, $leading), comma);
+    $sizes: list.join($sizes, ($stroke-120 $rise, $span $stroke-120, $stroke-120 $rise), comma);
+    $positions: list.join(
+      $positions,
+      (far($inset, $across...) $y, $x along($inset, $stroke-120, $down...), along($inset, $stroke-120, $across...) $y),
+      comma
+    );
+  }
+  $fill: solid($face);
+  $fill-size: $span $rise;
+  $repeats: ();
+  @each $image in $images {
+    $repeats: list.append($repeats, no-repeat, comma);
+  }
+  // A pattern is (image, tile size). Its tiles run on into the overhang, which a root node leaves off its pixels.
+  @if $pattern {
+    $fill: list.nth($pattern, 1);
+    $fill-size: list.nth($pattern, 2);
+    $repeats: list.append($repeats, repeat, comma);
+  } @else {
+    $repeats: no-repeat;
+  }
+  background-color: transparent;
+  background-origin: border-box;
+  background-clip: border-box;
+  background-repeat: $repeats;
+  background-image: list.append($images, $fill, comma);
+  background-size: list.append($sizes, $fill-size, comma);
+  background-position: list.append($positions, $x $y, comma);
+}
+
+// A background colour would also fill the overhang past the node's last whole pixel.
+@mixin device-face($color, $left: 0px, $right: 0px) {
+  @include device-bevel((), $color, $left: $left, $right: $right);
 }

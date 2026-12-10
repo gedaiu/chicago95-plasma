@@ -5,14 +5,14 @@ from pathlib import Path
 if __package__:
     from .classic_input_geometry import classic_password_character, triangle_path
     from .classic_theme import DEFAULT_BEVEL
-    from .gtk_geometry import css_pixels, device_translate, gtk3_artwork_extent, gtk3_backing_half_pixel
+    from .gtk_geometry import css_pixels, gtk3_artwork_extent, gtk3_backing_half_pixel
     from .gtk_notebooks import classic_top_tab_face
     from .gtk_scrollbars import classic_scrollbar_checker_120, classic_scrollbar_glyph
     from .gtk_tree import classic_tree_expander
 else:
     from classic_input_geometry import classic_password_character, triangle_path
     from classic_theme import DEFAULT_BEVEL
-    from gtk_geometry import css_pixels, device_translate, gtk3_artwork_extent, gtk3_backing_half_pixel
+    from gtk_geometry import css_pixels, gtk3_artwork_extent, gtk3_backing_half_pixel
     from gtk_notebooks import classic_top_tab_face
     from gtk_scrollbars import classic_scrollbar_checker_120, classic_scrollbar_glyph
     from gtk_tree import classic_tree_expander
@@ -79,14 +79,6 @@ def stacked_spin_button(spin):
             buttons.pack_start(button, True, True, 0)
         button.connect("clicked", step, direction)
     return field
-
-
-def classic_button_bevel_band(direction, role, start, end):
-    """Draw one straight bevel stroke without changing widget allocation."""
-    return (
-        f"linear-gradient(to {direction}, transparent {start:g}px, "
-        f"@border_{role} {start:g}px, @border_{role} {end:g}px, transparent {end:g}px)"
-    )
 
 
 def compiled_gtk_css(sheet):
@@ -310,7 +302,7 @@ def classic_toggle_fill_asset(assets):
     return path
 
 
-def classic_toggle_button_fill(assets, tile, dpi, *, bevel=()):
+def classic_toggle_button_fill(assets, tile, dpi):
     """Keep the repeat period integral on both grids at 125% scale."""
     period, position = 2, "left top"
     if dpi == 120:
@@ -324,14 +316,12 @@ def classic_toggle_button_fill(assets, tile, dpi, *, bevel=()):
             '</pattern></defs><rect width="10" height="10" fill="url(#checks)"/></svg>\n'
         )
         period, position = 8, "1px 1px"
-    layers = len(bevel)
-    geometry = (
-        ("image", (*bevel, f'url("{tile.as_uri()}")')),
-        ("size", (*(["100% 100%"] * layers), f"{period}px {period}px")),
-        ("position", (*(["left top"] * layers), position)),
-        ("repeat", (*(["no-repeat"] * layers), "repeat")),
+    return (
+        f'  background-image: url("{tile.as_uri()}");\n'
+        f"  background-size: {period}px {period}px;\n"
+        f"  background-position: {position};\n"
+        "  background-repeat: repeat;"
     )
-    return "\n".join(f"  background-{name}: {', '.join(values)};" for name, values in geometry)
 
 
 def classic_gtk3_notebook_css(assets, colours, *, dpi=96):
@@ -532,12 +522,11 @@ def classic_stacked_spin_css(assets, *, dpi=96, gtk3=False):
             if gtk3:
                 width, iw, vw = gtk3_artwork_extent(6, dpi)
                 height, ih, vh = gtk3_artwork_extent(4, dpi)
-                position = "center calc(50% + 0.8px)"
+                placement = (
+                    f" background-size: {width:g}px {height:g}px; background-position: center calc(50% + 0.8px);"
+                )
             else:
                 iw, ih, vw, vh = 6, 4, 6, 4
-                width, height = css_pixels(6, dpi), css_pixels(4, dpi)
-                position = "center"
-            placement = f" background-size: {width:g}px {height:g}px; background-position: {position};"
         for disabled, ink in ((False, "#000000"), (True, "#808080")):
             state = ":disabled" if disabled else ":not(:disabled)"
             path = (assets / f"stacked-spin-{direction}{'-disabled' if disabled else ''}{suffix}.svg").resolve()
@@ -548,12 +537,29 @@ def classic_stacked_spin_css(assets, *, dpi=96, gtk3=False):
                 ' shape-rendering="crispEdges">'
                 f'{highlight}<path d="{glyph}" fill="{ink}"/></svg>\n'
             )
-            rules.append(f'{stepper}.{direction}{state} {{ background-image: url("{path.as_uri()}");{placement} }}\n')
-    if dpi == 120:
-        y = 1.6 if gtk3 else 0.8
+            image = "background-image" if gtk3 or dpi != 120 else "--device-mark"
+            rules.append(f'{stepper}.{direction}{state} {{ {image}: url("{path.as_uri()}");{placement} }}\n')
+    if dpi == 120 and gtk3:
         rules.append(
-            f"{stepper}:active:not(:disabled) {{ background-position: calc(50% + 0.8px) calc(50% + {y:g}px); }}\n"
+            f"{stepper}:active:not(:disabled) {{ background-position: calc(50% + 0.8px) calc(50% + 1.6px); }}\n"
         )
+    return "".join(rules)
+
+
+def classic_gtk4_combo_glyph_css(assets):
+    """Name the 9x5 arrow, on the canvas its disabled emboss needs, for the compiled 120-DPI bevel."""
+    glyph = triangle_path(9)
+    rules = []
+    for state, ink, emboss in (
+        ("", "#000000", ""),
+        (":disabled", "#808080", f'<path d="{glyph}" transform="translate(1 1)" fill="#ffffff"/>'),
+    ):
+        path = assets.resolve() / f"combo-glyph{state.replace(':', '-')}-gtk4-120.svg"
+        path.write_text(
+            '<svg xmlns="http://www.w3.org/2000/svg" width="10" height="6" shape-rendering="crispEdges">'
+            f'{emboss}<path d="{glyph}" fill="{ink}"/></svg>\n'
+        )
+        rules.append(f'dropdown{state} arrow {{ --device-mark: url("{path.as_uri()}"); }}\n')
     return "".join(rules)
 
 
@@ -658,31 +664,14 @@ def classic_checkbox_css(assets, look, *, dpi=96, colours=None, gtk3=False):
     position = "left center" if dpi == 120 else "left 1px"
     rules = ["checkbutton > label { padding-left: 1px; }"]
     if dpi == 120 and not gtk3:
-        # The fixed indicator sits a quarter device pixel off the GTK4 grid.
-        # Translate the whole node; moving the texture within its box clips it.
-        # XP Classic uses a 16px face in place of the 13px 9x/2000
-        # face, changing the centered texture's vertical phase.
-        y = 0.75 if look == "2001" else 0.25
-        rules.append(f"checkbutton > check {{ transform: {device_translate(dpi, -0.25, y)}; }}")
-        # A labelled check has a separate sibling and a different backing
-        # phase. Align that node independently without moving the unlabeled
-        # indicator (which already lands on the native grid).
-        labelled_y = y - 1
-        rules.extend(
-            f"checkbutton:dir({direction}) > check:nth-last-child(2) "
-            f"{{ transform: {device_translate(dpi, x, labelled_y)}; }}"
-            for direction, x in (("ltr", 0.25), ("rtl", -0.25))
-        )
-    if dpi == 120 and not gtk3:
-        # Only reposition the caption; the fixed indicator and input target
-        # retain their original device-aligned geometry.
-        x = -1 if look == "2001" else -4
-        if look == "1995":
-            x = 0
+        # Centring the face leaves it half a device pixel off: whole pixels down a node on the grid.
+        position = "0 1.6px" if look == "2001" else "0 2.4px"
+        # The caption starts on a whole device pixel beside the face, which is narrower than its node.
+        x = {"1995": "0px", "2001": "-1.6px"}.get(look, "-3.6px")
         rules.extend(
             (
-                f"checkbutton:dir(ltr) > check + label {{ transform: {device_translate(dpi, x, -1)}; }}",
-                f"checkbutton:dir(rtl) > check + label {{ transform: {device_translate(dpi, -x, -1)}; }}",
+                f"checkbutton:dir(ltr) > check + label {{ transform: translateX({x}); }}",
+                f"checkbutton:dir(rtl) > check + label {{ transform: translateX({x.lstrip('-')}); }}",
             )
         )
     if dpi == 120 and gtk3:
@@ -772,7 +761,8 @@ def classic_radio_css(assets, look, *, gtk3=False, dpi=None):
     styles = []
     win95 = look == "1995"
     doubled = gtk3 and not win95
-    position = "1px 1px" if win95 else "0.8px 3.2px"
+    # One device pixel in and three down at 125%: the node itself starts on a whole pixel.
+    position = "1px 1px" if win95 else "0.8px 2.4px"
     if doubled:
         # At 125% GTK 3 places the indicator a device pixel left and three
         # pixels above the native face. Move the artwork within its allocation.
@@ -802,13 +792,10 @@ def classic_radio_css(assets, look, *, gtk3=False, dpi=None):
             + "\n"
         )
     logical = gtk3_artwork_extent(size, 120)[0] if gtk3 else css_pixels(size, 120)
-    # GTK 4 can move the artwork in whole device pixels at 125%, keeping its
-    # antialiasing identical to the asset at the origin.
-    transform = f" transform: {device_translate(120, -0.25, -0.25)};" if not gtk3 and dpi in (None, 120) else ""
     return (
         "checkbutton > radio, radiobutton > radio { background-color: transparent;\n"
         f"  background-size: {logical:g}px {logical:g}px; "
-        f"  background-repeat: no-repeat; background-position: {position}; box-shadow: none;{transform} }}\n"
+        f"  background-repeat: no-repeat; background-position: {position}; box-shadow: none; }}\n"
         + "\n".join(styles)
         + "\n"
     )

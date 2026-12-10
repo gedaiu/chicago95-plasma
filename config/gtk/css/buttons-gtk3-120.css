@@ -49,9 +49,9 @@ button.text-button:not(.flat):not(:active):not(:checked):not(.default) {
 button.text-button.default:not(.flat):not(:active):not(:checked) {
   border-color: #000000;
   border-image: none;
+  box-shadow: none;
   border: 1px solid black;
   padding: 2px;
-  box-shadow: none;
   background-origin: border-box;
   background-clip: border-box;
   border-color: transparent;
