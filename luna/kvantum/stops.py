@@ -26,6 +26,7 @@ FIELD_BORDER = "#7F9DB9"
 PAGE_BORDER = "#919B9C"
 MENU_BORDER = "#ACA899"
 GROUP_BORDER = "#D0D0BF"
+GROUP_TITLE = "#0046D5"
 CHECK_BORDER = "#1C5180"
 CHECK_MARK = "#21A121"
 CHECK_MARK_DISABLED = "#CAC8BB"
@@ -612,8 +613,8 @@ SECTIONS = {
         "frame.bottom": "4",
         "frame.left": "4",
         "frame.right": "4",
-        "text.normal.color": "#0046D5",
-        "text.focus.color": "#0046D5",
+        "text.normal.color": GROUP_TITLE,
+        "text.focus.color": GROUP_TITLE,
         "text.bold": "false",
     },
     "ToolTip": {

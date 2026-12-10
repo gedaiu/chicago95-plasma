@@ -464,6 +464,9 @@ elif sys.argv[3] == "Chicago95Luna" and sys.argv[7] == "120":
     version = "gtk3" if sys.argv[4] == "3.0" else "gtk4"
     rules = source.parent.parent / f"luna/gtk/Chicago95Luna/progress-120dpi-{version}.css"
     block += rules.read_text().replace('url("progress-120dpi/', f'url("{theme.as_uri()}/progress-120dpi/')
+    if version == "gtk4":
+        controls = (source.parent.parent / "luna/gtk/Chicago95Luna/controls-120dpi-gtk4.css").read_text()
+        block += controls.replace('url("assets/', f'url("{theme.as_uri()}/gtk-4.0/assets/')
 if sys.argv[3] == "Chicago95Aero" and sys.argv[7] == "144":
     from aero_progress import aero_progress_css
     block += aero_progress_css(gtk3=sys.argv[4] == "3.0")

@@ -440,22 +440,173 @@ def test_all_gtk_control_assets_are_referenced_vectors(version):
         assert all(node.tag.rsplit("}", 1)[-1] not in {"image", "feImage"} for node in root.iter())
 
 
-@pytest.mark.parametrize("gtk3", [False, True])
-def test_120dpi_push_button_edges_use_native_vector_regions(gtk3):
+def test_120dpi_gtk3_push_button_edges_use_native_vector_regions():
     import xml.etree.ElementTree as ET
 
-    suffix = "-gtk3" if gtk3 else ""
-    density_suffix = "@2" if gtk3 else ""
-    rules = (COMMITTED / f"button-120dpi{suffix}.css").read_text()
+    rules = (COMMITTED / "button-120dpi-gtk3.css").read_text()
     normal = rule_bodies(rules, "button.text-button:not(.flat):not(.combo):not(.titlebutton)")[0]
     assert "border-image-source: none;" in normal
     assert "background-size: 4px 4px, 4px 4px, 4px 4px, 4px 4px" in normal
     assert "calc(100% - 8px) 4px" in normal
-    root = ET.parse(COMMITTED / "button-120dpi" / f"normal-tl{density_suffix}.svg").getroot()
+    root = ET.parse(COMMITTED / "button-120dpi" / "normal-tl@2.svg").getroot()
     # The leading corner compensates the renderer's fractional sampling phase.
-    assert root.attrib["viewBox"] == ("0.2 0 5 5" if gtk3 else "0.4 0 5 5")
-    assert root.attrib["width"] == ("8" if gtk3 else "10")
+    assert (root.attrib["viewBox"], root.attrib["width"]) == ("0.2 0 5 5", "8")
     assert not root.findall(".//{http://www.w3.org/2000/svg}image")
-    toggle = ET.parse(COMMITTED / "button-120dpi" / f"pressed-tl-toggle{density_suffix}.svg").getroot()
+    toggle = ET.parse(COMMITTED / "button-120dpi" / "pressed-tl-toggle@2.svg").getroot()
     assert toggle.attrib["viewBox"] == "0 0 5 5"
-    assert f"pressed-tl-toggle{density_suffix}.svg" in rules
+    assert "pressed-tl-toggle@2.svg" in rules
+
+
+def test_120dpi_gtk4_push_button_is_nine_device_slices_ending_at_the_last_whole_pixel():
+    import xml.etree.ElementTree as ET
+
+    rules = (COMMITTED / "button-120dpi.css").read_text()
+    normal = rule_bodies(rules, "button.text-button:not(.flat):not(.combo):not(.titlebutton)")[0]
+    parts = ("tl", "tr", "bl", "br", "top", "bottom", "left", "right", "centre")
+    assert [line for line in normal.splitlines() if "background-image" in line] == [
+        "  background-image: " + ", ".join(f'url("button-120dpi/normal-{part}-device.svg")' for part in parts) + ";"
+    ]
+    assert "calc(100% - var(--device-overhang-x, 0px)) calc(100% - var(--device-overhang-y, 0px))" in normal
+    assert (
+        "calc(100% - 8px - var(--device-overhang-x, 0px)) calc(100% - 9.6px - var(--device-overhang-y, 0px));" in normal
+    )
+    corner = ET.parse(COMMITTED / "button-120dpi" / "normal-tl-device.svg").getroot()
+    assert (corner.attrib["viewBox"], corner.attrib["width"], corner.attrib["height"]) == ("0 0 5 7", "10", "14")
+    assert not corner.findall(".//{http://www.w3.org/2000/svg}image")
+    assert sorted(path.name for path in (COMMITTED / "button-120dpi").glob("*.svg") if "@2" not in path.name) == sorted(
+        f"{state}-{part}-device.svg"
+        for state in ("normal", "default", "hover", "pressed", "disabled")
+        for part in parts
+    )
+
+
+def test_120dpi_gtk4_fields_draw_one_device_pixel_frames_ending_at_the_last_whole_pixel():
+    rules = (COMMITTED / "controls-120dpi-gtk4.css").read_text()
+    entry = rule_bodies(rules, "entry")[0]
+    assert "  border: none;\n" in entry
+    assert "  padding: 2px 3px 9px 2px;\n" in entry
+    assert "linear-gradient(#7F9DB9, #7F9DB9), " * 4 + "linear-gradient(#ffffff, #ffffff);" in entry
+    assert (
+        "  background-size: calc(100% - 0px - var(--device-overhang-x, 0px)) 0.8px, "
+        "calc(100% - 0px - var(--device-overhang-x, 0px)) 0.8px, "
+        "0.8px calc(100% - 0px - var(--device-overhang-y, 0px)), "
+        "0.8px calc(100% - 0px - var(--device-overhang-y, 0px)), "
+        "calc(100% - 1.6px - var(--device-overhang-x, 0px)) calc(100% - 1.6px - var(--device-overhang-y, 0px));"
+    ) in entry
+    disabled = rule_bodies(rules, "entry.chicago95-read-only:not(:disabled), entry:disabled")[0]
+    assert "linear-gradient(#ECE9D8, #ECE9D8);" in disabled
+    assert rule_bodies(rules, "entry:disabled > text") == ["  color: #ACA899;"]
+
+
+def test_120dpi_gtk4_radio_art_starts_on_the_indicator_first_pixel():
+    rules = (COMMITTED / "controls-120dpi-gtk4.css").read_text()
+    assert rule_bodies(rules, "checkbutton > radio") == ["  background-position: left top;"]
+
+
+def gradient_offsets(svg, name):
+    body = re.search(rf'<linearGradient id="{name}"[^>]*>(.*?)</linearGradient>', svg).group(1)
+    return [float(offset) for offset in re.findall(r'offset="([^"]+)"', body)]
+
+
+@pytest.mark.parametrize("state", ["normal", "default", "hover", "pressed"])
+def test_120dpi_button_is_smooth_at_any_resolution(state):
+    face = generator.kvantum.marks.button_120_svg(103, 30, state)
+    offsets = gradient_offsets(face, "face")
+    assert offsets == sorted(set(offsets)), "a repeated offset is a hard colour band"
+    assert 'rx="3"' in face and 'rx="2"' in face
+    assert "<path" not in face
+    assert face.count("<rect") <= 6, "the outline and halo are whole rounded rectangles, not pixel runs"
+
+
+def test_120dpi_gtk4_disabled_static_text_is_embossed_one_device_pixel():
+    rules = (COMMITTED / "controls-120dpi-gtk4.css").read_text()
+    assert rule_bodies(rules, ":not(button):not(checkbutton):not(frame) > label:disabled") == [
+        "  color: #ACA899;\n  text-shadow: 0.8px 0.8px #ffffff;"
+    ]
+
+
+def test_120dpi_gtk4_group_box_frame_runs_through_the_middle_of_its_blue_title():
+    rules = (COMMITTED / "controls-120dpi-gtk4.css").read_text()
+    frame = rule_bodies(rules, "frame")[0]
+    assert "  border: none;\n" in frame
+    assert (
+        "radial-gradient(circle at 100% 100%, transparent 2.4px, #D0D0BF 2.4px, #D0D0BF 3.12px, transparent 3.12px)"
+        in frame
+    )
+    assert "3.2px 6.4px, 3.2px calc(100% - var(--device-overhang-y, 0px))" in frame
+    assert "calc(100% - 6.4px - var(--device-overhang-x, 0px)) 0.8px" in frame
+    assert rule_bodies(rules, "frame > label, frame > label:disabled") == [
+        "  margin: 0 0 0 7px;\n  padding: 0;\n  background-color: #ECE9D8;\n"
+        "  box-shadow: -1.6px 0 #ECE9D8, calc(1.6px - var(--device-overhang-x, 0px)) 0 #ECE9D8;\n"
+        "  color: #0046D5;\n  text-shadow: none;"
+    ]
+
+
+def test_120dpi_gtk4_dropdown_holds_a_19_by_20_device_pixel_arrow_button_inside_a_one_pixel_frame():
+    rules = (COMMITTED / "controls-120dpi-gtk4.css").read_text()
+    field = rule_bodies(rules, "dropdown > button.toggle")[0]
+    assert "  border: none;\n" in field
+    assert "  padding: 0 0 4px 3px;\n" in field
+    assert "linear-gradient(#7F9DB9, #7F9DB9), " * 4 + "linear-gradient(#ffffff, #ffffff);" in field
+    assert rule_bodies(rules, "dropdown > button.toggle > box > arrow") == [
+        "  min-width: 17px;\n  margin: 0 0 -4px;\n  background-position: 0 1.6px;\n  background-size: 15.2px 16px;"
+    ]
+    assert rule_bodies(rules, "dropdown > button > box > stack > row") == ["  padding: 0;"]
+
+
+def test_120dpi_gtk4_disabled_dropdown_keeps_a_white_compartment_around_its_arrow_button():
+    rules = (COMMITTED / "controls-120dpi-gtk4.css").read_text()
+    field = rule_bodies(rules, "dropdown:disabled > button.toggle")[0]
+    assert (
+        "  background-image: linear-gradient(#ffffff, #ffffff), linear-gradient(#F7F7EF, #F7F7EF), "
+        + "linear-gradient(#C9C7BA, #C9C7BA), " * 4
+        + "linear-gradient(#F7F7EF, #F7F7EF), " * 4
+        + "linear-gradient(#ECE9D8, #ECE9D8);"
+    ) in field
+    assert "  background-position: calc(100% - 0.8px - var(--device-overhang-x, 0px)) 0.8px, " in field
+    assert (
+        "  background-size: 16.8px calc(100% - 1.6px - var(--device-overhang-y, 0px)), "
+        "0.8px calc(100% - 1.6px - var(--device-overhang-y, 0px)), "
+    ) in field
+    assert rule_bodies(rules, "dropdown > button > box > stack > row label:disabled") == ["  text-shadow: none;"]
+
+
+def test_120dpi_gtk4_stacked_spin_box_holds_two_19_by_13_device_pixel_buttons():
+    rules = (COMMITTED / "controls-120dpi-gtk4.css").read_text()
+    field = rule_bodies(rules, "box.chicago95-stacked-spin")[0]
+    assert "linear-gradient(#7F9DB9, #7F9DB9), " * 4 + "linear-gradient(#ffffff, #ffffff);" in field
+    assert rule_bodies(rules, "box.chicago95-stacked-spin > spinbutton:not(.vertical) > text") == [
+        "  min-height: 13px;\n  padding: 2px 3px 9px 2px;"
+    ]
+    assert rule_bodies(rules, "box.chicago95-stacked-spin > box > button.up") == [
+        '  background-image: url("assets/stepper-up.svg");\n  background-position: 0 1.6px;'
+    ]
+    assert rule_bodies(rules, "box.chicago95-stacked-spin > box > button.down") == [
+        '  background-image: url("assets/stepper-down.svg");\n  background-position: 0 0;'
+    ]
+    assert (
+        "  min-width: 17px;\n  min-height: 12px;\n"
+        in rule_bodies(rules, "box.chicago95-stacked-spin > box > button")[0]
+    )
+    assert "  background-size: 15.2px 10.4px;" in rule_bodies(rules, "box.chicago95-stacked-spin > box > button")[0]
+
+
+def test_120dpi_progress_chunk_is_a_smooth_ramp_at_any_resolution():
+    offsets = gradient_offsets(generator.kvantum.marks.progress_120_tile_svg(), "chunk")
+    assert offsets == [0, 0.35, 0.73, 1]
+
+
+def test_120dpi_gtk4_progress_trough_is_layered_rings_with_round_corners_ending_at_the_last_whole_pixel():
+    rules = (COMMITTED / "progress-120dpi-gtk4.css").read_text()
+    trough = rule_bodies(rules, "progressbar > trough")[0]
+    assert "  border: none;\n" in trough
+    assert "  padding: 2px 0 2px 3px;\n" in trough
+    assert trough.count("radial-gradient(circle at ") == 4
+    assert "linear-gradient(#686868, #686868), " * 4 + "linear-gradient(#BEBEBE, #BEBEBE), " in trough
+    assert "calc(100% - 0.8px - var(--device-overhang-x, 0px)) 0.8px" in trough
+    assert rule_bodies(rules, "progressbar.horizontal > trough, progressbar.horizontal > trough > progress") == [
+        "  min-height: 15px;"
+    ]
+    assert rule_bodies(rules, "progressbar.horizontal > trough > progress:not(.pulse)") == [
+        "  background-size: 32px 13.6px;\n  background-position: left 0.8px;\n  background-repeat: repeat-x;"
+    ]

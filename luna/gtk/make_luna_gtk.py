@@ -1417,6 +1417,248 @@ def write_caption_faces(folder, large, *, density=1):
             path.write_text(face)
 
 
+DEVICE_OVERHANG_X, DEVICE_OVERHANG_Y = "var(--device-overhang-x, 0px)", "var(--device-overhang-y, 0px)"
+BUTTON_120_STATES = (
+    ("normal", ("",)),
+    ("default", (".default", ":focus")),
+    ("hover", (":hover",)),
+    ("pressed", (":active", ":checked")),
+    ("disabled", (":disabled",)),
+)
+
+
+DEVICE_STROKE = 0.8
+FIELD_BORDER = "#7F9DB9"
+NATIVE_DISABLED_TEXT = "#ACA899"
+DISABLED_FIELD_RING = "#F7F7EF"
+
+
+def solid(colour):
+    return f"linear-gradient({colour}, {colour})"
+
+
+def round_corners(colour, outside, inner, outer, tile):
+    """Four corner tiles: a quarter ring of the frame colour between two radii, the outside colour beyond it."""
+    far_x, far_y = f"calc(100% - {DEVICE_OVERHANG_X})", f"calc(100% - {DEVICE_OVERHANG_Y})"
+    ring = f"transparent {inner}, {colour} {inner}, {colour} {outer}, {outside} {outer}"
+    return [
+        (f"radial-gradient(circle at {centre}, {ring})", position, f"{tile} {tile}")
+        for centre, position in (
+            ("100% 100%", "0 0"),
+            ("0 100%", f"{far_x} 0"),
+            ("100% 0", f"0 {far_y}"),
+            ("0 0", f"{far_x} {far_y}"),
+        )
+    ]
+
+
+def device_box(rings, face, marks=()):
+    """Background layers for one-device-pixel rings, outermost first, around a face, ending at the last whole pixel.
+    A ring of two colours has the first above and to the left. Marks are (image, position, size) painted over them."""
+    images, positions, sizes = [], [], []
+
+    def layer(colour, position, size):
+        images.append(f"linear-gradient({colour}, {colour})")
+        positions.append(position)
+        sizes.append(size)
+
+    for image, position, size in marks:
+        images.append(image)
+        positions.append(position)
+        sizes.append(size)
+    for depth, ring in enumerate(rings):
+        lead, trail = (ring, ring) if isinstance(ring, str) else ring
+        inset = depth * DEVICE_STROKE
+        far_x = f"calc(100% - {inset:g}px - {DEVICE_OVERHANG_X})"
+        far_y = f"calc(100% - {inset:g}px - {DEVICE_OVERHANG_Y})"
+        across = f"calc(100% - {2 * inset:g}px - {DEVICE_OVERHANG_X}) {DEVICE_STROKE}px"
+        down = f"{DEVICE_STROKE}px calc(100% - {2 * inset:g}px - {DEVICE_OVERHANG_Y})"
+        layer(lead, f"{inset:g}px {inset:g}px", across)
+        layer(trail, f"{inset:g}px {far_y}", across)
+        layer(lead, f"{inset:g}px {inset:g}px", down)
+        layer(trail, f"{far_x} {inset:g}px", down)
+    inset = len(rings) * DEVICE_STROKE
+    layer(
+        face,
+        f"{inset:g}px {inset:g}px",
+        f"calc(100% - {2 * inset:g}px - {DEVICE_OVERHANG_X}) calc(100% - {2 * inset:g}px - {DEVICE_OVERHANG_Y})",
+    )
+    return {
+        "border": "none",
+        "box_shadow": "none",
+        "background_color": "transparent",
+        "background_image": ", ".join(images),
+        "background_position": ", ".join(positions),
+        "background_size": ", ".join(sizes),
+        "background_repeat": "no-repeat",
+    }
+
+
+def device_group_box():
+    """The group box frame: one device pixel wide, round at the corners, starting half way down the title."""
+    colour, top, corner = stops.GROUP_BORDER, "6.4px", 3.2
+    far_x, far_y = f"calc(100% - {DEVICE_OVERHANG_X})", f"calc(100% - {DEVICE_OVERHANG_Y})"
+    across = f"calc(100% - {2 * corner:g}px - {DEVICE_OVERHANG_X}) {DEVICE_STROKE}px"
+    down = f"{DEVICE_STROKE}px calc(100% - {top} - {2 * corner:g}px - {DEVICE_OVERHANG_Y})"
+    ring = f"transparent 2.4px, {colour} 2.4px, {colour} 3.12px, transparent 3.12px"
+    layers = [
+        (f"linear-gradient({colour}, {colour})", position, size)
+        for position, size in (
+            (f"{corner:g}px {top}", across),
+            (f"{corner:g}px {far_y}", across),
+            ("0 9.6px", down),
+            (f"{far_x} 9.6px", down),
+        )
+    ] + [
+        (f"radial-gradient(circle at {centre}, {ring})", position, f"{corner:g}px {corner:g}px")
+        for centre, position in (
+            ("100% 100%", f"0 {top}"),
+            ("0 100%", f"{far_x} {top}"),
+            ("100% 0", f"0 {far_y}"),
+            ("0 0", f"{far_x} {far_y}"),
+        )
+    ]
+    images, positions, sizes = zip(*layers, strict=True)
+    return block(
+        "frame",
+        border="none",
+        border_radius="0",
+        background_color="transparent",
+        background_image=", ".join(images),
+        background_position=", ".join(positions),
+        background_size=", ".join(sizes),
+        background_repeat="no-repeat",
+    )
+
+
+def device_stacked_spin():
+    """The spin box as XP arranges it: the editor, then two 19x13 device pixel buttons, one over the other."""
+    widget = "box.chicago95-stacked-spin"
+    editor = f"{widget} > spinbutton:not(.vertical)"
+    stepper = f"{widget} > box > button"
+    bare = dict(min_width="0", min_height="0", padding="0", margin="0", border="none", box_shadow="none")
+    yield block(widget, **device_box([FIELD_BORDER], "#ffffff"))
+    yield block(f"{widget}:disabled", **device_box([FIELD_BORDER], FACE))
+    yield block(editor, background="none", **bare)
+    yield block(f"{editor} > button", background="none", _gtk_icon_source="none", **bare)
+    yield block(f"{editor} > text", min_height="13px", padding="2px 3px 9px 2px")
+    yield block(
+        f"{stepper}, {stepper}:hover, {stepper}:active, {stepper}:disabled",
+        **{**bare, "min_width": "17px", "min_height": "12px"},
+        border_radius="0",
+        background_color="transparent",
+        background_repeat="no-repeat",
+        background_size="15.2px 10.4px",
+    )
+    for direction, position in (("up", "0 1.6px"), ("down", "0 0")):
+        yield block(
+            f"{stepper}.{direction}",
+            background_image=f'url("assets/stepper-{direction}.svg")',
+            background_position=position,
+        )
+        yield block(
+            f"{stepper}.{direction}:disabled", background_image=f'url("assets/stepper-{direction}-disabled.svg")'
+        )
+
+
+def device_control_rules():
+    inner_height = f"calc(100% - 1.6px - {DEVICE_OVERHANG_Y})"
+    return [
+        block("entry", min_height="13px", padding="2px 3px 9px 2px", **device_box([FIELD_BORDER], "#ffffff")),
+        block("entry.chicago95-read-only:not(:disabled), entry:disabled", **device_box([FIELD_BORDER], FACE)),
+        block("entry:disabled > text", color=NATIVE_DISABLED_TEXT),
+        block(
+            ":not(button):not(checkbutton):not(frame) > label:disabled",
+            color=NATIVE_DISABLED_TEXT,
+            text_shadow=f"{DEVICE_STROKE}px {DEVICE_STROKE}px #ffffff",
+        ),
+        block("checkbutton > radio", background_position="left top"),
+        device_group_box(),
+        *device_stacked_spin(),
+        block("dropdown > button.toggle", padding="0 0 4px 3px", **device_box([FIELD_BORDER], "#ffffff")),
+        block(
+            "dropdown:disabled > button.toggle",
+            **device_box(
+                [stops.DISABLED_BORDER, DISABLED_FIELD_RING],
+                FACE,
+                marks=[
+                    (solid("#ffffff"), f"calc(100% - 0.8px - {DEVICE_OVERHANG_X}) 0.8px", f"16.8px {inner_height}"),
+                    (
+                        solid(DISABLED_FIELD_RING),
+                        f"calc(100% - 17.6px - {DEVICE_OVERHANG_X}) 0.8px",
+                        f"0.8px {inner_height}",
+                    ),
+                ],
+            ),
+        ),
+        block("dropdown > button > box > stack > row label:disabled", text_shadow="none"),
+        block("dropdown > button > box > stack > row", padding="0"),
+        block(
+            "dropdown > button.toggle > box > arrow",
+            min_width="17px",
+            margin="0 0 -4px",
+            background_position="0 1.6px",
+            background_size="15.2px 16px",
+        ),
+        block(
+            "frame > label, frame > label:disabled",
+            margin="0 0 0 7px",
+            padding="0",
+            background_color=FACE,
+            box_shadow=f"-1.6px 0 {FACE}, calc(1.6px - {DEVICE_OVERHANG_X}) 0 {FACE}",
+            color=stops.GROUP_TITLE,
+            text_shadow="none",
+        ),
+        block("checkbutton > check:nth-last-child(2)", margin_top="1px", margin_bottom="-1px"),
+        block("checkbutton > check + label", margin_left="-1px"),
+    ]
+
+
+def device_button_rules(assets, marks):
+    """GTK 4 at 125% paints the button from nine slices of its 103x30 device pixel drawing. The corners keep their
+    size, the others stretch, and the far ones stop at the overhang: the part of the box past its last whole pixel."""
+    text_button = "button.text-button:not(.flat):not(.combo):not(.titlebutton)"
+    # A percentage places an image by the room left around it: 100% is its far edge on the box's.
+    far_x, far_y = f"calc(100% - {DEVICE_OVERHANG_X})", f"calc(100% - {DEVICE_OVERHANG_Y})"
+    across, down = f"calc(100% - 8px - {DEVICE_OVERHANG_X})", f"calc(100% - 9.6px - {DEVICE_OVERHANG_Y})"
+    slices = (
+        ("tl", (0, 0, 5, 7), "0 0", "4px 5.6px"),
+        ("tr", (98, 0, 5, 7), f"{far_x} 0", "4px 5.6px"),
+        ("bl", (0, 25, 5, 5), f"0 {far_y}", "4px 4px"),
+        ("br", (98, 25, 5, 5), f"{far_x} {far_y}", "4px 4px"),
+        ("top", (5, 0, 93, 7), "4px 0", f"{across} 5.6px"),
+        ("bottom", (5, 25, 93, 5), f"4px {far_y}", f"{across} 4px"),
+        ("left", (0, 7, 5, 18), "0 5.6px", f"4px {down}"),
+        ("right", (98, 7, 5, 18), f"{far_x} 5.6px", f"4px {down}"),
+        ("centre", (5, 7, 93, 18), "4px 5.6px", f"{across} {down}"),
+    )
+    rules = []
+    for state, pseudos in BUTTON_120_STATES:
+        for part, region, _, _ in slices:
+            (assets / f"{state}-{part}-device.svg").write_text(
+                marks.button_120_svg(103, 30, state, density=2, region=region)
+            )
+        rules.append(
+            block(
+                ", ".join(text_button + pseudo for pseudo in pseudos),
+                background_image=", ".join(f'url("button-120dpi/{state}-{part}-device.svg")' for part, *_ in slices),
+                background_color="transparent",
+                border_color="transparent",
+                border_radius="0",
+                box_shadow="none",
+                border_image_source="none",
+                background_origin="border-box",
+                background_clip="border-box",
+                background_position=", ".join(position for _, _, position, _ in slices),
+                background_size=", ".join(size for *_, size in slices),
+                background_repeat="no-repeat",
+            )
+        )
+    # The caption's line starts one device pixel lower than GTK centres it.
+    rules.append(block(f"{text_button} > label", transform="translateY(0.8px)"))
+    return rules
+
+
 def write_theme(out):
     captions = out / "caption"
     write_caption_faces(captions, False)
@@ -1440,16 +1682,11 @@ def write_theme(out):
     (out / "radio-120dpi.css").write_text("\n".join(radio_rules("radio-120dpi")))
     button_assets = out / "button-120dpi"
     button_assets.mkdir(parents=True, exist_ok=True)
-    for gtk3 in (False, True):
+    (out / "button-120dpi.css").write_text("\n".join(device_button_rules(button_assets, marks)))
+    for gtk3 in (True,):
         rules = []
         text_button = "button.text-button:not(.flat):not(.combo):not(.titlebutton)"
-        for state, pseudos in (
-            ("normal", ("",)),
-            ("default", (".default", ":focus")),
-            ("hover", (":hover",)),
-            ("pressed", (":active", ":checked")),
-            ("disabled", (":disabled",)),
-        ):
+        for state, pseudos in BUTTON_120_STATES:
             suffix = "@2" if gtk3 else ""
             density = 1.6 if gtk3 else 2
             # Use the same vector face stops for the centre.
@@ -1637,15 +1874,27 @@ def write_theme(out):
             (
                 block(
                     "progressbar > trough",
-                    box_shadow="inset 1.6px 1.6px #eeeeee, inset .8px .8px #bdbdbd, inset -.8px -.8px #eeeeee",
+                    padding="2px 0 2px 3px",
+                    **device_box(
+                        ["#686868", ("#BEBEBE", "#EFEFEF"), ("#EFEFEF", "#ffffff")],
+                        "#ffffff",
+                        marks=round_corners("#686868", "#ffffff", "1.6px", "2.4px", "2.4px"),
+                    ),
                 ),
                 block(
-                    "progressbar.horizontal:dir(ltr) > trough.full > progress:not(.pulse)",
-                    background_position=".2px top",
+                    "progressbar.horizontal > trough, progressbar.horizontal > trough > progress",
+                    min_height="15px",
+                ),
+                block(
+                    "progressbar.horizontal > trough > progress:not(.pulse)",
+                    background_size="32px 13.6px",
+                    background_position="left 0.8px",
+                    background_repeat="repeat-x",
                 ),
             )
         )
     )
+    (out / "controls-120dpi-gtk4.css").write_text("\n".join(device_control_rules()))
     scroll_assets = out / "scrollbar-120dpi"
     scroll_assets.mkdir(parents=True, exist_ok=True)
     for gtk3 in (False, True):

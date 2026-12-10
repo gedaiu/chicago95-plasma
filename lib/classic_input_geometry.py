@@ -25,7 +25,7 @@ def triangle_path(width, x=0, y=0, *, upward=False):
 
 def classic_password_character(look, *, gtk=False):
     """Choose the Classic mask glyph at the toolkit's native font size."""
-    if look != "2001":
+    if look not in ("2001", "luna"):
         return "*"
     # GTK's font metrics give the bullet the closer round mark; Qt's
     # Windows style uses the black circle at its native text advance.

@@ -1,0 +1,175 @@
+entry {
+  min-height: 13px;
+  padding: 2px 3px 9px 2px;
+  border: none;
+  box-shadow: none;
+  background-color: transparent;
+  background-image: linear-gradient(#7F9DB9, #7F9DB9), linear-gradient(#7F9DB9, #7F9DB9), linear-gradient(#7F9DB9, #7F9DB9), linear-gradient(#7F9DB9, #7F9DB9), linear-gradient(#ffffff, #ffffff);
+  background-position: 0px 0px, 0px calc(100% - 0px - var(--device-overhang-y, 0px)), 0px 0px, calc(100% - 0px - var(--device-overhang-x, 0px)) 0px, 0.8px 0.8px;
+  background-size: calc(100% - 0px - var(--device-overhang-x, 0px)) 0.8px, calc(100% - 0px - var(--device-overhang-x, 0px)) 0.8px, 0.8px calc(100% - 0px - var(--device-overhang-y, 0px)), 0.8px calc(100% - 0px - var(--device-overhang-y, 0px)), calc(100% - 1.6px - var(--device-overhang-x, 0px)) calc(100% - 1.6px - var(--device-overhang-y, 0px));
+  background-repeat: no-repeat;
+}
+
+entry.chicago95-read-only:not(:disabled), entry:disabled {
+  border: none;
+  box-shadow: none;
+  background-color: transparent;
+  background-image: linear-gradient(#7F9DB9, #7F9DB9), linear-gradient(#7F9DB9, #7F9DB9), linear-gradient(#7F9DB9, #7F9DB9), linear-gradient(#7F9DB9, #7F9DB9), linear-gradient(#ECE9D8, #ECE9D8);
+  background-position: 0px 0px, 0px calc(100% - 0px - var(--device-overhang-y, 0px)), 0px 0px, calc(100% - 0px - var(--device-overhang-x, 0px)) 0px, 0.8px 0.8px;
+  background-size: calc(100% - 0px - var(--device-overhang-x, 0px)) 0.8px, calc(100% - 0px - var(--device-overhang-x, 0px)) 0.8px, 0.8px calc(100% - 0px - var(--device-overhang-y, 0px)), 0.8px calc(100% - 0px - var(--device-overhang-y, 0px)), calc(100% - 1.6px - var(--device-overhang-x, 0px)) calc(100% - 1.6px - var(--device-overhang-y, 0px));
+  background-repeat: no-repeat;
+}
+
+entry:disabled > text {
+  color: #ACA899;
+}
+
+:not(button):not(checkbutton):not(frame) > label:disabled {
+  color: #ACA899;
+  text-shadow: 0.8px 0.8px #ffffff;
+}
+
+checkbutton > radio {
+  background-position: left top;
+}
+
+frame {
+  border: none;
+  border-radius: 0;
+  background-color: transparent;
+  background-image: linear-gradient(#D0D0BF, #D0D0BF), linear-gradient(#D0D0BF, #D0D0BF), linear-gradient(#D0D0BF, #D0D0BF), linear-gradient(#D0D0BF, #D0D0BF), radial-gradient(circle at 100% 100%, transparent 2.4px, #D0D0BF 2.4px, #D0D0BF 3.12px, transparent 3.12px), radial-gradient(circle at 0 100%, transparent 2.4px, #D0D0BF 2.4px, #D0D0BF 3.12px, transparent 3.12px), radial-gradient(circle at 100% 0, transparent 2.4px, #D0D0BF 2.4px, #D0D0BF 3.12px, transparent 3.12px), radial-gradient(circle at 0 0, transparent 2.4px, #D0D0BF 2.4px, #D0D0BF 3.12px, transparent 3.12px);
+  background-position: 3.2px 6.4px, 3.2px calc(100% - var(--device-overhang-y, 0px)), 0 9.6px, calc(100% - var(--device-overhang-x, 0px)) 9.6px, 0 6.4px, calc(100% - var(--device-overhang-x, 0px)) 6.4px, 0 calc(100% - var(--device-overhang-y, 0px)), calc(100% - var(--device-overhang-x, 0px)) calc(100% - var(--device-overhang-y, 0px));
+  background-size: calc(100% - 6.4px - var(--device-overhang-x, 0px)) 0.8px, calc(100% - 6.4px - var(--device-overhang-x, 0px)) 0.8px, 0.8px calc(100% - 6.4px - 6.4px - var(--device-overhang-y, 0px)), 0.8px calc(100% - 6.4px - 6.4px - var(--device-overhang-y, 0px)), 3.2px 3.2px, 3.2px 3.2px, 3.2px 3.2px, 3.2px 3.2px;
+  background-repeat: no-repeat;
+}
+
+box.chicago95-stacked-spin {
+  border: none;
+  box-shadow: none;
+  background-color: transparent;
+  background-image: linear-gradient(#7F9DB9, #7F9DB9), linear-gradient(#7F9DB9, #7F9DB9), linear-gradient(#7F9DB9, #7F9DB9), linear-gradient(#7F9DB9, #7F9DB9), linear-gradient(#ffffff, #ffffff);
+  background-position: 0px 0px, 0px calc(100% - 0px - var(--device-overhang-y, 0px)), 0px 0px, calc(100% - 0px - var(--device-overhang-x, 0px)) 0px, 0.8px 0.8px;
+  background-size: calc(100% - 0px - var(--device-overhang-x, 0px)) 0.8px, calc(100% - 0px - var(--device-overhang-x, 0px)) 0.8px, 0.8px calc(100% - 0px - var(--device-overhang-y, 0px)), 0.8px calc(100% - 0px - var(--device-overhang-y, 0px)), calc(100% - 1.6px - var(--device-overhang-x, 0px)) calc(100% - 1.6px - var(--device-overhang-y, 0px));
+  background-repeat: no-repeat;
+}
+
+box.chicago95-stacked-spin:disabled {
+  border: none;
+  box-shadow: none;
+  background-color: transparent;
+  background-image: linear-gradient(#7F9DB9, #7F9DB9), linear-gradient(#7F9DB9, #7F9DB9), linear-gradient(#7F9DB9, #7F9DB9), linear-gradient(#7F9DB9, #7F9DB9), linear-gradient(#ECE9D8, #ECE9D8);
+  background-position: 0px 0px, 0px calc(100% - 0px - var(--device-overhang-y, 0px)), 0px 0px, calc(100% - 0px - var(--device-overhang-x, 0px)) 0px, 0.8px 0.8px;
+  background-size: calc(100% - 0px - var(--device-overhang-x, 0px)) 0.8px, calc(100% - 0px - var(--device-overhang-x, 0px)) 0.8px, 0.8px calc(100% - 0px - var(--device-overhang-y, 0px)), 0.8px calc(100% - 0px - var(--device-overhang-y, 0px)), calc(100% - 1.6px - var(--device-overhang-x, 0px)) calc(100% - 1.6px - var(--device-overhang-y, 0px));
+  background-repeat: no-repeat;
+}
+
+box.chicago95-stacked-spin > spinbutton:not(.vertical) {
+  background: none;
+  min-width: 0;
+  min-height: 0;
+  padding: 0;
+  margin: 0;
+  border: none;
+  box-shadow: none;
+}
+
+box.chicago95-stacked-spin > spinbutton:not(.vertical) > button {
+  background: none;
+  -gtk-icon-source: none;
+  min-width: 0;
+  min-height: 0;
+  padding: 0;
+  margin: 0;
+  border: none;
+  box-shadow: none;
+}
+
+box.chicago95-stacked-spin > spinbutton:not(.vertical) > text {
+  min-height: 13px;
+  padding: 2px 3px 9px 2px;
+}
+
+box.chicago95-stacked-spin > box > button, box.chicago95-stacked-spin > box > button:hover, box.chicago95-stacked-spin > box > button:active, box.chicago95-stacked-spin > box > button:disabled {
+  min-width: 17px;
+  min-height: 12px;
+  padding: 0;
+  margin: 0;
+  border: none;
+  box-shadow: none;
+  border-radius: 0;
+  background-color: transparent;
+  background-repeat: no-repeat;
+  background-size: 15.2px 10.4px;
+}
+
+box.chicago95-stacked-spin > box > button.up {
+  background-image: url("assets/stepper-up.svg");
+  background-position: 0 1.6px;
+}
+
+box.chicago95-stacked-spin > box > button.up:disabled {
+  background-image: url("assets/stepper-up-disabled.svg");
+}
+
+box.chicago95-stacked-spin > box > button.down {
+  background-image: url("assets/stepper-down.svg");
+  background-position: 0 0;
+}
+
+box.chicago95-stacked-spin > box > button.down:disabled {
+  background-image: url("assets/stepper-down-disabled.svg");
+}
+
+dropdown > button.toggle {
+  padding: 0 0 4px 3px;
+  border: none;
+  box-shadow: none;
+  background-color: transparent;
+  background-image: linear-gradient(#7F9DB9, #7F9DB9), linear-gradient(#7F9DB9, #7F9DB9), linear-gradient(#7F9DB9, #7F9DB9), linear-gradient(#7F9DB9, #7F9DB9), linear-gradient(#ffffff, #ffffff);
+  background-position: 0px 0px, 0px calc(100% - 0px - var(--device-overhang-y, 0px)), 0px 0px, calc(100% - 0px - var(--device-overhang-x, 0px)) 0px, 0.8px 0.8px;
+  background-size: calc(100% - 0px - var(--device-overhang-x, 0px)) 0.8px, calc(100% - 0px - var(--device-overhang-x, 0px)) 0.8px, 0.8px calc(100% - 0px - var(--device-overhang-y, 0px)), 0.8px calc(100% - 0px - var(--device-overhang-y, 0px)), calc(100% - 1.6px - var(--device-overhang-x, 0px)) calc(100% - 1.6px - var(--device-overhang-y, 0px));
+  background-repeat: no-repeat;
+}
+
+dropdown:disabled > button.toggle {
+  border: none;
+  box-shadow: none;
+  background-color: transparent;
+  background-image: linear-gradient(#ffffff, #ffffff), linear-gradient(#F7F7EF, #F7F7EF), linear-gradient(#C9C7BA, #C9C7BA), linear-gradient(#C9C7BA, #C9C7BA), linear-gradient(#C9C7BA, #C9C7BA), linear-gradient(#C9C7BA, #C9C7BA), linear-gradient(#F7F7EF, #F7F7EF), linear-gradient(#F7F7EF, #F7F7EF), linear-gradient(#F7F7EF, #F7F7EF), linear-gradient(#F7F7EF, #F7F7EF), linear-gradient(#ECE9D8, #ECE9D8);
+  background-position: calc(100% - 0.8px - var(--device-overhang-x, 0px)) 0.8px, calc(100% - 17.6px - var(--device-overhang-x, 0px)) 0.8px, 0px 0px, 0px calc(100% - 0px - var(--device-overhang-y, 0px)), 0px 0px, calc(100% - 0px - var(--device-overhang-x, 0px)) 0px, 0.8px 0.8px, 0.8px calc(100% - 0.8px - var(--device-overhang-y, 0px)), 0.8px 0.8px, calc(100% - 0.8px - var(--device-overhang-x, 0px)) 0.8px, 1.6px 1.6px;
+  background-size: 16.8px calc(100% - 1.6px - var(--device-overhang-y, 0px)), 0.8px calc(100% - 1.6px - var(--device-overhang-y, 0px)), calc(100% - 0px - var(--device-overhang-x, 0px)) 0.8px, calc(100% - 0px - var(--device-overhang-x, 0px)) 0.8px, 0.8px calc(100% - 0px - var(--device-overhang-y, 0px)), 0.8px calc(100% - 0px - var(--device-overhang-y, 0px)), calc(100% - 1.6px - var(--device-overhang-x, 0px)) 0.8px, calc(100% - 1.6px - var(--device-overhang-x, 0px)) 0.8px, 0.8px calc(100% - 1.6px - var(--device-overhang-y, 0px)), 0.8px calc(100% - 1.6px - var(--device-overhang-y, 0px)), calc(100% - 3.2px - var(--device-overhang-x, 0px)) calc(100% - 3.2px - var(--device-overhang-y, 0px));
+  background-repeat: no-repeat;
+}
+
+dropdown > button > box > stack > row label:disabled {
+  text-shadow: none;
+}
+
+dropdown > button > box > stack > row {
+  padding: 0;
+}
+
+dropdown > button.toggle > box > arrow {
+  min-width: 17px;
+  margin: 0 0 -4px;
+  background-position: 0 1.6px;
+  background-size: 15.2px 16px;
+}
+
+frame > label, frame > label:disabled {
+  margin: 0 0 0 7px;
+  padding: 0;
+  background-color: #ECE9D8;
+  box-shadow: -1.6px 0 #ECE9D8, calc(1.6px - var(--device-overhang-x, 0px)) 0 #ECE9D8;
+  color: #0046D5;
+  text-shadow: none;
+}
+
+checkbutton > check:nth-last-child(2) {
+  margin-top: 1px;
+  margin-bottom: -1px;
+}
+
+checkbutton > check + label {
+  margin-left: -1px;
+}

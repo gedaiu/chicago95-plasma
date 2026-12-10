@@ -2342,10 +2342,15 @@ def test_luna_radio_uses_120dpi_assets_in_both_gtk_versions(tmp_path):
         scroll_assets = tmp_path / ".themes/Chicago95Luna/scrollbar-120dpi"
         scroll_name = "horizontal-back-normal@2.svg" if sheet == gtk3 else "horizontal-back-normal.svg"
         assert f'url("{scroll_assets.as_uri()}/{scroll_name}")' in css
-        button_name = "pressed-tl@2.svg" if sheet == gtk3 else "pressed-tl.svg"
+        button_name = "pressed-tl@2.svg" if sheet == gtk3 else "pressed-tl-device.svg"
         button = (tmp_path / ".themes/Chicago95Luna/button-120dpi").as_uri() + "/" + button_name
         assert f'url("{button}")' in css
         assert ("trough.full > progress:not(.pulse)" in css) == (sheet != gtk3)
+        assert ("entry.chicago95-read-only:not(:disabled), entry:disabled {" in css) == (sheet != gtk3)
+        stepper = (tmp_path / ".themes/Chicago95Luna/gtk-4.0/assets/stepper-up.svg").as_uri()
+        assert (f'box.chicago95-stacked-spin > box > button.up {{\n  background-image: url("{stepper}")' in css) == (
+            sheet != gtk3
+        )
         assert "background-size: 12.8px 12.8px" in css
 
     run_bash_with_steps(tmp_path, "SETUP_DPI=96; import_gtk_progress Chicago95Luna")

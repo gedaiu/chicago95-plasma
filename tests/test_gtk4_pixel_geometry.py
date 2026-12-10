@@ -113,15 +113,10 @@ def test_a_scrollbar_at_120_dpi_draws_a_16px_arrow_button_at_each_end_of_its_tra
     assert "inset 1.6px" not in rule(css, "scrollbar > range > trough > slider")
 
 
-def test_modern_fixed_indicators_are_snapped_only_at_native_dpi():
+def test_only_aero_indicators_are_offset_at_native_dpi():
     from gtk_geometry import gtk4_modern_indicator_alignment
 
-    luna = gtk4_modern_indicator_alignment("Chicago95Luna", 120)
-    assert "translate(-0.2px, 0.2px)" in luna
-    assert "checkbutton > check { transform: translate(-0.4px, 0.6px); }" in luna
-    assert "checkbutton > check:nth-last-child(2) { transform: translate(0px, 0.8px); }" in luna
-    assert "checkbutton:dir(ltr) > check + label { transform: translate(-0.8px, 0.8px); }" in luna
-    assert "checkbutton:dir(rtl) > check + label { transform: translate(0.8px, 0.8px); }" in luna
+    assert not gtk4_modern_indicator_alignment("Chicago95Luna", 120)
     aero = gtk4_modern_indicator_alignment("Chicago95Aero", 144)
     assert "translate(0.333333px, 0.333333px)" in aero
     assert "translate(0px, 0.333333px)" in aero

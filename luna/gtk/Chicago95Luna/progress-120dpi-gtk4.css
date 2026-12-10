@@ -1,7 +1,20 @@
 progressbar > trough {
-  box-shadow: inset 1.6px 1.6px #eeeeee, inset .8px .8px #bdbdbd, inset -.8px -.8px #eeeeee;
+  padding: 2px 0 2px 3px;
+  border: none;
+  box-shadow: none;
+  background-color: transparent;
+  background-image: radial-gradient(circle at 100% 100%, transparent 1.6px, #686868 1.6px, #686868 2.4px, #ffffff 2.4px), radial-gradient(circle at 0 100%, transparent 1.6px, #686868 1.6px, #686868 2.4px, #ffffff 2.4px), radial-gradient(circle at 100% 0, transparent 1.6px, #686868 1.6px, #686868 2.4px, #ffffff 2.4px), radial-gradient(circle at 0 0, transparent 1.6px, #686868 1.6px, #686868 2.4px, #ffffff 2.4px), linear-gradient(#686868, #686868), linear-gradient(#686868, #686868), linear-gradient(#686868, #686868), linear-gradient(#686868, #686868), linear-gradient(#BEBEBE, #BEBEBE), linear-gradient(#EFEFEF, #EFEFEF), linear-gradient(#BEBEBE, #BEBEBE), linear-gradient(#EFEFEF, #EFEFEF), linear-gradient(#EFEFEF, #EFEFEF), linear-gradient(#ffffff, #ffffff), linear-gradient(#EFEFEF, #EFEFEF), linear-gradient(#ffffff, #ffffff), linear-gradient(#ffffff, #ffffff);
+  background-position: 0 0, calc(100% - var(--device-overhang-x, 0px)) 0, 0 calc(100% - var(--device-overhang-y, 0px)), calc(100% - var(--device-overhang-x, 0px)) calc(100% - var(--device-overhang-y, 0px)), 0px 0px, 0px calc(100% - 0px - var(--device-overhang-y, 0px)), 0px 0px, calc(100% - 0px - var(--device-overhang-x, 0px)) 0px, 0.8px 0.8px, 0.8px calc(100% - 0.8px - var(--device-overhang-y, 0px)), 0.8px 0.8px, calc(100% - 0.8px - var(--device-overhang-x, 0px)) 0.8px, 1.6px 1.6px, 1.6px calc(100% - 1.6px - var(--device-overhang-y, 0px)), 1.6px 1.6px, calc(100% - 1.6px - var(--device-overhang-x, 0px)) 1.6px, 2.4px 2.4px;
+  background-size: 2.4px 2.4px, 2.4px 2.4px, 2.4px 2.4px, 2.4px 2.4px, calc(100% - 0px - var(--device-overhang-x, 0px)) 0.8px, calc(100% - 0px - var(--device-overhang-x, 0px)) 0.8px, 0.8px calc(100% - 0px - var(--device-overhang-y, 0px)), 0.8px calc(100% - 0px - var(--device-overhang-y, 0px)), calc(100% - 1.6px - var(--device-overhang-x, 0px)) 0.8px, calc(100% - 1.6px - var(--device-overhang-x, 0px)) 0.8px, 0.8px calc(100% - 1.6px - var(--device-overhang-y, 0px)), 0.8px calc(100% - 1.6px - var(--device-overhang-y, 0px)), calc(100% - 3.2px - var(--device-overhang-x, 0px)) 0.8px, calc(100% - 3.2px - var(--device-overhang-x, 0px)) 0.8px, 0.8px calc(100% - 3.2px - var(--device-overhang-y, 0px)), 0.8px calc(100% - 3.2px - var(--device-overhang-y, 0px)), calc(100% - 4.8px - var(--device-overhang-x, 0px)) calc(100% - 4.8px - var(--device-overhang-y, 0px));
+  background-repeat: no-repeat;
 }
 
-progressbar.horizontal:dir(ltr) > trough.full > progress:not(.pulse) {
-  background-position: .2px top;
+progressbar.horizontal > trough, progressbar.horizontal > trough > progress {
+  min-height: 15px;
+}
+
+progressbar.horizontal > trough > progress:not(.pulse) {
+  background-size: 32px 13.6px;
+  background-position: left 0.8px;
+  background-repeat: repeat-x;
 }

@@ -75,7 +75,7 @@ def gtk_gallery(version):
     modern = version == 4
     look = os.environ.get("GALLERY_LOOK")
     classic = look in CLASSIC_LOOKS
-    device_grid = modern and classic
+    device_grid = modern and (classic or look == "luna")
     window = Gtk.Window(title="Controls")
     header = Gtk.HeaderBar()
     if look:
@@ -118,7 +118,7 @@ def gtk_gallery(version):
     if font:
         family, points = font
         # XP links Tahoma into a field for glyphs its font lacks: the password bullet is one.
-        linked = ', "Chicago95 Windows XP Tahoma 120 DPI"' if look == "2001" else ""
+        linked = ', "Chicago95 Windows XP Tahoma 120 DPI"' if look in ("2001", "luna") else ""
         css = (
             f'.gallery-stock-font, .gallery-stock-font * {{ font-family: "{family}"; font-size: {points}pt; }}'
             f' .gallery-stock-font entry > text {{ font-family: "{family}"{linked}; }}'
@@ -207,7 +207,7 @@ def gtk_gallery(version):
             widget.set_width_chars(1)
             widget.set_text("" if state == "empty" else "Sample")
             widget.set_editable(state != "read-only")
-            if modern and classic and state == "password":
+            if device_grid and state == "password":
                 # GTK 4 lets the application choose the password mask: at 125% Tahoma's black circle is the XP one.
                 widget.set_invisible_char(classic_password_character(look, gtk=scale == 1))
             widget.set_visibility(state != "password")
@@ -237,7 +237,7 @@ def gtk_gallery(version):
             widget = Gtk.SpinButton.new_with_range(0, 100, 1)
             widget.set_width_chars(1)
             widget.set_value(42)
-            if classic:
+            if classic or device_grid:
                 widget = stacked_spin_button(widget)
         elif kind == "progress":
             widget = Gtk.ProgressBar()

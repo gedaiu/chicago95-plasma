@@ -129,13 +129,13 @@ def test_gtk4_etched_separator_uses_physical_stroke(theme, dpi, shade):
     from gtk_geometry import gtk4_etched_separator_css
 
     css = gtk4_etched_separator_css(theme, dpi)
-    stop, cap = (0.5, 1) if theme == "Chicago95Aero" else (1, 0.8)
+    stop, cap = {"Chicago95Aero": (0.5, 1), "Chicago95Luna": (0.8, 0.8)}.get(theme, (1, 0.8))
     assert f"{shade} {stop:.6g}px, white {stop:.6g}px" in css
     assert f"background-size: {cap:.6g}px 100%" in css
     if theme == "Chicago95":
         assert "transform: translateX(-0.2px)" in css
     elif theme == "Chicago95Luna":
-        assert "transform: translateX(-0.4px)" in css
+        assert "transform" not in css
     elif theme == "Chicago95Aero":
         assert "transform: scaleY(1.333333)" in css
     assert not gtk4_etched_separator_css(theme, 96)
@@ -289,6 +289,12 @@ def test_fractional_combo_arrow_press_uses_one_device_pixel(qt_app, rtl):
     normal = capture(False)
     assert len(normal) == 25
     assert capture(True) == {(x + 1, y + 1) for x, y in normal}
+
+
+def test_luna_gtk_password_mask_is_the_black_circle_of_xp():
+    from classic_input_geometry import classic_password_character
+
+    assert classic_password_character("luna") == "\u25cf"
 
 
 @pytest.mark.parametrize("look", ["1995", "1998", "2000", "2001"])

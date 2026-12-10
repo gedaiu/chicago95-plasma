@@ -32,15 +32,7 @@ def device_translate(dpi, x, y):
 
 def gtk4_modern_indicator_alignment(theme, dpi):
     """Snap fixed GTK4 indicator assets at the corresponding native reference scale."""
-    if theme == "Chicago95Luna" and dpi == 120:
-        offsets = (
-            ("checkbutton > radio", -0.25, 0.25),
-            ("checkbutton > check", -0.5, 0.75),
-            ("checkbutton > check:nth-last-child(2)", 0, 1),
-            ("checkbutton:dir(ltr) > check + label", -1, 1),
-            ("checkbutton:dir(rtl) > check + label", 1, 1),
-        )
-    elif theme == "Chicago95Aero" and dpi == 144:
+    if theme == "Chicago95Aero" and dpi == 144:
         offsets = (
             ("checkbutton > check", 0.5, 0.5),
             ("checkbutton > radio", 0, 0.5),
@@ -105,8 +97,7 @@ def gtk4_etched_separator_css(theme, dpi):
         # the line. Snap it left and keep a one-device-pixel end cap.
         alignment = "  transform: translateX(-0.2px);\n"
     elif theme == "Chicago95Luna":
-        # The Luna separator's native allocation has a half-pixel phase.
-        alignment = "  transform: translateX(-0.4px);\n"
+        stop = edge
     elif theme == "Chicago95Aero":
         # GTK allocates one logical pixel to this separator at 150%.
         # Paint its native two-pixel height, retaining the layout slot.
