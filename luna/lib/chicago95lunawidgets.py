@@ -181,6 +181,16 @@ def paint_frame(painter, option):
     painter.restore()
 
 
+def paint_scroll_area_frame(painter, option, viewport):
+    """A frame of one logical pixel is a device pixel and a quarter at 120 DPI: the quarter left inside the border
+    is the viewport's, not the window's."""
+    painter.save()
+    cells = window_cells(painter, option.rect)
+    stroke_rect(painter, cells.adjusted(1, 1, -1, -1), viewport.palette().color(viewport.backgroundRole()))
+    stroke_rect(painter, cells, FIELD_BORDER)
+    painter.restore()
+
+
 def branch_box(rect):
     return QRect(
         rect.left() + (rect.width() - BRANCH_SIZE) // 2,

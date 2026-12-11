@@ -40,6 +40,7 @@ from PySide6.QtGui import (
 )
 from PySide6.QtSvg import QSvgRenderer
 from PySide6.QtWidgets import (
+    QAbstractScrollArea,
     QApplication,
     QFrame,
     QLineEdit,
@@ -145,6 +146,8 @@ METRICS_120 = {
     QStyle.PM_ToolBarItemMargin: 0,
 }
 TREE_120_ROW_HEIGHT = 15
+# With its one-pixel frame, this starts a text area's text three pixels in, as XP's edit control does.
+TEXT_AREA_MARGIN = 2
 # A Luna toolbar button fills its bar, so its caption row starts two device rows further down it than a classic one.
 TOOL_120_CAPTION_TOP = 19
 TREE_120_TEXT_GAP = 3
@@ -207,8 +210,9 @@ def luna_palette():
     }
     for role, colour in roles.items():
         palette.setColor(role, QColor(colour))
-    for role in (QPalette.WindowText, QPalette.ButtonText, QPalette.Text):
+    for role in (QPalette.WindowText, QPalette.ButtonText):
         palette.setColor(QPalette.Disabled, role, QColor(DISABLED_TEXT))
+    palette.setColor(QPalette.Disabled, QPalette.Text, QColor(BUTTON_SHADOW))
     palette.setColor(QPalette.Disabled, QPalette.Base, QColor(FIELD_DISABLED_FILL))
     return palette
 
@@ -1330,6 +1334,7 @@ class LunaStyle(QProxyStyle):
         import chicago95lunawidgets
 
         self.scroll_module = chicago95lunascroll
+        self.scroll_area_frame = chicago95lunawidgets.paint_scroll_area_frame
         self.primitive_painters.update(chicago95lunawidgets.PRIMITIVE_PAINTERS)
         self.control_painters.update(chicago95lunawidgets.CONTROL_PAINTERS)
 
@@ -1342,6 +1347,9 @@ class LunaStyle(QProxyStyle):
             font.setFamilies(field_font_families(font.families(), layout_scale(subject)))
             subject.setFont(font)
         if not isinstance(subject, QApplication):
+            from chicago95ui import trim_document_margin
+
+            trim_document_margin(subject, TEXT_AREA_MARGIN)
             return super().polish(subject)
         subject.setPalette(luna_palette())
         subject.setFont(luna_font())
@@ -1362,6 +1370,8 @@ class LunaStyle(QProxyStyle):
         if element in (QStyle.PE_PanelMenu, QStyle.PE_FrameMenu) and widget is not None:
             if widget.property("lunaStartMenuCascade"):
                 return paint_start_menu_popup(painter, option.rect)
+        if element == QStyle.PE_Frame and isinstance(widget, QAbstractScrollArea):
+            return self.scroll_area_frame(painter, option, widget.viewport())
         painter_for = self.primitive_painters.get(element)
         if painter_for is None:
             return super().drawPrimitive(element, option, painter, widget)

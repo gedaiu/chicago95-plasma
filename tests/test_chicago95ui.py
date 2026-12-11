@@ -269,6 +269,18 @@ def test_an_xp_field_at_120_dpi_links_the_tahoma_strike_after_its_own_family(qt_
     assert field.font().families() == ["Chicago95 Windows 98 120 DPI", "Chicago95 Windows XP Tahoma 120 DPI"]
 
 
+@pytest.mark.parametrize("look", ["1995", "1998", "2000", "2001"])
+def test_a_classic_text_area_keeps_one_pixel_of_document_margin_instead_of_qt_four(qt_app, look):
+    import chicago95ui
+    from PySide6.QtWidgets import QPlainTextEdit
+
+    style = chicago95ui.ClassicStyle("windows")
+    style.look = look
+    area = QPlainTextEdit()
+    style.polish(area)
+    assert area.document().documentMargin() == 1
+
+
 @pytest.mark.parametrize(("look", "dpi"), [("2001", "96"), ("2000", "120"), ("1998", "120")])
 def test_a_field_outside_xp_at_120_dpi_keeps_its_own_family(qt_app, look, dpi):
     import chicago95ui

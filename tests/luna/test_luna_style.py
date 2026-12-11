@@ -9,6 +9,7 @@ from PySide6.QtCore import QPoint, QRect, QSize, Qt
 from PySide6.QtGui import QColor, QIcon, QImage, QPainter, QPalette, QPixmap
 from PySide6.QtWidgets import (
     QListWidget,
+    QPlainTextEdit,
     QProgressBar,
     QPushButton,
     QSlider,
@@ -138,6 +139,17 @@ def comparison_pixels(reference, ours, mask):
 )
 def test_pixel_metric_returns_luna_value(style, metric, expected):
     assert style.pixelMetric(metric) == expected
+
+
+def test_disabled_palette_greys_field_text_in_aca899_and_captions_in_a1a192(qt_app):
+    palette = luna_style.luna_palette()
+    roles = (QPalette.Text, QPalette.WindowText, QPalette.ButtonText)
+
+    assert [palette.color(QPalette.Disabled, role).name().upper() for role in roles] == [
+        "#ACA899",
+        "#A1A192",
+        "#A1A192",
+    ]
 
 
 def test_palette_uses_luna_colours(qt_app):
@@ -923,6 +935,54 @@ def test_disabled_toolbar_caption_at_120_dpi_is_etched_under_the_16_pixel_image_
     assert {"colours": sorted(ink), "below the image row": min(ink.values()) >= 17} == {
         "colours": ["#ACA899", "#FFFFFF"],
         "below the image row": True,
+    }
+
+
+def test_text_area_keeps_two_pixels_of_document_margin_inside_its_one_pixel_frame(qt_app, style):
+    area = QPlainTextEdit()
+    style.polish(area)
+
+    assert area.document().documentMargin() == 2
+
+
+def test_scroll_area_frame_at_a_fractional_120_dpi_origin_fills_up_to_its_border_with_the_viewport_colour(
+    qt_app, style
+):
+    area = QPlainTextEdit()
+    area.setPalette(luna_style.luna_palette())
+    option = QStyleOptionFrame()
+    option.rect = QRect(0, 0, 60, 40)
+
+    def paint(painter):
+        painter.translate(1, 1)
+        style.drawPrimitive(QStyle.PE_Frame, option, painter, area)
+
+    image = painted_at_scale(1.25, 62, 42, paint)
+
+    assert {
+        "left to right": [hex_at(image, x, 25) for x in (0, 1, 2, 3, 73, 74, 75, 76)],
+        "top to bottom": [hex_at(image, 30, y) for y in (0, 1, 2, 3, 48, 49, 50, 51)],
+    } == {
+        "left to right": [
+            WINDOW_FACE,
+            "#7F9DB9",
+            "#FFFFFF",
+            WINDOW_FACE,
+            WINDOW_FACE,
+            "#FFFFFF",
+            "#7F9DB9",
+            WINDOW_FACE,
+        ],
+        "top to bottom": [
+            WINDOW_FACE,
+            "#7F9DB9",
+            "#FFFFFF",
+            WINDOW_FACE,
+            WINDOW_FACE,
+            "#FFFFFF",
+            "#7F9DB9",
+            WINDOW_FACE,
+        ],
     }
 
 

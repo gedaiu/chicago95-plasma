@@ -1151,6 +1151,14 @@ def native_toolbar_caption_left_120(button, metrics, to_device):
     return row_left + sum(widths[:-1]) + (widths[-1] - advances[-1]) // 2
 
 
+def trim_document_margin(target, margin=1):
+    """A Win32 multi-line edit control starts its text three pixels inside its outer edge: one past the classic
+    two-pixel frame, where Qt's document keeps four."""
+    text_area = isinstance(target, (QPlainTextEdit, QTextEdit))
+    if text_area and target.document().documentMargin() == 4:
+        target.document().setDocumentMargin(margin)
+
+
 def captioned_toolbar_button(option, widget):
     """A toolbar button that shows its caption under its image, as a Win32 toolbar with text labels does."""
     return (
@@ -1452,10 +1460,8 @@ class ClassicStyle(QProxyStyle):
             font = target.font()
             font.setFamilies([*font.families(), XP_FIELD_LINKED_FAMILY_120])
             target.setFont(font)
-        if self.look == "1995" and isinstance(target, (QPlainTextEdit, QTextEdit)):
-            document = target.document()
-            if document.documentMargin() == 4:
-                document.setDocumentMargin(1)
+        if self.look in CLASSIC_LOOKS:
+            trim_document_margin(target)
         return result
 
     @staticmethod
