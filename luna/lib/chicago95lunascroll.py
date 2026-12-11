@@ -14,16 +14,19 @@ Measured from the B00merang Windows XP Luna theme's bitmaps (averaged, not copie
                a pointed end faces a single row of tick marks, a rectangular thumb serves unmarked/two-sided ranges
 """
 
-from functools import lru_cache
+from functools import cache, lru_cache
 
-from chicago95luna import blend_rows, fill_rows, rounded_path, stroke_rounded
-from chicago95lunaslider import GROOVE_ROWS, thumb_pixels
+from chicago95luna import blend_rows, fill_rows, half_up, rounded_path, stroke_rounded, window_cells
+from chicago95lunaslider import GROOVE_120, GROOVE_ROWS, THUMB_120_SIZE, thumb_120_svg, thumb_pixels
 from PySide6.QtCore import QPointF, QRect, QRectF, Qt
-from PySide6.QtGui import QColor, QImage, QPainter, QPen, QPolygonF
+from PySide6.QtGui import QColor, QImage, QLinearGradient, QPainter, QPainterPath, QPen, QPolygonF, QTransform
 from PySide6.QtSvg import QSvgRenderer
 from PySide6.QtWidgets import QSlider, QStyle
 
 SCROLL_EXTENT = 17
+GROOVE_120_INSET = 10
+GROOVE_120_ROWS = 4
+THUMB_120_TOP = 3
 TROUGH_STOPS = ("#EEEDE5", "#FEFEFB")
 ARROW = "#245CAB"
 ARROW_DISABLED = "#C9C9C2"
@@ -240,18 +243,75 @@ def paint_thumb(painter, rect, horizontal, state, point=None):
     painter.drawImage(rect.topLeft(), art)
 
 
+@cache
+def thumb_120(horizontal, state):
+    return QSvgRenderer(thumb_120_svg(horizontal, state).encode())
+
+
+def slider_120_parts(cells, fraction):
+    """The groove and the thumb of a horizontal 120-DPI track bar in device pixels, as XP places them: the groove
+    ten pixels in from both ends, the thumb from three pixels under the top and ten above the groove."""
+    groove = QRect(cells.left() + GROOVE_120_INSET, cells.top() + THUMB_120_TOP + GROOVE_120_INSET, 0, GROOVE_120_ROWS)
+    groove.setWidth(cells.width() - 2 * GROOVE_120_INSET)
+    thumb_width, thumb_height = THUMB_120_SIZE
+    travel = groove.width() - thumb_width
+    thumb = QRect(groove.left() + half_up(fraction * travel), cells.top() + THUMB_120_TOP, thumb_width, thumb_height)
+    return groove, thumb
+
+
+def paint_groove_120(painter, groove, orientation):
+    """A round-ended groove, lit from its bottom right: a dark line, a two-pixel face and a bright line."""
+    edge, face, glint = GROOVE_120[orientation]
+    rows = QLinearGradient(0, groove.top() + 0.5, 0, groove.bottom() + 0.5)
+    rows.setStops([(0, QColor(edge)), (1 / 3, QColor(face[0])), (2 / 3, QColor(face[1])), (1, QColor(glint))])
+    shade = QLinearGradient(groove.left(), 0, groove.left() + 3, 0)
+    shade.setStops([(0, QColor(edge)), (1, QColor(0, 0, 0, 0))])
+    ends = QPainterPath()
+    ends.addRoundedRect(QRectF(groove), 1.5, 1.5)
+    painter.setRenderHint(QPainter.Antialiasing)
+    painter.fillPath(ends, rows)
+    painter.setClipPath(ends, Qt.IntersectClip)
+    painter.fillRect(QRect(groove.left(), groove.top(), 3, groove.height()), shade)
+
+
+def paint_slider_120(painter, option, point, state):
+    """XP's 120-DPI track bar in device pixels. The vertical one is the horizontal one seen in a mirror on the
+    diagonal; so is a thumb that points up, in a mirror on its own middle."""
+    horizontal = option.orientation == Qt.Horizontal
+    span = max(option.maximum - option.minimum, 1)
+    fraction = (option.sliderPosition - option.minimum) / span
+    painter.save()
+    cells = window_cells(painter, option.rect)
+    painter.translate(cells.topLeft())
+    if not horizontal:
+        painter.setTransform(QTransform(0, 1, 1, 0, 0, 0), True)
+    extent = QRect(0, 0, *(cells.size() if horizontal else cells.size().transposed()).toTuple())
+    groove, thumb = slider_120_parts(extent, 1 - fraction if option.upsideDown else fraction)
+    painter.save()
+    paint_groove_120(painter, groove, "horizontal" if horizontal else "vertical")
+    painter.restore()
+    if point == "before":
+        painter.translate(0, 2 * thumb.center().y() + 1)
+        painter.scale(1, -1)
+    thumb_120(True, state).render(painter, QRectF(thumb))
+    painter.restore()
+
+
 def paint_slider(painter, option, style, widget):
     horizontal = option.orientation == Qt.Horizontal
-    groove = style.subControlRect(QStyle.CC_Slider, option, QStyle.SC_SliderGroove, widget)
-    handle = style.subControlRect(QStyle.CC_Slider, option, QStyle.SC_SliderHandle, widget)
-    groove.adjust(5 if horizontal else 0, 0 if horizontal else 5, -5 if horizontal else 0, 0 if horizontal else -5)
-    paint_slider_groove(painter, groove, horizontal)
     state = part_state(option, QStyle.SC_SliderHandle)
     focused = widget is not None and widget.property("showTrackbarFocus") and option.state & QStyle.State_HasFocus
     if state == "normal" and focused:
         state = "hover"
     point = {QSlider.TicksAbove: "before", QSlider.TicksBelow: "after"}.get(option.tickPosition)
-    paint_thumb(painter, handle, horizontal, state, point)
+    groove = style.subControlRect(QStyle.CC_Slider, option, QStyle.SC_SliderGroove, widget)
+    handle = style.subControlRect(QStyle.CC_Slider, option, QStyle.SC_SliderHandle, widget)
+    if painter.device().devicePixelRatioF() == 1.25 and option.tickPosition != QSlider.TicksBothSides:
+        paint_slider_120(painter, option, point, state)
+    else:
+        groove.adjust(5 if horizontal else 0, 0 if horizontal else 5, -5 if horizontal else 0, 0 if horizontal else -5)
+        paint_slider_groove(painter, groove, horizontal)
+        paint_thumb(painter, handle, horizontal, state, point)
     if option.subControls & QStyle.SC_SliderTickmarks and option.tickPosition != QSlider.NoTicks:
         interval = option.tickInterval or option.pageStep or 1
         span = max(option.maximum - option.minimum, 1)

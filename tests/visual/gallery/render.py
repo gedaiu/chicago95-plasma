@@ -674,7 +674,7 @@ def qt_gallery():
             widget.setValue({"empty": 0, "half": 50, "vertical": 50, "full": 100}[state])
         elif kind in ("slider", "scrollbar"):
             widget = (W.QSlider if kind == "slider" else W.QScrollBar)(orientation, window)
-            if classic and kind == "slider" and state == "vertical":
+            if (classic or look == "luna") and kind == "slider" and state == "vertical":
                 # The sampled Win32 trackbar's values increase downward.
                 widget.setInvertedAppearance(True)
             widget.setRange(0, 100 if kind == "slider" else 80)

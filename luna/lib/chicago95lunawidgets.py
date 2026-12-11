@@ -23,9 +23,10 @@ from chicago95luna import (
     rounded_path,
     stroke_rect,
     stroke_rounded,
+    window_cells,
 )
-from PySide6.QtCore import QRect, Qt
-from PySide6.QtGui import QColor, QLinearGradient, QPainter, QPalette, QPen
+from PySide6.QtCore import QPoint, QRect, Qt
+from PySide6.QtGui import QBrush, QColor, QLinearGradient, QPainter, QPalette, QPen
 from PySide6.QtWidgets import QStyle, QWidget
 
 TOOL_HOVER_FACE, TOOL_HOVER_BORDER = "#FFFFFF", "#7A98AF"
@@ -60,6 +61,10 @@ GRIP_DOT, GRIP_SHADOW = "#ACA899", "#FFFFFF"
 BRANCH_BORDER = "#7898B5"
 BRANCH_FACE = ("#FFFFFF", "#D2CCBF")
 BRANCH_SIZE = 9
+BRANCH_120_CENTRE = (13, 10)
+BRANCH_120_REACH = 8
+BRANCH_120_FACE = ((0, "#FFFFFF"), (0.45, "#F7F7F5"), (0.75, "#E0DBD2"), (1, "#C2B6A2"))
+TREE_LINE = "#ACA899"
 FOCUS_COLOUR = "#000000"
 
 
@@ -171,7 +176,9 @@ def paint_size_grip(painter, option):
 
 
 def paint_frame(painter, option):
-    stroke_rect(painter, option.rect, FIELD_BORDER)
+    painter.save()
+    stroke_rect(painter, window_cells(painter, option.rect), FIELD_BORDER)
+    painter.restore()
 
 
 def branch_box(rect):
@@ -183,19 +190,51 @@ def branch_box(rect):
     )
 
 
-def paint_branch(painter, option):
-    if not option.state & QStyle.State_Children:
-        return
-    box = branch_box(option.rect)
+def branch_face_120(inner):
+    """XP's 120-DPI box keeps its 96-DPI bitmap, which shades from its top left to its bottom right."""
+    face = QLinearGradient(inner.topLeft(), inner.bottomRight() + QPoint(1, 1))
+    face.setStops([(position, QColor(colour)) for position, colour in BRANCH_120_FACE])
+    return face
+
+
+def paint_branch_box(painter, box, opened, radius=2):
     inner = box.adjusted(1, 1, -1, -1)
+    if radius == 2:
+        fill_rows(painter, inner, blend_rows(*BRANCH_FACE, inner.height()))
+    else:
+        painter.fillRect(inner, branch_face_120(inner))
+    stroke_rounded(painter, box, radius, BRANCH_BORDER)
+    painter.fillRect(box.left() + 2, box.center().y(), BRANCH_SIZE - 4, 1, QColor("#000000"))
+    if not opened:
+        painter.fillRect(box.center().x(), box.top() + 2, 1, BRANCH_SIZE - 4, QColor("#000000"))
+
+
+def paint_branch_lines(painter, cell, centre, state, first_root):
+    """XP's dotted lines: across to an item without a box, down to the next sibling, and up to whatever stands
+    above. They are a checker pattern, which keeps the dots of crossing lines on one grid."""
+    dots = QBrush(QColor(TREE_LINE), Qt.Dense4Pattern)
+    painter.setBrushOrigin(centre + QPoint(1, 0))
+    if state & QStyle.State_Item and not state & QStyle.State_Children:
+        painter.fillRect(QRect(centre, centre + QPoint(BRANCH_120_REACH, 0)), dots)
+    if state & QStyle.State_Sibling:
+        painter.fillRect(QRect(centre, QPoint(centre.x(), cell.bottom())), dots)
+    if state & (QStyle.State_Item | QStyle.State_Sibling) and not first_root:
+        painter.fillRect(QRect(QPoint(centre.x(), cell.top()), centre), dots)
+
+
+def paint_branch(painter, option):
     painter.save()
     painter.setRenderHint(QPainter.Antialiasing, False)
-    fill_rows(painter, inner, blend_rows(*BRANCH_FACE, inner.height()))
+    box, radius = branch_box(option.rect), 2
+    if painter.device().devicePixelRatioF() == 1.25:
+        cell = window_cells(painter, option.rect)
+        centre = cell.topLeft() + QPoint(*BRANCH_120_CENTRE)
+        paint_branch_lines(painter, cell, centre, option.state, option.rect.topLeft() == QPoint(0, 0))
+        box = QRect(centre.x() - BRANCH_SIZE // 2, centre.y() - BRANCH_SIZE // 2, BRANCH_SIZE, BRANCH_SIZE)
+        radius = 1
+    if option.state & QStyle.State_Children:
+        paint_branch_box(painter, box, bool(option.state & QStyle.State_Open), radius)
     painter.restore()
-    stroke_rounded(painter, box, 2, BRANCH_BORDER)
-    painter.fillRect(box.left() + 2, box.center().y(), BRANCH_SIZE - 4, 1, QColor("#000000"))
-    if not option.state & QStyle.State_Open:
-        painter.fillRect(box.center().x(), box.top() + 2, 1, BRANCH_SIZE - 4, QColor("#000000"))
 
 
 def paint_focus_rect(painter, option):

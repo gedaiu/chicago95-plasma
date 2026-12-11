@@ -5,22 +5,29 @@ from pathlib import Path
 import pytest
 from conftest import REPO
 from PIL import Image
-from PySide6.QtCore import QRect, QSize
+from PySide6.QtCore import QPoint, QRect, QSize, Qt
 from PySide6.QtGui import QColor, QIcon, QImage, QPainter, QPixmap
 from PySide6.QtWidgets import (
+    QListWidget,
     QProgressBar,
     QPushButton,
+    QSlider,
     QStyle,
     QStyleOption,
     QStyleOptionButton,
     QStyleOptionComboBox,
     QStyleOptionFrame,
+    QStyleOptionGroupBox,
+    QStyleOptionHeader,
     QStyleOptionMenuItem,
+    QStyleOptionSlider,
     QStyleOptionSpinBox,
     QStyleOptionTab,
     QStyleOptionTabWidgetFrame,
+    QStyleOptionViewItem,
     QTabBar,
     QTabWidget,
+    QTreeWidget,
 )
 from reference import qimage_to_pil, rgb565
 
@@ -293,8 +300,8 @@ def uniform_cells(rows, scale):
 )
 def test_tab_spacing_and_height_shrink_to_xp_24_device_rows_only_at_120_dpi(scale, expected):
     assert (
-        luna_style.tab_metric(QStyle.PM_TabBarTabHSpace, scale),
-        luna_style.tab_metric(QStyle.PM_TabBarTabVSpace, scale),
+        luna_style.metric_at(QStyle.PM_TabBarTabHSpace, scale),
+        luna_style.metric_at(QStyle.PM_TabBarTabVSpace, scale),
         luna_style.tab_height(scale),
     ) == expected
 
@@ -383,6 +390,311 @@ def test_tab_page_at_120_dpi_has_a_white_edge_inside_its_border_and_a_two_pixel_
         "bottom": ["#FFFFFF", "#919B9C", "#D6CFBD", "#E7E3D6"],
         "fill": ["#FCFCFE", "#F4F3EE", "#F4F3EE"],
     }
+
+
+@pytest.mark.parametrize(("scale", "expected"), [(1, 20), (1.25, 15), (1.5, 20)])
+def test_tree_indentation_shrinks_to_xp_19_device_pixels_only_at_120_dpi(scale, expected):
+    assert luna_style.metric_at(QStyle.PM_TreeViewIndentation, scale) == expected
+
+
+@pytest.mark.parametrize(
+    ("scale", "expected"),
+    [(1, QSize(80, 13)), (1.25, QSize(80, 15)), (1.5, QSize(80, 13))],
+)
+def test_tree_row_grows_to_15_pixels_only_at_120_dpi(scale, expected):
+    assert luna_style.tree_row_size(QSize(80, 13), scale) == expected
+
+
+def test_tree_selection_stops_before_the_branch_while_a_list_selection_covers_its_row(style):
+    assert (
+        style.styleHint(QStyle.SH_ItemView_ShowDecorationSelected, None, QTreeWidget()),
+        style.styleHint(QStyle.SH_ItemView_ShowDecorationSelected, None, QListWidget()),
+    ) == (0, 1)
+
+
+def selected_tree_item(style, tree, scale=1):
+    option = QStyleOptionViewItem()
+    option.rect = QRect(20, 0, 180, 16)
+    option.text = "Document"
+    option.features = QStyleOptionViewItem.HasDisplay
+    option.state = QStyle.State_Enabled | QStyle.State_Selected
+    option.palette = tree.palette()
+    option.fontMetrics = tree.fontMetrics()
+    image = QImage(round(200 * scale), round(16 * scale), QImage.Format_RGB32)
+    image.setDevicePixelRatio(scale)
+    image.fill(QColor("#FFFFFF"))
+    painter = QPainter(image)
+    style.drawControl(QStyle.CE_ItemViewItem, option, painter, tree)
+    painter.end()
+    return image
+
+
+def test_selected_item_of_an_unfocused_tree_is_boxed_in_the_window_face_around_its_text_only(style):
+    tree = QTreeWidget()
+    tree.setStyle(style)
+    tree.setPalette(style.standardPalette())
+
+    image = selected_tree_item(style, tree)
+
+    assert [hex_at(image, x, 1) for x in (19, 21, 150)] == ["#FFFFFF", WINDOW_FACE, "#FFFFFF"]
+
+
+def test_tree_item_at_120_dpi_starts_three_device_pixels_after_its_cell(style):
+    tree = QTreeWidget()
+    tree.setStyle(style)
+    tree.setPalette(style.standardPalette())
+    image = selected_tree_item(style, tree, 1.25)
+
+    assert [hex_at(image, x, 1) for x in (27, 28)] == ["#FFFFFF", WINDOW_FACE]
+
+
+def branch_at_120_dpi(style, state):
+    option = QStyleOption()
+    option.rect = QRect(15, 15, 15, 15)
+    option.state = QStyle.State_Enabled | state
+    return painted_at_scale(1.25, 40, 40, lambda p: style.drawPrimitive(QStyle.PE_IndicatorBranch, option, p))
+
+
+def test_open_branch_at_120_dpi_is_a_nine_device_pixel_box_under_a_dotted_line_with_none_to_its_right(style):
+    image = branch_at_120_dpi(style, QStyle.State_Item | QStyle.State_Children | QStyle.State_Open)
+
+    assert {
+        "box": [hex_at(image, x, 29) for x in (27, 28, 32, 36, 37, 38)],
+        "corner": hex_at(image, 28, 25) not in ("#7898B5", WINDOW_FACE),
+        "up": [hex_at(image, 32, y) for y in (19, 20, 21)],
+    } == {
+        "box": [WINDOW_FACE, "#7898B5", "#000000", "#7898B5", WINDOW_FACE, WINDOW_FACE],
+        "corner": True,
+        "up": ["#ACA899", WINDOW_FACE, "#ACA899"],
+    }
+
+
+def test_leaf_branch_at_120_dpi_is_a_dotted_line_from_its_row_top_to_eight_device_pixels_right(style):
+    image = branch_at_120_dpi(style, QStyle.State_Item)
+
+    assert {
+        "up": [hex_at(image, 32, y) for y in (19, 20, 29, 30)],
+        "across": [hex_at(image, x, 29) for x in (33, 34, 40, 41)],
+    } == {
+        "up": ["#ACA899", WINDOW_FACE, "#ACA899", WINDOW_FACE],
+        "across": [WINDOW_FACE, "#ACA899", "#ACA899", WINDOW_FACE],
+    }
+
+
+@pytest.mark.parametrize(
+    ("scale", "expected"),
+    [(1, QSize(60, 17)), (1.25, QSize(60, 20)), (1.5, QSize(60, 17))],
+)
+def test_header_grows_to_xp_25_device_rows_only_at_120_dpi(scale, expected):
+    assert luna_style.header_size(QSize(60, 17), scale) == expected
+
+
+@pytest.mark.parametrize(("scale", "expected"), [(1, (0, 0)), (1.25, (6.4, 0.8)), (1.5, (0, 0))])
+def test_header_label_moves_8_device_pixels_right_and_1_down_only_at_120_dpi(scale, expected):
+    assert luna_style.header_label_shift(scale) == expected
+
+
+def header_at_120_dpi(style, position, element=QStyle.CE_HeaderSection):
+    option = QStyleOptionHeader()
+    option.rect = QRect(0, 0, 40, 20)
+    option.state = QStyle.State_Enabled
+    option.position = position
+    return painted_at_scale(1.25, 40, 20, lambda p: style.drawControl(element, option, p))
+
+
+def test_header_section_at_120_dpi_has_a_white_top_row_three_shaded_bottom_rows_and_an_inset_separator(style):
+    image = header_at_120_dpi(style, QStyleOptionHeader.SectionPosition.Middle)
+
+    assert {
+        "rows": [hex_at(image, 20, y) for y in (0, 1, 21, 22, 23, 24)],
+        "dark": [hex_at(image, 49, y) for y in (3, 4, 20, 21)],
+        "light": [hex_at(image, 0, y) for y in (3, 4, 20, 21)],
+    } == {
+        "rows": ["#FFFFFF", "#ECE9D8", "#ECE9D8", "#E2DECD", "#D6D2C2", "#CBC7B8"],
+        "dark": ["#ECE9D8", "#C7C5B2", "#C7C5B2", "#ECE9D8"],
+        "light": ["#ECE9D8", "#FFFFFF", "#FFFFFF", "#ECE9D8"],
+    }
+
+
+def test_first_header_section_at_120_dpi_has_no_light_line_on_its_left(style):
+    image = header_at_120_dpi(style, QStyleOptionHeader.SectionPosition.Beginning)
+
+    assert hex_at(image, 0, 10) == "#ECE9D8"
+
+
+def test_empty_header_area_at_120_dpi_continues_the_shaded_rows_after_the_light_line_of_the_last_separator(style):
+    image = header_at_120_dpi(style, QStyleOptionHeader.SectionPosition.End, QStyle.CE_HeaderEmptyArea)
+
+    assert {
+        "rows": [hex_at(image, 20, y) for y in (0, 1, 22, 23, 24)],
+        "light": [hex_at(image, 0, y) for y in (3, 4)],
+        "end": hex_at(image, 49, 10),
+    } == {
+        "rows": ["#FFFFFF", "#ECE9D8", "#E2DECD", "#D6D2C2", "#CBC7B8"],
+        "light": ["#ECE9D8", "#FFFFFF"],
+        "end": "#ECE9D8",
+    }
+
+
+def slider_at_120_dpi(style, orientation, rect, ticks=QSlider.NoTicks):
+    option = QStyleOptionSlider()
+    option.tickPosition, option.tickInterval = ticks, 25
+    option.rect = rect
+    option.orientation = orientation
+    option.state = QStyle.State_Enabled | (
+        QStyle.State_Horizontal if orientation == Qt.Horizontal else QStyle.State_None
+    )
+    option.minimum, option.maximum, option.sliderPosition, option.sliderValue = 0, 100, 25, 25
+    option.subControls = QStyle.SC_SliderGroove | QStyle.SC_SliderHandle | QStyle.SC_SliderTickmarks
+    return painted_at_scale(
+        1.25, rect.width(), rect.height(), lambda p: style.drawComplexControl(QStyle.CC_Slider, option, p)
+    )
+
+
+def inked(image, points):
+    return [hex_at(image, x, y) != WINDOW_FACE for x, y in points]
+
+
+def test_horizontal_slider_at_120_dpi_points_a_13_by_26_thumb_down_over_a_four_row_groove_inset_by_ten(style):
+    image = slider_at_120_dpi(style, Qt.Horizontal, QRect(0, 0, 146, 28))
+
+    assert {
+        "groove": [hex_at(image, 100, y) for y in (12, 13, 16, 17)],
+        "groove ends": inked(image, [(9, 14), (10, 14), (172, 14), (173, 14)]),
+        "thumb sides": inked(image, [(47, 8), (48, 8), (60, 8), (61, 8)]),
+        "thumb ends": inked(image, [(54, 2), (54, 3), (54, 28), (54, 30)]),
+        "point": inked(image, [(49, 27), (59, 27)]),
+    } == {
+        "groove": [WINDOW_FACE, "#9C9E9C", "#FFFFFF", WINDOW_FACE],
+        "groove ends": [False, True, True, False],
+        "thumb sides": [False, True, True, False],
+        "thumb ends": [False, True, True, False],
+        "point": [False, False],
+    }
+
+
+def test_horizontal_slider_at_120_dpi_with_ticks_below_keeps_its_pointed_thumb_above_aca899_tick_marks(style):
+    image = slider_at_120_dpi(style, Qt.Horizontal, QRect(0, 0, 146, 34), QSlider.TicksBelow)
+    under_the_thumb = {hex_at(image, x, y) for x in range(image.width()) for y in range(30, image.height())}
+
+    assert (inked(image, [(54, 3), (54, 28)]), "#ACA899" in under_the_thumb) == ([True, True], True)
+
+
+def test_vertical_slider_at_120_dpi_points_its_thumb_right_a_quarter_down_when_its_values_grow_downwards(style):
+    image = slider_at_120_dpi(style, Qt.Vertical, QRect(0, 0, 30, 104))
+
+    assert {
+        "groove": inked(image, [(12, 80), (13, 80), (16, 80), (17, 80)]),
+        "thumb sides": inked(image, [(8, 33), (8, 34), (8, 46), (8, 47)]),
+        "thumb ends": inked(image, [(2, 40), (3, 40), (28, 40), (30, 40)]),
+    } == {
+        "groove": [False, True, True, False],
+        "thumb sides": [False, True, True, False],
+        "thumb ends": [False, True, True, False],
+    }
+
+
+def field_at_120_dpi(style, control, option, rect, enabled):
+    option.rect = rect
+    option.state = QStyle.State_Enabled if enabled else QStyle.State_None
+    option.subControls = QStyle.SC_All
+    image = painted_at_scale(1.25, rect.width(), rect.height(), lambda p: style.drawComplexControl(control, option, p))
+    return image, image.width() - 1, image.height() - 1
+
+
+def test_combo_box_at_120_dpi_has_a_one_device_pixel_border_and_a_19_pixel_plate_inside_a_white_ring(style):
+    image, right, bottom = field_at_120_dpi(
+        style, QStyle.CC_ComboBox, QStyleOptionComboBox(), QRect(0, 0, 136, 19), True
+    )
+
+    assert {
+        "size": (right, bottom),
+        "border": [
+            hex_at(image, x, y) for x, y in ((0, 12), (1, 12), (right - 1, 12), (right, 12), (30, 22), (30, 23))
+        ],
+        "plate": [hex_at(image, x, 12) != "#FFFFFF" for x in (right - 21, right - 20, right - 2, right - 1)],
+    } == {
+        "size": (169, 23),
+        "border": ["#7F9DB9", "#FFFFFF", "#FFFFFF", "#7F9DB9", "#FFFFFF", "#7F9DB9"],
+        "plate": [False, True, True, False],
+    }
+
+
+def test_disabled_combo_box_at_120_dpi_rings_its_window_face_field_in_f5f4ea_inside_a_c9c7ba_border(style):
+    image, right, _ = field_at_120_dpi(style, QStyle.CC_ComboBox, QStyleOptionComboBox(), QRect(0, 0, 136, 19), False)
+
+    assert [hex_at(image, x, 12) for x in (0, 1, 2, right - 22, right - 21, right - 1, right)] == [
+        "#C9C7BA",
+        "#F5F4EA",
+        WINDOW_FACE,
+        "#F5F4EA",
+        "#FFFFFF",
+        "#FFFFFF",
+        "#C9C7BA",
+    ]
+
+
+def test_disabled_spin_box_at_120_dpi_keeps_its_blue_border_around_a_window_face_field_without_a_ring(style):
+    image, right, _ = field_at_120_dpi(style, QStyle.CC_SpinBox, QStyleOptionSpinBox(), QRect(0, 0, 75, 24), False)
+
+    assert [hex_at(image, x, 15) for x in (0, 1, right - 22, right - 21, right - 1, right)] == [
+        "#7F9DB9",
+        WINDOW_FACE,
+        WINDOW_FACE,
+        "#FFFFFF",
+        "#FFFFFF",
+        "#7F9DB9",
+    ]
+
+
+def test_spin_box_at_120_dpi_stacks_two_plates_of_13_device_rows_inside_a_white_ring(style):
+    image, right, bottom = field_at_120_dpi(style, QStyle.CC_SpinBox, QStyleOptionSpinBox(), QRect(0, 0, 75, 24), True)
+
+    assert {
+        "size": (right, bottom),
+        "column": [hex_at(image, right - 10, y) != "#FFFFFF" for y in (1, 2, 14, 15, 27, 28)],
+        "sides": [hex_at(image, x, 8) != "#FFFFFF" for x in (right - 21, right - 20, right - 2, right - 1)],
+    } == {
+        "size": (93, 29),
+        "column": [False, True, True, True, True, False],
+        "sides": [False, True, True, False],
+    }
+
+
+def group_box_option(rect):
+    option = QStyleOptionGroupBox()
+    option.rect = rect
+    option.text = "Options"
+    option.state = QStyle.State_Enabled
+    option.subControls = QStyle.SC_GroupBoxFrame | QStyle.SC_GroupBoxLabel
+    return option
+
+
+def test_group_box_frame_starts_half_way_down_its_title_which_stands_seven_pixels_in(style):
+    option = group_box_option(QRect(0, 0, 130, 58))
+    label = style.subControlRect(QStyle.CC_GroupBox, option, QStyle.SC_GroupBoxLabel)
+    frame = style.subControlRect(QStyle.CC_GroupBox, option, QStyle.SC_GroupBoxFrame)
+
+    assert (label.topLeft(), frame) == (QPoint(7, 0), QRect(0, label.height() // 2, 130, 58 - label.height() // 2))
+
+
+def test_group_box_frame_at_120_dpi_is_one_device_pixel_thick(style):
+    option = group_box_option(QRect(0, 0, 128, 56))
+    image = painted_at_scale(1.25, 128, 56, lambda p: style.drawComplexControl(QStyle.CC_GroupBox, option, p))
+    column = [hex_at(image, 120, y) for y in range(image.height())]
+
+    assert [colour for colour in column if colour != WINDOW_FACE] == ["#D0D0BF", "#D0D0BF"]
+
+
+def test_frame_at_120_dpi_is_one_device_pixel_thick(style):
+    option = QStyleOptionFrame()
+    option.rect = QRect(0, 0, 40, 23)
+    image = painted_at_scale(1.25, 40, 23, lambda p: style.drawPrimitive(QStyle.PE_Frame, option, p))
+
+    assert {
+        "top": [hex_at(image, 25, y) for y in (0, 1)],
+        "bottom": [hex_at(image, 25, y) for y in (27, 28)],
+    } == {"top": ["#7F9DB9", WINDOW_FACE], "bottom": [WINDOW_FACE, "#7F9DB9"]}
 
 
 def status_bar_column(style, scale, x):
