@@ -6,7 +6,7 @@ import pytest
 from conftest import REPO
 from PIL import Image
 from PySide6.QtCore import QPoint, QRect, QSize, Qt
-from PySide6.QtGui import QColor, QIcon, QImage, QPainter, QPixmap
+from PySide6.QtGui import QColor, QIcon, QImage, QPainter, QPalette, QPixmap
 from PySide6.QtWidgets import (
     QListWidget,
     QProgressBar,
@@ -24,9 +24,12 @@ from PySide6.QtWidgets import (
     QStyleOptionSpinBox,
     QStyleOptionTab,
     QStyleOptionTabWidgetFrame,
+    QStyleOptionToolButton,
     QStyleOptionViewItem,
     QTabBar,
     QTabWidget,
+    QToolBar,
+    QToolButton,
     QTreeWidget,
 )
 from reference import qimage_to_pil, rgb565
@@ -141,7 +144,7 @@ def test_palette_uses_luna_colours(qt_app):
     palette = luna_style.luna_palette()
     roles = [palette.window(), palette.button(), palette.base(), palette.highlight(), palette.highlightedText()]
     assert [role.color().name().upper() for role in roles] == ["#ECE9D8", "#ECE9D8", "#FFFFFF", "#316AC5", "#FFFFFF"]
-    assert [palette.mid().color().name().upper(), palette.dark().color().name().upper()] == ["#7F9DB9", "#003C74"]
+    assert [palette.mid().color().name().upper(), palette.dark().color().name().upper()] == ["#7F9DB9", "#ACA899"]
     assert [palette.toolTipBase().color().name().upper(), palette.link().color().name().upper()] == [
         "#FFFFE1",
         "#0000FF",
@@ -227,6 +230,48 @@ def test_line_edit_panel_is_white_only_while_it_can_be_edited(style, state, face
     option.palette = luna_style.luna_palette()
     image = painted(40, 20, lambda painter: style.drawPrimitive(QStyle.PE_PanelLineEdit, option, painter))
     assert hex_at(image, 20, 10) == face
+
+
+@pytest.mark.parametrize(("scale", "border"), [(1, "#C9C7BA"), (1.25, "#7F9DB9")])
+def test_disabled_line_edit_border_is_grey_at_96_dpi_and_stays_blue_at_120_dpi(style, scale, border):
+    option = QStyleOptionFrame()
+    option.rect = QRect(0, 0, 40, 20)
+    option.state = QStyle.State_None
+    option.lineWidth = 1
+    option.palette = luna_style.luna_palette()
+    image = painted_at_scale(scale, 40, 20, lambda p: style.drawPrimitive(QStyle.PE_PanelLineEdit, option, p))
+
+    assert hex_at(image, 0, 10) == border
+
+
+def test_line_edit_border_at_a_fractional_120_dpi_origin_is_one_device_pixel_on_every_side(style):
+    option = QStyleOptionFrame()
+    option.rect = QRect(0, 0, 40, 24)
+    option.state = QStyle.State_Enabled
+    option.lineWidth = 1
+    option.palette = luna_style.luna_palette()
+
+    def paint(painter):
+        painter.translate(1, 1)
+        style.drawPrimitive(QStyle.PE_PanelLineEdit, option, painter)
+
+    image = painted_at_scale(1.25, 42, 26, paint)
+
+    assert {
+        "left to right": [hex_at(image, x, 15) for x in (0, 1, 2, 49, 50, 51)],
+        "top to bottom": [hex_at(image, 25, y) for y in (0, 1, 2, 29, 30, 31)],
+    } == {
+        "left to right": [WINDOW_FACE, "#7F9DB9", "#FFFFFF", "#FFFFFF", "#7F9DB9", WINDOW_FACE],
+        "top to bottom": [WINDOW_FACE, "#7F9DB9", "#FFFFFF", "#FFFFFF", "#7F9DB9", WINDOW_FACE],
+    }
+
+
+@pytest.mark.parametrize(
+    ("scale", "families"),
+    [(1, ["Tahoma"]), (1.25, ["Tahoma", "Chicago95 Windows XP Tahoma 120 DPI"])],
+)
+def test_field_font_links_the_120_dpi_tahoma_behind_its_own_family_only_at_120_dpi(scale, families):
+    assert luna_style.field_font_families(["Tahoma"], scale) == families
 
 
 @pytest.mark.parametrize(("scale", "top"), [(1, 4), (1.25, 1), (1.5, 4)])
@@ -827,6 +872,58 @@ def test_selected_radio_button_has_round_border_and_green_dot(style):
     assert centre == pytest.approx((56, 185, 53), abs=4)
     assert image.pixelColor(5, 5).green() > centre[1] > image.pixelColor(7, 7).green()
     assert hex_at(image, 0, 6) != WINDOW_FACE
+
+
+def test_radio_button_at_120_dpi_is_a_16_pixel_face_one_device_row_under_the_centre_of_its_box(style):
+    option = QStyleOptionButton()
+    option.rect = QRect(0, 4, 13, 13)
+    option.state = QStyle.State_Enabled | QStyle.State_On
+    image = painted_at_scale(1.25, 20, 22, lambda p: style.drawPrimitive(QStyle.PE_IndicatorRadioButton, option, p))
+    rows = [y for y in range(image.height()) if any(inked(image, [(x, y) for x in range(image.width())]))]
+    columns = [x for x in range(image.width()) if any(inked(image, [(x, y) for y in range(image.height())]))]
+
+    assert (columns[0], columns[-1], rows[0], rows[-1]) == (0, 15, 6, 21)
+
+
+@pytest.mark.parametrize(("scale", "margins"), [(1, [None, None]), (1.25, [0, 0])])
+def test_toolbar_keeps_its_buttons_against_its_edges_only_at_120_dpi(scale, margins):
+    metrics = (QStyle.PM_ToolBarFrameWidth, QStyle.PM_ToolBarItemMargin)
+
+    assert [luna_style.metric_at(metric, scale) for metric in metrics] == margins
+
+
+@pytest.mark.parametrize(("captioned_at_120_dpi", "width"), [(False, 37), (True, 33)])
+def test_tool_button_is_four_pixels_narrower_than_fusion_when_captioned_at_120_dpi(captioned_at_120_dpi, width):
+    assert luna_style.tool_button_size(QSize(37, 37), captioned_at_120_dpi) == QSize(width, 37)
+
+
+def test_disabled_toolbar_caption_at_120_dpi_is_etched_under_the_16_pixel_image_row(qt_app, style):
+    bar = QToolBar()
+    bar.setStyle(style)
+    bar.setToolButtonStyle(Qt.ToolButtonTextUnderIcon)
+    blank = QPixmap(13, 13)
+    blank.fill(Qt.transparent)
+    bar.addAction(QIcon(blank), "Next").setEnabled(False)
+    bar.setGeometry(0, 0, 200, 30)
+    bar.show()
+    button = bar.findChildren(QToolButton)[-1]
+    button.setGeometry(0, 0, 38, 30)
+    option = QStyleOptionToolButton()
+    button.initStyleOption(option)
+    option.palette = luna_style.luna_palette()
+    option.palette.setCurrentColorGroup(QPalette.Disabled)
+    image = painted_at_scale(1.25, 38, 30, lambda p: style.drawControl(QStyle.CE_ToolButtonLabel, option, p, button))
+    ink = {
+        hex_at(image, x, y): y
+        for y in range(image.height())
+        for x in range(image.width())
+        if hex_at(image, x, y) != WINDOW_FACE
+    }
+
+    assert {"colours": sorted(ink), "below the image row": min(ink.values()) >= 17} == {
+        "colours": ["#ACA899", "#FFFFFF"],
+        "below the image row": True,
+    }
 
 
 def test_combo_box_has_blue_drop_button_in_its_right_17_pixels(style):

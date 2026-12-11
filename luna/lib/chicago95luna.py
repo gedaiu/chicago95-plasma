@@ -42,6 +42,7 @@ from PySide6.QtSvg import QSvgRenderer
 from PySide6.QtWidgets import (
     QApplication,
     QFrame,
+    QLineEdit,
     QProxyStyle,
     QStyle,
     QStyleOptionButton,
@@ -136,8 +137,16 @@ TAB_120_STRIP_ROWS = 23
 TAB_120_SPREAD = 2
 TAB_120_END_ROOM = 2
 TAB_BASE_OVERLAP = 1
-METRICS_120 = {QStyle.PM_TabBarTabHSpace: 9, QStyle.PM_TabBarTabVSpace: 6, QStyle.PM_TreeViewIndentation: 15}
+METRICS_120 = {
+    QStyle.PM_TabBarTabHSpace: 9,
+    QStyle.PM_TabBarTabVSpace: 6,
+    QStyle.PM_TreeViewIndentation: 15,
+    QStyle.PM_ToolBarFrameWidth: 0,
+    QStyle.PM_ToolBarItemMargin: 0,
+}
 TREE_120_ROW_HEIGHT = 15
+# A Luna toolbar button fills its bar, so its caption row starts two device rows further down it than a classic one.
+TOOL_120_CAPTION_TOP = 19
 TREE_120_TEXT_GAP = 3
 TAB_PAGE_FILL = ("#FCFCFE", "#F4F3EE")
 # Where the page's fill leaves its top colour and where it reaches its bottom one, by scale: XP's tab body reaches
@@ -164,6 +173,7 @@ HEADER_120_SEPARATOR = ("#C7C5B2", "#FFFFFF")
 HEADER_120_LABEL_SHIFT = (8, 1)
 
 DISABLED_TEXT = "#A1A192"
+BUTTON_SHADOW = "#ACA899"
 
 ARROWS = {
     "combo": ["###...###", ".###.###.", "..#####..", "...###...", "....#...."],
@@ -188,7 +198,7 @@ def luna_palette():
         QPalette.Light: "#FFFFFF",
         QPalette.Midlight: "#F1EFE2",
         QPalette.Mid: FIELD_BORDER,
-        QPalette.Dark: BUTTON_BORDER,
+        QPalette.Dark: BUTTON_SHADOW,
         QPalette.Shadow: "#000000",
         QPalette.ToolTipBase: "#FFFFE1",
         QPalette.ToolTipText: "#000000",
@@ -409,9 +419,17 @@ def paint_push_button(painter, option, halo=None):
     painter.restore()
 
 
-def paint_field_frame(painter, rect, option):
+def field_border(painter, option):
+    """XP greys the border of a disabled edit control at 96 DPI only: at 120 DPI it stays blue."""
     enabled = bool(option.state & QStyle.State_Enabled)
-    stroke_rect(painter, rect, FIELD_BORDER if enabled else FIELD_BORDER_DISABLED)
+    return FIELD_BORDER if enabled or painter.device().devicePixelRatioF() == 1.25 else FIELD_BORDER_DISABLED
+
+
+def paint_field_frame(painter, rect, option):
+    colour = field_border(painter, option)
+    painter.save()
+    stroke_rect(painter, window_cells(painter, rect), colour)
+    painter.restore()
 
 
 def paint_line_edit_panel(painter, option):
@@ -419,6 +437,13 @@ def paint_line_edit_panel(painter, option):
     painter.fillRect(option.rect, option.palette.brush(QPalette.Base if editable else QPalette.Window))
     if getattr(option, "lineWidth", 1) > 0:
         paint_field_frame(painter, option.rect, option)
+
+
+def field_font_families(families, scale):
+    """XP links Tahoma into a field for glyphs its font lacks: the password bullet is one."""
+    from chicago95ui import XP_FIELD_LINKED_FAMILY_120
+
+    return [*families, XP_FIELD_LINKED_FAMILY_120] if scale == 1.25 else families
 
 
 def field_text_rect(rect, scale):
@@ -500,17 +525,22 @@ def checkbox_120_image(state, selection):
     return image
 
 
+def indicator_120_cells(painter, option):
+    """The 16 device pixels of a 120-DPI indicator, at the leading edge of its box and a row under its middle."""
+    transform = painter.deviceTransform()
+    bounds = transform.mapRect(QRectF(option.rect))
+    left = floor(bounds.right() + 0.5) - 16 if option.direction == Qt.RightToLeft else floor(bounds.left() + 0.5)
+    top = floor(bounds.center().y() - 8 + 1 + bool(getattr(option, "text", "")))
+    return transform.inverted()[0].mapRect(QRectF(left, top, 16, 16))
+
+
 def paint_check_box(painter, option):
     if abs(painter.device().devicePixelRatioF() - 1.25) < 0.001:
         selection = (
             "mixed" if option.state & QStyle.State_NoChange else "on" if option.state & QStyle.State_On else "off"
         )
-        transform = painter.deviceTransform()
-        bounds = transform.mapRect(QRectF(option.rect))
-        left = floor(bounds.right() + 0.5) - 16 if option.direction == Qt.RightToLeft else floor(bounds.left() + 0.5)
-        top = floor(bounds.center().y() - 8 + 1 + bool(getattr(option, "text", "")))
-        rect = transform.inverted()[0].mapRect(QRectF(left, top, 16, 16))
-        painter.drawImage(rect, checkbox_120_image(indicator_state(option), selection))
+        image = checkbox_120_image(indicator_state(option), selection)
+        painter.drawImage(indicator_120_cells(painter, option), image)
         return
     box = indicator_box(option.rect)
     border, mark = indicator_colours(option)
@@ -543,9 +573,26 @@ def radio_face_renderer(size, state):
     return QSvgRenderer(radio_face_svg(size, state, size).encode())
 
 
+@lru_cache(maxsize=10)
+def radio_120_image(state, checked):
+    from chicago95lunamarks import radio_120_face_svg, radio_120_mark_svg
+
+    image = QImage(16, 16, QImage.Format_ARGB32_Premultiplied)
+    image.fill(Qt.transparent)
+    painter = QPainter(image)
+    for svg in [radio_120_face_svg(state), *([radio_120_mark_svg(state)] if checked else [])]:
+        QSvgRenderer(svg.encode()).render(painter)
+    painter.end()
+    return image
+
+
 def paint_radio_button(painter, option):
     from chicago95lunamarks import RADIO_DISABLED, RADIO_GLOSS, RADIO_RADIUS, native_size
 
+    if abs(painter.device().devicePixelRatioF() - 1.25) < 0.001:
+        image = radio_120_image(indicator_state(option), bool(option.state & QStyle.State_On))
+        painter.drawImage(indicator_120_cells(painter, option), image)
+        return
     painter.save()
     # Round the painted face to the display grid before the SVG draws its
     # border. At 120 DPI a 13-unit allocation contains a 16-pixel radio.
@@ -726,8 +773,20 @@ def layout_scale(widget):
 
 def metric_at(metric, scale):
     """XP's 120-DPI tab is 24 device rows high and narrower than a scaled 96-DPI one, and its tree indents by 19
-    device pixels."""
-    return (METRICS_120 if scale == 1.25 else PIXEL_METRICS)[metric]
+    device pixels. Its toolbar keeps its buttons against its edges; Fusion's own margins stay at other scales."""
+    return (METRICS_120 if scale == 1.25 else PIXEL_METRICS).get(metric)
+
+
+def tool_button_size(base, captioned_at_120_dpi):
+    """A Win32 toolbar pads a captioned button four pixels less than Fusion does, and XP's 120-DPI captions are
+    laid out on that tighter row."""
+    return QSize(base.width() - 4, base.height()) if captioned_at_120_dpi else base
+
+
+def captioned_at_120_dpi(option, widget, scale):
+    from chicago95ui import captioned_toolbar_button
+
+    return scale == 1.25 and captioned_toolbar_button(option, widget)
 
 
 def tree_row_size(base, scale):
@@ -1278,6 +1337,10 @@ class LunaStyle(QProxyStyle):
         return luna_palette()
 
     def polish(self, subject):
+        if isinstance(subject, QLineEdit):
+            font = subject.font()
+            font.setFamilies(field_font_families(font.families(), layout_scale(subject)))
+            subject.setFont(font)
         if not isinstance(subject, QApplication):
             return super().polish(subject)
         subject.setPalette(luna_palette())
@@ -1286,8 +1349,9 @@ class LunaStyle(QProxyStyle):
     def pixelMetric(self, metric, option=None, widget=None):
         if metric == QStyle.PM_MenuHMargin and widget is not None and widget.property("lunaStartMenuCascade"):
             return 4
-        if metric in METRICS_120 and widget is not None:
-            return metric_at(metric, layout_scale(widget))
+        scaled = metric_at(metric, layout_scale(widget)) if metric in METRICS_120 and widget is not None else None
+        if scaled is not None:
+            return scaled
         if metric in PIXEL_METRICS:
             return PIXEL_METRICS[metric]
         return super().pixelMetric(metric, option, widget)
@@ -1349,6 +1413,14 @@ class LunaStyle(QProxyStyle):
                 QPalette.ButtonText,
             )
             painter.restore()
+            return
+        if element == QStyle.CE_ToolButtonLabel and captioned_at_120_dpi(
+            option, widget, painter.deviceTransform().m11()
+        ):
+            from chicago95ui import paint_toolbar_caption_120, paint_toolbar_image
+
+            paint_toolbar_image(self, painter, option, option.rect)
+            paint_toolbar_caption_120(painter, option, option.rect, widget, TOOL_120_CAPTION_TOP)
             return
         if element == QStyle.CE_CheckBoxLabel:
             transform = painter.deviceTransform()
@@ -1518,6 +1590,9 @@ class LunaStyle(QProxyStyle):
             QStyle.CT_ComboBox: lambda: QSize(base.width(), max(base.height(), FIELD_HEIGHT)),
             QStyle.CT_SpinBox: lambda: QSize(base.width(), max(base.height(), FIELD_HEIGHT)),
             QStyle.CT_PushButton: lambda: push_button_size(option, base),
+            QStyle.CT_ToolButton: lambda: tool_button_size(
+                base, captioned_at_120_dpi(option, widget, layout_scale(widget) if widget else 1)
+            ),
         }
         return adjusters.get(contents_type, lambda: base)()
 

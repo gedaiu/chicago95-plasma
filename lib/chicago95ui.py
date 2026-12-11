@@ -1151,6 +1151,48 @@ def native_toolbar_caption_left_120(button, metrics, to_device):
     return row_left + sum(widths[:-1]) + (widths[-1] - advances[-1]) // 2
 
 
+def captioned_toolbar_button(option, widget):
+    """A toolbar button that shows its caption under its image, as a Win32 toolbar with text labels does."""
+    return (
+        widget is not None
+        and isinstance(widget.parentWidget(), QToolBar)
+        and option.toolButtonStyle == Qt.ToolButtonTextUnderIcon
+        and option.arrowType == Qt.NoArrow
+        and not option.icon.isNull()
+        and bool(option.text)
+    )
+
+
+def paint_toolbar_image(style, painter, option, rect):
+    enabled = bool(option.state & QStyle.State_Enabled)
+    hovered = QIcon.Mode.Active if option.state & QStyle.State_MouseOver else QIcon.Mode.Normal
+    state = QIcon.State.On if option.state & QStyle.State_On else QIcon.State.Off
+    pixmap = option.icon.pixmap(
+        option.iconSize, painter.device().devicePixelRatioF(), hovered if enabled else QIcon.Mode.Disabled, state
+    )
+    image_row = QRect(rect.left(), rect.top() + 1, rect.width(), option.iconSize.height())
+    style.drawItemPixmap(painter, image_row, Qt.AlignCenter, pixmap)
+
+
+def paint_toolbar_caption_120(painter, option, rect, button, top=TOOLBAR_CAPTION_TOP_120):
+    """A toolbar button's caption where Windows puts it at 120 DPI: Qt's logical row lands it five pixels low."""
+    to_device = painter.deviceTransform()
+    area_left = floor(to_device.map(QPointF(rect.left(), 0)).x() + 0.5)
+    begin_device_pixel_paint(painter, rect)
+    painter.setFont(device_grid_font(painter.font(), 1.25))
+    metrics = painter.fontMetrics()
+    caption = option.text.replace("&", "")
+    left = native_toolbar_caption_left_120(button, metrics, to_device) - area_left
+    baseline = top + metrics.ascent()
+    enabled = option.state & QStyle.State_Enabled
+    if not enabled:
+        painter.setPen(option.palette.light().color())
+        painter.drawText(left + 1, baseline + 1, caption)
+    painter.setPen((option.palette.buttonText() if enabled else option.palette.dark()).color())
+    painter.drawText(left, baseline, caption)
+    painter.restore()
+
+
 # Device pixels Windows leaves on each side of a menu bar title at 120 DPI.
 MENU_TITLE_PADDING_120 = 8
 
@@ -1710,17 +1752,10 @@ class ClassicStyle(QProxyStyle):
                     self.pixelMetric(QStyle.PM_ButtonShiftHorizontal, option, widget),
                     self.pixelMetric(QStyle.PM_ButtonShiftVertical, option, widget),
                 )
-            icon = QRect(rect.left(), rect.top() + 1, rect.width(), option.iconSize.height())
+            paint_toolbar_image(self, painter, option, rect)
             enabled = bool(option.state & QStyle.State_Enabled)
-            if enabled:
-                mode = QIcon.Mode.Active if option.state & QStyle.State_MouseOver else QIcon.Mode.Normal
-            else:
-                mode = QIcon.Mode.Disabled
-            state = QIcon.State.On if option.state & QStyle.State_On else QIcon.State.Off
-            pixmap = option.icon.pixmap(option.iconSize, painter.device().devicePixelRatioF(), mode, state)
-            self.drawItemPixmap(painter, icon, Qt.AlignCenter, pixmap)
             if self.at_classic_120_dpi(painter):
-                self.draw_toolbar_caption_120(option, painter, rect, widget)
+                paint_toolbar_caption_120(painter, option, rect, widget)
                 return
             label = rect.adjusted(3, option.iconSize.height() + 2, -3, 0)
             label.setHeight(option.fontMetrics.height())
@@ -1909,34 +1944,8 @@ class ClassicStyle(QProxyStyle):
             return
         super().drawControl(element, option, painter, widget)
 
-    def draw_toolbar_caption_120(self, option, painter, rect, button):
-        """A toolbar button's caption where Windows puts it at 120 DPI: Qt's logical row lands it five pixels low."""
-        to_device = painter.deviceTransform()
-        area_left = floor(to_device.map(QPointF(rect.left(), 0)).x() + 0.5)
-        begin_device_pixel_paint(painter, rect)
-        painter.setFont(device_grid_font(painter.font(), 1.25))
-        metrics = painter.fontMetrics()
-        caption = option.text.replace("&", "")
-        left = native_toolbar_caption_left_120(button, metrics, to_device) - area_left
-        baseline = TOOLBAR_CAPTION_TOP_120 + metrics.ascent()
-        if not option.state & QStyle.State_Enabled:
-            painter.setPen(option.palette.light().color())
-            painter.drawText(left + 1, baseline + 1, caption)
-        enabled = option.state & QStyle.State_Enabled
-        painter.setPen((option.palette.buttonText() if enabled else option.palette.dark()).color())
-        painter.drawText(left, baseline, caption)
-        painter.restore()
-
     def win95_toolbar_label(self, option, widget):
-        return (
-            self.look in CLASSIC_LOOKS
-            and widget is not None
-            and isinstance(widget.parentWidget(), QToolBar)
-            and option.toolButtonStyle == Qt.ToolButtonTextUnderIcon
-            and option.arrowType == Qt.NoArrow
-            and not option.icon.isNull()
-            and bool(option.text)
-        )
+        return self.look in CLASSIC_LOOKS and captioned_toolbar_button(option, widget)
 
     def draw_horizontal_header_120(self, element, option, painter, widget):
         rect = begin_device_pixel_paint(painter, option.rect)
