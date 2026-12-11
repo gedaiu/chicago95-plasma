@@ -34,7 +34,7 @@ if AERO_CAPTION_CROPS:
     from aero.gtk.caption import FACE_HEIGHT, GTK4_CAPTION_TOP, MAXIMIZED_CAPTION_TOP, caption_widths
 elif CLASSIC_CAPTION_CROPS:
     sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
-    from lib.gtk_header import CAPTION_H, CAPTION_H_120, CAPTION_W, CLOSE_OFFSET_120, GTK3_MINIMIZE_GUTTER
+    from lib.gtk_header import CAPTION_H, CAPTION_H_120, CAPTION_W, DEVICE_FACE_TOP_120, GTK3_MINIMIZE_GUTTER
 elif LUNA_CAPTION_CROPS:
     sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "luna/aurorae"))
     from make_luna_aurorae import BUTTON as LUNA_CAPTION_SIZE
@@ -536,11 +536,9 @@ def gtk_caption_regions(header, root, label, scale, origin):
                 left += GTK3_MINIMIZE_GUTTER * scale
             if V4 and AERO_CAPTION_CROPS and label == "caption restore" and kind == "maximize":
                 left = (x + width) * scale - image_width * scale
-            if V4 and top_left and kind == "close":
-                # The CSS offset snaps the opaque face to the output grid.
-                # GTK's reported allocation still includes the fractional margin.
-                left = math.floor(left + CLOSE_OFFSET_120 * scale + 1e-8)
             vertical_inset = 0 if top_left else (height - image_height) / 2
+            if V4 and top_left:
+                vertical_inset = DEVICE_FACE_TOP_120 / scale
             if V4 and AERO_CAPTION_CROPS:
                 vertical_inset = GTK4_CAPTION_TOP
             if AERO_CAPTION_CROPS and label == "caption restore":
@@ -624,7 +622,7 @@ def main():
             # A solid marker ties the widget crop coordinates to the on-screen
             # frame. Each state has its own color so a delayed capture cannot
             # mistake the previous window for the current one.
-            box.set_size_request(360, 140)
+            box.set_size_request(361, 140)
             box.get_style_context().add_class("capture-marker")
             provider = Gtk.CssProvider()
             colour = "#{:02x}{:02x}{:02x}".format(*caption_marker(position))

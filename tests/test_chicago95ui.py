@@ -293,3 +293,76 @@ def test_a_field_outside_xp_at_120_dpi_keeps_its_own_family(qt_app, look, dpi):
     field.setFont(QFont("Chicago95 Windows 98 120 DPI"))
     style.polish(field)
     assert field.font().families() == ["Chicago95 Windows 98 120 DPI"]
+
+
+@pytest.mark.parametrize(("scale", "device_rows"), [(1.25, 0.5), (1, 0)])
+def test_a_classic_line_edit_panel_leaves_half_a_device_row_on_its_painter_only_at_120_dpi(qt_app, scale, device_rows):
+    import chicago95ui
+    from PySide6.QtCore import QRect
+    from PySide6.QtGui import QImage, QPainter
+    from PySide6.QtWidgets import QLineEdit, QStyle, QStyleOptionFrame
+
+    style = chicago95ui.ClassicStyle("windows")
+    style.look, style.caption_dpi = "1998", "120"
+    option = QStyleOptionFrame()
+    option.rect, option.lineWidth, option.state = QRect(0, 0, 40, 24), 1, QStyle.State_Enabled
+    image = QImage(50, 30, QImage.Format_RGB32)
+    image.setDevicePixelRatio(scale)
+    painter = QPainter(image)
+    style.drawPrimitive(QStyle.PE_PanelLineEdit, option, painter, QLineEdit())
+    shift = painter.deviceTransform()
+    painter.end()
+    assert (shift.dx(), shift.dy()) == (0, device_rows)
+
+
+def test_the_frameless_line_edit_of_a_spin_box_keeps_its_painter_where_it_was(qt_app):
+    import chicago95ui
+    from PySide6.QtGui import QImage, QPainter
+    from PySide6.QtWidgets import QLineEdit, QSpinBox
+
+    image = QImage(50, 30, QImage.Format_RGB32)
+    image.setDevicePixelRatio(1.25)
+    painter = QPainter(image)
+    spin_box = QSpinBox()
+    chicago95ui.lower_line_edit_text(painter, spin_box.findChild(QLineEdit))
+    shift = painter.deviceTransform()
+    painter.end()
+    assert (shift.dx(), shift.dy()) == (0, 0)
+
+
+def test_a_classic_list_at_120_dpi_starts_its_text_one_pixel_before_the_96_dpi_text(qt_app):
+    import chicago95ui
+    from PySide6.QtCore import QRect
+    from PySide6.QtWidgets import QListWidget, QStyle, QStyleOptionViewItem
+
+    style = chicago95ui.ClassicStyle("windows")
+    style.look = "1998"
+    option = QStyleOptionViewItem()
+    option.rect, option.text, option.features = QRect(0, 0, 120, 13), "Selected", QStyleOptionViewItem.HasDisplay
+    lefts = {}
+    for dpi in ("96", "120"):
+        style.caption_dpi = dpi
+        lefts[dpi] = style.subElementRect(QStyle.SE_ItemViewItemText, option, QListWidget()).left()
+    assert lefts["120"] - lefts["96"] == -1
+
+
+def test_a_classic_list_row_at_120_dpi_is_filled_from_the_device_row_half_a_row_above_its_logical_top(qt_app):
+    import chicago95ui
+    from PySide6.QtCore import QRect
+    from PySide6.QtGui import QColor, QImage, QPainter, QPalette
+    from PySide6.QtWidgets import QListWidget, QStyle, QStyleOptionViewItem
+
+    style = chicago95ui.ClassicStyle("windows")
+    style.look, style.caption_dpi = "1998", "120"
+    option = QStyleOptionViewItem()
+    option.rect = QRect(0, 2, 16, 13)
+    option.state = QStyle.State_Enabled | QStyle.State_Selected | QStyle.State_Active
+    option.showDecorationSelected = True
+    option.palette.setColor(QPalette.Highlight, QColor("#000080"))
+    image = QImage(20, 25, QImage.Format_RGB32)
+    image.setDevicePixelRatio(1.25)
+    image.fill(QColor("#ffffff"))
+    painter = QPainter(image)
+    style.drawPrimitive(QStyle.PE_PanelItemViewItem, option, painter, QListWidget())
+    painter.end()
+    assert [image.pixelColor(5, row).name() for row in (1, 2, 17, 18)] == ["#ffffff", "#000080", "#000080", "#ffffff"]

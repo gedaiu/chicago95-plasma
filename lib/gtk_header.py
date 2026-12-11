@@ -47,8 +47,8 @@ CAPTION_ASSET_URL = re.compile(r'url\("caption/(\w+)-(normal|pressed|disabled)\.
 CLOSE_GAP = 2
 # Room to paint the left bevel without shifting the 16px face or its glyph.
 GTK3_MINIMIZE_GUTTER = 1
-# Native GTK 4 Close offset used to locate the face in compositor captures.
-CLOSE_OFFSET_120 = 0.4
+# Device pixels between a GTK 4 caption button's top and its face at 120 DPI.
+DEVICE_FACE_TOP_120 = 2
 STRIP = "toolbarview > .top-bar headerbar:not(.default-decoration)"
 TITLE_H = 18
 # The toolbar starts 2px under the strip; the title and the buttons are lifted from its row by the same amount.

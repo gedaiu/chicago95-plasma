@@ -33,7 +33,16 @@ from plasma_session import (
     show,
     work_folder,
 )
-from reference import REFERENCES, bounding_box, qimage_to_pil, render_start_menu, rgb555, rgb565, theme_references
+from reference import (
+    REFERENCES,
+    bounding_box,
+    qimage_to_pil,
+    render_start_menu,
+    rgb555,
+    rgb565,
+    sixteen_colours,
+    theme_references,
+)
 from report import RETIRED_CASES
 from showcase import start_menus, themed
 from test_caption_states_reference import (
@@ -372,9 +381,17 @@ def kwin_maximized_window(theme, look, width, height, aero_scale=1):
     return model
 
 
+def classic_120_face_origin(frame_top, frame_right, index):
+    """Device pixels of a classic frame at 120 DPI: the 21-pixel faces end six pixels inside the right edge,
+    Close after its two-pixel gap, and start six rows down."""
+    faces_to_the_right = 2 - index
+    close_gap = 2 * (index < 2)
+    return frame_right - 6 - 21 * (faces_to_the_right + 1) - close_gap, frame_top + 6
+
+
 def kwin_face(capture, theme, look, scale, state, index):
     def pixel(position):
-        return math.floor(position * scale + 0.5)
+        return math.floor(round(position * scale, 6) + 0.5)
 
     directory, disabled, bounds = capture
     suffix = f"-{index}" if state in ("hover", "pressed", "cancelled") or state.startswith("disabled-") else ""
@@ -431,10 +448,13 @@ def kwin_face(capture, theme, look, scale, state, index):
             x = pixel(left) + pixel(rect.left())
             y = pixel(top) + pixel(rect.top())
             if look in CLASSIC:
-                x += 3 if index == 2 else 0
-                y += 1
+                # A maximized row has no title edges: its faces end at the screen edge, under one clear row.
+                frame_top, frame_right = (
+                    (-5, screen.width + 6) if state == "restore" else (pixel(top), math.floor(right * scale))
+                )
+                x, y = classic_120_face_origin(frame_top, frame_right, index)
                 face = screen.crop((x, y, x + 20, y + 18))
-                return rgb565(face) if look in ("2000", "2001") else face
+                return rgb565(face) if look in ("2000", "2001") else sixteen_colours(face)
             return screen.crop((x, y, x + math.ceil(rect.width() * scale), y + math.ceil(rect.height() * scale)))
     if look in CLASSIC:
         rect.adjust(2 if index == 2 else 0, 1, 0, -1)
@@ -1008,6 +1028,8 @@ def test_caption_matches_windows_pixels(theme, renderer, state, index, svg_theme
         actual = gtk_face(live_gtk(look, scale, component) / f"{component}-gtk-{version}", state, index)
         if look in ("2000", "2001"):
             actual = rgb565(actual)
+        if look in ("1995", "1998"):
+            actual = sixteen_colours(actual)
     directory = visual_output / theme / "caption" / renderer / state / button
     exact(expected, actual, directory, visible_pixels(look, state, expected.size), scale=scale)
 

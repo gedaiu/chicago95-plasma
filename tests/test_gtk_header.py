@@ -97,7 +97,7 @@ def test_120_dpi_caption_assets_fit_each_toolkits_rendering_grid(tmp_path, colou
     cell = rule_body(gtk4, "headerbar windowcontrols.end > button")
     assert "min-width: 17px;" in cell
     assert "background-size: 16.8px 15.2px;" in cell
-    assert "background-position: 0 1.6px;" in cell
+    assert f"background-position: 0 {gtk_header.DEVICE_FACE_TOP_120 / 1.25:g}px;" in cell
     assert "transform: translate(" not in gtk3
 
 

@@ -8,6 +8,7 @@ from PIL import Image
 from PySide6.QtCore import QPoint, QRect, QSize, Qt
 from PySide6.QtGui import QColor, QIcon, QImage, QPainter, QPalette, QPixmap
 from PySide6.QtWidgets import (
+    QLineEdit,
     QListWidget,
     QPlainTextEdit,
     QProgressBar,
@@ -276,6 +277,24 @@ def test_line_edit_border_at_a_fractional_120_dpi_origin_is_one_device_pixel_on_
         "left to right": [WINDOW_FACE, "#7F9DB9", "#FFFFFF", "#FFFFFF", "#7F9DB9", WINDOW_FACE],
         "top to bottom": [WINDOW_FACE, "#7F9DB9", "#FFFFFF", "#FFFFFF", "#7F9DB9", WINDOW_FACE],
     }
+
+
+@pytest.mark.parametrize(("scale", "device_rows"), [(1.25, 0.5), (1, 0)])
+def test_line_edit_panel_leaves_half_a_device_row_on_its_painter_only_at_120_dpi(style, scale, device_rows):
+    option = QStyleOptionFrame()
+    option.rect = QRect(0, 0, 40, 24)
+    option.state = QStyle.State_Enabled
+    option.lineWidth = 1
+    option.palette = luna_style.luna_palette()
+    shifts = []
+
+    def paint(painter):
+        style.drawPrimitive(QStyle.PE_PanelLineEdit, option, painter, QLineEdit())
+        shifts.append((painter.deviceTransform().dx(), painter.deviceTransform().dy()))
+
+    painted_at_scale(scale, 40, 24, paint)
+
+    assert shifts == [(0, device_rows)]
 
 
 @pytest.mark.parametrize(

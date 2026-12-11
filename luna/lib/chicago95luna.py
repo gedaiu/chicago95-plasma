@@ -1376,6 +1376,10 @@ class LunaStyle(QProxyStyle):
         if painter_for is None:
             return super().drawPrimitive(element, option, painter, widget)
         painter_for(painter, option)
+        if element == QStyle.PE_PanelLineEdit:
+            from chicago95ui import lower_line_edit_text
+
+            lower_line_edit_text(painter, widget)
 
     def styleHint(self, hint, option=None, widget=None, return_data=None):
         if hint == QStyle.SH_ItemView_ShowDecorationSelected and isinstance(widget, QTreeView):

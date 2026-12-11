@@ -1278,6 +1278,14 @@ def begin_tree_device_paint_120(painter, tree, look):
     painter.scale(1 / to_device.m11(), 1 / to_device.m22())
 
 
+def lower_line_edit_text(painter, widget):
+    """QLineEdit draws its text with the painter its panel was drawn with. At 120 DPI the native text row of a
+    framed field lies between two logical rows, so the half device row that reaches it is left on the painter."""
+    scale = painter.deviceTransform().m11()
+    if isinstance(widget, QLineEdit) and widget.hasFrame() and scale == 1.25:
+        painter.translate(0, 0.5 / scale)
+
+
 def begin_device_pixel_paint(painter, rect):
     """Paint on the real device grid, anchored to a snapped rectangle."""
     transform = painter.deviceTransform()
@@ -2274,6 +2282,13 @@ class ClassicStyle(QProxyStyle):
             super().drawPrimitive(element, item, painter, widget)
             painter.fillRect(self.win95_tree_caption_rect(option, widget), option.palette.highlight())
             return
+        if element == QStyle.PE_PanelItemViewItem and self.list_at_120_dpi(widget) and self.at_classic_120_dpi(painter):
+            # Windows starts a list row on the device row after its two-pixel frame, Qt half a row later.
+            painter.save()
+            painter.translate(0, -0.5 / 1.25)
+            super().drawPrimitive(element, option, painter, widget)
+            painter.restore()
+            return
         if self.look in CLASSIC_LOOKS and element == QStyle.PE_FrameStatusBarItem:
             rect = option.rect.adjusted(0, 0, 0, 1)
             bar = widget.parentWidget() if widget is not None else None
@@ -2312,6 +2327,7 @@ class ClassicStyle(QProxyStyle):
             editable = bool(option.state & QStyle.State_Enabled) and not option.state & QStyle.State_ReadOnly
             self.paint_device_input_well(painter, rect, option.palette, editable)
             painter.restore()
+            lower_line_edit_text(painter, widget)
             return
         if element == QStyle.PE_PanelLineEdit and option.state & QStyle.State_ReadOnly:
             field = QStyleOptionFrame(option)
@@ -2693,6 +2709,10 @@ class ClassicStyle(QProxyStyle):
     def tree_at_120_dpi(self, widget):
         nt_or_98 = self.look in CLASSIC_LOOKS and self.look != "1995" and self.caption_dpi == "120"
         return nt_or_98 and isinstance(widget, QTreeView) and widget.rootIsDecorated()
+
+    def list_at_120_dpi(self, widget):
+        nt_or_98 = self.look in CLASSIC_LOOKS and self.look != "1995" and self.caption_dpi == "120"
+        return nt_or_98 and isinstance(widget, QListView) and not is_drop_down_list(widget)
 
     def plain_tree_label_at_120_dpi(self, option, painter, widget):
         """A first-column tree item that is only text: the part Windows' device layout is measured for."""
@@ -3712,6 +3732,8 @@ class ClassicStyle(QProxyStyle):
             # At this backing-store phase one logical row already covers the two-pixel frame.
             first_row_height = floor((origin + 1) * 1.25 + 0.5) - floor(origin * 1.25 + 0.5)
             return rect.adjusted(0, -int(first_row_height == 2), 0, 0)
+        if element == QStyle.SE_ItemViewItemText and self.list_at_120_dpi(widget):
+            rect.translate(1 if option.direction == Qt.RightToLeft else -1, 0)
         if self.look == "1995" and element == QStyle.SE_ItemViewItemText and not is_drop_down_list(widget):
             leading = -1 if option.direction == Qt.RightToLeft else 1
             if isinstance(widget, QListView):
