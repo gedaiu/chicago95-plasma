@@ -622,7 +622,7 @@ def main():
             # A solid marker ties the widget crop coordinates to the on-screen
             # frame. Each state has its own color so a delayed capture cannot
             # mistake the previous window for the current one.
-            box.set_size_request(361, 140)
+            box.set_size_request(360, 140)
             box.get_style_context().add_class("capture-marker")
             provider = Gtk.CssProvider()
             colour = "#{:02x}{:02x}{:02x}".format(*caption_marker(position))
