@@ -73,9 +73,13 @@ put_file() { # put_file <source> <destination>
 put_tree() { # put_tree <source dir> <destination dir>
   local source="$1" dest="$2" file
   backup "$dest"
-  run rm -rf "$dest"
+  # Copied beside the old tree and swapped in, so KDE never sees an installed icon theme missing mid-copy.
+  run rm -rf "$dest.new" "$dest.old"
   run mkdir -p "$(dirname "$dest")"
-  run cp -r "$source" "$dest"
+  run cp -r "$source" "$dest.new"
+  [ -e "$dest" ] && run mv "$dest" "$dest.old"
+  run mv "$dest.new" "$dest"
+  run rm -rf "$dest.old"
   record "$dest"
   while IFS= read -r file; do show_copy "$file" "$dest/${file#"$source"/}"; done < <(find "$source" -type f | sort)
 }

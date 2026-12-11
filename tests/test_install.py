@@ -3372,3 +3372,22 @@ def test_classic_120dpi_trackbar_assets_follow_renderer(tmp_path):
     run_bash_with_steps(tmp_path, "SETUP_LOOK=1998 SETUP_DPI=96 import_gtk_progress Chicago95")
     assert "slider-vertical%402.svg" not in gtk3.read_text()
     assert "padding: 0 7px 3px;\n  min-height: 22px" not in gtk4.read_text()
+
+
+def test_replacing_an_installed_tree_keeps_its_index_readable_while_the_new_copy_is_written(tmp_path):
+    (tmp_path / "new").mkdir()
+    (tmp_path / "new/index.theme").write_text("new\n")
+    (tmp_path / "SE98").mkdir()
+    (tmp_path / "SE98/index.theme").write_text("old\n")
+
+    lines = run_bash_with_steps(
+        tmp_path,
+        f"""
+        SETUP_LOG={tmp_path}/log
+        cp() {{ [ "$1" = -r ] && cat {tmp_path}/SE98/index.theme; command cp "$@"; }}
+        put_tree {tmp_path}/new {tmp_path}/SE98
+        cat {tmp_path}/SE98/index.theme
+        """,
+    )
+
+    assert lines == ["old", "new"]

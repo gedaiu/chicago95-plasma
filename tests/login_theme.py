@@ -64,10 +64,23 @@ def login_view(
         context_objects["sddm"].loginFailed.emit()
     QTimer.singleShot(300, app.quit)
     app.exec()
+    wait_for_still_frame(app, view)
     try:
         yield view
     finally:
         view.close()
+
+
+def wait_for_still_frame(app, view, attempts=20):
+    """Late in a long test process the 120ms fades start after the fixed wait, so wait for two equal frames."""
+    previous = view.grabWindow()
+    for _ in range(attempts):
+        QTimer.singleShot(100, app.quit)
+        app.exec()
+        current = view.grabWindow()
+        if current == previous:
+            return
+        previous = current
 
 
 def render_login(app, folder, **options):
