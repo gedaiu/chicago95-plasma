@@ -320,8 +320,20 @@ def svg_bytes(source, shaded=False, preserve_bounds=True):
     return ET.tostring(root)
 
 
+def menu_bar_item_insets(source):
+    before, heading, rest = source.partition(b"[MenuBarItem]\n")
+    if not heading:
+        return source
+    section, separator, after = rest.partition(b"\n[")
+    section = re.sub(rb"(?m)^(text\.margin\.(?:left|right))=4$", rb"\1=0", section)
+    return before + heading + section + separator + after
+
+
 def kvantum_config(source):
-    """Fit the imported Aero combo box to the native font and border insets."""
+    """Set native Aero control insets and palette roles."""
+    source = menu_bar_item_insets(source)
+    source = source.replace(b"\nwindow.color=#f4f4f6\n", b"\nwindow.color=#f0f0f0\n")
+    source = re.sub(rb"(?m)^((?:inactive\.)?highlight\.text\.color)=black$", rb"\1=#ffffff", source)
     before, heading, rest = source.partition(b"[ComboBox]\n")
     if not heading:
         raise ValueError("The upstream Kvantum config needs a ComboBox section")

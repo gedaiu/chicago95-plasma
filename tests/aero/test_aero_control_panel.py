@@ -78,9 +78,9 @@ def test_control_panel_and_taskbar_against_windows_7(tmp_path, scale):
             region = (left, 145, left + 125, 177)
             assert heading_origin(home.crop(region)) == pytest.approx(heading_origin(native_home.crop(region)), abs=5)
 
-    sheet = render("taskbar", ["--page", "taskbar"])
-    assert sheet.size == (round(398 * scale), round(424 * scale))
-    sheet = sheet.resize((398, 424), Image.Resampling.LANCZOS)
+    device_sheet = render("taskbar", ["--page", "taskbar"])
+    assert device_sheet.size == (round(398 * scale), round(424 * scale))
+    sheet = device_sheet.resize((398, 424), Image.Resampling.LANCZOS)
     original = screenshot("win7-taskbar-sheet-chrome")
     # Compare both bands and locate the long top outlines of all three action buttons.
     for top, source_y in ((0, 0), (392, 32)):
@@ -88,25 +88,23 @@ def test_control_panel_and_taskbar_against_windows_7(tmp_path, scale):
         expected = np.asarray(original.crop((0, source_y, 398, source_y + 32)))
         assert np.abs(actual - expected).mean() < 32
 
-    def action_centres(band):
-        for row in np.asarray(band.convert("L"))[:9]:
+    def action_centres(band, band_scale=1):
+        for row in np.asarray(band.convert("L"))[: round(9 * band_scale)]:
             edges = np.diff(np.pad((row < 205).astype(int), 1))
             centres = [
-                (a + b) / 2
+                (a + b) / 2 / band_scale
                 for a, b in zip(np.flatnonzero(edges == 1), np.flatnonzero(edges == -1), strict=True)
-                if 60 <= b - a <= 80
+                if 60 * band_scale <= b - a <= 80 * band_scale
             ]
             if len(centres) == 3:
                 return centres
         pytest.fail("missing OK, Cancel or Apply outline")
 
-    assert action_centres(sheet.crop((0, 392, 398, 424))) == pytest.approx(
-        action_centres(original.crop((0, 32, 398, 64))), abs=3
-    )
+    # A disabled outline is one device pixel wide, so it is located before the sheet is scaled down.
+    ours = action_centres(device_sheet.crop((0, round(392 * scale), device_sheet.width, device_sheet.height)), scale)
+    assert ours == pytest.approx(action_centres(original.crop((0, 32, 398, 64))), abs=3)
     native_sheet = screenshot("win7-sp1-aero-taskbar-properties")
-    assert action_centres(sheet.crop((0, 392, 398, 424))) == pytest.approx(
-        action_centres(native_sheet.crop((0, 392, 398, 424))), abs=3
-    )
+    assert ours == pytest.approx(action_centres(native_sheet.crop((0, 392, 398, 424))), abs=3)
 
 
 def test_aero_search_navigation_and_taskbar_sheet(qt_app, tmp_path, monkeypatch):

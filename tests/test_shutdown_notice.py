@@ -134,8 +134,12 @@ def test_dismissing_the_notice_keeps_the_pending_restart(shutdown, stack, announ
 def end_session_on(shutdown, qt_app, bus_address):
     ran = []
     connection = dbus.bus.BusConnection(bus_address, mainloop=DBusGMainLoop())
-    QTimer.singleShot(3000, qt_app.quit)
+    stalled_session_limit = QTimer(singleShot=True, interval=3000)
+    stalled_session_limit.timeout.connect(qt_app.quit)
+    stalled_session_limit.start()
     result = shutdown.end_session(qt_app, connection, shutdown.LOG_OFF, LOOK, lambda: ran.append("logout"), 0)
+    # Left armed, the limit would end the event loop of whichever later test happens to be running.
+    stalled_session_limit.stop()
     connection.close()
     return result, ran
 

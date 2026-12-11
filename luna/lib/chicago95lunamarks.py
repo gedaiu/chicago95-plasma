@@ -319,9 +319,9 @@ def scrollbar_120_stepper_svg(horizontal, forward, state, *, include_arrow=True,
 
 def scrollbar_120_ridges(left, top):
     """Four light ridges of a vertical thumb, each with a dark one a pixel down and to the right."""
-    light = "".join(f"M{left} {top + row}h6v1h-6z" for row in range(0, 8, 2))
-    dark = "".join(f"M{left + 1} {top + row}h6v1h-6z" for row in range(1, 8, 2))
-    return f'<path d="{light}" fill="#eef4fe"/><path d="{dark}" fill="#8cb1fe"/>'
+    light = f"M{left} {top}h6v7h-6" + "v-1h1v-1h-1" * 3 + "z"
+    dark = "".join(f"M{left + 1} {top + row + 0.5}h6" for row in range(1, 8, 2))
+    return f'<path d="{light}" fill="#eef4fe"/><path d="{dark}" stroke="#8cb1fe"/>'
 
 
 def scrollbar_120_thumb_svg(length, horizontal, state, *, include_grip=True, gtk3_2x=False):

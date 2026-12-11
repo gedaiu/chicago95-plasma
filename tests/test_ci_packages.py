@@ -23,7 +23,7 @@ def modules_imported_while_collecting(test_module):
 
 def test_every_package_a_test_module_imports_while_collecting_is_one_ci_installs():
     ours = {path.stem for path in REPO.rglob("*.py") if "node_modules" not in path.parts}
-    ours |= {folder.name for folder in (REPO / "tests").iterdir() if folder.is_dir()}
+    ours |= {module.parent.name for module in (REPO / "tests").rglob("*.py")}
     missing = {
         f"{test_module.relative_to(REPO)}: {module}"
         for test_module in (REPO / "tests").rglob("test_*.py")

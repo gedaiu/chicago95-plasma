@@ -639,8 +639,8 @@ def test_120dpi_horizontal_scroll_thumb_is_the_vertical_one_transposed():
 def test_120dpi_scroll_grip_is_four_light_ridges_each_with_a_dark_one_down_and_right():
     marks = generator.kvantum.marks
     assert marks.scrollbar_120_ridges(7, 5) == (
-        '<path d="M7 5h6v1h-6zM7 7h6v1h-6zM7 9h6v1h-6zM7 11h6v1h-6z" fill="#eef4fe"/>'
-        '<path d="M8 6h6v1h-6zM8 8h6v1h-6zM8 10h6v1h-6zM8 12h6v1h-6z" fill="#8cb1fe"/>'
+        '<path d="M7 5h6v7h-6v-1h1v-1h-1v-1h1v-1h-1v-1h1v-1h-1z" fill="#eef4fe"/>'
+        '<path d="M8 6.5h6M8 8.5h6M8 10.5h6M8 12.5h6" stroke="#8cb1fe"/>'
     )
     assert 'width="7" height="8" viewBox="0 0 7 8"' in marks.scrollbar_120_grip_svg(False)
     assert 'width="8" height="7" viewBox="0 0 8 7"' in marks.scrollbar_120_grip_svg(True)

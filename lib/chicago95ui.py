@@ -127,6 +127,7 @@ from PySide6.QtWidgets import (
     QAbstractItemView,
     QAbstractSpinBox,
     QApplication,
+    QCommonStyle,
     QDialog,
     QFrame,
     QHeaderView,
@@ -138,6 +139,7 @@ from PySide6.QtWidgets import (
     QProgressBar,
     QProxyStyle,
     QPushButton,
+    QSlider,
     QStatusBar,
     QStyle,
     QStyledItemDelegate,
@@ -146,6 +148,8 @@ from PySide6.QtWidgets import (
     QStyleOptionFocusRect,
     QStyleOptionFrame,
     QStyleOptionHeader,
+    QStyleOptionSlider,
+    QStyleOptionSpinBox,
     QStyleOptionViewItem,
     QTabBar,
     QTextEdit,
@@ -1298,11 +1302,449 @@ def paint_etched_separator(painter, rect, shade, highlight):
     painter.restore()
 
 
+def aero_edit_edge_colors(state):
+    if not state & QStyle.State_Enabled:
+        return ("#afafaf",) * 4
+    if state & QStyle.State_HasFocus:
+        return ("#3d7bad", "#a4c9e3", "#b7d9ed", "#b5cfe7")
+    if state & QStyle.State_MouseOver:
+        return ("#5794bf", "#b7d5ea", "#c7e2f1", "#c5daed")
+    return ("#abadb3", "#dbdfe6", "#e3e9ef", "#e2e3ea")
+
+
+def paint_aero_edit_frame(painter, option, fill=None):
+    cells = begin_device_pixel_paint(painter, option.rect)
+    painter.setRenderHint(QPainter.Antialiasing)
+    outline = QRectF(cells).adjusted(0.5, 0.5, -0.5, -0.5)
+    radius = max(0, min(1.5, outline.width() / 2, outline.height() / 2))
+    painter.setPen(Qt.NoPen)
+    painter.setBrush(Qt.white)
+    painter.drawRoundedRect(outline, radius, radius)
+    painter.setRenderHint(QPainter.Antialiasing, False)
+    painter.fillRect(cells.adjusted(2, 2, -2, -2), option.palette.base() if fill is None else fill)
+    painter.setBrush(Qt.NoBrush)
+    painter.translate(outline.topLeft())
+    for length, color in zip((outline.width(), outline.height()) * 2, aero_edit_edge_colors(option.state), strict=True):
+        painter.setPen(QPen(QColor(color), 1, Qt.SolidLine, Qt.FlatCap))
+        painter.setRenderHint(QPainter.Antialiasing, False)
+        painter.drawLine(QPointF(radius, 0), QPointF(length - radius, 0))
+        corner = QPainterPath(QPointF(length - radius, 0))
+        corner.quadTo(length, 0, length, radius)
+        painter.setRenderHint(QPainter.Antialiasing)
+        painter.drawPath(corner)
+        painter.translate(length, 0)
+        painter.rotate(90)
+    painter.restore()
+
+
+AERO_SILVER_RIM = ("#fcfcfc", "#f3f3f3")
+AERO_SILVER_FACE = ("#f2f2f2", "#ebebeb", "#dddddd", "#cfcfcf")
+AERO_DISABLED_BORDER, AERO_DISABLED_RIM, AERO_DISABLED_FACE = "#adb2b5", "#fcfcfc", "#f4f4f4"
+
+
+def aero_surface_gradient(bounds, stops):
+    gradient = QLinearGradient(0, bounds.top() + 0.5, 0, bounds.top() + bounds.height() - 0.5)
+    gradient.setStops([(position, QColor(color)) for position, color in stops])
+    return gradient
+
+
+def aero_progress_face_stops(stops):
+    from itertools import groupby
+
+    interior = stops[1:-1]
+    first, last = interior[0][0], interior[-1][0]
+    # Repeated theme stops describe the boundary between the two reflected surfaces.
+    offsets_by_count = {1: (0,), 2: (-0.02, 0.02)}
+    for at, group in groupby(interior, key=lambda stop: stop[0]):
+        colors = tuple(color for _, color in group)
+        center = (at - first) / (last - first)
+        yield from zip((center + offset for offset in offsets_by_count[len(colors)]), colors, strict=True)
+
+
+def paint_aero_progress_layer(painter, bounds, stops, shade, edge):
+    if bounds.isEmpty():
+        return
+    path = QPainterPath()
+    path.addRoundedRect(bounds, 2, 2)
+    rim = ((0, stops[0][1]), (1, stops[-1][1]))
+    painter.fillPath(path, aero_surface_gradient(bounds, rim))
+    painter.save()
+    painter.setClipPath(path, Qt.IntersectClip)
+    face = bounds.adjusted(0, 1, 0, -1)
+    painter.fillRect(face, aero_surface_gradient(face, aero_progress_face_stops(stops)))
+    cap = min(shade[0], bounds.width() / 2)
+    opacity = [(position, QColor.fromRgbF(0, 0, 0, alpha)) for position, alpha in shade[1]]
+    ends = ((bounds.left(), 1), (bounds.right(), -1))
+    painter.save()
+    painter.setCompositionMode(QPainter.CompositionMode_Overlay)
+    for start, direction in ends:
+        shadow = QLinearGradient(start, 0, start + direction * cap, 0)
+        shadow.setStops(opacity)
+        end = QRectF(min(start, start + direction * cap), bounds.top(), cap, bounds.height())
+        painter.fillRect(end, shadow)
+    painter.restore()
+    edge_gradient = aero_surface_gradient(bounds, edge)
+    for start in (bounds.left(), bounds.right() - 1):
+        painter.fillRect(QRectF(start, bounds.top(), 1, bounds.height()), edge_gradient)
+    painter.restore()
+
+
+def paint_aero_progress(painter, width, height, fraction, inverted, horizontal):
+    from aero_progress import (
+        FILL,
+        FILL_EDGE,
+        FILL_SHADE,
+        FRAME,
+        TROUGH,
+        TROUGH_EDGE,
+        TROUGH_SHADE,
+        VERTICAL_FILL,
+        VERTICAL_TROUGH,
+    )
+
+    frame = QRectF(0, 0, width, height)
+    painter.setRenderHint(QPainter.Antialiasing)
+    painter.setBrush(aero_surface_gradient(frame, FRAME))
+    painter.setPen(Qt.NoPen)
+    painter.drawRoundedRect(frame, 3, 3)
+    trough = frame.adjusted(1, 1, -1, -1)
+    paint_aero_progress_layer(painter, trough, TROUGH if horizontal else VERTICAL_TROUGH, TROUGH_SHADE, TROUGH_EDGE)
+    span = round(trough.width() * max(0, min(1, fraction)))
+    fill = QRectF(trough)
+    fill.setWidth(span)
+    if inverted:
+        fill.moveRight(trough.right())
+    paint_aero_progress_layer(painter, fill, FILL if horizontal else VERTICAL_FILL, FILL_SHADE, FILL_EDGE)
+
+
+def paint_aero_menu_bar(painter, bar, area):
+    painter.save()
+    painter.setClipRect(area, Qt.IntersectClip)
+    bounds = begin_device_pixel_paint(painter, bar.rect())
+    face = bounds.adjusted(0, 0, 0, -1)
+    stops = (
+        (0, "#fefeff"),
+        (0.30, "#e5eaf5"),
+        (1 / 3, "#d3daed"),
+        (0.48, "#d3daed"),
+        (1, "#e1e6f6"),
+    )
+    painter.fillRect(face, aero_surface_gradient(face, stops))
+    painter.setPen(QColor(255, 255, 255, 128))
+    painter.drawLine(face.topLeft(), face.bottomLeft())
+    painter.drawLine(face.topRight(), face.bottomRight())
+    painter.setPen(QColor("#b6bccc"))
+    painter.drawLine(bounds.bottomLeft(), bounds.bottomRight())
+    painter.restore()
+    painter.restore()
+
+
+def aero_button_colors(option):
+    if not option.state & QStyle.State_Enabled:
+        return AERO_DISABLED_BORDER, (AERO_DISABLED_RIM,) * 2, (AERO_DISABLED_FACE,) * 4
+    if option.state & (QStyle.State_Sunken | QStyle.State_On):
+        return "#2c628b", ("#9eb0ba", "#68b3db"), ("#e5f4fc", "#c4e5f6", "#98d1ef", "#6db6dd")
+    if option.state & QStyle.State_MouseOver:
+        return "#3c7fb1", ("#fafdfe", "#e8f5fc"), ("#eaf6fd", "#d9f0fc", "#bee6fd", "#a7d9f5")
+    if option.features & QStyleOptionButton.DefaultButton:
+        return "#3c7fb1", ("#40d7fc", "#35cef4"), ("#f0f3f5", "#e9eef1", "#d7e1e7", "#c8d5dd")
+    return "#707070", AERO_SILVER_RIM, AERO_SILVER_FACE
+
+
+def paint_aero_button_bevel(painter, option, *, inset=True):
+    scale = painter.deviceTransform().m11()
+    stroke = max(1, round(scale / 1.5))
+    margin = stroke if inset else 0
+    outer = QRectF(begin_device_pixel_paint(painter, option.rect)).adjusted(margin, margin, -margin, -margin)
+    rim = outer.adjusted(stroke, stroke, -stroke, -stroke)
+    face = rim.adjusted(stroke, stroke, -stroke, -stroke)
+    border_color, rim_colors, face_colors = aero_button_colors(option)
+    rim_gradient = aero_surface_gradient(rim, ((0, rim_colors[0]), (1, rim_colors[1])))
+    layers = [(outer, 2 * scale, QColor(border_color)), (rim, scale, rim_gradient)]
+    if (
+        option.features & QStyleOptionButton.DefaultButton
+        and option.state & QStyle.State_Enabled
+        and not option.state & (QStyle.State_MouseOver | QStyle.State_Sunken | QStyle.State_On)
+    ):
+        halo = aero_surface_gradient(face, ((0, "#d2eef6"), (1, "#b0d1dc")))
+        layers.append((face, scale, halo))
+        face = face.adjusted(stroke, stroke, -stroke, -stroke)
+    pressed = option.state & (QStyle.State_Sunken | QStyle.State_On)
+    shift = min(0.25, stroke / max(1, face.height() - 1))
+    center = 0.5 + shift if pressed else 0.5 - shift
+    positions = (0, center - 0.03, center + 0.03, 1)
+    layers.append((face, scale / 2, aero_surface_gradient(face, zip(positions, face_colors, strict=True))))
+    painter.setRenderHint(QPainter.Antialiasing)
+    painter.setPen(Qt.NoPen)
+    for bounds, radius, brush in layers:
+        painter.setBrush(brush)
+        painter.drawRoundedRect(bounds, radius, radius)
+    painter.restore()
+
+
+def aero_slider_rect(option, part):
+    horizontal = option.orientation == Qt.Horizontal
+    size = option.rect.size() if horizontal else option.rect.size().transposed()
+    inset = min(7, size.width() // 2)
+    span = size.width() - 2 * inset
+    width = min(10, span)
+    height = min(19, size.height())
+    top = min(1, size.height() - height)
+    travel = QStyle.sliderPositionFromValue(
+        option.minimum, option.maximum, option.sliderPosition, span - width, option.upsideDown
+    )
+    rect = QRect(inset + travel, top, width, height)
+    if part == QStyle.SC_SliderGroove:
+        depth = min(4, height)
+        rect = QRect(inset, top + (height - depth) // 2, span, depth)
+    if not horizontal:
+        rect = QRect(rect.top(), rect.left(), rect.height(), rect.width())
+    return rect.translated(option.rect.topLeft())
+
+
+def paint_disabled_aero_slider_handle(painter, rect, orientation):
+    bounds = begin_device_pixel_paint(painter, rect)
+    size = bounds.size()
+    if orientation == Qt.Vertical:
+        painter.setTransform(QTransform(0, 1, 1, 0, 0, 0), True)
+        size.transpose()
+    outline = QRectF(0, 0, size.width(), size.height()).adjusted(1.5, 1.5, -1.5, -1.5)
+    tip_depth = min(outline.width() / 2, outline.height() / 2)
+    shoulder = outline.bottom() - tip_depth
+    shape = QPolygonF(
+        [
+            outline.topLeft(),
+            outline.topRight(),
+            QPointF(outline.right(), shoulder),
+            QPointF(outline.center().x(), outline.bottom()),
+            QPointF(outline.left(), shoulder),
+        ]
+    )
+    painter.setRenderHint(QPainter.Antialiasing)
+    painter.setBrush(QColor(AERO_DISABLED_FACE))
+    for thickness, color in ((3, AERO_DISABLED_BORDER), (1, AERO_DISABLED_RIM)):
+        painter.setPen(QPen(QColor(color), thickness, Qt.SolidLine, Qt.RoundCap, Qt.RoundJoin))
+        painter.drawPolygon(shape)
+    painter.restore()
+
+
+def aero_down_arrow(half_width):
+    return QPolygonF(
+        [QPointF(-half_width, -half_width / 2), QPointF(half_width, -half_width / 2), QPointF(0, half_width / 2)]
+    )
+
+
+def paint_aero_spin_arrow(painter, rect, down, enabled):
+    painter.fillRect(rect, QColor("#abadb3" if enabled else "#bfbfbf"))
+    rim = rect.adjusted(1, 1, -1, -1)
+    painter.fillRect(rim, QColor("#eeeeee"))
+    if enabled:
+        paint_aero_silver_face(painter, rim, (0, 0.45, 0.55, 1))
+    half_width = min(rect.width() / 4, rect.height() / 3)
+    painter.save()
+    painter.translate(QRectF(rect).center())
+    painter.scale(1, 1 if down else -1)
+    ink = QLinearGradient(0, -half_width / 2, 0, half_width / 2)
+    ink.setColorAt(0, QColor("#323232" if enabled else "#c3c3c5"))
+    ink.setColorAt(1, QColor("#010101" if enabled else "#80838a"))
+    painter.setRenderHint(QPainter.Antialiasing)
+    painter.setBrush(ink)
+    painter.setPen(Qt.NoPen)
+    painter.drawPolygon(aero_down_arrow(half_width))
+    painter.restore()
+
+
+def paint_aero_branch(painter, option):
+    scale = painter.deviceTransform().m11()
+    bounds = begin_device_pixel_paint(painter, option.rect)
+    center = QPoint(bounds.width() // 2, bounds.height() // 2)
+    item = bool(option.state & QStyle.State_Item)
+    children = bool(option.state & QStyle.State_Children)
+    painter.setPen(QPen(QColor("#6d6d6d"), 1, Qt.DotLine, Qt.FlatCap))
+    if item and (not children or option.rect.top() > 0):
+        painter.drawLine(center.x(), 0, center.x(), center.y())
+    if option.state & QStyle.State_Sibling:
+        top = center.y() if item else 0
+        painter.drawLine(center.x(), top, center.x(), bounds.bottom())
+    if item:
+        end = bounds.left() if option.direction == Qt.RightToLeft else bounds.right()
+        painter.drawLine(center, QPoint(end, center.y()))
+    if not children:
+        painter.restore()
+        return
+    radius = min(round(4 * scale), bounds.width() // 2, bounds.height() // 2)
+    box = QRect(center.x() - radius, center.y() - radius, 2 * radius + 1, 2 * radius + 1)
+    painter.setRenderHint(QPainter.Antialiasing)
+    painter.setPen(QColor("#919191"))
+    painter.setBrush(aero_surface_gradient(box, ((0, "#fcfcfc"), (0.45, "#fbfcfc"), (1, "#e3e3e3"))))
+    painter.drawRoundedRect(QRectF(box).adjusted(0.5, 0.5, -0.5, -0.5), 1, 1)
+    painter.setRenderHint(QPainter.Antialiasing, False)
+    painter.setPen(QColor("#4b63a7"))
+    arm = max(0, radius - round(scale))
+    painter.drawLine(center - QPoint(arm, 0), center + QPoint(arm, 0))
+    if not option.state & QStyle.State_Open:
+        painter.drawLine(center - QPoint(0, arm), center + QPoint(0, arm))
+    painter.restore()
+
+
+def paint_aero_silver_face(painter, rim, positions, bottom_inset=1):
+    painter.fillRect(rim, aero_surface_gradient(rim, zip((0, 1), AERO_SILVER_RIM, strict=True)))
+    face = rim.adjusted(1, 1, -1, -bottom_inset)
+    painter.fillRect(face, aero_surface_gradient(face, zip(positions, AERO_SILVER_FACE, strict=True)))
+
+
+def paint_aero_scroll_arrow(painter, area, direction, enabled, active, state):
+    from aero_scrollbar import arrow_svg
+    from PySide6.QtSvg import QSvgRenderer
+
+    size = min(12, area.width(), area.height())
+    if size <= 0:
+        return
+    if direction == "left" and enabled:
+        painter.fillRect(area, QColor(0, 0, 0, 4))
+    if direction in ("right", "down"):
+        extent = QRectF(area)
+        end = extent.topRight() if direction == "right" else extent.bottomLeft()
+        shine = QLinearGradient(extent.topLeft(), end)
+        shine.setColorAt(0, Qt.transparent)
+        shine.setColorAt(0.66, QColor(255, 255, 255, 12))
+        shine.setColorAt(1, QColor(255, 255, 255, 96))
+        painter.fillRect(extent, shine)
+    if active:
+        painter.fillRect(area, QColor("#b8d5eb" if state & QStyle.State_Sunken else "#dcebf6"))
+    glyph = QRectF(0, 0, size, size)
+    glyph.moveCenter(QRectF(area).center())
+    QSvgRenderer(arrow_svg(direction, not enabled).encode()).render(painter, glyph)
+
+
+def paint_aero_tab_shape(painter, option):
+    inset = max(1, round(painter.deviceTransform().m11()))
+    bounds = begin_device_pixel_paint(painter, option.rect)
+    if option.state & QStyle.State_Selected:
+        painter.fillRect(bounds, QColor("#898c95"))
+        painter.fillRect(bounds.adjusted(1, 1, -1, 0), option.palette.base())
+        painter.restore()
+        return
+    first = option.position in (option.TabPosition.Beginning, option.TabPosition.OnlyOneTab)
+    shape = bounds.adjusted(inset if first else 0, inset, 0, 0)
+    shape = QStyle.visualRect(option.direction, bounds, shape)
+    painter.fillRect(shape, QColor("#898c95"))
+    paint_aero_silver_face(painter, shape.adjusted(1, 1, -1, 0), (0, 1 / 3, 0.40, 1), bottom_inset=0)
+    painter.restore()
+
+
+def paint_aero_header(element, option, painter):
+    bevel = max(1, round(painter.deviceTransform().m22()))
+    bounds = begin_device_pixel_paint(painter, option.rect)
+    face = bounds.adjusted(0, 0, 0, -bevel)
+    gloss = ((0, "#ffffff"), (0.36, "#ffffff"), (0.40, "#f7f8fa"), (0.52, "#f7f8fa"), (1, "#f1f2f4"))
+    painter.fillRect(bounds, QColor("#fbfbfb"))
+    painter.fillRect(face, aero_surface_gradient(face, gloss))
+    if element == QStyle.CE_HeaderSection:
+        side = bounds.left() if option.direction == Qt.RightToLeft else bounds.right()
+        painter.setPen(QColor("#f2f2f2"))
+        painter.drawLine(side, face.top(), side, face.bottom())
+    painter.setPen(QColor("#d5d5d5"))
+    painter.drawLine(bounds.left(), face.bottom() + 1, bounds.right(), face.bottom() + 1)
+    painter.restore()
+
+
+def selected_aero_list_row(widget, option):
+    return (
+        isinstance(widget, QListView)
+        and widget.viewMode() == QListView.ListMode
+        and bool(option.state & QStyle.State_Selected)
+    )
+
+
+def single_line_aero_item(option):
+    extra_content = (
+        QStyleOptionViewItem.HasCheckIndicator | QStyleOptionViewItem.HasDecoration | QStyleOptionViewItem.WrapText
+    )
+    return bool(
+        option.features & QStyleOptionViewItem.HasDisplay
+        and not option.features & extra_content
+        and option.text.splitlines() == [option.text]
+    )
+
+
 class AeroDeviceStyle(QProxyStyle):
-    """Keep the active style's controls, but paint etched lines on the device grid."""
+    """Aero control geometry and device-aligned painting over the active Qt style."""
+
+    def polish(self, target):
+        result = super().polish(target)
+        if isinstance(target, (QPlainTextEdit, QTextEdit)):
+            trim_document_margin(target, 0)
+            palette = target.palette()
+            palette.setColor(QPalette.Disabled, QPalette.Base, QColor("#f0f0f0"))
+            palette.setColor(QPalette.Disabled, QPalette.Text, QColor("#6d6d6d"))
+            target.setPalette(palette)
+        return result
+
+    def subElementRect(self, element, option, widget=None):
+        if element == QStyle.SE_LineEditContents and isinstance(widget, QLineEdit) and widget.hasFrame():
+            field = option.rect.adjusted(0, 2, 0, -2)
+            margins = widget.textMargins()
+            line_height = option.fontMetrics.height() + 1 + margins.top() + margins.bottom()
+            field.setHeight(max(0, min(field.height(), line_height)))
+            return field
+        return super().subElementRect(element, option, widget)
+
+    def sizeFromContents(self, contents, option, size, widget=None):
+        if (
+            contents == QStyle.CT_ToolButton
+            and option.toolButtonStyle == Qt.ToolButtonTextUnderIcon
+            and isinstance(widget, QToolButton)
+            and isinstance(widget.parentWidget(), QToolBar)
+            and not widget.menu()
+        ):
+            return size
+        if contents == QStyle.CT_TabBarTab and option.shape == QTabBar.RoundedNorth:
+            return size
+        hint = super().sizeFromContents(contents, option, size, widget)
+        if (
+            contents == QStyle.CT_ItemViewItem
+            and isinstance(widget, (QTreeView, QListView))
+            and single_line_aero_item(option)
+        ):
+            hint.setHeight(max(size.height(), option.fontMetrics.height()))
+        if (
+            contents == QStyle.CT_HeaderSection
+            and option.orientation == Qt.Horizontal
+            and option.icon.isNull()
+            and option.sortIndicator == QStyleOptionHeader.None_
+        ):
+            hint.setHeight(max(size.height(), option.fontMetrics.height() + 2))
+        return hint
 
     def pixelMetric(self, metric, option=None, widget=None):
-        if isinstance(widget, QToolBar) and metric in (QStyle.PM_ToolBarFrameWidth, QStyle.PM_ToolBarItemMargin):
+        if metric == QStyle.PM_TreeViewIndentation and isinstance(widget, QTreeView):
+            return 14
+        if (
+            metric == QStyle.PM_TabBarTabHSpace
+            and isinstance(widget, QTabBar)
+            and widget.shape() == QTabBar.RoundedNorth
+        ):
+            return 8
+        if (
+            metric == QStyle.PM_TabBarTabVSpace
+            and isinstance(widget, QTabBar)
+            and widget.shape() == QTabBar.RoundedNorth
+        ):
+            return 2
+        if (
+            metric == QStyle.PM_DefaultFrameWidth
+            and isinstance(widget, QAbstractItemView)
+            and widget.frameShape() == QFrame.StyledPanel
+        ):
+            return 1
+        if metric == QStyle.PM_DefaultFrameWidth and isinstance(widget, (QPlainTextEdit, QTextEdit)):
+            return 2
+        if isinstance(widget, QToolBar) and metric in (
+            QStyle.PM_ToolBarFrameWidth,
+            QStyle.PM_ToolBarItemMargin,
+            QStyle.PM_ToolBarItemSpacing,
+        ):
             return 0
         if widget is not None and abs(widget.devicePixelRatioF() - 1.5) < 0.001:
             if metric == QStyle.PM_ScrollBarExtent:
@@ -1316,6 +1758,26 @@ class AeroDeviceStyle(QProxyStyle):
         return widget is not None and abs(widget.devicePixelRatioF() - 1.5) < 0.001
 
     def subControlRect(self, control, option, part, widget=None):
+        if control == QStyle.CC_ComboBox and part == QStyle.SC_ComboBoxArrow and not option.editable:
+            extent = min(option.rect.width(), self.pixelMetric(QStyle.PM_ScrollBarExtent, option, widget))
+            arrow = QRect(option.rect)
+            arrow.setLeft(arrow.right() + 1 - extent)
+            return QStyle.visualRect(option.direction, option.rect, arrow)
+        if (
+            control == QStyle.CC_GroupBox
+            and part == QStyle.SC_GroupBoxLabel
+            and not option.subControls & QStyle.SC_GroupBoxCheckBox
+            and option.textAlignment & Qt.AlignLeft
+        ):
+            label = super().subControlRect(control, option, part, widget)
+            label.moveLeft(option.rect.left() + 6)
+            return QStyle.visualRect(option.direction, option.rect, label)
+        if (
+            control == QStyle.CC_Slider
+            and option.tickPosition == QSlider.NoTicks
+            and part in (QStyle.SC_SliderHandle, QStyle.SC_SliderGroove)
+        ):
+            return aero_slider_rect(option, part)
         if control != QStyle.CC_ScrollBar or not self.native_scrollbar_geometry(widget):
             return super().subControlRect(control, option, part, widget)
         from aero_scrollbar import scrollbar_parts
@@ -1343,6 +1805,9 @@ class AeroDeviceStyle(QProxyStyle):
         return rect.translated(option.rect.topLeft())
 
     def hitTestComplexControl(self, control, option, position, widget=None):
+        if control == QStyle.CC_Slider and option.tickPosition == QSlider.NoTicks and option.rect.contains(position):
+            handle = aero_slider_rect(option, QStyle.SC_SliderHandle)
+            return QStyle.SC_SliderHandle if handle.contains(position) else QStyle.SC_SliderGroove
         if control == QStyle.CC_ScrollBar and self.native_scrollbar_geometry(widget):
             for part in (
                 QStyle.SC_ScrollBarSubLine,
@@ -1356,10 +1821,117 @@ class AeroDeviceStyle(QProxyStyle):
             return QStyle.SC_None
         return super().hitTestComplexControl(control, option, position, widget)
 
+    def draw_plain_slider(self, option, painter, widget):
+        if option.subControls & QStyle.SC_SliderGroove:
+            bounds = begin_device_pixel_paint(painter, aero_slider_rect(option, QStyle.SC_SliderGroove))
+            painter.fillRect(bounds, QColor("#fcfcfc"))
+            painter.fillRect(bounds.adjusted(0, 0, -1, -1), QColor("#b0b0b0"))
+            painter.fillRect(bounds.adjusted(1, 1, -1, -1), QColor("#e7eaea"))
+            painter.restore()
+        if not option.subControls & QStyle.SC_SliderHandle:
+            return
+        target = aero_slider_rect(option, QStyle.SC_SliderHandle)
+        if not option.state & QStyle.State_Enabled:
+            return paint_disabled_aero_slider_handle(painter, target, option.orientation)
+        handle = QStyleOptionSlider(option)
+        handle.subControls = QStyle.SC_SliderHandle
+        if self.baseStyle().objectName().lower() == "fusion":
+            return super().drawComplexControl(QStyle.CC_Slider, handle, painter, widget)
+        original = self.baseStyle().subControlRect(QStyle.CC_Slider, option, QStyle.SC_SliderHandle, widget)
+        if original.isEmpty() or target.isEmpty():
+            return
+        painter.save()
+        painter.translate(target.topLeft())
+        painter.scale(target.width() / original.width(), target.height() / original.height())
+        painter.translate(-original.topLeft())
+        super().drawComplexControl(QStyle.CC_Slider, handle, painter, widget)
+        painter.restore()
+
+    def draw_framed_spin_box(self, option, painter, widget):
+        control = QStyle.CC_SpinBox
+        fill = option.palette.base() if option.state & QStyle.State_Enabled else option.palette.window()
+        paint_aero_edit_frame(painter, option, fill)
+        if option.buttonSymbols == QAbstractSpinBox.UpDownArrows and not option.state & (
+            QStyle.State_MouseOver | QStyle.State_Sunken
+        ):
+            return self.draw_aero_spin_buttons(option, painter, widget)
+        buttons = QStyleOptionSpinBox(option)
+        buttons.subControls &= QStyle.SC_SpinBoxUp | QStyle.SC_SpinBoxDown
+        buttons.frame = False
+        button_region = QRegion(self.subControlRect(control, option, QStyle.SC_SpinBoxUp, widget))
+        button_region |= self.subControlRect(control, option, QStyle.SC_SpinBoxDown, widget)
+        painter.save()
+        painter.setClipRegion(button_region, Qt.IntersectClip)
+        super().drawComplexControl(control, buttons, painter, widget)
+        painter.restore()
+
+    def draw_aero_spin_buttons(self, option, painter, widget):
+        up = self.subControlRect(QStyle.CC_SpinBox, option, QStyle.SC_SpinBoxUp, widget)
+        button_width = round(up.width() * painter.deviceTransform().m11())
+        bounds = begin_device_pixel_paint(painter, option.rect)
+        column = QRect(bounds.width() - button_width - 3, 0, button_width + 3, bounds.height())
+        column = column.intersected(bounds)
+        buttons = QStyle.visualRect(option.direction, bounds, column.adjusted(1, 2, -2, -2))
+        painter.fillRect(QStyle.visualRect(option.direction, bounds, column), QColor("#abadb3"))
+        painter.fillRect(QStyle.visualRect(option.direction, bounds, column.adjusted(1, 1, -1, -1)), Qt.white)
+        midpoint = buttons.top() + buttons.height() // 2
+        upper = QRect(buttons.topLeft(), QPoint(buttons.right(), midpoint - 1))
+        lower = QRect(QPoint(buttons.left(), midpoint), buttons.bottomRight())
+        if option.subControls & QStyle.SC_SpinBoxUp and not upper.isEmpty():
+            paint_aero_spin_arrow(
+                painter,
+                upper,
+                down=False,
+                enabled=bool(
+                    option.stepEnabled & QAbstractSpinBox.StepUpEnabled and option.state & QStyle.State_Enabled
+                ),
+            )
+        if option.subControls & QStyle.SC_SpinBoxDown and not lower.isEmpty():
+            paint_aero_spin_arrow(
+                painter,
+                lower,
+                down=True,
+                enabled=bool(
+                    option.stepEnabled & QAbstractSpinBox.StepDownEnabled and option.state & QStyle.State_Enabled
+                ),
+            )
+        painter.restore()
+
+    def draw_aero_combo(self, option, painter, widget):
+        if option.frame and option.subControls & QStyle.SC_ComboBoxFrame:
+            button = QStyleOptionButton()
+            button.rect = option.rect
+            button.state = option.state
+            paint_aero_button_bevel(painter, button, inset=False)
+        if not option.subControls & QStyle.SC_ComboBoxArrow:
+            return
+        arrow = QRectF(self.subControlRect(QStyle.CC_ComboBox, option, QStyle.SC_ComboBoxArrow, widget))
+        half_width = min(4, arrow.width() / 2, arrow.height() / 2)
+        painter.save()
+        painter.translate(arrow.center())
+        painter.setRenderHint(QPainter.Antialiasing)
+        painter.setPen(Qt.NoPen)
+        painter.setBrush(QColor("#010101" if option.state & QStyle.State_Enabled else "#707276"))
+        painter.drawPolygon(aero_down_arrow(half_width))
+        painter.restore()
+
     def drawComplexControl(self, control, option, painter, widget=None):
+        if control == QStyle.CC_GroupBox and not option.features & QStyleOptionFrame.Flat:
+            return QCommonStyle.drawComplexControl(self, control, option, painter, widget)
+        if control == QStyle.CC_Slider and option.tickPosition == QSlider.NoTicks:
+            return self.draw_plain_slider(option, painter, widget)
+        if (
+            control == QStyle.CC_ComboBox
+            and not option.editable
+            and not option.state
+            & (QStyle.State_HasFocus | QStyle.State_MouseOver | QStyle.State_On | QStyle.State_Sunken)
+        ):
+            return self.draw_aero_combo(option, painter, widget)
+        if control == QStyle.CC_SpinBox and option.frame and option.subControls & QStyle.SC_SpinBoxFrame:
+            return self.draw_framed_spin_box(option, painter, widget)
         if control != QStyle.CC_ScrollBar or abs(painter.deviceTransform().m11() - 1.5) > 0.001:
             return super().drawComplexControl(control, option, painter, widget)
-        from aero_scrollbar import arrow_svg, thumb_svg, track_svg
+        from aero_scrollbar import thumb_svg, track_stops
         from PySide6.QtSvg import QSvgRenderer
 
         horizontal = option.orientation == Qt.Horizontal
@@ -1368,38 +1940,191 @@ class AeroDeviceStyle(QProxyStyle):
         rect = option.rect
         if rect.isEmpty():
             return
-        QSvgRenderer(track_svg(rect.width(), rect.height(), horizontal).encode()).render(painter, QRectF(rect))
+        track = begin_device_pixel_paint(painter, rect)
+        size = track.size()
+        if not horizontal:
+            painter.setTransform(QTransform(0, 1, 1, 0, 0, 0), True)
+            size.transpose()
+        surface = QRect(QPoint(), size)
+        light, shadow, middle, _, reflection, rim = (color for _, color in track_stops(horizontal))
+        outer = ((0, light), (1, rim if horizontal else "#eaeaea"))
+        painter.fillRect(surface, aero_surface_gradient(surface, outer))
+        interior = surface.adjusted(0, 1, 0, -1)
+        stops = ((0, shadow), (0.13, middle), (0.9, middle), (1, reflection if horizontal else "#f2f2f2"))
+        painter.fillRect(interior, aero_surface_gradient(interior, stops))
+        painter.restore()
         if enabled and option.state & QStyle.State_Sunken:
-            for page in (QStyle.SC_ScrollBarSubPage, QStyle.SC_ScrollBarAddPage):
-                if option.activeSubControls & page:
-                    painter.fillRect(self.subControlRect(control, option, page, widget), QColor("#d8d8d8"))
+            pages = (QStyle.SC_ScrollBarSubPage, QStyle.SC_ScrollBarAddPage)
+            for page in (part for part in pages if option.activeSubControls & part):
+                painter.fillRect(self.subControlRect(control, option, page, widget), QColor("#d8d8d8"))
         reverse = option.upsideDown != (horizontal and option.direction == Qt.RightToLeft)
         directions = ("left", "right") if horizontal else ("up", "down")
         if reverse:
             directions = directions[::-1]
-        for part, direction in zip((QStyle.SC_ScrollBarSubLine, QStyle.SC_ScrollBarAddLine), directions, strict=True):
-            if not option.subControls & part:
-                continue
+        arrows = zip((QStyle.SC_ScrollBarSubLine, QStyle.SC_ScrollBarAddLine), directions, strict=True)
+        visible = ((part, direction) for part, direction in arrows if option.subControls & part)
+        for part, direction in visible:
             area = self.subControlRect(control, option, part, widget)
-            if enabled and option.activeSubControls & part and option.state & QStyle.State_MouseOver:
-                painter.fillRect(area, QColor("#b8d5eb" if option.state & QStyle.State_Sunken else "#dcebf6"))
-            size = min(12, area.width(), area.height())
-            if size <= 0:
-                continue
-            glyph = QRectF(0, 0, size, size)
-            glyph.moveCenter(QRectF(area).center())
-            QSvgRenderer(arrow_svg(direction, not enabled).encode()).render(painter, glyph)
-        if enabled and option.subControls & QStyle.SC_ScrollBarSlider:
-            area = self.subControlRect(control, option, QStyle.SC_ScrollBarSlider, widget)
-            face = QRectF(area)
-            face.adjust(0, 0.67, 0, -0.67) if horizontal else face.adjust(0.67, 0, -0.67, 0)
-            state = "normal"
-            if option.activeSubControls & QStyle.SC_ScrollBarSlider and option.state & QStyle.State_MouseOver:
-                state = "pressed" if option.state & QStyle.State_Sunken else "hover"
-            if face.width() >= 4 and face.height() >= 4:
-                QSvgRenderer(thumb_svg(face.width(), face.height(), horizontal, state).encode()).render(painter, face)
+            active = enabled and option.activeSubControls & part and option.state & QStyle.State_MouseOver
+            paint_aero_scroll_arrow(painter, area, direction, enabled, active, option.state)
+        if not enabled or not option.subControls & QStyle.SC_ScrollBarSlider:
+            return
+        face = QRectF(self.subControlRect(control, option, QStyle.SC_ScrollBarSlider, widget))
+        dx, dy = (0, 0.67) if horizontal else (0.67, 0)
+        face.adjust(dx, dy, -dx, -dy)
+        if face.width() < 4 or face.height() < 4:
+            return
+        state = "normal"
+        if option.activeSubControls & QStyle.SC_ScrollBarSlider and option.state & QStyle.State_MouseOver:
+            state = "pressed" if option.state & QStyle.State_Sunken else "hover"
+        QSvgRenderer(thumb_svg(face.width(), face.height(), horizontal, state).encode()).render(painter, face)
+
+    def drawPrimitive(self, element, option, painter, widget=None):
+        if element == QStyle.PE_IndicatorBranch and isinstance(widget, QTreeView):
+            return paint_aero_branch(painter, option)
+        if element == QStyle.PE_FrameTabWidget and option.shape == QTabBar.RoundedNorth:
+            transform = painter.deviceTransform()
+            selected = transform.mapRect(QRectF(option.selectedTabRect)).toRect()
+            pane = transform.mapRect(QRectF(option.rect)).toRect()
+            bounds = begin_device_pixel_paint(painter, option.rect)
+            painter.fillRect(bounds, Qt.white)
+            painter.fillRect(bounds.adjusted(0, 0, -1, -1), QColor("#898c95"))
+            painter.fillRect(bounds.adjusted(1, 1, -2, -2), option.palette.base())
+            opening = selected.adjusted(1, 0, -1, 1).translated(-pane.topLeft())
+            seam = QRect(0, 0, bounds.width(), 1)
+            painter.fillRect(opening.intersected(seam), option.palette.base())
+            painter.restore()
+            return
+        if element == QStyle.PE_FrameGroupBox and not option.features & QStyleOptionFrame.Flat:
+            scale = painter.deviceTransform().m11()
+            bounds = QRectF(begin_device_pixel_paint(painter, option.rect)).adjusted(0.5, 1.5, -0.5, -1.5)
+            painter.setBrush(Qt.NoBrush)
+            painter.setRenderHint(QPainter.Antialiasing)
+            painter.setPen(QColor("#d5dfe5"))
+            painter.drawRoundedRect(bounds, 3 * scale, 3 * scale)
+            painter.setPen(Qt.white)
+            painter.drawRoundedRect(bounds.adjusted(1, 1, -1, 1), 3 * scale, 3 * scale)
+            painter.restore()
+            return
+        if element == QStyle.PE_PanelItemViewItem and selected_aero_list_row(widget, option):
+            painter.fillRect(option.rect, option.palette.highlight())
+            return
+        if (
+            element == QStyle.PE_FrameStatusBarItem
+            and widget is not None
+            and isinstance(widget.parentWidget(), QStatusBar)
+        ):
+            bar = widget.parentWidget()
+            frame = option.rect.intersected(bar.rect())
+            frame.setTop(bar.rect().top())
+            frame.setBottom(bar.rect().bottom())
+            bounds = begin_device_pixel_paint(painter, frame)
+            edge = bounds.left() if bar.layoutDirection() == Qt.RightToLeft else bounds.right()
+            painter.setPen(QColor("#d7d7d7"))
+            painter.drawLine(edge, bounds.top() + 2, edge, bounds.bottom() - 1)
+            painter.restore()
+            return
+        if element == QStyle.PE_PanelStatusBar:
+            bounds = begin_device_pixel_paint(painter, option.rect)
+            painter.fillRect(bounds, Qt.white)
+            painter.fillRect(bounds.adjusted(1, 2, -1, -1), QColor("#f1eded"))
+            painter.setPen(QColor("#d7d7d7"))
+            painter.drawLine(bounds.right(), bounds.top() + 2, bounds.right(), bounds.bottom() - 1)
+            painter.setPen(QColor("#919191"))
+            painter.drawLine(bounds.topLeft(), bounds.topRight())
+            painter.restore()
+            return
+        if (
+            element == QStyle.PE_PanelLineEdit
+            and isinstance(widget, QLineEdit)
+            and isinstance(widget.parentWidget(), QAbstractSpinBox)
+            and widget.parentWidget().hasFrame()
+            and not widget.hasFrame()
+        ):
+            return
+        if element == QStyle.PE_PanelLineEdit and isinstance(widget, QLineEdit) and option.lineWidth > 0:
+            fill = option.palette.window() if widget.isReadOnly() or not widget.isEnabled() else option.palette.base()
+            return paint_aero_edit_frame(painter, option, fill)
+        if (
+            element == QStyle.PE_Frame
+            and isinstance(widget, QAbstractItemView)
+            and widget.frameShape() == QFrame.StyledPanel
+        ):
+            bounds = begin_device_pixel_paint(painter, option.rect)
+            painter.fillRect(bounds, QColor("#828790"))
+            painter.fillRect(bounds.adjusted(1, 1, -1, -1), option.palette.base())
+            painter.restore()
+            return
+        if element == QStyle.PE_Frame and isinstance(widget, (QPlainTextEdit, QTextEdit)):
+            return paint_aero_edit_frame(painter, option)
+        return super().drawPrimitive(element, option, painter, widget)
 
     def drawControl(self, element, option, painter, widget=None):
+        if element == QStyle.CE_MenuBarEmptyArea and isinstance(widget, QMenuBar):
+            return paint_aero_menu_bar(painter, widget, option.rect)
+        if (
+            element == QStyle.CE_MenuBarItem
+            and isinstance(widget, QMenuBar)
+            and option.icon.isNull()
+            and not option.state & (QStyle.State_Selected | QStyle.State_Sunken)
+        ):
+            paint_aero_menu_bar(painter, widget, option.rect)
+            show_mnemonic = self.styleHint(QStyle.SH_UnderlineShortcut, option, widget)
+            mnemonic = Qt.TextShowMnemonic if show_mnemonic else Qt.TextShowMnemonic | Qt.TextHideMnemonic
+            flags = Qt.AlignCenter | mnemonic
+            return self.drawItemText(
+                painter,
+                option.rect,
+                flags,
+                option.palette,
+                bool(option.state & QStyle.State_Enabled),
+                option.text,
+                QPalette.ButtonText,
+            )
+        if (
+            element == QStyle.CE_TabBarTabShape
+            and option.shape == QTabBar.RoundedNorth
+            and not option.documentMode
+            and not option.state & QStyle.State_MouseOver
+        ):
+            return paint_aero_tab_shape(painter, option)
+        if element == QStyle.CE_Header and option.orientation == Qt.Horizontal:
+            return QCommonStyle.drawControl(self, element, option, painter, widget)
+        if (
+            element in (QStyle.CE_HeaderSection, QStyle.CE_HeaderEmptyArea)
+            and isinstance(widget, QHeaderView)
+            and widget.orientation() == Qt.Horizontal
+            and not option.state & (QStyle.State_Sunken | QStyle.State_MouseOver)
+        ):
+            return paint_aero_header(element, option, painter)
+        if (
+            element == QStyle.CE_ItemViewItem
+            and isinstance(widget, QTreeView)
+            and widget.rootIsDecorated()
+            and widget.header().count() == 1
+            and not widget.allColumnsShowFocus()
+            and not widget.hasFocus()
+            and single_line_aero_item(option)
+            and option.state & QStyle.State_Selected
+        ):
+            item = QStyleOptionViewItem(option)
+            item.state &= ~QStyle.State_Selected
+            width = min(option.rect.width(), option.fontMetrics.horizontalAdvance(option.text) + 4)
+            caption = QStyle.alignedRect(
+                option.direction, option.displayAlignment, QSize(width, option.rect.height()), option.rect
+            )
+            painter.fillRect(caption, option.palette.window())
+            return QCommonStyle.drawControl(self, element, item, painter, widget)
+        if element == QStyle.CE_ItemViewItem and selected_aero_list_row(widget, option):
+            return QCommonStyle.drawControl(self, element, option, painter, widget)
+        if element == QStyle.CE_PushButton and not option.features & (
+            QStyleOptionButton.Flat | QStyleOptionButton.HasMenu
+        ):
+            return QCommonStyle.drawControl(self, element, option, painter, widget)
+        if element == QStyle.CE_PushButtonBevel and not option.features & (
+            QStyleOptionButton.Flat | QStyleOptionButton.HasMenu
+        ):
+            return paint_aero_button_bevel(painter, option)
         if element == QStyle.CE_ToolBar:
             painter.fillRect(option.rect, option.palette.button())
             return
@@ -1408,9 +2133,6 @@ class AeroDeviceStyle(QProxyStyle):
             and option.maximum > option.minimum
             and abs(painter.deviceTransform().m11() - 1.5) < 0.001
         ):
-            from aero_progress import progress_svg
-            from PySide6.QtSvg import QSvgRenderer
-
             rect = begin_device_pixel_paint(painter, option.rect)
             horizontal = (
                 widget.orientation() == Qt.Horizontal
@@ -1427,9 +2149,7 @@ class AeroDeviceStyle(QProxyStyle):
             if horizontal and option.direction == Qt.RightToLeft:
                 inverted = not inverted
             if width > 2 and height > 2:
-                QSvgRenderer(
-                    progress_svg(width, height, fraction, inverted=inverted, vertical=not horizontal).encode()
-                ).render(painter, QRectF(0, 0, width, height))
+                paint_aero_progress(painter, width, height, fraction, inverted, horizontal)
             painter.restore()
             if option.textVisible:
                 super().drawControl(QStyle.CE_ProgressBarLabel, option, painter, widget)
