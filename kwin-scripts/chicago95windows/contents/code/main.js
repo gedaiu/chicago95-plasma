@@ -148,3 +148,62 @@ function rectangle(left, top, width, height) {
   // eslint-disable-next-line id-length -- KWin names a geometry's corner x and y
   return { x: left, y: top, width: width, height: height };
 }
+
+// A client-decorated frame's right and bottom edges reach a 125% output's device grid only every four logical pixels.
+var DEVICE_GRID_STEPS = { 1.25: 4 };
+
+if (workspace.windowAdded) {
+  workspace.windowAdded.connect(keepOnDeviceGrid);
+  workspace.windowList().forEach(keepOnDeviceGrid);
+}
+
+function keepOnDeviceGrid(window) {
+  window.frameGeometryChanged.connect(function () {
+    snapToDeviceGrid(window);
+  });
+  snapToDeviceGrid(window);
+}
+
+function snapToDeviceGrid(window) {
+  var snapped = deviceGridGeometry(window);
+  var request = snapped.width + "x" + snapped.height;
+
+  if (!snappable(window) || onGrid(window.frameGeometry, snapped) || window.deviceGridRequest === request) return;
+
+  window.deviceGridRequest = request;
+  window.frameGeometry = snapped;
+}
+
+function deviceGridGeometry(window) {
+  var step = DEVICE_GRID_STEPS[window.output.devicePixelRatio] || 1;
+  var frame = window.frameGeometry;
+
+  return rectangle(frame.x, frame.y, gridSize(frame.width, step), gridSize(frame.height, step));
+}
+
+function snappable(window) {
+  return keepsDeviceGrid() && clientDecorated(window) && window.resizeable && !beingDragged(window);
+}
+
+function keepsDeviceGrid() {
+  return typeof readConfig !== "function" || String(readConfig("DeviceGrid", "true")) !== "false";
+}
+
+function beingDragged(window) {
+  return window.move || window.resize;
+}
+
+function onGrid(frame, snapped) {
+  return frame.width === snapped.width && frame.height === snapped.height;
+}
+
+function clientDecorated(window) {
+  var frame = window.frameGeometry;
+  var client = window.clientGeometry;
+
+  return window.normalWindow && frame.width === client.width && frame.height === client.height;
+}
+
+function gridSize(extent, step) {
+  return Math.ceil(extent / step) * step;
+}

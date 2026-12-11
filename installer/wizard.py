@@ -578,7 +578,8 @@ class SetupWizard(QWizard):
         self.progress.setTextVisible(False)
         self.progress.setFixedHeight(18)
         self.progress.setStyleSheet(
-            "QProgressBar { background:palette(button); border:2px inset palette(button); }"
+            "QProgressBar { background:palette(button); border:1px solid palette(light);"
+            "border-top-color:palette(dark); border-left-color:palette(dark); padding:1px; }"
             "QProgressBar::chunk { background:palette(highlight); width:8px; margin-right:2px; }"
         )
         self.progress.hide()

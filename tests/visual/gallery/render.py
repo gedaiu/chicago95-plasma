@@ -75,7 +75,7 @@ def gtk_gallery(version):
     modern = version == 4
     look = os.environ.get("GALLERY_LOOK")
     classic = look in CLASSIC_LOOKS
-    device_grid = modern and (classic or look == "luna")
+    device_grid = modern and (classic or look in ("luna", "aero"))
     window = Gtk.Window(title="Controls")
     header = Gtk.HeaderBar()
     if look:
@@ -135,6 +135,15 @@ def gtk_gallery(version):
                 window.get_screen(), provider, Gtk.STYLE_PROVIDER_PRIORITY_USER + 1
             )
             canvas.get_style_context().add_class("gallery-stock-font")
+    if device_grid and look == "aero":
+        # The Win32 list box keeps the item height of the font it was created with, 20 pixels at 144 DPI, when
+        # the gallery sends it Segoe UI and its 24-pixel line.
+        provider = Gtk.CssProvider()
+        provider.load_from_string(
+            ".gallery-stock-items > row { min-height: 13px; }"
+            " .gallery-stock-items > row > label { margin-top: -2px; margin-bottom: -2px; }"
+        )
+        Gtk.StyleContext.add_provider_for_display(window.get_display(), provider, Gtk.STYLE_PROVIDER_PRIORITY_USER + 1)
     content = canvas
     if modern and not classic:
         # A Win32 child can exceed the requested client area without resizing
@@ -259,6 +268,8 @@ def gtk_gallery(version):
                 widget.append_page(Gtk.Box(), Gtk.Label(label=title))
         elif kind == "list":
             widget = Gtk.ListBox()
+            if modern:
+                widget.add_css_class("gallery-stock-items")
             if not modern and classic:
                 widget.get_style_context().add_class(Gtk.STYLE_CLASS_VIEW)
             row = Gtk.ListBoxRow()

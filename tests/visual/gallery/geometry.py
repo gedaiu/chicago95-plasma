@@ -102,10 +102,14 @@ def range_thumb(track, length, fraction):
     return first, first + math.floor(length + 0.5)
 
 
+# GTK measures in single precision, which leaves a fractional extent of some hundreds of pixels a few millionths short.
+MEASURED_PRECISION = 1e-3
+
+
 def whole_device_pixels(extent, scale):
-    return math.floor(extent * scale + 1e-6)
+    return math.floor(extent * scale + MEASURED_PRECISION)
 
 
 def device_overhang(extent, scale):
     """How far a box passes its last whole device pixel, in logical pixels."""
-    return extent - whole_device_pixels(extent, scale) / scale
+    return max(0, extent - whole_device_pixels(extent, scale) / scale)

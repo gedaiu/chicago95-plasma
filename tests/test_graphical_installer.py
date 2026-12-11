@@ -488,6 +488,20 @@ def test_icon_only_install_never_adds_the_rest_of_the_desktop():
     assert "--components=icons" in args and "--look=aero" not in args
 
 
+def test_half_full_progress_has_dark_top_and_left_and_white_bottom_and_right_edges(app):
+    from wizard import SetupWizard
+
+    wizard = SetupWizard()
+    bar = wizard.progress
+    bar.resize(200, bar.height())
+    bar.setValue(50)
+    image = bar.grab().toImage()
+    x, y = image.width() // 4, image.height() // 2
+
+    edges = [(x, 0), (0, y), (x, image.height() - 1), (image.width() - 1, y)]
+    assert [image.pixelColor(px, py).name() for px, py in edges] == ["#808080", "#808080", "#ffffff", "#ffffff"]
+
+
 def test_progress_only_counts_completed_backend_records(app):
     from wizard import SetupWizard
 
@@ -790,7 +804,9 @@ def test_setup_caption_matches_18px_title_and_16x14_close_face(app):
     frame.hide()
 
 
-def test_focused_next_has_black_default_border_and_inset_focus_dots(app):
+@pytest.mark.parametrize("scale", [1, 1.25, 1.5])
+def test_focused_next_has_black_default_border_and_inset_focus_dots(app, scale):
+    from PySide6.QtGui import QPixmap
     from wizard import SetupWindow, SetupWizard
 
     frame = SetupWindow(SetupWizard())
@@ -798,9 +814,12 @@ def test_focused_next_has_black_default_border_and_inset_focus_dots(app):
     button = frame.wizard.button(QWizard.NextButton)
     button.setFocus(Qt.TabFocusReason)
     app.processEvents()
-    face = button.grab().toImage()
+    pixmap = QPixmap(button.size() * scale)
+    pixmap.setDevicePixelRatio(scale)
+    button.render(pixmap)
+    face = pixmap.toImage()
     assert [face.pixelColor(10, y).name() for y in range(3)] == ["#000000", "#ffffff", "#d4d0c8"]
-    dots = [face.pixelColor(x, 4).name() for x in range(8, 24)]
+    dots = [face.pixelColor(x, round(4 * scale)).name() for x in range(8, 24)]
     assert sorted(dots[:2]) == ["#000000", "#d4d0c8"]
     assert dots == dots[:2] * 8
     frame.hide()

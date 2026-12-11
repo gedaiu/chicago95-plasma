@@ -1,5 +1,6 @@
 {
   "radio_scale": 1.25,
+  "radio_sixteen_colours": true,
   "start_menu_interaction": {"scale": 1.25},
   "start_menu_user": "Ref",
   "look": "1998",

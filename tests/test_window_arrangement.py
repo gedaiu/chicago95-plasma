@@ -136,3 +136,39 @@ def test_the_script_registers_its_five_shortcuts_under_the_names_the_taskbar_inv
         "Chicago95MinimizeAllWindows",
         "Chicago95UndoArrangement",
     ]
+
+
+GRID_WINDOW = """
+(function () {{
+    var frame = {{ x: 20, y: 16, width: {width}, height: {height} }};
+    var window = fakeWindow(0, Object.assign({{ frameGeometry: frame, clientGeometry: frame,
+        output: {{ devicePixelRatio: {scale} }}, move: false, resize: false }}, {extra}));
+    snapToDeviceGrid(window);
+    return window.frameGeometry;
+}})()
+"""
+
+
+def grid_frame(engine, width=391, height=250, scale=1.25, extra="{}", setup=""):
+    return run(engine, setup + GRID_WINDOW.format(width=width, height=height, scale=scale, extra=extra))
+
+
+def test_a_client_decorated_391_by_250_frame_on_a_125_percent_output_grows_to_392_by_252(engine):
+    assert grid_frame(engine) == {"x": 20, "y": 16, "width": 392, "height": 252}
+
+
+@pytest.mark.parametrize(
+    ("reason", "arguments"),
+    [
+        ("on a 100% output", {"scale": 1}),
+        ("already on the grid", {"width": 392, "height": 252}),
+        ("with a server-side decoration", {"extra": "{ clientGeometry: { x: 24, y: 40, width: 383, height: 222 } }"}),
+        ("of a fixed size", {"extra": "{ resizeable: false }"}),
+        ("being resized by the pointer", {"extra": "{ resize: true }"}),
+        ("already refused by its client", {"extra": '{ deviceGridRequest: "392x252" }'}),
+        ("with DeviceGrid switched off", {"extra": "{}", "setup": "readConfig = function () { return false; };"}),
+    ],
+)
+def test_a_frame_keeps_its_size(engine, reason, arguments):
+    size = {"width": arguments.get("width", 391), "height": arguments.get("height", 250)}
+    assert grid_frame(engine, **arguments) == {"x": 20, "y": 16, **size}

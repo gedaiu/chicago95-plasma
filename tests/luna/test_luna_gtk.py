@@ -101,15 +101,98 @@ def test_120dpi_gtk4_title_side_shading_is_measured_in_device_pixels_as_xp_does_
     assert "rgba(22, 135, 250, 0.12) 22.4px, transparent 22.4px)" in css
 
 
-def test_120dpi_gtk4_title_bar_reaches_over_the_frame_sides():
+def test_120dpi_gtk4_title_bar_reaches_over_the_frame_sides_and_ends_at_the_frame_overhang():
     css = generator.window_frame_css(False, 120)
     restored = generator.restored_csd(False)
-    assert rule_bodies(css, f"{restored} headerbar.titlebar") == ["  padding: 1px 5px 2px 4px;\n  margin: 0 -3px;"]
-    assert rule_bodies(css, f"{restored} headerbar windowcontrols") == ["  transform: translate(0.4px, 1.6px);"]
-    assert rule_bodies(css, f"{restored} headerbar.titlebar box.start") == ["  transform: translate(1.6px, 1.6px);"]
+    assert rule_bodies(css, f"{restored} headerbar.titlebar") == [
+        "  padding: 1px 5px 2px 4px;\n  margin: 0 -3px;\n"
+        "  transform: translateX(calc(0.2px - var(--frame-overhang-x, 0.4px)));"
+    ]
 
 
-@pytest.mark.parametrize(("gtk3", "depths"), [(True, (3, 3, 3)), (False, (3.2, 3.2, 3))])
+def test_120dpi_gtk4_caption_row_keeps_its_place_in_the_window_while_the_title_bar_steps_back():
+    css = generator.window_frame_css(False, 120)
+    restored = generator.restored_csd(False)
+    assert rule_bodies(css, f"{restored} headerbar windowcontrols") == ["  transform: translate(0.2px, 1.6px);"]
+    assert rule_bodies(css, f"{restored} headerbar.titlebar box.start") == [
+        "  transform: translate(calc(1.4px + var(--frame-overhang-x, 0.4px)), 1.6px);"
+    ]
+
+
+FRAME_OVERHANG = ("var(--frame-overhang-x, 0.4px)", "var(--frame-overhang-y, 0px)")
+
+
+def layer_values(body, name):
+    """The layers of a background property, whose overhang fallbacks hold commas of their own."""
+    return re.split(r", (?![0-9.]+px\))", re.search(rf"background-{name}: ([^;]+);", body).group(1))
+
+
+def test_120dpi_gtk4_frame_is_device_pixel_layers_that_end_at_the_frame_overhang_of_0_4px_across_and_none_down():
+    across, down = FRAME_OVERHANG
+    body = rule_bodies(generator.window_frame_css(False, 120), generator.restored_csd(False))[0]
+    positions = layer_values(body, "position")
+    sizes = layer_values(body, "size")
+    assert "  padding: 0 3.2px 3px;\n" in body
+    assert "  box-shadow: none;\n  background-color: transparent;" in body
+    assert "  background-repeat: no-repeat;" in body
+    assert positions[:6] == [
+        f"calc(100% - 0px - {across}) 0",
+        "0px 0",
+        f"0 calc(100% - 0px - {down})",
+        f"calc(100% - 0.8px - {across}) 0",
+        "0.8px 0",
+        f"0 calc(100% - 0.8px - {down})",
+    ]
+    assert sizes[:3] == [f"0.8px calc(100% - 0px - {down})"] * 2 + [f"calc(100% - 0px - {across}) 0.8px"]
+    assert len(positions) == len(sizes) == 16
+
+
+def test_120dpi_gtk4_frame_face_keeps_clear_of_the_top_corners_which_are_eight_device_pixel_patches():
+    across, down = FRAME_OVERHANG
+    body = rule_bodies(generator.window_frame_css(False, 120), generator.restored_csd(False))[0]
+    assert list(zip(layer_values(body, "position")[12:], layer_values(body, "size")[12:], strict=True)) == [
+        ("0 0", "6.4px 6.4px"),
+        (f"calc(100% - 0px - {across}) 0", "6.4px 6.4px"),
+        ("6.4px 0", f"calc(100% - 12.8px - {across}) calc(100% - 0px - {down})"),
+        ("0 6.4px", f"calc(100% - 0px - {across}) calc(100% - 6.4px - {down})"),
+    ]
+
+
+@pytest.mark.parametrize(
+    ("state", "far", "near", "face"),
+    [
+        ("", ["#00138C", "#001EA0", "#003DDD", "#0048F1"], ["#0019CF", "#0831D9", "#166AEE", "#0855DD"], "#ECE9D8"),
+        (
+            ":backdrop",
+            ["#4F53BC", "#6D74CD", "#7587DD", "#7586DC"],
+            ["#5B68CD", "#7480DC", "#758CDD", "#758CDC"],
+            "#ECE9D8",
+        ),
+    ],
+)
+def test_120dpi_gtk4_frame_layers_run_from_the_outer_band_in_over_corners_in_the_inner_bands_colours(
+    state, far, near, face
+):
+    body = rule_bodies(generator.window_frame_css(False, 120), generator.restored_csd(False) + state)[0]
+    assert "  box-shadow: none;\n" in body
+    colours = re.findall(
+        r"linear-gradient\((#[0-9A-F]{6}), \1\)", re.search(r"background-image: ([^;]+);", body).group(1)
+    )
+    assert colours == [colour for band in zip(far, near, far, strict=True) for colour in band] + [
+        near[-1],
+        far[-1],
+        face,
+        face,
+    ]
+
+
+def test_gtk3_and_96dpi_frames_keep_their_inset_bands():
+    for css in (generator.window_frame_css(True, 120), generator.window_frame_css(False, 96)):
+        assert css.count("box-shadow: inset 0 -") == 2
+        assert "frame-overhang" not in css.split("headerbar")[0]
+
+
+@pytest.mark.parametrize(("gtk3", "depths"), [(True, (3, 3, 3))])
 def test_120dpi_window_frame_bands_fit_inside_the_allocated_padding(gtk3, depths):
     side_bands, bottom_bands, bottom_padding = depths
     css = generator.window_frame_css(gtk3, 120)

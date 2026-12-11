@@ -3661,6 +3661,8 @@ def radio_frames(theme, version, state, live_gtk):
     actual = backdrop.convert("RGB")
     if metadata.get("radio_rgb565"):
         actual = rgb565(actual)
+    if metadata.get("radio_sixteen_colours"):
+        actual = sixteen_colours(actual)
     return expected, actual
 
 

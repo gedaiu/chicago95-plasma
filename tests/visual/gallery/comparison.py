@@ -73,12 +73,17 @@ def capture(session, scale, *, views=False, native_geometry=None, renderers=REND
     work = session.work
     classic = session.look in CLASSIC_LOOKS
     luna = session.look == "luna"
+    aero = session.look == "aero"
     script = work / "gallery.sh"
     script.write_text(COMMON.format() + (HERE / "capture.sh").read_text())
     (work / "gallery-native.json").write_text(json.dumps(native_geometry or {}))
     log = work / ("kwin-gallery.log" if scale == 1 else "kwin-scaled-gallery.log")
     for old in work.glob("gallery-*.png"):
         old.unlink()
+    # A native frame is rarely a whole number of four-pixel steps: the gallery declares its overhang instead.
+    kwinrc = work / "home/.config/kwinrc"
+    installed_kwinrc = kwinrc.read_text()
+    kwinrc.write_text(installed_kwinrc + "\n[Script-chicago95windows]\nDeviceGrid=false\n")
     run_session(
         work,
         script,
@@ -98,6 +103,7 @@ def capture(session, scale, *, views=False, native_geometry=None, renderers=REND
         session.screen,
         scale=scale,
     )
+    kwinrc.write_text(installed_kwinrc)
     measurements = {}
     for line in log.read_text(errors="replace").splitlines():
         if "gallery-bounds " in line:
@@ -120,9 +126,10 @@ def capture(session, scale, *, views=False, native_geometry=None, renderers=REND
                 # Exclude the invisible resizing area around the GTK 3 decoration.
                 inset = GTK3_RESIZE_BORDER_120
                 x, y, w, h = x + inset, y + inset, w - 2 * inset, h - 2 * inset
+            device_grid = renderer == "gtk4" and (classic and scale == 1.25 or aero and scale == 1.5)
             with Image.open(png) as image:
                 screenshot = image.convert("RGB")
-                if session.look == "aero":
+                if aero:
                     assert screenshot.getpixel((screenshot.width - 2, 2)) == (0, 0, 0), png
                 box = [pixels(n, scale) for n in (x, y, x + w, y + h)]
                 if classic and scale == 1.25 and renderer == "gtk3":
@@ -135,7 +142,7 @@ def capture(session, scale, *, views=False, native_geometry=None, renderers=REND
                     # Leave out the transparent remainder of KWin's right and bottom borders.
                     box[2] -= CLASSIC_KWIN_REMAINDER_120[0]
                     box[3] -= CLASSIC_KWIN_REMAINDER_120[1]
-                if classic and scale == 1.25 and renderer == "gtk4":
+                if device_grid:
                     # KWin rounds the frame out to device pixels; the theme paints the whole ones of its own size.
                     box[2:] = (
                         start + whole_device_pixels(round(extent), scale)
@@ -155,7 +162,7 @@ def capture(session, scale, *, views=False, native_geometry=None, renderers=REND
                 offset_x, offset_y = geometry["origin"]
                 logical_x, logical_y = surface_x + offset_x, surface_y + offset_y
                 position = (pixels(logical_x, scale) - box[0], pixels(logical_y, scale) - box[1])
-                if classic or luna:
+                if classic or luna or device_grid:
                     assert abs(position[0] - left) <= 1 and abs(position[1] - top) <= 1, (position, (left, top))
                     left, top = position
 

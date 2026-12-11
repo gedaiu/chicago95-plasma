@@ -74,3 +74,8 @@ def test_a_thumb_part_way_along_its_track_fills_whole_device_pixels(track, lengt
 @pytest.mark.parametrize(("extent", "painted", "overhang"), ((479, 598, 0.6), (346, 432, 0.4), (480, 600, 0)))
 def test_a_frame_paints_the_whole_device_pixels_of_its_extent_and_overhangs_by_the_rest(extent, painted, overhang):
     assert (whole_device_pixels(extent, SCALE), device_overhang(extent, SCALE)) == (painted, pytest.approx(overhang))
+
+
+def test_a_frame_of_478_4_pixels_measured_in_single_precision_paints_598_device_pixels_without_overhang():
+    measured = 478.3999938964844
+    assert (whole_device_pixels(measured, SCALE), device_overhang(measured, SCALE)) == (598, 0)

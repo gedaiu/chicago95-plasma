@@ -13,6 +13,7 @@ MS bold caption with its dark shadow.
 import argparse
 import base64
 import importlib.util
+import math
 import os
 import sys
 from pathlib import Path
@@ -852,8 +853,35 @@ def caption_controls(assets, *, gtk3=False, dpi=96):
     return "\n".join(rules)
 
 
+def device_frame_layers(near, far, overhang):
+    """The frame at 125% as layers one device pixel wide, each side's colours given from the outer edge in: an
+    inset shadow would start at the box's edge, which GTK 4 leaves past the window's last device pixel. The far
+    bands and the face end at the overhang instead, and nothing paints beyond it. GTK antialiases every layer along
+    the rounded top corners, where the lowest one shows through the others: the face keeps clear of them, over
+    patches in the innermost bands' colours that reach the first whole device pixel past the radius."""
+    across, down = overhang
+    corner = math.ceil(TITLE_RADIUS / DEVICE_STROKE) * DEVICE_STROKE
+    layers = []
+    for band, (leading, trailing) in enumerate(zip(near, far, strict=True)):
+        inset = band * DEVICE_STROKE
+        upright = f"{DEVICE_STROKE}px {far_edge(0, down)}"
+        layers += [
+            (solid(trailing), f"{far_edge(inset, across)} 0", upright),
+            (solid(leading), f"{inset:g}px 0", upright),
+            (solid(trailing), f"0 {far_edge(inset, down)}", f"{far_edge(0, across)} {DEVICE_STROKE}px"),
+        ]
+    return [
+        *layers,
+        (solid(near[-1]), "0 0", f"{corner:g}px {corner:g}px"),
+        (solid(far[-1]), f"{far_edge(0, across)} 0", f"{corner:g}px {corner:g}px"),
+        (solid(FACE), f"{corner:g}px 0", f"{far_edge(2 * corner, across)} {far_edge(0, down)}"),
+        (solid(FACE), f"0 {corner:g}px", f"{far_edge(0, across)} {far_edge(corner, down)}"),
+    ]
+
+
 def window_frame_css(gtk3, dpi):
     frame = restored_csd(gtk3)
+    device_layers = dpi == 120 and not gtk3
     width = 4
     if dpi == 120:
         width = 3 if gtk3 else css_pixels(4, dpi)
@@ -861,36 +889,34 @@ def window_frame_css(gtk3, dpi):
     # one-device-pixel bands' 3.2.
     bottom = width
     bottom_padding = 3 if dpi == 120 else bottom
+    # GTK sizes the window from the whole pixels of its sides, so the frame passes the window's last device pixel by
+    # their two fractions unless whoever knows the window's size declares another overhang.
+    overhang = (f"var(--frame-overhang-x, {2 * (width - int(width)):g}px)", "var(--frame-overhang-y, 0px)")
     # Keep every color band inside the allocated frame at 120 DPI.
-    band_width = width / len(palette.PALETTE["border_left"])
-    bottom_band_width = bottom / len(palette.PALETTE["border_bottom"])
+    bands = dict(
+        band_width=width / len(palette.PALETTE["border_left"]),
+        bottom_band_width=bottom / len(palette.PALETTE["border_bottom"]),
+    )
+
+    def painted(near, far):
+        if device_layers:
+            return dict(box_shadow="none", **layered(device_frame_layers(near, far[::-1], overhang)))
+        return dict(box_shadow=band_shadow(None, far[::-1], near, far[::-1], **bands))
+
     active = dict(
         border="none",
-        border_radius="6px 6px 0 0",
+        border_radius=f"{TITLE_RADIUS}px {TITLE_RADIUS}px 0 0",
         padding=f"0 {width:g}px {bottom_padding:g}px",
         margin="0",
-        box_shadow=band_shadow(
-            None,
-            palette.PALETTE["border_bottom"][::-1],
-            palette.PALETTE["border_left"],
-            palette.PALETTE["border_bottom"][::-1],
-            band_width=band_width,
-            bottom_band_width=bottom_band_width,
-        ),
+        **painted(palette.PALETTE["border_left"], palette.PALETTE["border_bottom"]),
     )
     if gtk3:
         active.update(background_color=FACE, background_image="none")
-    rules = block(frame, **active) + block(
-        f"{frame}:backdrop",
-        box_shadow=band_shadow(
-            None,
-            aurorae_stops.INACTIVE_BORDER_BOTTOM[::-1],
-            aurorae_stops.INACTIVE_BORDER_LEFT,
-            aurorae_stops.INACTIVE_BORDER_BOTTOM[::-1],
-            band_width=band_width,
-            bottom_band_width=bottom_band_width,
-        ),
-    )
+    inactive = painted(aurorae_stops.INACTIVE_BORDER_LEFT, aurorae_stops.INACTIVE_BORDER_BOTTOM)
+    if device_layers:
+        # The theme's 96 DPI rule keeps its inset bands in this state unless they are taken away here too.
+        inactive = dict(box_shadow="none", background_image=inactive["background_image"])
+    rules = block(frame, **active) + block(f"{frame}:backdrop", **inactive)
     if dpi == 120 and gtk3:
         # A custom single-line GTK 3 title has no subtitle row contributing
         # to its natural minimum. Keep the 36-device-pixel restored caption.
@@ -898,18 +924,26 @@ def window_frame_css(gtk3, dpi):
     if dpi == 120 and not gtk3:
         # XP's title bitmap spans the frame's sides, so the bar reaches over them. GTK lays out whole pixels: the
         # frame takes three, and five from the right edge the caption faces are half a device pixel short of XP's.
+        # GTK starts the bar at the fraction of the frame's side, and it is as wide as the window: stepping back by
+        # the overhang, it ends on the window's last device pixel.
+        fraction = width - int(width)
+        step_back = f"calc({fraction:g}px - {overhang[0]})"
         rules += block(
-            f"{restored_csd(False)} headerbar.titlebar", padding="1px 5px 2px 4px", margin=f"0 -{int(width)}px"
+            f"{restored_csd(False)} headerbar.titlebar",
+            padding="1px 5px 2px 4px",
+            margin=f"0 -{int(width)}px",
+            transform=f"translateX({step_back})",
         )
         # XP's caption row sits two device pixels lower than GTK centres it, and starts seven in, where four whole
-        # pixels are five.
+        # pixels are five. Both ends keep their place in the window, whatever the bar steps back by.
         lower = css_pixels(2, dpi)
         rules += block(
             f"{restored_csd(False)} headerbar windowcontrols",
-            transform=f"translate({css_pixels(0.5, dpi):g}px, {lower:g}px)",
+            transform=f"translate({css_pixels(0.5, dpi) - fraction:g}px, {lower:g}px)",
         )
         rules += block(
-            f"{restored_csd(False)} headerbar.titlebar box.start", transform=f"translate({lower:g}px, {lower:g}px)"
+            f"{restored_csd(False)} headerbar.titlebar box.start",
+            transform=f"translate(calc({lower - fraction:g}px + {overhang[0]}), {lower:g}px)",
         )
     return rules
 
@@ -1823,8 +1857,12 @@ def layered(layers):
     )
 
 
-def far(inset=0.0, overhang=DEVICE_OVERHANG_X):
+def far_edge(inset, overhang):
     return f"calc(100% - {inset:g}px - {overhang})"
+
+
+def far(inset=0.0, overhang=DEVICE_OVERHANG_X):
+    return far_edge(inset, overhang)
 
 
 TREE_120_BRANCH = "#7898B5"

@@ -3,11 +3,11 @@
 import sys
 from pathlib import Path
 
-from chicago95ui import ClassicStyle
+from chicago95ui import ClassicStyle, begin_device_pixel_paint
 from PySide6.QtCore import Qt
 from PySide6.QtGui import QPen
 from PySide6.QtSvg import QSvgRenderer
-from PySide6.QtWidgets import QStyle, QStyleOptionButton
+from PySide6.QtWidgets import QStyle
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "aurorae"))
 from bevel import caption_face, caption_glyph, svg  # noqa: E402
@@ -26,15 +26,14 @@ class SetupStyle(ClassicStyle):
     def drawControl(self, element, option, painter, widget=None):
         if element != QStyle.CE_PushButton:
             return super().drawControl(element, option, painter, widget)
-        self.draw_win95_button_bevel(option, painter, device_pixels=True)
-        label = QStyleOptionButton(option)
-        if option.state & (QStyle.State_Sunken | QStyle.State_On):
-            label.rect.translate(1, 1)
-        self.drawControl(QStyle.CE_PushButtonLabel, label, painter, widget)
+        rect = begin_device_pixel_paint(painter, option.rect)
+        self.draw_win95_button_bevel(option, painter, rect=rect, device_pixels=True)
+        painter.restore()
+        self.drawControl(QStyle.CE_PushButtonLabel, option, painter, widget)
         if option.state & QStyle.State_HasFocus:
-            painter.save()
+            focus = begin_device_pixel_paint(painter, option.rect.adjusted(4, 4, -4, -4))
             pen = QPen(Qt.black, 1, Qt.CustomDashLine, Qt.FlatCap)
             pen.setDashPattern([1, 1])
             painter.setPen(pen)
-            painter.drawRect(option.rect.adjusted(4, 4, -5, -5))
+            painter.drawRect(focus.adjusted(0, 0, -1, -1))
             painter.restore()
