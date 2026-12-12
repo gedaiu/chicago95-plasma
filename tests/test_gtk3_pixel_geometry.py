@@ -3,8 +3,33 @@
 from xml.etree import ElementTree
 
 import pytest
-from gtk_geometry import gtk3_backing_half_pixel
+from gtk_geometry import gtk3_backing_edge, gtk3_backing_half_pixel
 from gtk_inputs import classic_checkbox_svg
+
+
+@pytest.mark.parametrize(
+    ("device_pixels", "css_pixels"),
+    [(0, 0), (1, 1), (2, 1.5), (3, 2.5), (4, 3), (5, 4), (23, 18.5), (-1, -1), (-2, -1.5), (-3, -2.5)],
+)
+def test_a_device_pixel_edge_at_120_dpi_is_the_edge_of_the_first_backing_pixel_centred_past_it(
+    device_pixels, css_pixels
+):
+    assert gtk3_backing_edge(device_pixels, 120) == css_pixels
+
+
+@pytest.mark.parametrize(
+    ("look", "view_box", "size"), [("1998", "-1 -3 13.75 15", "11px 12px"), ("2001", "-1 -3 15 17.5", "12px 14px")]
+)
+def test_gtk3_radio_at_120_dpi_keeps_one_device_pixel_clear_across_and_three_down_inside_its_artwork(
+    tmp_path, look, view_box, size
+):
+    from gtk_inputs import classic_radio_css
+
+    css = classic_radio_css(tmp_path, look, gtk3=True, dpi=120)
+    artwork = ElementTree.fromstring((tmp_path / "radio-checked@2x.svg").read_text())
+    assert (artwork.get("viewBox"), artwork.get("shape-rendering")) == (view_box, "crispEdges")
+    assert f"background-size: {size}; background-position: left top;" in css
+    assert "1px 2px" not in css
 
 
 @pytest.mark.parametrize("look,y", [("1998", -0.3125), ("2000", -0.3125), ("2001", 0)])

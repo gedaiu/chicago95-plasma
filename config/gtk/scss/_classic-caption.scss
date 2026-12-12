@@ -3,7 +3,6 @@
 $gtk: 4 !default;
 $large: false !default;
 $scaled-art: false !default;
-$restore-highlight: false !default;
 
 @mixin buttons($suffix: "") {
   headerbar windowcontrols.start > button#{$suffix},
@@ -23,6 +22,13 @@ $cell: 16px;
 @if $device-face {
   $cell: 17px;
   $height: 15px;
+}
+// GTK 3 paints a 2x buffer that the compositor scales to 125%: only every fourth logical pixel is a device pixel's
+// edge. Each cell starts on one, as wide as five device pixels a step and as tall as the title row, and its artwork
+// holds the 21×19 face at its native device pixels inside.
+@if $scaled-art {
+  $cell: 20px;
+  $height: 20px;
 }
 
 @include buttons {
@@ -45,7 +51,7 @@ $cell: 16px;
     background-position: center;
   }
   @if $scaled-art {
-    background-size: 16px auto;
+    background-size: $cell 17px;
   } @else if not $device-face {
     background-size: 16px $height;
   }
@@ -93,45 +99,31 @@ window:backdrop headerbar button:not(.flat):not(:disabled) label {
     }
   }
 } @else {
-  $pair-gap: 0px;
-  @if $large {
-    $pair-gap: 1px;
-  }
-  @if $scaled-art {
-    @include buttons(".minimize") {
-      min-width: 17px;
-      margin-left: -1px;
-      background-size: 17px auto;
-    }
-    window:not(.maximized) {
-      @include buttons(".maximize") {
-        background-position: center top;
-      }
-    }
-    @include buttons(".maximize:disabled") {
-      background-position: center top;
-    }
-  }
-
   // GtkHeaderBar adds 6px between adjacent buttons in either text direction.
   $adjacent: "headerbar.titlebar button.titlebutton + button.titlebutton";
-  @each $direction, $side in (ltr: left, rtl: right) {
-    #{$adjacent}:dir(#{$direction}) {
-      margin-#{$side}: $pair-gap - 6px;
-    }
-    #{$adjacent}.close:dir(#{$direction}) {
-      margin-#{$side}: -4px;
-    }
-    @if $scaled-art {
-      @if $direction == ltr {
-        #{$adjacent}.minimize:dir(ltr) {
-          margin-left: -6px;
-        }
-      }
-      window:not(.maximized) #{$adjacent}.maximize:dir(#{$direction}),
-      #{$adjacent}.maximize:disabled:dir(#{$direction}) {
-        min-width: 17px;
+  @if $scaled-art {
+    // The cells touch, but Minimize's reaches four pixels into Maximize's: its face ends where Maximize's begins,
+    // one device pixel past the grid. A maximized window's faces end at the screen's edge, so Close's overlaps too.
+    @each $direction, $side in (ltr: left, rtl: right) {
+      #{$adjacent}:dir(#{$direction}) {
         margin-#{$side}: -6px;
+      }
+      #{$adjacent}.maximize:dir(#{$direction}),
+      window.maximized #{$adjacent}.close:dir(#{$direction}) {
+        margin-#{$side}: -10px;
+      }
+    }
+  } @else {
+    $pair-gap: 0px;
+    @if $large {
+      $pair-gap: 1px;
+    }
+    @each $direction, $side in (ltr: left, rtl: right) {
+      #{$adjacent}:dir(#{$direction}) {
+        margin-#{$side}: $pair-gap - 6px;
+      }
+      #{$adjacent}.close:dir(#{$direction}) {
+        margin-#{$side}: -4px;
       }
     }
   }
@@ -171,15 +163,9 @@ window:backdrop headerbar button:not(.flat):not(:disabled) label {
 // GTK keeps the maximize class when the action becomes Restore.
 window.maximized {
   @include button-states(restore, maximize);
-}
-
-// Extend the raised 9x Restore bevel across its fractional backing samples.
-@if $restore-highlight {
-  window.maximized {
-    @include buttons(".maximize:not(:active):not(:disabled)") {
-      box-shadow:
-        -0.5px -0.5px 0 #ffffff,
-        0 -0.5px 0 #ffffff;
-    }
+  @if $scaled-art {
+    // The other two faces move with the row.
+    @include button-states(maximized-minimize, minimize);
+    @include button-states(maximized-close, close);
   }
 }

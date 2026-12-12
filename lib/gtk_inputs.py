@@ -708,8 +708,11 @@ def classic_checkbox_css(assets, look, *, dpi=96, colours=None, gtk3=False):
     return "\n".join(rules) + "\n"
 
 
-def classic_radio_svg(look, *, disabled=False, checked=False, colours=None, gtk3_2x=False, light=None):
-    """Draw the Classic radio indicator from the measured geometry."""
+def classic_radio_svg(
+    look, *, disabled=False, checked=False, colours=None, gtk3_2x=False, light=None, gtk3_inset=(0, 0)
+):
+    """Draw the Classic radio indicator from the measured geometry. gtk3_inset is the (across, down) device pixels
+    GTK 3's 2x artwork keeps clear before the indicator, so it starts on a whole device pixel of its node."""
     if look == "2001":
         size = 14
         outline = "M4 0H10V1H11V2H12V3H13V4H14V10H13V11H12V12H11V13H10V14H4V13H3V12H2V11H1V10H0V4H1V3H2V2H3V1H4Z"
@@ -744,15 +747,30 @@ def classic_radio_svg(look, *, disabled=False, checked=False, colours=None, gtk3
         rings += ((highlight, base),)
     art = (*rings, (dot, shade if disabled else ink)) if checked else rings
     shapes = "\n".join(f'  <path d="{shape}" fill="{colour}"/>' for shape, colour in art)
+    if not gtk3_2x:
+        return size, (
+            f'<svg xmlns="http://www.w3.org/2000/svg" width="{size}" height="{size}" '
+            f'viewBox="0 0 {size:g} {size:g}">\n{shapes}\n</svg>\n'
+        )
     # GTK 3 paints to a 2× integer backing buffer at 125% output scale.
     # Pad to a whole CSS pixel so Cairo draws the paths once on that grid.
-    _, intrinsic, extent = gtk3_artwork_extent(size, 120) if gtk3_2x else (size, size, size)
-    rendering = ' shape-rendering="crispEdges"' if gtk3_2x else ""
+    across, down = gtk3_inset
+    (_, width, view_width), (_, height, view_height) = classic_radio_gtk3_extents(size, gtk3_inset)
     svg = (
-        f'<svg xmlns="http://www.w3.org/2000/svg" width="{intrinsic}" height="{intrinsic}" '
-        f'viewBox="0 0 {extent:g} {extent:g}"{rendering}>\n{shapes}\n</svg>\n'
+        f'<svg xmlns="http://www.w3.org/2000/svg" width="{width}" height="{height}" '
+        f'viewBox="{-across:g} {-down:g} {view_width:g} {view_height:g}" shape-rendering="crispEdges">\n'
+        f"{shapes}\n</svg>\n"
     )
     return size, svg
+
+
+def classic_radio_gtk3_extents(size, inset):
+    """The (CSS, intrinsic, view box) extents across and down of GTK 3's 2x radio artwork with its inset."""
+    return tuple(gtk3_artwork_extent(size + clear, 120) for clear in inset)
+
+
+# Device pixels from a radio node's corner to the indicator Windows draws at 120 DPI.
+RADIO_INSET_120 = (1, 3)
 
 
 def classic_radio_css(assets, look, *, gtk3=False, dpi=None):
@@ -763,15 +781,16 @@ def classic_radio_css(assets, look, *, gtk3=False, dpi=None):
     doubled = gtk3 and not win95
     # One device pixel in and three down at 125%: the node itself starts on a whole pixel.
     position = "1px 1px" if win95 else "0.8px 2.4px"
+    # GTK 3 lays out whole logical pixels, which the 2x buffer cannot place on device pixels at 125%: the
+    # artwork starts at the node's corner and keeps the same device pixels clear inside itself.
+    inset = RADIO_INSET_120 if doubled and dpi == 120 else (0, 0)
     if doubled:
-        # At 125% GTK 3 places the indicator a device pixel left and three
-        # pixels above the native face. Move the artwork within its allocation.
-        position = "1px 2px" if dpi == 120 else "left top"
+        position = "left top"
     for disabled, selected in ((False, False), (False, True), (True, False), (True, True)):
         state = ("-disabled" if disabled else "") + ("-checked" if selected else "")
         suffix = "@2x" if doubled else ""
         path = assets / f"radio{state}{suffix}.svg"
-        size, svg = classic_radio_svg(look, disabled=disabled, checked=selected, gtk3_2x=doubled)
+        size, svg = classic_radio_svg(look, disabled=disabled, checked=selected, gtk3_2x=doubled, gtk3_inset=inset)
         path.write_text(svg)
         image = f'url("{path.resolve().as_uri()}")'
         selector = (":disabled" if disabled else ":not(:disabled)") + (":checked" if selected else ":not(:checked)")
@@ -779,9 +798,9 @@ def classic_radio_css(assets, look, *, gtk3=False, dpi=None):
         selectors = f"checkbutton > radio{selector}, radiobutton > radio{selector}"
         placement = f" background-size: {size}px {size}px; background-position: 1px 1px;" if win95 else ""
         if gtk3:
-            extent = size if win95 else gtk3_artwork_extent(size, 120)[0]
+            across, down = (size, size) if win95 else (extent[0] for extent in classic_radio_gtk3_extents(size, inset))
             placement = (
-                f" background-size: {extent}px {extent}px; background-position: {position};"
+                f" background-size: {across}px {down}px; background-position: {position};"
                 " background-repeat: no-repeat; background-color: transparent;"
             )
         styles.append(f"{selectors} {{ background-image: {image};{placement} -gtk-icon-source: none; }}")
@@ -791,10 +810,12 @@ def classic_radio_css(assets, look, *, gtk3=False, dpi=None):
             + "\n".join(styles)
             + "\n"
         )
-    logical = gtk3_artwork_extent(size, 120)[0] if gtk3 else css_pixels(size, 120)
+    across, down = (
+        (extent[0] for extent in classic_radio_gtk3_extents(size, inset)) if gtk3 else (css_pixels(size, 120),) * 2
+    )
     return (
         "checkbutton > radio, radiobutton > radio { background-color: transparent;\n"
-        f"  background-size: {logical:g}px {logical:g}px; "
+        f"  background-size: {across:g}px {down:g}px; "
         f"  background-repeat: no-repeat; background-position: {position}; box-shadow: none; }}\n"
         + "\n".join(styles)
         + "\n"

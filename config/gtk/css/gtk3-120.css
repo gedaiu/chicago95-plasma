@@ -1,8 +1,8 @@
 headerbar windowcontrols.start > button,
 headerbar windowcontrols.end > button,
 headerbar button.titlebutton {
-  min-width: 16px;
-  min-height: 14.4px;
+  min-width: 20px;
+  min-height: 20px;
   padding: 0;
   margin: 0;
   border: none;
@@ -12,7 +12,7 @@ headerbar button.titlebutton {
   background-color: transparent;
   background-repeat: no-repeat;
   background-position: left top;
-  background-size: 16px auto;
+  background-size: 20px 17px;
 }
 headerbar windowcontrols.start > button > image,
 headerbar windowcontrols.end > button > image,
@@ -28,56 +28,22 @@ window:backdrop headerbar button:not(.flat):not(:disabled) label {
   color: #000000;
 }
 
-headerbar windowcontrols.start > button.minimize,
-headerbar windowcontrols.end > button.minimize,
-headerbar button.titlebutton.minimize {
-  min-width: 17px;
-  margin-left: -1px;
-  background-size: 17px auto;
-}
-
-window:not(.maximized) headerbar windowcontrols.start > button.maximize,
-window:not(.maximized) headerbar windowcontrols.end > button.maximize,
-window:not(.maximized) headerbar button.titlebutton.maximize {
-  background-position: center top;
-}
-
-headerbar windowcontrols.start > button.maximize:disabled,
-headerbar windowcontrols.end > button.maximize:disabled,
-headerbar button.titlebutton.maximize:disabled {
-  background-position: center top;
-}
-
 headerbar.titlebar button.titlebutton + button.titlebutton:dir(ltr) {
-  margin-left: -5px;
-}
-
-headerbar.titlebar button.titlebutton + button.titlebutton.close:dir(ltr) {
-  margin-left: -4px;
-}
-
-headerbar.titlebar button.titlebutton + button.titlebutton.minimize:dir(ltr) {
   margin-left: -6px;
 }
 
-window:not(.maximized) headerbar.titlebar button.titlebutton + button.titlebutton.maximize:dir(ltr),
-headerbar.titlebar button.titlebutton + button.titlebutton.maximize:disabled:dir(ltr) {
-  min-width: 17px;
-  margin-left: -6px;
+headerbar.titlebar button.titlebutton + button.titlebutton.maximize:dir(ltr),
+window.maximized headerbar.titlebar button.titlebutton + button.titlebutton.close:dir(ltr) {
+  margin-left: -10px;
 }
 
 headerbar.titlebar button.titlebutton + button.titlebutton:dir(rtl) {
-  margin-right: -5px;
-}
-
-headerbar.titlebar button.titlebutton + button.titlebutton.close:dir(rtl) {
-  margin-right: -4px;
-}
-
-window:not(.maximized) headerbar.titlebar button.titlebutton + button.titlebutton.maximize:dir(rtl),
-headerbar.titlebar button.titlebutton + button.titlebutton.maximize:disabled:dir(rtl) {
-  min-width: 17px;
   margin-right: -6px;
+}
+
+headerbar.titlebar button.titlebutton + button.titlebutton.maximize:dir(rtl),
+window.maximized headerbar.titlebar button.titlebutton + button.titlebutton.close:dir(rtl) {
+  margin-right: -10px;
 }
 
 headerbar windowcontrols.start > button.minimize, headerbar windowcontrols.start > button.minimize:hover, headerbar windowcontrols.start > button.minimize:backdrop,
@@ -202,4 +168,64 @@ window.maximized headerbar button.titlebutton.maximize:backdrop:disabled {
   box-shadow: none;
   background-color: transparent;
   background-image: url("caption/restore-disabled.svg");
+}
+window.maximized headerbar windowcontrols.start > button.minimize, window.maximized headerbar windowcontrols.start > button.minimize:hover, window.maximized headerbar windowcontrols.start > button.minimize:backdrop,
+window.maximized headerbar windowcontrols.end > button.minimize,
+window.maximized headerbar windowcontrols.end > button.minimize:hover,
+window.maximized headerbar windowcontrols.end > button.minimize:backdrop,
+window.maximized headerbar button.titlebutton.minimize,
+window.maximized headerbar button.titlebutton.minimize:hover,
+window.maximized headerbar button.titlebutton.minimize:backdrop {
+  border: none;
+  box-shadow: none;
+  background-color: transparent;
+  background-image: url("caption/maximized-minimize-normal.svg");
+}
+window.maximized headerbar windowcontrols.start > button.minimize:active,
+window.maximized headerbar windowcontrols.end > button.minimize:active,
+window.maximized headerbar button.titlebutton.minimize:active {
+  border: none;
+  box-shadow: none;
+  background-color: transparent;
+  background-image: url("caption/maximized-minimize-pressed.svg");
+}
+window.maximized headerbar windowcontrols.start > button.minimize:disabled, window.maximized headerbar windowcontrols.start > button.minimize:backdrop:disabled,
+window.maximized headerbar windowcontrols.end > button.minimize:disabled,
+window.maximized headerbar windowcontrols.end > button.minimize:backdrop:disabled,
+window.maximized headerbar button.titlebutton.minimize:disabled,
+window.maximized headerbar button.titlebutton.minimize:backdrop:disabled {
+  border: none;
+  box-shadow: none;
+  background-color: transparent;
+  background-image: url("caption/maximized-minimize-disabled.svg");
+}
+window.maximized headerbar windowcontrols.start > button.close, window.maximized headerbar windowcontrols.start > button.close:hover, window.maximized headerbar windowcontrols.start > button.close:backdrop,
+window.maximized headerbar windowcontrols.end > button.close,
+window.maximized headerbar windowcontrols.end > button.close:hover,
+window.maximized headerbar windowcontrols.end > button.close:backdrop,
+window.maximized headerbar button.titlebutton.close,
+window.maximized headerbar button.titlebutton.close:hover,
+window.maximized headerbar button.titlebutton.close:backdrop {
+  border: none;
+  box-shadow: none;
+  background-color: transparent;
+  background-image: url("caption/maximized-close-normal.svg");
+}
+window.maximized headerbar windowcontrols.start > button.close:active,
+window.maximized headerbar windowcontrols.end > button.close:active,
+window.maximized headerbar button.titlebutton.close:active {
+  border: none;
+  box-shadow: none;
+  background-color: transparent;
+  background-image: url("caption/maximized-close-pressed.svg");
+}
+window.maximized headerbar windowcontrols.start > button.close:disabled, window.maximized headerbar windowcontrols.start > button.close:backdrop:disabled,
+window.maximized headerbar windowcontrols.end > button.close:disabled,
+window.maximized headerbar windowcontrols.end > button.close:backdrop:disabled,
+window.maximized headerbar button.titlebutton.close:disabled,
+window.maximized headerbar button.titlebutton.close:backdrop:disabled {
+  border: none;
+  box-shadow: none;
+  background-color: transparent;
+  background-image: url("caption/maximized-close-disabled.svg");
 }

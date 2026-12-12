@@ -192,6 +192,16 @@ def test_gtk3_and_96dpi_frames_keep_their_inset_bands():
         assert "frame-overhang" not in css.split("headerbar")[0]
 
 
+def test_120dpi_gtk3_frame_sides_are_four_logical_pixels_across_and_down_with_one_clear_outside_the_bands():
+    decoration = generator.window_frame_css(True, 120).split("}")[0]
+    assert "padding: 0 3px 3px;" in decoration
+    assert "border-width: 0 1px 1px;" in decoration
+    assert "border: 0 solid transparent;" in decoration
+    assert "background-clip: padding-box;" in decoration
+    assert "border-radius: 7px 7px 0 0 / 6px 6px 0 0;" in decoration
+    assert "border-width" not in generator.window_frame_css(True, 96)
+
+
 @pytest.mark.parametrize(("gtk3", "depths"), [(True, (3, 3, 3))])
 def test_120dpi_window_frame_bands_fit_inside_the_allocated_padding(gtk3, depths):
     side_bands, bottom_bands, bottom_padding = depths

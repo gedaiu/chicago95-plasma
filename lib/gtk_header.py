@@ -15,6 +15,7 @@ import argparse
 import base64
 import re
 import sys
+from math import ceil, floor
 from pathlib import Path
 
 if __package__:
@@ -28,25 +29,31 @@ from bevel import (  # noqa: E402
     CAPTION_H_120,
     CAPTION_W,
     CAPTION_W_120,
-    HILIGHT,
     NATIVE_CAPTION_SIZE_120,
     caption_button_120,
     caption_face,
     caption_glyph,
-    caption_glyph_120,
     disabled_caption_glyph,
     native_caption_button_120,
-    rect,
     svg,
 )
 
 CAPTION_STYLES = Path(__file__).resolve().parents[1] / "config/gtk/css"
-CAPTION_ASSET_URL = re.compile(r'url\("caption/(\w+)-(normal|pressed|disabled)\.svg"\)')
+CAPTION_ASSET_URL = re.compile(r'url\("caption/(maximized-)?([a-z]+)-(normal|pressed|disabled)\.svg"\)')
 
 # 9x leaves 2px before the close button; minimize and maximize sit flush.
 CLOSE_GAP = 2
-# Room to paint the left bevel without shifting the 16px face or its glyph.
-GTK3_MINIMIZE_GUTTER = 1
+# Four logical pixels are five device pixels at 120 DPI: GTK 3's 2x buffer meets the device grid there.
+GTK3_GRID_120 = (4, 5)
+# Device pixels from the title bar's far edge to Close's, and from its top to the faces': restored, then maximized,
+# where the frame is off screen and the faces end at the screen's edge under one clear row.
+GTK3_FACE_120 = (-2, 2)
+GTK3_MAXIMIZED_FACE_120 = (0, 1)
+# Device pixels of the title band at 120 DPI, and the logical pixels of the row GTK 3 lays out for it.
+GTK3_TITLE_BAND_120 = 23
+GTK3_TITLE_ROW_120 = 20
+# Logical pixels of a GTK 3 caption cell's artwork: the 19 device pixel face and the rows above it.
+GTK3_CAPTION_CELL_HEIGHT_120 = 17
 # Device pixels between a GTK 4 caption button's top and its face at 120 DPI.
 DEVICE_FACE_TOP_120 = 2
 STRIP = "toolbarview > .top-bar headerbar:not(.default-decoration)"
@@ -74,180 +81,38 @@ TOOLS = f"{STRIP} button.image-button, {STRIP} splitbutton > button"
 SPLIT_ARROW = f"{STRIP} splitbutton > menubutton > button"
 
 
-def gtk3_nt_raised_maximize(face, shadow):
-    """The NT raised Maximize face on GTK 3's 32×30 backing surface at 120 DPI."""
+def gtk3_caption_cells_120(maximized):
+    """Where GTK 3 lays out each 120 DPI face: (cell start, cell end) in logical pixels from the title bar's far
+    edge, and the face's (across, down) device pixels inside its cell. A cell starts and ends on the four-pixel
+    grid, whose every step is five whole device pixels, and its artwork carries the face to its native place."""
+    width = NATIVE_CAPTION_SIZE_120[0]
+    far, down = GTK3_MAXIMIZED_FACE_120 if maximized else GTK3_FACE_120
+    cells = {}
+    for kind in ("close", "maximize", "minimize"):
+        near = far - width
+        start, end = floor(near / GTK3_GRID_120[1]), ceil(far / GTK3_GRID_120[1])
+        cells[kind] = (
+            (start * GTK3_GRID_120[0], end * GTK3_GRID_120[0]),
+            (near - start * GTK3_GRID_120[1], down),
+        )
+        far = near - (CLOSE_GAP if kind == "close" else 0)
+    return cells
 
-    def edge_colour(target, neighbour, coverage):
-        # The output samples this backing strip together with its neighbour.
-        # Solve the linear blend for the strip's colour, retaining the scheme.
-        channels = []
-        for offset in (1, 3, 5):
-            value = int(target[offset : offset + 2], 16)
-            other = int(neighbour[offset : offset + 2], 16)
-            channels.append(min(255, max(0, round(other + (value - other) / coverage))))
-        return "#" + bytes(channels).hex()
 
-    # The first inside column and row receive 78% and 93% of their own
-    # backing sample; the rest comes from the adjacent white highlight.
-    left = edge_colour(face, HILIGHT, 199 / 255)
-    ink = "#000000"
-    bands = (
-        f'<path d="M30 0H32V29H0V27H30Z" fill="{shadow}"/>',
-        f'<path d="M0 0H32V2H2V29H0Z" fill="{HILIGHT}"/>',
-        rect(2, 2, 1, 25, left),
-        rect(2, 27, 1, 2, edge_colour(shadow, HILIGHT, 199 / 255)),
-        rect(3, 2, 27, 1, edge_colour(face, HILIGHT, 236 / 255)),
-        rect(30, 2, 2, 1, edge_colour(shadow, HILIGHT, 236 / 255)),
-        rect(2, 2, 1, 1, edge_colour(left, HILIGHT, 236 / 255)),
-        # The black window outline is a single path. Its three horizontal
-        # transitions share a backing row with the flat face.
-        rect(6, 5, 18, 1, edge_colour(face, ink, 222 / 255)),
-        '<path d="M6 6H24V24H6Z M8 10V22H22V10Z" fill="#000000" fill-rule="evenodd"/>',
-        rect(8, 10, 14, 1, edge_colour(face, ink, 238 / 255)),
-        rect(8, 21, 14, 1, edge_colour(face, ink, 218 / 255)),
-    )
+def gtk3_classic_caption_120(kind, colours, pressed, disabled, maximized=False):
+    """The face Windows draws at 120 DPI in GTK 3's cell: sharp shapes in device pixels, which each backing pixel
+    samples at its centre."""
+    cell = "maximize" if kind == "restore" else kind
+    (start, end), (across, down) = gtk3_caption_cells_120(maximized or kind == "restore")[cell]
+    width, height = end - start, GTK3_CAPTION_CELL_HEIGHT_120
     body = (
-        f'<g shape-rendering="crispEdges">{rect(0, 0, 20, 18, face)}'
-        f'<g transform="scale(0.625)">{"".join(bands)}</g></g>'
+        f'<g shape-rendering="crispEdges" transform="translate({across} {down})">'
+        f"{native_caption_button_120(kind, colours, pressed, disabled)}</g>"
     )
-    return svg(32, 30, body, view_size=(20, 18.75))
+    return svg(2 * width, 2 * height, body, view_size=(f"{width * 1.25:g}", f"{height * 1.25:g}"))
 
 
-def gtk3_classic_caption_120(kind, colours, pressed, disabled):
-    """Fit the classic face to GTK 3's 2× backing grid at 120 DPI."""
-    face, _light, shadow, dark = colours
-    is_9x = dark == "#000000"
-    if not is_9x and kind == "maximize" and not pressed and not disabled:
-        # Setup supplies RGB hex colours. Keep other SVG colour expressions
-        # on the regular vector path, where the renderer can resolve them.
-        if all(re.fullmatch(r"#[a-fA-F0-9]{6}", colour) for colour in (face, shadow)):
-            return gtk3_nt_raised_maximize(face, shadow)
-    default_9x = is_9x and (face.upper(), shadow.upper()) == ("#C0C0C0", "#808080")
-    sharpen_raised = default_9x and kind in ("minimize", "maximize") and not pressed and not disabled
-    sharpen_maximize = default_9x and kind == "maximize" and not pressed
-    sharpen_pressed = default_9x and kind == "maximize" and pressed and not disabled
-    # One backing pixel spans 0.625 units on the Windows device grid. Keep the
-    # artwork at native size and align its straight edges before Cairo snaps them.
-    x = -0.4375 if kind == "minimize" else -0.25
-    y = 0.25 if is_9x else 0
-    if kind == "restore":
-        # Maximizing changes where GTK places the header on the backing grid.
-        y = -0.25 if is_9x else 0.5
-    left = -0.625 if kind == "minimize" else 0
-    bottom = 18 + max(0, y) if kind == "restore" else 18
-    bevel_x = -0.25 if is_9x else x
-    inner_x = 1.25 if sharpen_maximize or sharpen_pressed else 1 + bevel_x
-    inner_y = 1 + y
-    rim = (
-        f'<path d="M{left:g} 0H20V{inner_y:g}H{inner_x:g}V{bottom:g}H{left:g}z" fill="{dark if pressed else HILIGHT}"/>'
-    )
-    if sharpen_maximize:
-        # Compensate for the two backing samples KWin blends across each bevel.
-        # Keep the white highlight and the flat face distinct on the output grid.
-        rim += (
-            '<rect x="1.25" y="1.25" width="0.625" height="16.125" fill="#AEAEAE"/>'
-            '<path d="M18.75 1.25H20V18H18.75Z" fill="#808080"/>'
-            '<path d="M1.25 17.375H1.875V18H1.25Z" fill="#535353"/>'
-            '<path d="M1.875 17.375H18.75V18H1.875Z" fill="#797979"/>'
-        )
-    elif sharpen_raised:
-        rim += (
-            '<path d="M18.75 1.25H20V18H18.75Z" fill="#808080"/><path d="M0.75 17.375H18.75V18H0.75Z" fill="#797979"/>'
-        )
-    elif sharpen_pressed:
-        # Give the pressed black edge and inset shadow separate backing samples.
-        rim += (
-            '<path d="M1.875 1.25H18.75V2.5H1.875Z" fill="#808080"/>'
-            '<path d="M1.25 1.25H1.875V17.375H1.25Z" fill="#A4A4A4"/>'
-            '<path d="M1.875 2.5H18.75V3.125H1.875Z" fill="#C7C7C7"/>'
-            '<path d="M1.25 17.375H1.875V18H1.25Z" fill="#FFFFFF"/>'
-        )
-    elif pressed:
-        inset_top = 2.15 if is_9x else 2 + y
-        inset_bottom = 18 if is_9x and kind != "close" else 17
-        bevel = f"M{inner_x:g} {inner_y:g}H{19 + bevel_x:g}V{inset_top:g}H{2 + bevel_x:g}V{inset_bottom}H{inner_x:g}z"
-        rim += f'<path d="{bevel}" fill="{shadow}"/>'
-        if default_9x and kind in ("minimize", "close"):
-            # The first inset row mixes 70% shadow with 30% face at 125%.
-            # Darken just its backing row so it lands on the native #808080.
-            rim += '<path d="M1.875 1.25H18.75V1.875H1.875Z" fill="#646464"/>'
-    else:
-        lower_edge = 16.75 if is_9x else 17 + y
-        if is_9x and kind in ("minimize", "maximize") and not disabled:
-            # Keep the shadow out of the flat strip above the bottom bevel.
-            lower_edge += 0.625
-        bevel = f"M{19 + bevel_x:g} {inner_y:g}H20V{bottom:g}H{inner_x:g}V{lower_edge:g}H{19 + bevel_x:g}z"
-        rim += f'<path d="{bevel}" fill="{shadow}"/>'
-        if default_9x and kind == "close" and not disabled:
-            # At 125% the last face row samples 30% of the lower bevel.
-            # Lift its backing strip while preserving the left highlight.
-            rim += (
-                '<path d="M1.25 16.25H1.875V16.875H1.25Z" fill="#F2F2F2"/>'
-                '<path d="M1.875 16.25H18.75V16.875H1.875Z" fill="#DBDBDB"/>'
-            )
-    if is_9x and kind == "close":
-        # The X is offset within its bevel on the original 9x face.
-        x, y = (-0.25, 0.375) if pressed else (-0.375, 0.2)
-    if disabled:
-        glyph = caption_glyph_120(kind, HILIGHT, 1) + caption_glyph_120(kind, shadow, 0)
-    elif is_9x and kind == "restore" and not pressed:
-        # End the foreground window's horizontal strokes on the backing grid.
-        # Otherwise the dark samples extend into the first row of the opening
-        # and the gap below the glyph after fractional compositor scaling.
-        glyph = (
-            '<path d="M7 4h9v7h-3v3.625H4V8h3zM8 6v2h5v2h2V6zM5 9.625V14h7V9.625z" fill="#000000" fill-rule="evenodd"/>'
-        )
-    else:
-        glyph = caption_glyph_120(kind, "#000000", int(pressed))
-    if sharpen_raised:
-        # A dark lower stroke and a light strip beneath it cancel the halo
-        # when KWin samples the edge across the two backing rows.
-        start, end = (4, 15) if kind == "maximize" else (5, 13)
-        glyph += (
-            f'<path d="M{start} 14.75H{end}V15.375H{start}Z" fill="#2D2D2D"/>'
-            f'<path d="M{start} 15.375H{end}V16H{start}Z" fill="#FFFFFF"/>'
-        )
-    if sharpen_pressed:
-        # Compensate where the backing samples straddle the dark outline.
-        # The strokes remain a single rectangular outline on the output grid.
-        glyph += (
-            '<path d="M5.875 7.25H6.5V14.75H5.875Z M15.875 5H16.5V16H15.875Z" fill="#000000"/>'
-            '<path d="M6.5 7.25H7.125V14.75H6.5Z" fill="#F8F8F8"/>'
-            '<path d="M16.5 5H17.125V16H16.5Z" fill="#FDFDFD"/>'
-            '<path d="M5 4.125H16V4.75H5Z M7.125 7.25H15V7.875H7.125Z'
-            ' M7.125 14.125H15V14.75H7.125Z" fill="#D6D6D6"/>'
-        )
-    if sharpen_maximize and disabled:
-        # Preserve the white relief and its shadow through the output filter.
-        glyph += (
-            '<path d="M5.875 7.25H6.5V14.125H5.875Z M15.875 5H16.5V16H15.875Z" fill="#FFFFFF"/>'
-            '<path d="M6.5 7.25H7.125V7.875H6.5Z" fill="#A4A4A4"/>'
-            '<path d="M6.5 7.875H7.125V14.125H6.5Z" fill="#ADADAD"/>'
-            '<path d="M16.5 5H17.125V16H16.5Z" fill="#ACACAC"/>'
-            '<path d="M4 14.125H5V14.75H4Z" fill="#797979"/>'
-            '<path d="M5 14.125H15V14.75H5Z" fill="#727272"/>'
-            '<path d="M15.25 4.125H15.875V4.75H15.25Z" fill="#B8B8B8"/>'
-            '<path d="M7.125 7.25H14V7.875H7.125Z" fill="#B9B9B9"/>'
-        )
-    body = (
-        '<g shape-rendering="crispEdges">'
-        f'<rect width="20" height="{bottom:g}" fill="{face}"/>'
-        f'{rim}<g transform="translate({x:g} {y:g})">{glyph}</g>'
-        "</g>"
-    )
-    view_width = CAPTION_W_120
-    if kind == "minimize":
-        gutter = GTK3_MINIMIZE_GUTTER * 120 / 96
-        view_width += gutter
-        body = f'<g transform="translate({gutter:g} 0)">{body}</g>'
-    # GTK 3 allocates an integer backing image. Leave the area below the
-    # 18-device-pixel face transparent so Cairo never stretches its last row.
-    _, intrinsic_width, _ = gtk_geometry.gtk3_artwork_extent(view_width, 120)
-    _, intrinsic_height, view_height = gtk_geometry.gtk3_artwork_extent(CAPTION_H_120, 120)
-    return svg(intrinsic_width, intrinsic_height, body, view_size=(view_width, view_height))
-
-
-def face_url(kind, colours, pressed, disabled, assets, high_dpi, gtk4):
+def face_url(kind, colours, pressed, disabled, assets, high_dpi, gtk4, maximized=False):
     shift = 1 if pressed else 0
     device_face = high_dpi and gtk4
     # GTK loads an SVG at its intrinsic size: the CSS size maps it onto the device grid at 125% unscaled.
@@ -262,18 +127,14 @@ def face_url(kind, colours, pressed, disabled, assets, high_dpi, gtk4):
         artwork = svg(CAPTION_W, CAPTION_H, caption_face(0, 0, colours, pressed) + glyph)
     if assets is not None:
         state = "disabled" if disabled else "pressed" if pressed else "normal"
+        if high_dpi and not gtk4:
+            # The cell's artwork is drawn for the 2x buffer GTK 3 paints at 125%.
+            backing = assets / f"{'maximized-' if maximized else ''}{kind}-{state}@2x.svg"
+            backing.write_text(gtk3_classic_caption_120(kind, colours, pressed, disabled, maximized))
+            return f'url("{backing.resolve().as_uri()}")'
         path = assets / f"{kind}-{state}{'-device' if device_face else ''}.svg"
         path.write_text(artwork)
-        image = f'url("{path.resolve().as_uri()}")'
-        if high_dpi and not gtk4:
-            # GTK 3 selects assets for its integer-scale backing buffer.
-            doubled = path.with_name(f"{path.stem}@2x.svg")
-            doubled.write_text(gtk3_classic_caption_120(kind, colours, pressed, disabled))
-            if kind == "minimize":
-                # The CSS cell includes the gutter at either GTK buffer scale.
-                return f'url("{doubled.resolve().as_uri()}")'
-            return f'-gtk-scaled({image}, url("{doubled.resolve().as_uri()}"))'
-        return image
+        return f'url("{path.resolve().as_uri()}")'
     data = base64.b64encode(artwork.encode()).decode()
     return f'url("data:image/svg+xml;base64,{data}")'
 
@@ -301,12 +162,10 @@ def caption_css(face, light, shadow, dark, assets=None, dpi=96, *, gtk4=True):
         sheet += "-120"
         if not gtk4 and assets is None:
             sheet += "-inline"
-        elif not gtk4 and dark == "#000000":
-            sheet += "-9x"
 
     def resolve_face(match):
-        kind, state = match.groups()
-        return face_url(kind, colours, state == "pressed", state == "disabled", assets, high_dpi, gtk4)
+        maximized, kind, state = match.groups()
+        return face_url(kind, colours, state == "pressed", state == "disabled", assets, high_dpi, gtk4, bool(maximized))
 
     return CAPTION_ASSET_URL.sub(resolve_face, (CAPTION_STYLES / f"{sheet}.css").read_text())
 
@@ -566,31 +425,95 @@ def unified_frame_css(face, light, shadow, dark):
     )
 
 
-def gtk3_frame_css(face, light, shadow, dark, *, dpi=96):
-    # GTK 3 reserves decoration border and padding outside Wayland's client.
-    # At 120 DPI the existing 5px inset keeps the caption on its backing grid.
-    # The outer 2px remain available for resizing but are transparent.
+def gtk3_device_frame_css(face, light, shadow, dark):
+    """GTK 3's frame at 125%: the decoration's four logical pixels a side are five device pixels, the outermost
+    left clear for resizing and the other four the frame's. Each ring is a layer whose edges are device pixel edges
+    on the 2x backing grid, so the output keeps it one device pixel wide."""
+    dpi = 120
     normal = restored_csd(False)
-    fractional = dpi == 120
+
+    def edge(device_pixels):
+        return gtk_geometry.gtk3_backing_edge(device_pixels, dpi)
+
+    layers = []
+    for ring, (leading, trailing) in enumerate(
+        ((light, dark), ("#FFFFFF", shadow)), start=gtk_geometry.GTK3_FRAME_CLEAR_120
+    ):
+        near, far, far_inside = edge(ring), -edge(-ring), -edge(-ring - 1)
+        span = f"calc(100% - {near + far:g}px)"
+        band = (
+            f"transparent calc(100% - {far_inside:g}px), {trailing} calc(100% - {far_inside:g}px), "
+            f"{trailing} calc(100% - {far:g}px), transparent calc(100% - {far:g}px)"
+        )
+        thickness = edge(ring + 1) - near
+        layers += [
+            (f"linear-gradient(to bottom, {band})", f"{span} 100%", f"{near:g}px 0"),
+            (f"linear-gradient(to right, {band})", f"100% {span}", f"0 {near:g}px"),
+            (f"linear-gradient({leading}, {leading})", f"{span} {thickness:g}px", f"{near:g}px {near:g}px"),
+            (f"linear-gradient({leading}, {leading})", f"{thickness:g}px {span}", f"{near:g}px {near:g}px"),
+        ]
+    clear = edge(gtk_geometry.GTK3_FRAME_CLEAR_120)
+    inside = f"calc(100% - {clear - edge(-gtk_geometry.GTK3_FRAME_CLEAR_120):g}px)"
+    layers.append((f"linear-gradient({face}, {face})", f"{inside} {inside}", f"{clear:g}px {clear:g}px"))
     decoration = rule(
         f"{normal} > decoration",
         margin="0",
-        padding="3px" if fractional else "4px",
-        border=f"{gtk_geometry.GTK3_RESIZE_BORDER_120}px solid transparent" if fractional else "none",
+        padding="3px",
+        border=f"{gtk_geometry.GTK3_RESIZE_BORDER_120}px solid transparent",
+        border_image="none",
+        border_radius="0",
+        box_shadow="none",
+        background_color="transparent",
+        background_origin="border-box",
+        background_clip="border-box",
+        background_repeat="no-repeat",
+        background_image=", ".join(image for image, _, _ in layers),
+        background_size=", ".join(size for _, size, _ in layers),
+        background_position=", ".join(position for _, _, position in layers),
+    )
+    # The title is 23 of the row's 25 device pixels, over the face; Windows ends its gradient 69 before the far edge.
+    band = f"calc(100% - {GTK3_TITLE_ROW_120 - edge(GTK3_TITLE_BAND_120):g}px)"
+    return (
+        decoration
+        # The faces' cells fill the row and end at its far edge, maximized or not.
+        + rule(
+            "window.csd headerbar.titlebar",
+            min_height=f"{GTK3_TITLE_ROW_120}px",
+            padding_top="0",
+            padding_bottom="0",
+            padding_right="0",
+            border="none",
+        )
+        + rule(
+            f"{normal} headerbar.titlebar, {normal} headerbar.titlebar:backdrop",
+            background_color=face,
+            background_repeat="no-repeat",
+            background_size=f"calc(100% - {gtk_geometry.css_pixels(69, dpi):g}px) {band}, 100% {band}",
+        )
+    )
+
+
+def gtk3_frame_css(face, light, shadow, dark, *, dpi=96):
+    if dpi == 120:
+        return gtk3_device_frame_css(face, light, shadow, dark)
+    normal = restored_csd(False)
+    decoration = rule(
+        f"{normal} > decoration",
+        margin="0",
+        padding="4px",
+        border="none",
         border_image="none",
         border_radius="0",
         background_color=face,
         background_image="none",
-        background_clip="padding-box" if fractional else "border-box",
+        background_clip="border-box",
         box_shadow=(
             f"inset 2px 0 #FFFFFF, inset 0 2px #FFFFFF, inset -2px 0 {shadow}, inset 0 -2px {shadow}, "
             f"inset 1px 0 {light}, inset 0 1px {light}, inset -1px 0 {dark}, inset 0 -1px {dark}"
         ),
     )
     return decoration + rule(
-        f"{normal} headerbar.titlebar",
-        min_height=f"{TITLE_H + int(fractional)}px",
-        border_bottom=f"1px solid {face}",
+        f"{normal} headerbar.titlebar", min_height=f"{TITLE_H}px", border_bottom=f"1px solid {face}"
     )
 
 

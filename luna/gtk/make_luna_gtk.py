@@ -21,7 +21,7 @@ from pathlib import Path
 HERE = Path(__file__).resolve().parent
 LUNA_ROOT = HERE.parent
 sys.path.insert(0, str(LUNA_ROOT.parent / "lib"))
-from gtk_geometry import css_pixels, gtk3_caption_gaps  # noqa: E402
+from gtk_geometry import GTK3_LUNA_CLEAR_BORDER_120, css_pixels, gtk3_caption_gaps  # noqa: E402
 from gtk_header import restored_csd  # noqa: E402
 
 THEME_NAME = "Chicago95Luna"
@@ -912,6 +912,19 @@ def window_frame_css(gtk3, dpi):
     )
     if gtk3:
         active.update(background_color=FACE, background_image="none")
+    if gtk3 and dpi == 120:
+        # GTK 3's 2x buffer is the window with the decoration's sides around it, and the compositor stretches a
+        # buffer that is not whole device pixels. One clear pixel beside and below the three of frame makes each
+        # axis' sides a multiple of four, which a window on the four-pixel grid keeps whole.
+        clear = GTK3_LUNA_CLEAR_BORDER_120
+        across = TITLE_RADIUS + clear
+        active.update(
+            border="0 solid transparent",
+            border_width=f"0 {clear}px {clear}px",
+            # The frame's corners keep their radius inside the clear sides.
+            border_radius=f"{across}px {across}px 0 0 / {TITLE_RADIUS}px {TITLE_RADIUS}px 0 0",
+            background_clip="padding-box",
+        )
     inactive = painted(aurorae_stops.INACTIVE_BORDER_LEFT, aurorae_stops.INACTIVE_BORDER_BOTTOM)
     if device_layers:
         # The theme's 96 DPI rule keeps its inset bands in this state unless they are taken away here too.

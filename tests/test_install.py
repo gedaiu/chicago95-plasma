@@ -1531,20 +1531,20 @@ def test_the_look_paints_gtk_drawn_title_bars_in_its_active_and_inactive_colours
     gtk3 = (tmp_path / ".config/gtk-3.0/gtk.css").read_text()
     gtk4 = (tmp_path / ".config/gtk-4.0/gtk.css").read_text()
     caption = tmp_path / "gtk-classic-caption/close-disabled.svg"
-    assert caption.as_uri() in gtk3
-    assert f'viewBox="0 0 {round(16 * dpi / 96)} {svg_height}"' in caption.read_text()
     if dpi == 120:
         # GTK 4 paints the 21×19 device pixel face Windows draws at 125%.
         device_face = caption.with_name("close-disabled-device.svg")
         assert device_face.as_uri() in gtk4
         assert 'viewBox="0 0 21 19"' in device_face.read_text()
         assert "background-size: 16.8px 15.2px;" in gtk4
-        # The 2× GTK 3 image carries transparent padding under the native face.
+        # The 2× GTK 3 image is a cell on the four-pixel grid with the native face inside.
         backing = caption.with_name("close-disabled@2x.svg")
-        assert f'-gtk-scaled(url("{caption.as_uri()}"), url("{backing.as_uri()}"))' in gtk3
-        assert 'width="32" height="30" viewBox="0 0 20 18.75"' in backing.read_text()
-        assert "background-size: 16px auto;" in gtk3
+        assert f'url("{backing.as_uri()}")' in gtk3
+        assert 'width="40" height="34" viewBox="0 0 25 21.25"' in backing.read_text()
+        assert "background-size: 20px 17px;" in gtk3
     else:
+        assert caption.as_uri() in gtk3
+        assert f'viewBox="0 0 16 {svg_height}"' in caption.read_text()
         assert caption.as_uri() in gtk4
         assert all(f"background-size: 16px {image_height}px;" in sheet for sheet in (gtk3, gtk4))
 

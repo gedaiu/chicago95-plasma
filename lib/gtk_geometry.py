@@ -9,7 +9,14 @@ else:
 
 BASE_DPI = 96
 GTK3_HEADER_SPACING = 6
-GTK3_RESIZE_BORDER_120 = 2
+# Logical pixels of transparent border around the GTK 3 frame at 120 DPI. With the three of padding under the frame's
+# rings a side takes four, five device pixels: a frame on the window grid keeps its 2x buffer on the device grid.
+GTK3_RESIZE_BORDER_120 = 1
+# Device pixels the classic GTK 3 frame's rings keep clear at each of the buffer's edges.
+GTK3_FRAME_CLEAR_120 = 1
+# Luna's frame has no top side and three logical pixels on the others: one clear beside and below them makes each
+# axis' sides a multiple of four too.
+GTK3_LUNA_CLEAR_BORDER_120 = 1
 GTK3_ADJACENT_CAPTION = "headerbar.titlebar button.titlebutton + button.titlebutton"
 
 # GTK 3 falls back to 150×80 length minima when the trough CSS sets a zero
@@ -53,6 +60,13 @@ def gtk3_artwork_extent(device_pixels, dpi):
     scale = dpi / BASE_DPI
     logical = ceil(css_pixels(device_pixels, dpi))
     return logical, logical * ceil(scale), logical * scale
+
+
+def gtk3_backing_edge(device_pixels, dpi):
+    """The CSS position of a device pixel's edge on GTK 3's 2x backing grid: the output samples each backing pixel
+    into the device pixel that holds its centre, so an edge drawn there stays one hard edge."""
+    backing = ceil(dpi / BASE_DPI)
+    return ceil(device_pixels * backing * BASE_DPI / dpi - 0.5) / backing
 
 
 def gtk3_etched_separator_css(theme, dpi):

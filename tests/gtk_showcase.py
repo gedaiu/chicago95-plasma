@@ -29,12 +29,14 @@ AERO_CAPTION_CROPS = CAPTION_CROPS and THEME == "Chicago95Aero"
 CLASSIC_CAPTION_CROPS = CAPTION_CROPS and THEME == "Chicago95"
 LUNA_CAPTION_CROPS = CAPTION_CROPS and THEME == "Chicago95Luna"
 NATIVE_CAPTION = AERO_CAPTION_CROPS or CLASSIC_CAPTION_CROPS or LUNA_CAPTION_CROPS
+# A window that only carries the maximized class keeps a size the compositor has to stretch onto the screen.
+REALLY_MAXIMIZED = AERO_CAPTION_CROPS if V4 else CLASSIC_CAPTION_CROPS
 if AERO_CAPTION_CROPS:
     sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
     from aero.gtk.caption import FACE_HEIGHT, GTK4_CAPTION_TOP, MAXIMIZED_CAPTION_TOP, caption_widths
 elif CLASSIC_CAPTION_CROPS:
     sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
-    from lib.gtk_header import CAPTION_H, CAPTION_H_120, CAPTION_W, DEVICE_FACE_TOP_120, GTK3_MINIMIZE_GUTTER
+    from lib.gtk_header import CAPTION_H, CAPTION_H_120, CAPTION_W, DEVICE_FACE_TOP_120, gtk3_caption_cells_120
 elif LUNA_CAPTION_CROPS:
     sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "luna/aurorae"))
     from make_luna_aurorae import BUTTON as LUNA_CAPTION_SIZE
@@ -284,6 +286,9 @@ def consistency_widgets():
             bar.set_decoration_layout(":minimize,maximize,close")
             if not V4:
                 bar.set_show_close_button(True)
+            if CLASSIC_CAPTION_CROPS and not V4:
+                # The classic title bar has a single line; a second one would centre the buttons lower.
+                bar.set_has_subtitle(False)
             bar._caption_state = state, flag, target
             yield "Window decorations", "caption " + state, [bar]
             continue
@@ -529,11 +534,13 @@ def gtk_caption_regions(header, root, label, scale, origin):
                 image_width = CAPTION_W
                 image_height = CAPTION_H_120 / scale if scale == 1.25 else CAPTION_H
             top_left = CLASSIC_CAPTION_CROPS and scale == 1.25
-            # GTK 3 centers the classic Maximize face in its backing cell.
-            centered_x = not top_left or (not V4 and kind == "maximize" and label != "caption restore")
-            left = (x + ((width - image_width) / 2 if centered_x else 0)) * scale
-            if top_left and not V4 and kind == "minimize":
-                left += GTK3_MINIMIZE_GUTTER * scale
+            if top_left and not V4:
+                # The cell starts on a device pixel and its artwork holds the face whole device pixels inside it.
+                across, down = gtk3_caption_cells_120(label == "caption restore")[kind][1]
+                x0, y0 = round(x * scale) + across, round(y * scale) + down
+                faces[kind] = [x0, y0, x0 + round(image_width * scale), y0 + round(image_height * scale)]
+                continue
+            left = (x + (0 if top_left else (width - image_width) / 2)) * scale
             if V4 and AERO_CAPTION_CROPS and label == "caption restore" and kind == "maximize":
                 left = (x + width) * scale - image_width * scale
             vertical_inset = 0 if top_left else (height - image_height) / 2
@@ -638,7 +645,7 @@ def main():
             context.add_provider(background, Gtk.STYLE_PROVIDER_PRIORITY_USER)
         if CAPTION_CROPS and label == "caption restore":
             window.get_style_context().add_class("maximized")
-            if V4 and AERO_CAPTION_CROPS:
+            if REALLY_MAXIMIZED:
                 window.maximize()
         if native_caption:
             window.set_titlebar(children[0])
@@ -862,7 +869,7 @@ def main():
         if native_caption:
             header = children[0]
             state, flag, target = header._caption_state
-            if V4 and AERO_CAPTION_CROPS and state == "restore" and not window.is_maximized():
+            if REALLY_MAXIMIZED and state == "restore" and not window.is_maximized():
                 capture_attempts += 1
                 if capture_attempts <= 10:
                     return True
