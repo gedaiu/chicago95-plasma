@@ -67,9 +67,9 @@ def test_120_dpi_caption_assets_fit_each_toolkits_rendering_grid(tmp_path, colou
     gtk3 = gtk_header.caption_css(*colours, tmp_path, dpi=120, gtk4=False)
     gtk4 = gtk_header.caption_css(*colours, tmp_path, dpi=120, gtk4=True)
     insets = {
-        "minimize": "3 2",
-        "maximize": "4 2",
-        "close": "2 2",
+        "minimize": "3 3",
+        "maximize": "4 3",
+        "close": "2 3",
         "restore": "1 1",
         "maximized-minimize": "0 1",
         "maximized-close": "4 1",
@@ -78,7 +78,7 @@ def test_120_dpi_caption_assets_fit_each_toolkits_rendering_grid(tmp_path, colou
         for state in ("normal", "pressed", "disabled"):
             asset3 = tmp_path / f"{name}-{state}@2x.svg"
             svg3 = asset3.read_text()
-            assert 'width="40" height="34" viewBox="0 0 25 21.25"' in svg3
+            assert 'width="40" height="40" viewBox="0 0 25 25"' in svg3
             assert f'<g shape-rendering="crispEdges" transform="translate({inset})">' in svg3
             assert 'width="21" height="19" fill=' in svg3
             assert asset3.as_uri() in gtk3
@@ -89,7 +89,7 @@ def test_120_dpi_caption_assets_fit_each_toolkits_rendering_grid(tmp_path, colou
             assert asset4.as_uri() in gtk4
     cell = rule_body(gtk3, "headerbar button.titlebutton")
     assert ("min-width: 20px;" in cell, "min-height: 20px;" in cell) == (True, True)
-    assert ("background-size: 20px 17px;" in cell, "background-position: left top;" in cell) == (True, True)
+    assert ("background-size: 20px 20px;" in cell, "background-position: left top;" in cell) == (True, True)
     assert "-gtk-scaled(" not in gtk3
     assert not list(tmp_path.glob("*.png"))
     cell = rule_body(gtk4, "headerbar windowcontrols.end > button")
@@ -101,9 +101,9 @@ def test_120_dpi_caption_assets_fit_each_toolkits_rendering_grid(tmp_path, colou
 
 def test_gtk3_caption_cells_at_120_dpi_start_on_the_four_pixel_grid_with_the_faces_at_native_device_pixels():
     assert gtk_header.gtk3_caption_cells_120(False) == {
-        "close": ((-20, 0), (2, 2)),
-        "maximize": ((-40, -20), (4, 2)),
-        "minimize": ((-56, -36), (3, 2)),
+        "close": ((-20, 0), (2, 3)),
+        "maximize": ((-40, -20), (4, 3)),
+        "minimize": ((-56, -36), (3, 3)),
     }
     assert gtk_header.gtk3_caption_cells_120(True) == {
         "close": ((-20, 0), (4, 1)),
@@ -130,19 +130,19 @@ def test_gtk3_caption_margins_at_120_dpi_join_the_cells_under_the_header_bars_6p
         assert f"margin-left: {margin}px;" in body
 
 
-def test_gtk3_frame_at_120_dpi_takes_four_logical_pixels_a_side_with_rings_on_device_pixel_edges():
+def test_gtk3_frame_at_120_dpi_takes_four_logical_pixels_a_side_with_rings_one_device_pixel_in_two_at_the_top():
     css = gtk_header.gtk3_frame_css("#C0C0C0", "#DFDFDF", "#808080", "#000000", dpi=120)
     decoration = rule_body(css, f"{gtk_header.restored_csd(False)} > decoration")
     assert ("padding: 3px;" in decoration, "border: 1px solid transparent;" in decoration) == (True, True)
     assert "background-origin: border-box;" in decoration
     assert (
-        "background-position: 1px 0, 0 1px, 1px 1px, 1px 1px, 1.5px 0, 0 1.5px, 1.5px 1.5px, 1.5px 1.5px, 1px 1px;"
-        in decoration
+        "background-position: 1px 0, 0 1.5px, 1px 1.5px, 1px 1.5px, 1.5px 0, 0 2.5px, 1.5px 2.5px, 1.5px 2.5px, "
+        "1px 1.5px;" in decoration
     )
     assert (
-        "background-size: calc(100% - 2px) 100%, 100% calc(100% - 2px), calc(100% - 2px) 0.5px, "
-        "0.5px calc(100% - 2px), calc(100% - 3px) 100%, 100% calc(100% - 3px), calc(100% - 3px) 1px, "
-        "1px calc(100% - 3px), calc(100% - 2px) calc(100% - 2px);" in decoration
+        "background-size: calc(100% - 2px) 100%, 100% calc(100% - 2.5px), calc(100% - 2px) 1px, "
+        "0.5px calc(100% - 2.5px), calc(100% - 3px) 100%, 100% calc(100% - 4px), calc(100% - 3px) 0.5px, "
+        "1px calc(100% - 4px), calc(100% - 2px) calc(100% - 2.5px);" in decoration
     )
     assert (
         "linear-gradient(to bottom, transparent calc(100% - 1.5px), #000000 calc(100% - 1.5px), "
@@ -150,12 +150,13 @@ def test_gtk3_frame_at_120_dpi_takes_four_logical_pixels_a_side_with_rings_on_de
     )
 
 
-def test_gtk3_title_row_at_120_dpi_is_25_device_pixels_with_a_23_pixel_band_and_no_padding_before_the_faces():
+def test_gtk3_title_row_at_120_dpi_is_25_device_pixels_with_a_23_pixel_band_under_one_frame_row():
     css = gtk_header.gtk3_frame_css("#C0C0C0", "#DFDFDF", "#808080", "#000000", dpi=120)
     row = rule_body(css, "window.csd headerbar.titlebar")
     assert ("min-height: 20px;" in row, "padding-right: 0;" in row, "padding-top: 0;" in row) == (True, True, True)
     band = rule_body(css, f"{gtk_header.restored_csd(False)} headerbar.titlebar")
-    assert "background-size: calc(100% - 55.2px) calc(100% - 1.5px), 100% calc(100% - 1.5px);" in band
+    assert "background-size: calc(100% - 55.2px) 18px, 100% 18px;" in band
+    assert "background-position: 0 1px, 0 1px;" in band
 
 
 def test_gtk3_frame_at_96_dpi_keeps_its_four_pixel_inset_rings():

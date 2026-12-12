@@ -12,7 +12,7 @@ headerbar button.titlebutton {
   background-color: transparent;
   background-repeat: no-repeat;
   background-position: left top;
-  background-size: 20px 17px;
+  background-size: 20px 20px;
 }
 headerbar windowcontrols.start > button > image,
 headerbar windowcontrols.end > button > image,

@@ -5,7 +5,7 @@ from dataclasses import dataclass
 from pathlib import Path
 
 from classic_theme import CLASSIC_LOOKS
-from gtk_geometry import GTK3_FRAME_CLEAR_120, GTK3_LUNA_CLEAR_BORDER_120
+from gtk_geometry import GTK3_FRAME_CLEAR_120, GTK3_FRAME_CLEAR_TOP_120, GTK3_LUNA_CLEAR_BORDER_120
 from PIL import Image
 from plasma_session import COMMON, run_session
 
@@ -133,9 +133,9 @@ def capture(session, scale, *, views=False, native_geometry=None, renderers=REND
                     assert screenshot.getpixel((screenshot.width - 2, 2)) == (0, 0, 0), png
                 box = [pixels(n, scale) for n in (x, y, x + w, y + h)]
                 if classic and scale == 1.25 and renderer == "gtk3":
-                    # The frame's rings start a whole device pixel inside the buffer, clear for resizing.
+                    # The frame's rings start whole device pixels inside the buffer, clear for resizing.
                     clear = GTK3_FRAME_CLEAR_120
-                    box = [box[0] + clear, box[1] + clear, box[2] - clear, box[3] - clear]
+                    box = [box[0] + clear, box[1] + GTK3_FRAME_CLEAR_TOP_120, box[2] - clear, box[3] - clear]
                 if classic and scale == 1.25 and renderer == "qt":
                     # Leave out the transparent remainder of KWin's right and bottom borders.
                     box[2] -= CLASSIC_KWIN_REMAINDER_120[0]

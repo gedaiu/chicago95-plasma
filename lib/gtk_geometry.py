@@ -14,6 +14,9 @@ GTK3_HEADER_SPACING = 6
 GTK3_RESIZE_BORDER_120 = 1
 # Device pixels the classic GTK 3 frame's rings keep clear at each of the buffer's edges.
 GTK3_FRAME_CLEAR_120 = 1
+# At the top they keep two: Windows' 28 device pixels of frame, title and face row then end with the title bar's
+# 24th logical pixel, the 30th device pixel, where GTK 3 can start the client.
+GTK3_FRAME_CLEAR_TOP_120 = 2
 # Luna's frame has no top side and three logical pixels on the others: one clear beside and below them makes each
 # axis' sides a multiple of four too.
 GTK3_LUNA_CLEAR_BORDER_120 = 1

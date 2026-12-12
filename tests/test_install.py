@@ -1540,8 +1540,8 @@ def test_the_look_paints_gtk_drawn_title_bars_in_its_active_and_inactive_colours
         # The 2× GTK 3 image is a cell on the four-pixel grid with the native face inside.
         backing = caption.with_name("close-disabled@2x.svg")
         assert f'url("{backing.as_uri()}")' in gtk3
-        assert 'width="40" height="34" viewBox="0 0 25 21.25"' in backing.read_text()
-        assert "background-size: 20px 17px;" in gtk3
+        assert 'width="40" height="40" viewBox="0 0 25 25"' in backing.read_text()
+        assert "background-size: 20px 20px;" in gtk3
     else:
         assert caption.as_uri() in gtk3
         assert f'viewBox="0 0 16 {svg_height}"' in caption.read_text()

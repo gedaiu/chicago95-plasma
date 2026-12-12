@@ -51,7 +51,7 @@ $cell: 16px;
     background-position: center;
   }
   @if $scaled-art {
-    background-size: $cell 17px;
+    background-size: $cell $height;
   } @else if not $device-face {
     background-size: 16px $height;
   }

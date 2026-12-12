@@ -45,15 +45,14 @@ CAPTION_ASSET_URL = re.compile(r'url\("caption/(maximized-)?([a-z]+)-(normal|pre
 CLOSE_GAP = 2
 # Four logical pixels are five device pixels at 120 DPI: GTK 3's 2x buffer meets the device grid there.
 GTK3_GRID_120 = (4, 5)
-# Device pixels from the title bar's far edge to Close's, and from its top to the faces': restored, then maximized,
-# where the frame is off screen and the faces end at the screen's edge under one clear row.
-GTK3_FACE_120 = (-2, 2)
+# Device pixels from the title bar's far edge to Close's, and from the row's top to the faces': restored, under the
+# frame's last row and two of the title, then maximized, where the frame is off screen and the faces end at the
+# screen's edge under one clear row.
+GTK3_FACE_120 = (-2, 3)
 GTK3_MAXIMIZED_FACE_120 = (0, 1)
 # Device pixels of the title band at 120 DPI, and the logical pixels of the row GTK 3 lays out for it.
 GTK3_TITLE_BAND_120 = 23
 GTK3_TITLE_ROW_120 = 20
-# Logical pixels of a GTK 3 caption cell's artwork: the 19 device pixel face and the rows above it.
-GTK3_CAPTION_CELL_HEIGHT_120 = 17
 # Device pixels between a GTK 4 caption button's top and its face at 120 DPI.
 DEVICE_FACE_TOP_120 = 2
 STRIP = "toolbarview > .top-bar headerbar:not(.default-decoration)"
@@ -104,7 +103,7 @@ def gtk3_classic_caption_120(kind, colours, pressed, disabled, maximized=False):
     samples at its centre."""
     cell = "maximize" if kind == "restore" else kind
     (start, end), (across, down) = gtk3_caption_cells_120(maximized or kind == "restore")[cell]
-    width, height = end - start, GTK3_CAPTION_CELL_HEIGHT_120
+    width, height = end - start, GTK3_TITLE_ROW_120
     body = (
         f'<g shape-rendering="crispEdges" transform="translate({across} {down})">'
         f"{native_caption_button_120(kind, colours, pressed, disabled)}</g>"
@@ -435,26 +434,31 @@ def gtk3_device_frame_css(face, light, shadow, dark):
     def edge(device_pixels):
         return gtk_geometry.gtk3_backing_edge(device_pixels, dpi)
 
+    clear, clear_top = gtk_geometry.GTK3_FRAME_CLEAR_120, gtk_geometry.GTK3_FRAME_CLEAR_TOP_120
     layers = []
-    for ring, (leading, trailing) in enumerate(
-        ((light, dark), ("#FFFFFF", shadow)), start=gtk_geometry.GTK3_FRAME_CLEAR_120
-    ):
-        near, far, far_inside = edge(ring), -edge(-ring), -edge(-ring - 1)
-        span = f"calc(100% - {near + far:g}px)"
+    for ring, (leading, trailing) in enumerate(((light, dark), ("#FFFFFF", shadow))):
+        left, top = edge(clear + ring), edge(clear_top + ring)
+        far, far_inside = -edge(-clear - ring), -edge(-clear - ring - 1)
+        across, down = f"calc(100% - {left + far:g}px)", f"calc(100% - {top + far:g}px)"
         band = (
             f"transparent calc(100% - {far_inside:g}px), {trailing} calc(100% - {far_inside:g}px), "
             f"{trailing} calc(100% - {far:g}px), transparent calc(100% - {far:g}px)"
         )
-        thickness = edge(ring + 1) - near
+        wide, tall = edge(clear + ring + 1) - left, edge(clear_top + ring + 1) - top
         layers += [
-            (f"linear-gradient(to bottom, {band})", f"{span} 100%", f"{near:g}px 0"),
-            (f"linear-gradient(to right, {band})", f"100% {span}", f"0 {near:g}px"),
-            (f"linear-gradient({leading}, {leading})", f"{span} {thickness:g}px", f"{near:g}px {near:g}px"),
-            (f"linear-gradient({leading}, {leading})", f"{thickness:g}px {span}", f"{near:g}px {near:g}px"),
+            (f"linear-gradient(to bottom, {band})", f"{across} 100%", f"{left:g}px 0"),
+            (f"linear-gradient(to right, {band})", f"100% {down}", f"0 {top:g}px"),
+            (f"linear-gradient({leading}, {leading})", f"{across} {tall:g}px", f"{left:g}px {top:g}px"),
+            (f"linear-gradient({leading}, {leading})", f"{wide:g}px {down}", f"{left:g}px {top:g}px"),
         ]
-    clear = edge(gtk_geometry.GTK3_FRAME_CLEAR_120)
-    inside = f"calc(100% - {clear - edge(-gtk_geometry.GTK3_FRAME_CLEAR_120):g}px)"
-    layers.append((f"linear-gradient({face}, {face})", f"{inside} {inside}", f"{clear:g}px {clear:g}px"))
+    left, top, far = edge(clear), edge(clear_top), -edge(-clear)
+    layers.append(
+        (
+            f"linear-gradient({face}, {face})",
+            f"calc(100% - {left + far:g}px) calc(100% - {top + far:g}px)",
+            f"{left:g}px {top:g}px",
+        )
+    )
     decoration = rule(
         f"{normal} > decoration",
         margin="0",
@@ -471,8 +475,10 @@ def gtk3_device_frame_css(face, light, shadow, dark):
         background_size=", ".join(size for _, size, _ in layers),
         background_position=", ".join(position for _, _, position in layers),
     )
-    # The title is 23 of the row's 25 device pixels, over the face; Windows ends its gradient 69 before the far edge.
-    band = f"calc(100% - {GTK3_TITLE_ROW_120 - edge(GTK3_TITLE_BAND_120):g}px)"
+    # The title is 23 of the row's 25 device pixels, between the frame's last row and the face's; Windows ends its
+    # gradient 69 before the far edge.
+    band_top = edge(gtk_geometry.GTK3_FRAME_CLEAR_TOP_120 - gtk_geometry.GTK3_FRAME_CLEAR_120)
+    band = f"{edge(GTK3_TITLE_BAND_120 + 1) - band_top:g}px"
     return (
         decoration
         # The faces' cells fill the row and end at its far edge, maximized or not.
@@ -489,6 +495,7 @@ def gtk3_device_frame_css(face, light, shadow, dark):
             background_color=face,
             background_repeat="no-repeat",
             background_size=f"calc(100% - {gtk_geometry.css_pixels(69, dpi):g}px) {band}, 100% {band}",
+            background_position=f"0 {band_top:g}px, 0 {band_top:g}px",
         )
     )
 
