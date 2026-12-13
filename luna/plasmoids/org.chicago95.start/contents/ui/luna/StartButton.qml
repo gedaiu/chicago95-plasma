@@ -19,14 +19,16 @@ Item {
     readonly property int inkRightMargin: at120Dpi ? 18 : 26
     readonly property int pillWidth: Math.max(at120Dpi ? 91 : 98, Math.round(inkLeft + letteringWidth + inkRightMargin))
     readonly property int pillHeight: 30
-    readonly property int flagLeft: 10
-    readonly property int flagTop: 6
+    // The 120 DPI guest keeps the flag's 96 DPI origin in device pixels and enlarges only its picture.
+    readonly property real flagLeft: at120Dpi ? 10 / pixelScale : 10
+    readonly property real flagTop: at120Dpi ? 5.5 / pixelScale : 6
     readonly property size flagInk: Qt.size(20, 18)
     readonly property int flagShadowPadding: 4
-    readonly property int inkLeft: at120Dpi ? 36 : 35
-    readonly property int inkWidth: at120Dpi ? 38 : 37
-    readonly property int inkHeight: 12
-    readonly property int baselineRow: at120Dpi ? 20 : 21
+    // At 120 DPI the lettering covers device columns 41..88 and rows 11..25.
+    readonly property real inkLeft: at120Dpi ? 41 / pixelScale : 35
+    readonly property real inkWidth: at120Dpi ? 48 / pixelScale : 37
+    readonly property real inkHeight: at120Dpi ? 16 / pixelScale : 12
+    readonly property real baselineRow: at120Dpi ? 26 / pixelScale : 21
     readonly property int probeSize: 100
     readonly property string lettering: text.toLowerCase()
     readonly property int lettersPixelSize: Math.round(inkHeight * probeSize / probe.tightBoundingRect.height)

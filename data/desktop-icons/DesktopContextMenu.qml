@@ -20,10 +20,16 @@ Controls.Menu {
     // On Wayland, Screen rounds fractional scales up. The window has the scale used to draw the menu.
     readonly property real windowScale: parent?.Window.window?.devicePixelRatio ?? Screen.devicePixelRatio
     readonly property string nativeFont: desktopConfiguration.chicago95NativeDesktopFont ? ClassicFonts.nativeFamily(look, windowScale, Qt.fontFamilies()) : ""
-    font.family: aero ? "Segoe UI" : nativeFont || (nt || luna ? "Tahoma" : "MS W98 UI")
+    readonly property string menuStrike: desktopConfiguration.chicago95NativeDesktopFont ? ClassicFonts.menuStrikeFamily(look, windowScale, Qt.fontFamilies()) : ""
+    // Bitmap strikes are drawn unsmoothed on the device grid, with the classic embossed disabled text.
+    readonly property bool bitmapText: win9x || menuStrike !== ""
+    font.family: aero ? "Segoe UI" : menuStrike || nativeFont || (nt || luna ? "Tahoma" : "MS W98 UI")
     readonly property bool aero: look === "aero"
     readonly property bool luna: look === "luna"
     readonly property bool nt: look === "2000" || look === "2001"
+    readonly property bool etched: win9x || nt
+    // XP casts a soft shadow four pixels past the right and bottom edges of its menus.
+    readonly property bool castsShadow: look === "2001" || luna
     // Classic captures use 120 DPI. Aero's menu uses 96 DPI.
     readonly property real unit: aero ? 1 : 0.8
     readonly property real highlightHeight: aero ? 22 : Screen.devicePixelRatio === 1 && !nt && !luna ? 17 : (nt || luna ? 21 : 20) * unit
@@ -43,22 +49,22 @@ Controls.Menu {
             "2000": {
                 width: 146,
                 rows: ["active", "", "arrange", "line-up", "refresh", "", "paste", "paste-shortcut", "", "new", "", "properties"],
-                heights: [22, 7, 22, 22, 22, 8, 23, 23, 7, 25, 7, 26]
+                heights: [21, 11, 21, 21, 21, 11, 21, 21, 11, 21, 11, 21]
             },
             "2001": {
-                width: 163,
+                width: 159,
                 rows: ["arrange-by", "refresh", "", "paste", "paste-shortcut", "", "new", "", "properties"],
-                heights: [22, 22, 7, 23, 23, 7, 25, 7, 29]
+                heights: [21, 21, 11, 21, 21, 11, 21, 11, 21]
             },
             "luna": {
-                width: 164,
+                width: 159,
                 rows: ["arrange-by", "refresh", "", "paste", "paste-shortcut", "", "new", "", "properties"],
-                heights: [24, 22, 8, 24, 22, 8, 25, 8, 27]
+                heights: [21, 21, 12, 21, 21, 12, 21, 12, 21]
             },
             "aero": {
                 width: 167,
                 rows: ["view", "sort", "refresh", "", "paste", "paste-shortcut", "", "new", "", "resolution", "gadgets", "personalize"],
-                heights: [22, 22, 22, 7, 22, 22, 7, 22, 7, 22, 22, 22]
+                heights: [22, 22, 22, 8, 22, 22, 8, 22, 8, 22, 22, 22]
             }
         })
     readonly property var labels: ({
@@ -106,9 +112,11 @@ Controls.Menu {
     popupType: Controls.Popup.Item
     width: profile.width * unit
     height: topPadding + bottomPadding + profile.heights.reduce((height, row) => height + row, 0) * unit
-    padding: 2 * unit
-    topPadding: (aero ? 6 : 2) * unit
-    bottomPadding: (aero ? 4 : 2) * unit
+    padding: (win9x ? 2 : 3) * unit
+    leftPadding: padding
+    rightPadding: padding
+    topPadding: padding
+    bottomPadding: padding
     overlap: unit
 
     function launch(command) {
@@ -176,8 +184,9 @@ Controls.Menu {
             }
         }
         folder.updateActions();
-        x = Math.round(point.x * Screen.devicePixelRatio) / Screen.devicePixelRatio;
-        y = Math.round(point.y * Screen.devicePixelRatio) / Screen.devicePixelRatio;
+        // Screen.devicePixelRatio is 2 under 125% scaling; only the window knows its device pixel.
+        x = Math.round(point.x * windowScale) / windowScale;
+        y = Math.round(point.y * windowScale) / windowScale;
         open();
     }
 
@@ -196,7 +205,7 @@ Controls.Menu {
         border.width: desktopMenu.unit
         border.color: desktopMenu.dark
         Rectangle {
-            visible: desktopMenu.win9x
+            visible: desktopMenu.etched
             width: parent.width - desktopMenu.unit
             height: parent.height - desktopMenu.unit
             color: desktopMenu.face
@@ -215,17 +224,25 @@ Controls.Menu {
         }
         Rectangle {
             visible: desktopMenu.aero
-            x: 27
-            y: desktopMenu.topPadding
-            width: 1
-            height: parent.height - desktopMenu.topPadding - desktopMenu.bottomPadding
-            color: "#d7d7d7"
+            anchors.fill: parent
+            anchors.margins: 1
+            color: "transparent"
+            border.width: 2
+            border.color: "#f5f5f5"
+        }
+        Image {
+            visible: desktopMenu.aero
+            x: desktopMenu.padding
+            y: desktopMenu.padding
+            height: parent.height - 2 * y
+            source: "aero-menu-gutter.svg"
+            fillMode: Image.TileVertically
         }
         Rectangle {
             visible: !desktopMenu.aero && !desktopMenu.luna
             x: desktopMenu.unit
             y: desktopMenu.unit
-            width: parent.width - (desktopMenu.win9x ? 3 : 2) * desktopMenu.unit
+            width: parent.width - (desktopMenu.etched ? 3 : 2) * desktopMenu.unit
             height: desktopMenu.unit
             color: "white"
         }
@@ -234,8 +251,12 @@ Controls.Menu {
             x: desktopMenu.unit
             y: desktopMenu.unit
             width: desktopMenu.unit
-            height: parent.height - (desktopMenu.win9x ? 3 : 2) * desktopMenu.unit
+            height: parent.height - (desktopMenu.etched ? 3 : 2) * desktopMenu.unit
             color: "white"
+        }
+        MenuShadow {
+            visible: desktopMenu.castsShadow
+            unit: desktopMenu.unit
         }
     }
 
@@ -248,14 +269,22 @@ Controls.Menu {
             enabled: command !== "paste-shortcut" && (command !== "paste" || (desktopMenu.folder.action("paste")?.enabled ?? false))
             onTriggered: if (!subMenu)
                 desktopMenu.run(command)
-            background: Rectangle {
+            background: Item {
                 visible: item.highlighted
-                width: item.width
-                height: desktopMenu.highlightHeight
-                y: Math.round((item.y + (item.height - height) / 2) * Screen.devicePixelRatio) / Screen.devicePixelRatio - item.y
-                color: desktopMenu.aero ? "#d8eafb" : desktopMenu.nt ? "#0a246a" : desktopMenu.luna ? "#316ac5" : "#000080"
-                border.color: desktopMenu.aero ? "#aecff7" : color
-                radius: desktopMenu.aero ? 2 : 0
+                Rectangle {
+                    visible: !desktopMenu.aero
+                    width: item.width
+                    height: desktopMenu.highlightHeight
+                    y: Math.round((item.y + (item.height - height) / 2) * Screen.devicePixelRatio) / Screen.devicePixelRatio - item.y
+                    color: desktopMenu.nt ? "#0a246a" : desktopMenu.luna ? "#316ac5" : "#000080"
+                }
+                BorderImage {
+                    visible: desktopMenu.aero
+                    width: item.width
+                    source: "aero-menu-selection.svg"
+                    border.left: 4
+                    border.right: 4
+                }
             }
             contentItem: Item {
                 Kirigami.Icon {
@@ -267,34 +296,35 @@ Controls.Menu {
                     anchors.verticalCenter: parent.verticalCenter
                 }
                 Text {
-                    visible: !desktopMenu.win9x
-                    x: (desktopMenu.aero ? 32 : 22) * desktopMenu.unit - item.leftPadding
+                    visible: !desktopMenu.bitmapText
+                    x: (desktopMenu.aero ? 34 : 24) * desktopMenu.unit - desktopMenu.padding - item.leftPadding
                     anchors.verticalCenter: parent.verticalCenter
+                    anchors.verticalCenterOffset: desktopMenu.aero ? -1 : 0
                     text: item.text
                     color: !item.enabled ? "#808080" : item.highlighted && !desktopMenu.aero ? "#ffffff" : "#000000"
                     font.family: desktopMenu.font.family
                     font.pixelSize: desktopMenu.aero ? 12 : 11
                 }
                 Repeater {
-                    model: desktopMenu.win9x ? 2 : 0
+                    model: desktopMenu.bitmapText ? 2 : 0
                     Text {
                         id: caption
                         required property int index
                         readonly property bool shadow: index === 0
                         readonly property int mnemonic: item.text.indexOf("&")
-                        visible: !shadow || !item.enabled
-                        x: (22 + (shadow ? 1 : 0)) * desktopMenu.unit - item.leftPadding
-                        y: (2 + (shadow ? 1 : 0)) * desktopMenu.unit - item.topPadding
+                        visible: !shadow || (!item.enabled && desktopMenu.etched)
+                        x: (24 + (shadow ? 1 : 0)) * desktopMenu.unit - desktopMenu.padding - item.leftPadding
+                        y: ((desktopMenu.win9x ? 2 : 1) + (shadow ? 1 : 0)) * desktopMenu.unit - item.topPadding
                         text: item.text.replace("&", "")
                         textFormat: Text.PlainText
                         // Match the subpixel origin used by the other native 120 DPI Plasma labels.
-                        leftPadding: desktopMenu.nativeFont && desktopMenu.windowScale === 1.25 ? 0.125 : 0
-                        font.family: desktopMenu.nativeFont || "MS W98 UI"
+                        leftPadding: desktopMenu.bitmapText && desktopMenu.windowScale === 1.25 ? 0.125 : 0
+                        font.family: desktopMenu.menuStrike || desktopMenu.nativeFont || "MS W98 UI"
                         font.pixelSize: 11
                         font.hintingPreference: Font.PreferNoHinting
                         renderType: Text.NativeRendering
                         antialiasing: false
-                        color: shadow || item.highlighted && item.enabled ? "white" : item.enabled ? "black" : "#808080"
+                        color: shadow || item.highlighted && item.enabled ? "white" : item.enabled ? "black" : desktopMenu.luna ? "#aca899" : "#808080"
                         TextMetrics {
                             id: prefix
                             font: caption.font
@@ -308,7 +338,7 @@ Controls.Menu {
                         Rectangle {
                             readonly property real scale: desktopMenu.windowScale
                             visible: caption.mnemonic >= 0
-                            x: (Math.round(prefix.advanceWidth * scale) + (desktopMenu.win95 ? 0 : 1)) / scale
+                            x: Math.round(prefix.advanceWidth * scale) / scale
                             y: (Math.round(caption.baselineOffset * scale) + 1) / scale
                             width: Math.round(letter.advanceWidth * scale) / scale
                             height: 1 / scale
@@ -317,30 +347,24 @@ Controls.Menu {
                     }
                 }
             }
-            arrow: Text {
+            arrow: Shape {
                 visible: !!item.subMenu
-                text: desktopMenu.win9x ? "" : "▸"
-                x: desktopMenu.win9x ? desktopMenu.availableWidth - 13 * desktopMenu.unit : parent.width - 14
-                y: desktopMenu.win9x ? 6 * desktopMenu.unit : 0
-                anchors.verticalCenter: desktopMenu.win9x ? undefined : parent.verticalCenter
-                color: item.highlighted && !desktopMenu.aero ? "#ffffff" : "#000000"
-                Shape {
-                    visible: desktopMenu.win9x
-                    width: 4 * desktopMenu.unit
-                    height: 7 * desktopMenu.unit
-                    ShapePath {
-                        strokeWidth: -1
-                        fillColor: item.highlighted ? "white" : "black"
-                        startX: 0
-                        startY: -0.5 * desktopMenu.unit
-                        PathLine {
-                            x: 4 * desktopMenu.unit
-                            y: 3.5 * desktopMenu.unit
-                        }
-                        PathLine {
-                            x: 0
-                            y: 7.5 * desktopMenu.unit
-                        }
+                x: desktopMenu.availableWidth + desktopMenu.padding - (desktopMenu.aero ? 16 : 14) * desktopMenu.unit
+                y: (desktopMenu.win9x ? 6 : desktopMenu.aero ? 7 : 5) * desktopMenu.unit
+                width: 4 * desktopMenu.unit
+                height: 7 * desktopMenu.unit
+                ShapePath {
+                    strokeWidth: -1
+                    fillColor: desktopMenu.aero ? "#282828" : item.highlighted ? "white" : "black"
+                    startX: 0
+                    startY: -0.5 * desktopMenu.unit
+                    PathLine {
+                        x: 4 * desktopMenu.unit
+                        y: 3.5 * desktopMenu.unit
+                    }
+                    PathLine {
+                        x: 0
+                        y: 7.5 * desktopMenu.unit
                     }
                 }
             }
@@ -350,24 +374,15 @@ Controls.Menu {
     Component {
         id: separator
         Controls.MenuSeparator {
-            contentItem: Item {
-                Rectangle {
-                    visible: !desktopMenu.win9x
-                    anchors.verticalCenter: parent.verticalCenter
-                    x: desktopMenu.aero ? 28 : 0
-                    width: parent.width - x
-                    height: desktopMenu.unit
-                    color: desktopMenu.luna ? "#aca899" : desktopMenu.aero ? "#d7d7d7" : "#808080"
-                }
-            }
+            contentItem: Item {}
             Rectangle {
-                visible: desktopMenu.win9x
-                x: (desktopMenu.win95 ? 1 : 3) * desktopMenu.unit
-                y: 5 * desktopMenu.unit
-                width: desktopMenu.availableWidth - x - (desktopMenu.win95 ? 2 : 3) * desktopMenu.unit
+                x: (desktopMenu.aero ? 31 : desktopMenu.win95 ? 3 : 4) * desktopMenu.unit - desktopMenu.padding
+                y: (desktopMenu.aero || desktopMenu.nt ? 4 : 5) * desktopMenu.unit
+                width: desktopMenu.availableWidth - x - (desktopMenu.aero ? 0 : x)
                 height: desktopMenu.unit
-                color: "#808080"
+                color: desktopMenu.aero ? "#e0e0e0" : desktopMenu.luna ? "#aca899" : "#808080"
                 Rectangle {
+                    visible: desktopMenu.etched || desktopMenu.aero
                     y: parent.height
                     width: parent.width
                     height: parent.height

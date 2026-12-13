@@ -404,6 +404,96 @@ def test_aero_commands_stay_above_tree_when_resized(devmgr, snapshot, qt_app, mo
         window.close()
 
 
+def test_aero_menus_start_at_columns_1_35_86_and_127_like_the_win7_console(devmgr, snapshot, qt_app, monkeypatch):
+    from PySide6.QtGui import QFontDatabase
+    from PySide6.QtWidgets import QMenuBar
+
+    if not QFontDatabase.hasFamily("Segoe UI"):
+        pytest.skip("Import the original font with setup/import-windows-nt-fonts.py")
+    monkeypatch.setattr(devmgr.chicago95ui, "widget_style", lambda: "aero")
+    classic_font = qt_app.font()
+    qt_app.setFont(devmgr.chicago95ui.ui_font(12))
+    window = devmgr.DeviceManagerWindow(load=lambda: snapshot)
+    try:
+        window.show()
+        menus = window.findChild(QMenuBar)
+        # MMC gives each caption its GDI width, 18, 35, 25 and 25 pixels, and eight pixels on either side.
+        spans = [(rect.x(), rect.width()) for rect in map(menus.actionGeometry, menus.actions())]
+        assert spans == [(1, 34), (35, 51), (86, 41), (127, 41)]
+    finally:
+        window.close()
+        qt_app.setFont(classic_font)
+
+
+def aero_command_face(state):
+    from PySide6.QtCore import Qt
+    from PySide6.QtGui import QImage, QPainter
+    from PySide6.QtSvg import QSvgRenderer
+
+    face = QImage(23, 20, QImage.Format_ARGB32_Premultiplied)
+    face.fill(Qt.transparent)
+    painter = QPainter(face)
+    QSvgRenderer(str(REPO / f"data/device-manager/aero-command-{state}.svg")).render(painter)
+    painter.end()
+    return face
+
+
+def test_aero_hover_face_drops_from_d5dae8_to_c8cddb_below_its_gloss(qt_app):
+    face = aero_command_face("hover")
+    # MMC splits the hot face between its eleventh and twelfth rows, and the inner rim with it.
+    assert [face.pixelColor(10, row).name() for row in (11, 12)] == ["#d5dae8", "#c8cddb"]
+    assert [face.pixelColor(1, row).name() for row in (11, 12)] == ["#eceff7", "#d6d9e1"]
+
+
+def test_aero_checked_command_draws_its_icon_one_pixel_to_the_right(devmgr, snapshot, qt_app, monkeypatch):
+    import numpy as np
+    from PySide6.QtWidgets import QToolBar
+    from reference import qimage_to_pil
+
+    monkeypatch.setattr(devmgr.chicago95ui, "widget_style", lambda: "aero")
+    window = devmgr.DeviceManagerWindow(load=lambda: snapshot)
+    try:
+        window.show()
+        toolbar = window.findChild(QToolBar)
+        cell = toolbar.actionGeometry(window.scope_action)
+
+        def pane_arrow_left():
+            red, green, blue = np.asarray(qimage_to_pil(toolbar.grab(cell).toImage()), dtype=int).transpose(2, 0, 1)
+            return np.flatnonzero(((green > 150) & (red < 130) & (blue < 110)).any(axis=0)).min()
+
+        idle = pane_arrow_left()
+        window.scope_action.setChecked(True)
+        qt_app.processEvents()
+        assert pane_arrow_left() == idle + 1
+    finally:
+        window.close()
+
+
+def test_aero_expanded_branch_arrow_covers_half_of_each_tip_pixel_around_a_595959_face(qt_app):
+    from PySide6.QtCore import Qt
+    from PySide6.QtGui import QImage, QPainter
+    from PySide6.QtSvg import QSvgRenderer
+
+    arrow = QImage(18, 18, QImage.Format_RGB32)
+    arrow.fill(Qt.white)
+    painter = QPainter(arrow)
+    QSvgRenderer(str(REPO / "data/device-manager/aero-tree-expanded.svg")).render(painter)
+    painter.end()
+    # The top and left tips of the native 9x6 triangle are half-covered pixels, like its bottom right corner.
+    assert [arrow.pixelColor(*tip).name() for tip in ((13, 7), (8, 12), (13, 12))] == ["#888888", "#888888", "#848484"]
+    assert [arrow.pixelColor(column, 11).name() for column in (11, 12)] == ["#595959"] * 2
+
+
+def test_aero_pressed_face_shades_only_its_first_two_columns(qt_app):
+    face = aero_command_face("pressed")
+    assert [face.pixelColor(column, 10).name() for column in (1, 2, 3, 10)] == [
+        "#a6aab8",
+        "#bec4d4",
+        "#ccd2e3",
+        "#ccd2e3",
+    ]
+
+
 @pytest.mark.parametrize("failure", [False, True])
 def test_aero_scan_progress_stays_open_until_inventory_returns(devmgr, snapshot, qt_app, monkeypatch, failure):
     from threading import Event
@@ -645,6 +735,27 @@ def test_xp_console_matches_sp3_command_bands(devmgr, snapshot, qt_app, style, c
             assert np.abs(actual - original).mean() < 4
         finally:
             window.close()
+
+
+def test_luna_console_separators_are_single_cac6af_columns_from_row_26_to_44(devmgr, snapshot, qt_app):
+    import numpy as np
+    from reference import qimage_to_pil
+    from showcase import themed
+
+    with themed(qt_app, "luna"):
+        window = devmgr.DeviceManagerWindow(load=lambda: snapshot)
+        try:
+            window.show()
+            window.refresh()
+            qt_app.processEvents()
+            rendered = np.asarray(qimage_to_pil(window.grab().toImage()).convert("RGB"))
+        finally:
+            window.close()
+    line = (0xCA, 0xC6, 0xAF)
+    for column in (51, 82):
+        assert {tuple(pixel) for pixel in rendered[26:45, column]} == {line}
+        for neighbour in (rendered[25:46, column - 1], rendered[25:46, column + 1], rendered[(25, 45), column]):
+            assert line not in {tuple(pixel) for pixel in neighbour}
 
 
 @pytest.mark.parametrize("width", [420, 720])

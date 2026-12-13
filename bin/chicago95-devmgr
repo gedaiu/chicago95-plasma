@@ -696,13 +696,14 @@ class XPConsoleBands(QWidget):
             button = self.toolbar.widgetForAction(action)
             if button is None or button.isHidden():
                 continue
-            if action.isSeparator() and not self.luna and scale in (1, 1.25):
+            if action.isSeparator() and scale in (1, 1.25):
                 center = button.mapTo(self, QPoint()).x() + button.width() / 2
                 left = int(center) if scale == 1 else round(center * scale) * pixel
-                top = seam + 3 * pixel
                 palette = self.palette()
-                painter.fillRect(QRectF(left, top, pixel, 18 * pixel), palette.dark())
-                painter.fillRect(QRectF(left + pixel, top, pixel, 18 * pixel), palette.light())
+                # Luna draws one flat line down to the band's bevel, Classic an etched pair one pixel shorter.
+                strokes = [(QColor("#cac6af"), 19)] if self.luna else [(palette.dark(), 18), (palette.light(), 18)]
+                for column, (brush, rows) in enumerate(strokes):
+                    painter.fillRect(QRectF(left + column * pixel, seam + 3 * pixel, pixel, rows * pixel), brush)
             elif isinstance(button, QToolButton) and button.isEnabled():
                 self.paint_command(painter, button, scale, seam + pixel, height)
 
@@ -1066,17 +1067,22 @@ class DeviceManagerWindow(QWidget):
                 menus.setFont(font)
                 menus.setStyleSheet(menus.styleSheet() + "QMenuBar::item { padding: 2px 5px; }")
         else:
+            # GDI's whole-pixel caption widths place each menu: Qt's unhinted widths drift a pixel by View.
+            font = menus.font()
+            font.setHintingPreference(QFont.PreferFullHinting)
+            menus.setFont(font)
             menus.setStyleSheet("""
-                QMenuBar { color: black; padding-left: 2px; border-bottom: 1px solid #b4b4b4;
+                QMenuBar { color: black; padding-left: 1px; spacing: 0; border-bottom: 1px solid #b4b4b4;
                     background: qlineargradient(x1:0,y1:0,x2:0,y2:1,stop:0 #ffffff,
                     stop:.071 #fcfdfe,stop:.377 #e4e9f5,stop:.402 #d3daed,stop:1 #d3daed); }
-                QMenuBar::item { color: black; background: transparent; padding: 3px 6px; }
+                QMenuBar::item { color: black; background: transparent; padding: 2px 8px 4px 8px; }
                 QMenuBar::item:selected { background: #c4dcf0; }
             """)
             toolbar.setStyleSheet("""
                 QToolBar { min-height: 21px; border: 0; background: transparent;
                     border-top: 1px solid transparent; border-bottom: 1px solid transparent; spacing: 1px; }
                 QToolButton { border: 0; padding: 2px 0 0 2px; background: transparent; }
+                QToolButton:pressed, QToolButton:checked { padding-left: 4px; }
                 QToolBar::separator { width: 7px; }
             """)
         if xp_console:
@@ -1219,7 +1225,7 @@ class DeviceManagerWindow(QWidget):
         )
         if scale == 1.25:
             base += "QToolBar { border: 0; } QToolButton { padding: 0; }"
-        if not luna and scale in (1, 1.25):
+        if scale in (1, 1.25):
             base += "QToolBar::separator { border: 0; background: transparent; }"
         states = "QToolButton:pressed, QToolButton:checked { padding-left: 2px; }"
         toolbar.setStyleSheet(toolbar.styleSheet() + base + states)

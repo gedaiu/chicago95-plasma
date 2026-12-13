@@ -3,7 +3,9 @@ import shutil
 import sys
 from pathlib import Path
 
+import chicago95appliers
 import pytest
+from chicago95setup import Setup
 from conftest import REPO
 from PIL import Image
 from PySide6.QtCore import QTimer, QUrl
@@ -325,3 +327,14 @@ def test_a_chosen_logo_takes_the_xp_flags_place_on_the_start_button(qt_app, qml_
 def test_the_start_button_keeps_the_xp_flag_for_the_bundled_flags(qt_app, qml_root, installed, tmp_path):
     image = render_start(qt_app, qml_root, installed, tmp_path, text="start", logoSource=blue_logo(tmp_path))
     assert image.convert("RGB").getpixel(FLAG_MIDDLE) != (0, 0, 255)
+
+
+@pytest.mark.parametrize("kind", ("flag", "xp"))
+def test_setup_names_the_saved_copy_of_a_bundled_flag_for_the_luna_start_button(kind, tmp_path):
+    saved = tmp_path / "start-logo.png"
+    shutil.copy(REPO / f"plasmoids/org.chicago95.start/contents/images/logo-{kind}-16.png", saved)
+    setup = Setup({"TASKBAR_STYLE": "luna", "START_LOGO": str(saved)}, repo=REPO, home=tmp_path, environment={})
+    as_saved_copy = chicago95appliers.panel_start_logo(setup)
+    saved.write_bytes(b"custom")
+
+    assert (as_saved_copy, chicago95appliers.panel_start_logo(setup)) == (kind, str(saved))

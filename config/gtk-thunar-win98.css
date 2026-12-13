@@ -33,3 +33,9 @@
 .thunar menubar spinner {
   min-height: 16px;
 }
+
+/* Every Explorer band starts with the etched edge; four pixels keep the field below it on the 120 DPI grid. */
+.thunar toolbar.horizontal:not(.osd) {
+  padding-top: 4px;
+  background-image: linear-gradient(to bottom, #808080 0.8px, white 0.8px, white 1.6px, transparent 1.6px);
+}

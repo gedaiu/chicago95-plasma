@@ -165,6 +165,26 @@ def test_login_theme_settings_carry_title_message_and_picture_without_banner_tex
     ) == (True, [])
 
 
+def test_task_fonts_build_the_dialog_strikes_beside_each_imported_tahoma(tmp_path):
+    fonts = tmp_path / ".local/share/fonts/Chicago95"
+    (fonts / "Windows2000").mkdir(parents=True)
+    (fonts / "Windows2000/tahoma.ttf").touch()
+    log = tmp_path / "setup.log"
+    script = (
+        f"REPO={REPO}; source {REPO}/setup/steps.sh; SETUP_DRY_RUN=1; SETUP_LOG={log}; "
+        "SETUP_HAS_FONT_TOOLS=1; install_nt_task_fonts"
+    )
+    subprocess.run(
+        ["bash", "-c", script],
+        timeout=30,
+        env={"PATH": "/usr/bin:/bin", "SETUP_OS_RELEASE": "/dev/null", "HOME": str(tmp_path)},
+        check=True,
+    )
+    built = [line.strip() for line in log.read_text().splitlines() if "make_nt_dialog_fonts.py" in line]
+
+    assert built == [f"would: python3 {REPO}/setup/make_nt_dialog_fonts.py 2000 {fonts}/Windows2000"]
+
+
 def test_dry_run_of_the_2000_login_draws_the_banner_with_the_shut_down_code(tmp_path):
     subprocess.run(
         [str(REPO / "install.sh"), "--plain", "--yes", "--dry-run", "--login-style=2000", "--components=sddm"],

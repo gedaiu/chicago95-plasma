@@ -1400,6 +1400,25 @@ def aero_run_capture(tmp_path_factory):
         return reference.convert("RGB"), render.convert("RGB")
 
 
+SIXTEEN_COLOUR_CAPTURES = [
+    (theme, capture)
+    for theme, (_, metadata) in THEMES.items()
+    for capture in metadata.get("sixteen_colour_captures", ())
+]
+
+
+def on_capture_display(theme, capture, render):
+    """A render as the named native capture's guest display shows it: some 9x captures ran 16 colours."""
+    return sixteen_colours(render) if (theme, capture) in SIXTEEN_COLOUR_CAPTURES else render
+
+
+@pytest.mark.parametrize(("theme", "capture"), SIXTEEN_COLOUR_CAPTURES)
+def test_sixteen_colour_capture_holds_16_colours_without_the_3d_light(theme, capture):
+    with Image.open(THEMES[theme][0] / capture) as reference:
+        colours = {colour for _, colour in reference.convert("RGB").getcolors(reference.width * reference.height)}
+    assert len(colours) <= 16 and (223, 223, 223) not in colours
+
+
 @pytest.fixture
 def run_dialog_images(theme, qt_app, svg_themes, request, monkeypatch):
     import chicago95ui
@@ -1431,7 +1450,7 @@ def run_dialog_images(theme, qt_app, svg_themes, request, monkeypatch):
             dialog.close()
     if look == "2000":
         actual = rgb565(actual)
-    return expected, actual
+    return expected, on_capture_display(theme, "run.png", actual)
 
 
 @pytest.mark.parametrize("theme", THEMES)
@@ -1582,7 +1601,7 @@ def native_run_states(tmp_path_factory):
         render_properties(folder, f"run-{state}", frame, expected.size, scale=scale)
         with Image.open(frame) as render:
             actual = rgb565(render) if metadata["run_states"].get("rgb565") else render.convert("RGB")
-        return expected, actual, name
+        return expected, on_capture_display(theme, f"run/{name}.png", actual), name
 
     return capture
 
@@ -3006,6 +3025,7 @@ def test_properties(theme, component, tmp_path, visual_output):
     render_properties(folder, component, output, expected.size)
     with Image.open(output) as frame:
         actual = rgb565(frame) if metadata.get("properties_rgb565") else frame.convert("RGB")
+    actual = on_capture_display(theme, f"{component}.png", actual)
     exact(expected, actual, visual_output / theme / component / "qt", scale=metadata["properties_scale"])
 
 
@@ -3195,6 +3215,7 @@ def test_control_panel_end(theme, tmp_path, visual_output):
     render_properties(folder, "control-panel-end", output, expected.size)
     with Image.open(output) as frame:
         actual = rgb565(frame) if metadata.get("properties_rgb565") else frame.convert("RGB")
+    actual = on_capture_display(theme, "control-panel/end.png", actual)
     exact(expected, actual, visual_output / theme / "control-panel" / "qt" / "end")
 
 
@@ -3716,6 +3737,8 @@ def test_classic_radio_svg_matches_windows(theme, state, qt_app, tmp_path, visua
     actual = qimage_to_pil(frame)
     if metadata.get("radio_rgb565"):
         actual = rgb565(actual)
+    if metadata.get("radio_sixteen_colours"):
+        actual = sixteen_colours(actual)
     exact(expected, actual, visual_output / theme / "widget-controls" / "svg" / state)
 
 
@@ -4125,8 +4148,8 @@ def test_win7_gtk4_file_manager_address_surface(gtk4_file_manager):
     screen, output = gtk4_file_manager("win7")
     with Image.open(THEMES["win7"][0] / "file-manager/navigation.png") as reference:
         expected = reference.convert("RGB").crop((460, 4, 476, 26))
-    # The GTK shell centres its 22px address field below the client-side title controls.
-    actual = screen.crop((700, 8, 716, 30))
+    # The GTK shell centres its 22px address field in the 42px header that holds the client-side title controls.
+    actual = screen.crop((700, 10, 716, 32))
     error = np.abs(np.asarray(actual, dtype=int) - np.asarray(expected, dtype=int)).mean()
     assert error < 8, (error, output)
 

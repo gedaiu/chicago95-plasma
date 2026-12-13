@@ -1122,7 +1122,9 @@ def large_interaction_seams(kind, look, width, prefix, pixel):
 def caption_corner_radii(kind, pixel, optical_close=False):
     # The optical Close face joins Maximize with a straight left edge.
     left = 3 + 2 * pixel if kind in ("minimize", "close") and not optical_close else 0
-    right = (3 if optical_close else 4) + 2 * pixel if kind == "close" else 0
+    # The 75px face turns its outer rim within the last four physical pixels.
+    close_right = 2 + pixel if optical_close else 4 + 2 * pixel
+    right = close_right if kind == "close" else 0
     return left, right
 
 

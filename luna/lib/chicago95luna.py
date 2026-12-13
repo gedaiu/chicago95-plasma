@@ -42,6 +42,7 @@ from PySide6.QtSvg import QSvgRenderer
 from PySide6.QtWidgets import (
     QAbstractScrollArea,
     QApplication,
+    QComboBox,
     QFrame,
     QLineEdit,
     QListView,
@@ -452,10 +453,11 @@ def field_font_families(families, scale):
     return [*families, XP_FIELD_LINKED_FAMILY_120] if scale == 1.25 else families
 
 
-def field_text_rect(rect, scale):
+def field_text_rect(rect, scale, combo_editor=False):
     """XP's edit control starts its text at the top of the field. At 120 DPI the field is taller than its font
-    needs, and the middle Qt chooses lies three pixels lower."""
-    return rect.translated(0, -3) if scale == 1.25 else rect
+    needs, and the middle Qt chooses lies three pixels lower. A combo box fits its editor to the font, which
+    leaves the text in the middle."""
+    return rect.translated(0, -3) if scale == 1.25 and not combo_editor else rect
 
 
 def indicator_box(rect):
@@ -1673,7 +1675,7 @@ class LunaStyle(QProxyStyle):
     def subElementRect(self, element, option, widget=None):
         rect = super().subElementRect(element, option, widget)
         if element == QStyle.SE_LineEditContents and widget is not None:
-            return field_text_rect(rect, widget.devicePixelRatioF())
+            return field_text_rect(rect, widget.devicePixelRatioF(), isinstance(widget.parentWidget(), QComboBox))
         if element == QStyle.SE_TabBarTabText and widget is not None:
             return tab_body(rect, option.position, layout_scale(widget))
         return rect

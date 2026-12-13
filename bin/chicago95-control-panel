@@ -5239,6 +5239,8 @@ def appearance_tab(settings, actions, *, luna_sheet=False):
     scheme_label = buddy_label("&Scheme:", tab.scheme)
     if classic_sheet:
         scheme_label.setIndent(0)
+    if look == "1995":
+        scheme_label.setAlignment(Qt.AlignLeft | Qt.AlignTop)
     tab.form.addRow(scheme_label)
     tab.form.addRow(scheme_row)
     if classic_sheet:
@@ -5627,9 +5629,9 @@ def screen_saver_tab(settings, actions):
     tab.monitor = MonitorPreview(desktop_colour(settings), luna=luna)
     tab.outer.insertWidget(0, tab.monitor, 0, Qt.AlignHCenter)
     if luna:
-        tab.outer.setContentsMargins(14, 31, 14, 6)
+        tab.outer.setContentsMargins(14, 32, 14, 6)
         tab.outer.setSpacing(2)
-        tab.outer.insertSpacing(1, 10)
+        tab.outer.insertSpacing(1, 9)
     tab.group("Screen saver" if luna else "Screen Saver")
     savers = actions.list_screensavers()
     preview = chicago95ui.dialog_button("Preview", enabled=bool(savers))
@@ -6107,8 +6109,10 @@ def background_tab(settings, actions, *, colour_field=None):
     luna = chicago95ui.luna_widgets()
     xp = luna or colour_field is not None
     if xp:
-        tab.outer.setContentsMargins(14, 31, 14, 8)
-        tab.outer.insertSpacing(0, 16)
+        # Luna's monitor starts a row lower at 120 DPI than the 2001 classic sheet's.
+        monitor_drop = int(luna)
+        tab.outer.setContentsMargins(14, 31 + monitor_drop, 14, 8)
+        tab.outer.insertSpacing(0, 16 - monitor_drop)
         tab.form.setVerticalSpacing(4)
     patterns = background_patterns(settings)
     tab.monitor = MonitorPreview(desktop_colour(settings), luna=xp)

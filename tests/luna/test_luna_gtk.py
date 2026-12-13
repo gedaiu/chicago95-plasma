@@ -627,6 +627,11 @@ def test_120dpi_gtk4_fields_draw_one_device_pixel_frames_ending_at_the_last_whol
     assert rule_bodies(rules, "entry:disabled > text") == ["  color: #ACA899;"]
 
 
+def test_120dpi_gtk4_files_location_entry_pads_2px_below_its_text_like_the_address_field():
+    rules = (COMMITTED / "controls-120dpi-gtk4.css").read_text()
+    assert rule_bodies(rules, ".nautilus-window headerbar entry") == ["  padding: 2px 3px 2px 2px;"]
+
+
 @pytest.mark.parametrize(
     ("state", "rim"), [("normal", "#245584"), ("hover", "#245584"), ("pressed", "#245584"), ("disabled", "#d3d1c4")]
 )

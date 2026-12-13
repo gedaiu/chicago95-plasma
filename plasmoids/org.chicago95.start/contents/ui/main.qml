@@ -42,9 +42,17 @@ PlasmoidItem {
     // Luna's Start button and Windows 7's orb slot start at the screen's very edge.
     readonly property bool fromScreenEdge: isLuna || Plasmoid.configuration.taskbarStyle === "aero"
     readonly property bool opensMenuOnPress: Plasmoid.configuration.taskbarStyle !== "aero"
-    readonly property int panelMarginOverlap: fromScreenEdge ? 4 : 1
+    // Plasma insets the first applet by the panel's margin: 4px at 96 DPI, fewer at fractional scales.
+    property real screenEdgeInset: 4
+    readonly property real panelMarginOverlap: fromScreenEdge ? screenEdgeInset : 1
+    function measureScreenEdgeInset() {
+        screenEdgeInset = Math.max(0, Math.min(4, root.mapToItem(null, 0, 0).x));
+    }
+    onWidthChanged: measureScreenEdgeInset()
+    onHeightChanged: measureScreenEdgeInset()
+    Component.onCompleted: measureScreenEdgeInset()
     readonly property int buttonWidth: (button.item as Item)?.implicitWidth ?? 0
-    readonly property int gapAfterButton: Plasmoid.configuration.look === "2001" ? 1 : 0
+    readonly property int gapAfterButton: ["2000", "2001"].includes(Plasmoid.configuration.look) ? 1 : 0
     // Windows 7's first pinned program follows the orb's 58-pixel slot, which begins at the screen's edge.
     readonly property int appletWidth: buttonWidth - (isLuna ? 0 : panelMarginOverlap) + gapAfterButton
     Layout.minimumWidth: appletWidth

@@ -1366,7 +1366,8 @@ build_nt_strike() {
   shift 3
   [ -f "$source" ] || return 0
   if [[ "$dest" -nt "$source" && "$dest" -nt "$generator" && "$dest" -nt "$REPO/setup/make_nt_task_font.py" &&
-    "$dest" -nt "$REPO/setup/font_strikes.py" && "$dest" -nt "$REPO/setup/tahoma-bold-taskbar-strikes.json" ]]; then
+    "$dest" -nt "$REPO/setup/font_strikes.py" && "$dest" -nt "$REPO/setup/tahoma-bold-taskbar-strikes.json" &&
+    "$dest" -nt "$REPO/setup/tahoma-menu-strikes.json" ]]; then
     return 0
   fi
   if run python3 "$generator" "$source" "$dest" "$@" && [ -f "$dest" ]; then
@@ -1377,12 +1378,29 @@ build_nt_strike() {
   return 0
 }
 
+# The Shut Down dialog draws its 120 DPI text with the unlock dialog's strikes of each edition's Tahoma.
+build_nt_dialog_strikes() {
+  local edition="$1" directory="$2" generator="$REPO/setup/make_nt_dialog_fonts.py" style
+  [ -f "$directory/tahoma.ttf" ] || return 0
+  if [[ "$directory/Dialog120-Regular.ttf" -nt "$directory/tahoma.ttf" &&
+    "$directory/Dialog120-Regular.ttf" -nt "$generator" &&
+    "$directory/Dialog120-Regular.ttf" -nt "$REPO/setup/make_nt_task_font.py" ]]; then
+    return 0
+  fi
+  run python3 "$generator" "$edition" "$directory" || return 0
+  for style in Regular Bold Message; do
+    [ ! -f "$directory/Dialog120-$style.ttf" ] || record "$directory/Dialog120-$style.ttf"
+  done
+  run fc-cache -f "$directory"
+}
+
 install_nt_task_fonts() {
   [ "${SETUP_HAS_FONT_TOOLS:-1}" = 1 ] || return 0
   local root="${XDG_DATA_HOME:-$HOME/.local/share}/fonts/Chicago95" edition
   for edition in 2000 XP; do
     build_nt_strike make_nt_task_font.py "$root/Windows$edition/tahomabd.ttf" \
       "$root/Windows$edition/Taskbar-120-Bold.ttf" "$edition"
+    build_nt_dialog_strikes "$edition" "$root/Windows$edition"
   done
   build_nt_strike make_nt_field_font.py "$root/WindowsXP/tahoma.ttf" "$root/WindowsXP/Tahoma-120-Regular.ttf"
   build_nt_strike make_nt_field_font.py "$root/WindowsXP/tahoma.ttf" "$root/WindowsXP/Menu-120-Regular.ttf" menu
@@ -1486,6 +1504,7 @@ write_start_menu_rc() { python_applier start_menu; }
 
 step_startmenu() {
   step_tools_common
+  install_nt_task_fonts
   put_file "$REPO/bin/chicago95-startmenu" ~/.local/bin/chicago95-startmenu
   put_tree "$REPO/data/start-menu" ~/.local/share/chicago95/start-menu
   run chmod +x ~/.local/bin/chicago95-startmenu

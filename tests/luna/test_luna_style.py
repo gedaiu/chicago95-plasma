@@ -310,6 +310,10 @@ def test_field_text_rect_rises_three_pixels_in_the_taller_field_of_120_dpi(scale
     assert luna_style.field_text_rect(QRect(3, 4, 90, 15), scale) == QRect(3, top, 90, 15)
 
 
+def test_field_text_rect_keeps_a_combo_editor_centred_at_120_dpi():
+    assert luna_style.field_text_rect(QRect(3, 4, 90, 15), 1.25, combo_editor=True) == QRect(3, 4, 90, 15)
+
+
 def painted_at_scale(scale, width, height, paint):
     image = QImage(round(width * scale), round(height * scale), QImage.Format_RGB32)
     image.setDevicePixelRatio(scale)

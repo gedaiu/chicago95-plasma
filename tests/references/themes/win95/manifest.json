@@ -37,6 +37,7 @@
   "device_manager_scale": 1,
   "device_manager_actions_scale": 1.25,
   "properties_scale": 1.25,
+  "sixteen_colour_captures": ["run.png", "control-panel.png", "control-panel/end.png", "display-properties.png"],
   "control_panel_icons": {
     "accessibility-options": [32, 28, 66, 62],
     "display": [32, 122, 66, 156],

@@ -22,6 +22,7 @@ from chicago95aerobutton import AeroDialogButton, aero_button_artwork
 from gtk_inputs import classic_radio_svg
 from PySide6.QtCore import (
     QByteArray,
+    QEvent,
     QObject,
     QPoint,
     QPointF,
@@ -44,11 +45,13 @@ from PySide6.QtGui import (
     QGuiApplication,
     QIcon,
     QImage,
+    QKeySequence,
     QLinearGradient,
     QPainter,
     QPalette,
     QPen,
     QPixmap,
+    QShortcut,
 )
 from PySide6.QtQuick import QQuickView
 from PySide6.QtSvg import QSvgRenderer
@@ -105,7 +108,7 @@ DESCRIPTIONS = {
     RESTART: "Ends your session, shuts down {os}, and starts {os} again.",
     STAND_BY: "Maintains your session, keeping the computer running on low power with data still in memory.",
     HIBERNATE: (
-        "Saves your session to disk so that you can safely turn off power. "
+        "Saves your session to disk so that you can safely turn off power.  "
         "Your session is restored the next time you start {os}."
     ),
     DOS_MODE: "Closes your session and opens the configured DOS-mode terminal.",
@@ -430,46 +433,69 @@ class ClassicShutdownButton(QPushButton):
             painter.setPen(pen)
             painter.setBrush(Qt.NoBrush)
             painter.drawRect(to_logical.mapRect(outer.adjusted(4, 4, -5, -5)))
-        painter.drawControl(QStyle.CE_PushButtonLabel, option)
+        if not self.dotted_frame:
+            painter.drawControl(QStyle.CE_PushButtonLabel, option)
+            return
+        # The strike on the device grid: Qt rules the mnemonic a row lower than Windows does. The native
+        # baseline measures a row above the centre of the frame (tests/references shutdown/button-states.png).
+        _, width, ascent, descent = chicago95ui.win9x_bitmap_text(option.text, self.font(), scale)
+        pushed = int(self.isDown())
+        origin = to_logical.map(
+            QPointF(
+                outer.left() + (outer.width() - width) // 2 + pushed,
+                outer.top() + (outer.height() + ascent - descent) // 2 - 1 + pushed,
+            )
+        )
+        painter.setPen(palette.buttonText().color())
+        chicago95ui.paint_win9x_bitmap_text(painter, option.text, self.font(), origin.x(), origin.y())
 
 
 class ClassicShutdownChoices(QStyledItemDelegate):
     ROW_HEIGHT = 13
 
-    def paint_label(self, painter, option, index):
+    # Device pixels from a row's top-left corner to the origin of its label's first glyph.
+    LABEL_ORIGIN = QPointF(3, 13)
+
+    def paint_label(self, painter, face, option, index, colour):
+        inverse, _ = painter.deviceTransform().inverted()
         painter.save()
-        # At 120 DPI Qt's list delegate adds three more pixels of leading padding.
-        painter.translate(-3 / painter.deviceTransform().m11(), 0)
-        super().paint(painter, option, index)
+        painter.setFont(option.font)
+        painter.setPen(colour)
+        # The strike's glyph cells are whole device pixels only from a whole device pixel origin.
+        painter.drawText(inverse.map(face.topLeft() + self.LABEL_ORIGIN), index.data(Qt.DisplayRole))
         painter.restore()
 
-    def paint(self, painter, option, index):
-        if not option.state & QStyle.State_Selected:
-            self.paint_label(painter, option, index)
-            return
-        background = option.palette.highlight().color()
-        complement = QColor(255 - background.red(), 255 - background.green(), 255 - background.blue())
-        transform = painter.deviceTransform()
-        inverse, _ = transform.inverted()
-        face = chicago95ui.popup_item_bounds(painter, self.parent().view(), index, option.rect, self.ROW_HEIGHT)
-        left, top, right, bottom = face.left(), face.top(), face.right(), face.bottom()
-        painter.fillRect(inverse.mapRect(face), background)
+    def row_face(self, painter, option, index):
+        view = self.parent().view()
+        face = chicago95ui.popup_item_bounds(painter, view, index, option.rect, self.ROW_HEIGHT)
+        popup = view.window()
+        trailing_edge = view.viewport().mapFrom(popup, QPoint(popup.width(), 0))
+        # The native row ends at the popup's one-pixel frame: Qt's 1.25 pixel frame hides its last column.
+        face.setRight(floor(painter.deviceTransform().map(QPointF(trailing_edge)).x() + 0.5) - 1)
+        return face
 
-        label = QStyleOptionViewItem(option)
-        label.state &= ~(QStyle.State_Selected | QStyle.State_HasFocus)
-        label.palette.setColor(QPalette.Text, option.palette.highlightedText().color())
-        self.paint_label(painter, label, index)
+    def paint(self, painter, option, index):
+        face = self.row_face(painter, option, index)
+        if not option.state & QStyle.State_Selected:
+            self.paint_label(painter, face, option, index, option.palette.text().color())
+            return
+        inverse, _ = painter.deviceTransform().inverted()
+        left, top, right, bottom = face.left(), face.top(), face.right(), face.bottom()
+        painter.fillRect(inverse.mapRect(face), option.palette.highlight())
+        self.paint_label(painter, face, option, index, option.palette.highlightedText().color())
 
         # A one-pixel checker stays aligned with the selection even at fractional scale.
+        # Windows inverts the pixels under it, so it crosses a label's descender in black.
         painter.save()
-        pen = QPen(complement, 0)
+        painter.setCompositionMode(QPainter.RasterOp_SourceXorDestination)
+        pen = QPen(Qt.white, 0)
         pen.setCapStyle(Qt.FlatCap)
         pen.setDashPattern([1, 1])
         for x, y, end_x, end_y in (
             (left, top, right, top),
             (left, bottom - 1, right, bottom - 1),
-            (left, top, left, bottom),
-            (right - 1, top, right - 1, bottom),
+            (left, top + 1, left, bottom - 1),
+            (right - 1, top + 1, right - 1, bottom - 1),
         ):
             pen.setDashOffset(1 - (x - left + y - top) % 2)
             painter.setPen(pen)
@@ -478,6 +504,87 @@ class ClassicShutdownChoices(QStyledItemDelegate):
             end = QPointF(end_x + x_offset, end_y + y_offset)
             painter.drawLine(inverse.map(start), inverse.map(end))
         painter.restore()
+
+
+def wrapped_lines(text, fits):
+    """Break text between words, greedily: each line is the longest run of words that fits."""
+    lines = []
+    for word in text.split(" "):
+        candidate = f"{lines[-1]} {word}" if lines else word
+        if lines and fits(candidate):
+            lines[-1] = candidate
+        else:
+            lines.append(word)
+    return lines
+
+
+class StrikeLabel(QWidget):
+    """Static text of the 120 DPI dialog strike as Windows lays it out: lines wrap on whole device-pixel
+    advances and stand LINE_PITCH device pixels apart, from its origin in the window's device pixels."""
+
+    LINE_PITCH = 16
+    ASCENT = 13
+
+    def __init__(self, parent, device_origin, device_width):
+        super().__init__(parent)
+        self.device_origin = device_origin
+        self.device_width = device_width
+        self.label = ""
+
+    def text(self):
+        return self.label
+
+    def setText(self, text):
+        self.label = text
+        self.update()
+
+    def paintEvent(self, _event):
+        painter = QPainter(self)
+        painter.setPen(self.palette().windowText().color())
+        transform = painter.deviceTransform()
+        inverse, _ = transform.inverted()
+        origin = transform.map(QPointF(self.mapFrom(self.window(), QPoint()))) + self.device_origin
+        font, scale = self.font(), transform.m11()
+        lines = wrapped_lines(
+            self.label, lambda line: chicago95ui.win9x_bitmap_text(line, font, scale)[1] <= self.device_width
+        )
+        for row, line in enumerate(lines):
+            baseline = inverse.map(origin + QPointF(0, self.ASCENT + row * self.LINE_PITCH))
+            chicago95ui.paint_win9x_bitmap_text(painter, line, font, baseline.x(), baseline.y())
+
+
+class DevicePixelPopupFrame(QObject):
+    """Draws a drop-down list's box one device pixel wide at 120 DPI, and the column of its rows that the
+    list's own viewport cannot reach: the viewport ends a quarter of a device pixel into that column."""
+
+    def __init__(self, combo):
+        super().__init__(combo)
+        self.combo = combo
+
+    def eventFilter(self, popup, event):
+        if event.type() != QEvent.Paint:
+            return False
+        painter = QPainter(popup)
+        inverse, _ = painter.deviceTransform().inverted()
+        box = chicago95ui.begin_device_pixel_paint(painter, popup.rect())
+        # Whole device-pixel rows: Qt's logical height ends half a pixel later for an odd number of them.
+        row_height = floor(ClassicShutdownChoices.ROW_HEIGHT * popup.devicePixelRatioF())
+        box.setHeight(self.combo.count() * row_height + 2)
+        painter.fillRect(box, popup.palette().windowText())
+        painter.fillRect(box.adjusted(1, 1, -1, -1), popup.palette().base())
+        painter.restore()
+        view = self.combo.view()
+        painter.setClipRect(inverse.mapRect(QRectF(box.width() - 2, 1, 1, box.height() - 2)))
+        painter.translate(view.viewport().mapTo(popup, QPoint()))
+        for row in range(self.combo.count()):
+            index = view.model().index(row, self.combo.modelColumn())
+            option = QStyleOptionViewItem()
+            view.initViewItemOption(option)
+            option.rect = view.visualRect(index)
+            if index == view.currentIndex():
+                option.state |= QStyle.State_Selected
+            view.itemDelegate().paint(painter, option, index)
+        return True
 
 
 class ClassicShutdownRadioStyle(chicago95ui.ClassicStyle):
@@ -917,8 +1024,14 @@ class ShutDownDialog(chicago95ui.ClassicDialog):
 
             font = luna_font()
             if large_fonts:
-                font.setFamilies(["Tahoma", "Liberation Sans", "Noto Sans"])
+                # Setup's 8 point, 120 DPI strikes of each edition's Tahoma, the dialog one first: it keeps
+                # the bearings GDI gives a dialog's text.
+                dialog_strike = f"Chicago95 Windows {'XP' if xp else '2000'} Unlock Dialog"
+                font.setFamilies(
+                    [dialog_strike, chicago95ui.XP_FIELD_LINKED_FAMILY_120, "Tahoma", "Liberation Sans", "Noto Sans"]
+                )
                 chicago95ui.font_rendering(font, QFont.NoAntialias)
+                font.setHintingPreference(QFont.PreferNoHinting)
             body.setFont(font)
         banner_type = XPShutdownBanner if xp else BrandBanner
         banner = banner_type(self.look, body)
@@ -945,18 +1058,30 @@ class ShutDownDialog(chicago95ui.ClassicDialog):
             combo_rect = (65, 111, 260, 21)
             description_rect = (65, 145, 256, 34)
             x_positions, y, width, height = (163, 244, 325), 211, 75, 24
-        question = QLabel(QUESTIONS[self.style], body)
-        question.move(*question_pos)
+        if large_fonts:
+            question = StrikeLabel(body, QPointF(80, 118), 400)
+            question.setText(QUESTIONS[self.style])
+            question.setGeometry(0, question_pos[1] - 4, body.width(), 24)
+        else:
+            question = QLabel(QUESTIONS[self.style], body)
+            question.move(*question_pos)
         self.combo = QComboBox(body)
         self.combo.setGeometry(*combo_rect)
         if large_fonts:
+            # The strike's whole-pixel advances leave the choice a device pixel right of the native one.
+            self.combo.setProperty("classicLabelDeviceOffset", QPointF(-2, 0))
             view = self.combo.view()
             view.window().setFrameStyle(QFrame.Box | QFrame.Plain)
+            view.window().installEventFilter(DevicePixelPopupFrame(self.combo))
             self.combo.setItemDelegate(ClassicShutdownChoices(self.combo))
             # Redraw both physical row edges when the current item moves.
             view.selectionModel().currentChanged.connect(view.viewport().update)
+            view.selectionModel().currentChanged.connect(view.window().update)
         if xp:
             question.setText("&" + question.text())
+        if xp and large_fonts:
+            QShortcut(QKeySequence.mnemonic(question.text()), body, self.combo.setFocus)
+        elif xp:
             question.setBuddy(self.combo)
         for choice, label in self.choices:
             self.combo.addItem(chicago95ui.fill_placeholders(label, self.look), choice)
@@ -968,11 +1093,15 @@ class ShutDownDialog(chicago95ui.ClassicDialog):
                 row_height = ClassicShutdownChoices.ROW_HEIGHT - int(self.combo.count() == len(self.choices))
                 self.combo.setItemData(self.combo.count() - 1, QSize(0, row_height), Qt.SizeHintRole)
         self.combo.setCurrentIndex([choice for choice, _ in self.choices].index(SHUT_DOWN))
-        self.description = QLabel(body)
-        self.description.setWordWrap(True)
-        if large_fonts or not xp:
+        if large_fonts:
+            self.description = StrikeLabel(body, QPointF(80, 184), 300)
+            self.description.setGeometry(0, description_rect[1] - 4, body.width(), description_rect[3] + 16)
+        else:
+            self.description = QLabel(body)
+            self.description.setWordWrap(True)
+            self.description.setGeometry(*description_rect)
+        if not large_fonts and not xp:
             self.description.setAlignment(Qt.AlignTop)
-        self.description.setGeometry(*description_rect)
         self.combo.currentIndexChanged.connect(self.describe)
         self.describe()
         self.combo.setFocus()  # the original opens with the choice focused

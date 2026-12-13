@@ -10,6 +10,10 @@ entry {
   background-repeat: no-repeat;
 }
 
+.nautilus-window headerbar entry {
+  padding: 2px 3px 2px 2px;
+}
+
 entry.chicago95-read-only:not(:disabled), entry:disabled {
   border: none;
   box-shadow: none;

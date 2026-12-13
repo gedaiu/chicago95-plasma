@@ -308,7 +308,7 @@ def test_close_bevel_retains_glass_transparency_in_each_state(qt_app, large):
         ("minimize", 30, False, 5.5),
         ("close", 50, False, 5.5),
         ("minimize", 30, True, 7.85 / 1.5),
-        ("close", 50, True, 7 / 1.5),
+        ("close", 50, True, 4.5 / 1.5),
     ],
 )
 def test_caption_lower_corner_keeps_its_circular_rim_when_enlarged(qt_app, kind, width, large, outer_radius):

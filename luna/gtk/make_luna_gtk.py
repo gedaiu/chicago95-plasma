@@ -2190,6 +2190,9 @@ def device_control_rules():
     inner_height = f"calc(100% - 1.6px - {DEVICE_OVERHANG_Y})"
     return [
         block("entry", min_height="13px", padding="2px 3px 9px 2px", **device_box([FIELD_BORDER], "#ffffff")),
+        # The dialog field's nine pixels below the text would make the header taller than its Address field,
+        # even while Files hides the entry behind the breadcrumbs.
+        block(".nautilus-window headerbar entry", padding="2px 3px 2px 2px"),
         block("entry.chicago95-read-only:not(:disabled), entry:disabled", **device_box([FIELD_BORDER], FACE)),
         block("entry:disabled > text", color=NATIVE_DISABLED_TEXT),
         block(

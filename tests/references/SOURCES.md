@@ -82,6 +82,13 @@ SP3 guest’s 14 px Tahoma Bold differs from FreeType. A native GDI program
 selected `CreateFontA(-14, ..., FW_BOLD, ..., NONANTIALIASED_QUALITY, ..., "Tahoma")`
 and read the metrics and bitmap rows using `GetGlyphOutlineW(GGO_BITMAP)`. The
 font builder applies the measurements only when the imported font tables match.
+The Windows 2000 entry in that file (the bold `S`) is read from the Start
+caption in `themes/win2k/taskbar/start-button/idle.png`, where the 2000 Tahoma
+Bold differs from FreeType. `setup/tahoma-menu-strikes.json` holds the regular
+`g` read from the XP Classic menu in `themes/winxp-classic/desktop/context-menu.png`;
+the same capture shows GDI keeping the design bearings of `v` and `y`. The
+Windows 2000 Start flag `logo-flag-2000-20-rgb565.png` is the 20 × 20 block at
+x=4, y=4 of that Start button capture, with the button face made transparent.
 
 | File | Source |
 | --- | --- |

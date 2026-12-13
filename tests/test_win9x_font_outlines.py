@@ -112,3 +112,35 @@ def test_xp_menu_strike_draws_tahoma_fourteen_pixels_high_with_a_ten_pixel_capit
                 "#.......",
             ],
         )
+
+
+def test_xp_menu_strike_keeps_gdi_bearings_of_v_and_y_and_the_measured_bowl_of_g(tmp_path):
+    import os
+    import subprocess
+    import sys
+    from pathlib import Path
+
+    import pytest
+    from fontTools.ttLib import TTFont
+
+    data = Path(os.environ.get("XDG_DATA_HOME") or Path.home() / ".local/share")
+    tahoma = data / "fonts/Chicago95/WindowsXP/tahoma.ttf"
+    if not tahoma.is_file():
+        pytest.skip("Import the VM fonts with setup/import-windows-nt-fonts.py")
+    strike = tmp_path / "Menu-120-Regular.ttf"
+    subprocess.run([sys.executable, REPO / "setup/make_nt_field_font.py", tahoma, strike, "menu"], check=True)
+    with TTFont(strike) as font:
+        glyphs = font.getGlyphSet()
+        names = font.getBestCmap()
+        pixel = 64
+
+        def row(character, y, columns):
+            def inked(x):
+                pen = PointInsidePen(glyphs, ((x + 0.5) * pixel, (y + 0.5) * pixel))
+                glyphs[names[ord(character)]].draw(pen)
+                return pen.getResult()
+
+            return "".join("#" if inked(x) else "." for x in range(-1, columns))
+
+        # The desktop menus of the 2000 and XP guests ("Active Desktop", "Arrange Icons By") show these rows.
+        assert (row("v", 7, 7), row("y", 7, 7), row("g", 0, 7)) == (".#.....#", ".#.....#", "...###.#")

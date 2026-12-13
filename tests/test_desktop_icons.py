@@ -1,13 +1,16 @@
 """The desktop icons component: the links Setup puts in ~/Desktop and the Folder View layout it asks Plasma for."""
 
 import configparser
+import inspect
 import re
 import subprocess
 
+import chicago95appliers
 import pytest
 from chicago95appliers import DESKTOP_SCRIPT, desktop_icons_chosen
 from chicago95setup import Choices, apply_look
 from conftest import REPO, load_script
+from js_library import call, load_js_library
 from test_install import dry_run_log, run_setup
 
 ICON_THEME = REPO.parent / "Chicago95/Icons/Chicago95"
@@ -203,3 +206,34 @@ def test_effects_tab_offers_the_desktop_icon_sets_and_reports_the_saved_one(qt_a
     unset = control_panel.build_tab("Display", "Effects", {}, control_panel.Actions())
 
     assert (saved.values()["DESKTOP_ICONS"], unset.values()["DESKTOP_ICONS"]) == ("computer,network,recycle", "auto")
+
+
+@pytest.mark.parametrize(
+    ("look", "scale", "expected"),
+    [
+        ("2000", 1.25, "Chicago95 Windows XP Menu 120 DPI"),
+        ("2001", 1.25, "Chicago95 Windows XP Menu 120 DPI"),
+        ("luna", 1.25, "Chicago95 Windows XP Menu 120 DPI"),
+        ("luna", 1, ""),
+        ("1998", 1.25, ""),
+        ("aero", 1.25, ""),
+    ],
+)
+def test_desktop_menu_takes_the_measured_tahoma_menu_strike_for_nt_looks_at_120_dpi(qt_app, look, scale, expected):
+    library = load_js_library(REPO / "data/desktop-icons/classicFonts.js")
+    families = ["Chicago95 Windows 98 120 DPI", "Chicago95 Windows XP Menu 120 DPI", "Tahoma"]
+    assert call(library, "menuStrikeFamily", look, scale, families) == expected
+    assert call(library, "menuStrikeFamily", look, scale, ["Tahoma"]) == ""
+
+
+def test_folder_view_patch_installs_every_file_the_desktop_qml_loads_at_run_time():
+    loaded = {file.name for file in (REPO / "data/desktop-icons").iterdir() if file.suffix in (".qml", ".js", ".qsb")}
+    installed = set(re.findall(r'"([\w.-]+\.(?:qml|js|qsb))"', inspect.getsource(chicago95appliers)))
+    assert loaded - installed == set()
+
+
+def test_folder_view_patch_installs_the_aero_selection_and_gutter_art_the_desktop_menu_draws():
+    menu = (REPO / "data/desktop-icons/DesktopContextMenu.qml").read_text()
+    drawn = set(re.findall(r'"(aero-menu-[a-z]+\.svg)"', menu))
+    installed = set(re.findall(r'"(aero-menu-[a-z]+\.svg)"', inspect.getsource(chicago95appliers)))
+    assert (drawn, installed) == ({"aero-menu-selection.svg", "aero-menu-gutter.svg"},) * 2

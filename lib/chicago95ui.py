@@ -2670,7 +2670,7 @@ class ClassicStyle(QProxyStyle):
             )
             left = option.rect.left() + (option.rect.width() - ink + 1) // 2
             label = QRect(left, option.rect.top(), option.rect.right() - left + 1, option.rect.height())
-            if self.look == "1995":
+            if self.look == "1995" and not self.at_classic_120_dpi(painter):
                 label.translate(-1, -1)
             pushed = QStyle.State_Sunken if self.look == "1995" else QStyle.State_Sunken | QStyle.State_On
             if option.state & pushed:
@@ -3808,7 +3808,7 @@ class ClassicStyle(QProxyStyle):
                 # field, caret, selection and button hit geometry.
                 leading = 1 if option.direction == Qt.RightToLeft else -1
                 rect.translate(leading, -3)
-            elif self.look in CLASSIC_LOOKS and window_scale(widget) == 1.25:
+            elif self.look in CLASSIC_LOOKS and window_scale(widget) == 1.25 and widget.hasFrame():
                 leading = 1 if option.direction == Qt.RightToLeft else -1
                 masked = widget.echoMode() in (QLineEdit.Password, QLineEdit.PasswordEchoOnEdit)
                 rect.translate(leading, -4 if masked else -3)

@@ -412,7 +412,7 @@ XP_DESCRIPTIONS = {
     "Shut down": "Ends your session and shuts down Windows so that you can safely turn off power.",
     "Restart": "Ends your session, shuts down Windows, and starts Windows again.",
     "Stand by": "Maintains your session, keeping the computer running on low power with data still in memory.",
-    "Hibernate": "Saves your session to disk so that you can safely turn off power. "
+    "Hibernate": "Saves your session to disk so that you can safely turn off power.  "
     "Your session is restored the next time you start Windows.",
 }
 
@@ -429,6 +429,11 @@ def test_2001_descriptions_are_the_xp_wording_for_each_choice(shutdown, qt_app):
         shown[label] = dialog.description.text()
     dialog.close()
     assert shown == XP_DESCRIPTIONS
+
+
+def test_wrapped_lines_keep_two_spaces_after_a_sentence_and_break_before_the_word_that_overflows(shutdown):
+    lines = shutdown.wrapped_lines("turn off power.  Your session is restored", lambda line: len(line) <= 22)
+    assert lines == ["turn off power.  Your", "session is restored"]
 
 
 def test_2001_asks_the_2000_question_in_a_combo_layout(shutdown):

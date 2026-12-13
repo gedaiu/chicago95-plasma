@@ -631,7 +631,7 @@ def panel_start_logo(setup):
     """Resolve bundled flags so each panel can choose the artwork for its device scale."""
     logo = setup.choices["START_LOGO"]
     style = setup.choices["TASKBAR_STYLE"]
-    if style not in ("classic", "aero") or not Path(logo).is_file():
+    if style not in ("classic", "luna", "aero") or not Path(logo).is_file():
         return logo
     images = setup.repo / "plasmoids/org.chicago95.start/contents/images"
     for kind in ("flag", "xp"):
@@ -1106,9 +1106,14 @@ def install_desktop_folder_view(setup):
                     "Win95DesktopFocus.qml",
                     "win95-focus.frag.qsb",
                     "DesktopContextMenu.qml",
+                    "MenuShadow.qml",
+                    "menu-shadow.frag.qsb",
                     "classicFonts.js",
                 ):
                     shutil.copyfile(setup.repo / "data/desktop-icons" / asset, stage / name / "contents/ui" / asset)
+                for art in ("aero-menu-selection.svg", "aero-menu-gutter.svg"):
+                    source = setup.repo / "aero/plasma-style" / art.removeprefix("aero-")
+                    shutil.copyfile(source, stage / name / "contents/ui" / art)
             setup.put_tree(stage / name, target)
     return True
 
