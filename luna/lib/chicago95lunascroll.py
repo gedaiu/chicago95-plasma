@@ -148,9 +148,9 @@ def scroll_120_renderer(part, horizontal, state="normal", forward=False, length=
     if part == "trough":
         svg = scrollbar_120_trough_svg(horizontal)
     elif part == "stepper":
-        svg = scrollbar_120_stepper_svg(horizontal, forward, state, include_arrow=False)
+        svg = scrollbar_120_stepper_svg(horizontal, forward, state, include_arrow=False, square_top=True)
     else:
-        svg = scrollbar_120_thumb_svg(length, horizontal, state)
+        svg = scrollbar_120_thumb_svg(length, horizontal, state, square_top=True)
     return QSvgRenderer(svg.encode())
 
 
@@ -254,8 +254,10 @@ def slider_120_parts(cells, fraction):
     groove = QRect(cells.left() + GROOVE_120_INSET, cells.top() + THUMB_120_TOP + GROOVE_120_INSET, 0, GROOVE_120_ROWS)
     groove.setWidth(cells.width() - 2 * GROOVE_120_INSET)
     thumb_width, thumb_height = THUMB_120_SIZE
-    travel = groove.width() - thumb_width
-    thumb = QRect(groove.left() + half_up(fraction * travel), cells.top() + THUMB_120_TOP, thumb_width, thumb_height)
+    channel = groove.adjusted(1, 0, -1, 0)
+    travel = max(0, channel.width() - thumb_width)
+    start = min(channel.left(), cells.left() + (cells.width() - thumb_width) // 2)
+    thumb = QRect(start + half_up(fraction * travel), cells.top() + THUMB_120_TOP, thumb_width, thumb_height)
     return groove, thumb
 
 
@@ -263,7 +265,7 @@ def paint_groove_120(painter, groove, orientation):
     """A round-ended groove, lit from its bottom right: a dark line, a two-pixel face and a bright line."""
     edge, face, glint = GROOVE_120[orientation]
     rows = QLinearGradient(0, groove.top() + 0.5, 0, groove.bottom() + 0.5)
-    rows.setStops([(0, QColor(edge)), (1 / 3, QColor(face[0])), (2 / 3, QColor(face[1])), (1, QColor(glint))])
+    rows.setStops([(0, QColor(edge)), (1 / 6, QColor(face[0])), (5 / 6, QColor(face[1])), (1, QColor(glint))])
     shade = QLinearGradient(groove.left(), 0, groove.left() + 3, 0)
     shade.setStops([(0, QColor(edge)), (1, QColor(0, 0, 0, 0))])
     ends = QPainterPath()

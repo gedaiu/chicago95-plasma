@@ -5,14 +5,14 @@ from pathlib import Path
 if __package__:
     from .classic_input_geometry import classic_password_character, triangle_path
     from .classic_theme import DEFAULT_BEVEL
-    from .gtk_geometry import css_pixels, gtk3_artwork_extent, gtk3_backing_half_pixel
+    from .gtk_geometry import css_pixels, gtk3_artwork_extent, gtk3_backing_half_pixel, gtk3_device_bevel
     from .gtk_notebooks import classic_top_tab_face
     from .gtk_scrollbars import classic_scrollbar_checker_120, classic_scrollbar_glyph
     from .gtk_tree import classic_tree_expander
 else:
     from classic_input_geometry import classic_password_character, triangle_path
     from classic_theme import DEFAULT_BEVEL
-    from gtk_geometry import css_pixels, gtk3_artwork_extent, gtk3_backing_half_pixel
+    from gtk_geometry import css_pixels, gtk3_artwork_extent, gtk3_backing_half_pixel, gtk3_device_bevel
     from gtk_notebooks import classic_top_tab_face
     from gtk_scrollbars import classic_scrollbar_checker_120, classic_scrollbar_glyph
     from gtk_tree import classic_tree_expander
@@ -24,6 +24,20 @@ CLASSIC_SUNKEN_EDGES = (
     "inset 1px 0 @border_shade, inset 0 1px @border_shade, "
     "inset -1px 0 @border_bright, inset 0 -1px @border_bright"
 )
+# (leading, trailing) colours of a sunken field's rings, from the outside in.
+CLASSIC_SUNKEN_RINGS = (("@border_shade", "@border_bright"), ("@border_dark", "@border_light"))
+ENTRY_120 = ":not(spinbutton) > entry:not(.flat)"
+# The states whose own rules would otherwise clear the field's background image.
+ENTRIES_120 = f"{ENTRY_120}, {ENTRY_120}.chicago95-read-only:not(:disabled), {ENTRY_120}:disabled:disabled"
+# Logical pixels past the four-pixel device grid at which each edge of a field lies where its native size is whole
+# device pixels: the dialog sizes of the control gallery, laid out from a client on the grid.
+CLASSIC_GTK3_FIELD_PHASES_120 = {
+    ENTRIES_120: {"top": 0, "bottom": 3, "left": 0, "right": 0},
+    "combobox > box > button.combo": {"top": 3, "bottom": 2, "left": 2, "right": 2},
+    "box.chicago95-stacked-spin": {"top": 2, "bottom": 2, "left": 0, "right": 3},
+    ":not(scrolledwindow) > textview.view": {"top": 3, "bottom": 2, "left": 3, "right": 0},
+    "list.view": {"top": 0, "bottom": 2, "left": 2, "right": 0},
+}
 TOGGLE_CHECKER_SHAPE = '<path d="M1 0h1v1H1z M0 1h1v1H0z" fill="#fff" shape-rendering="crispEdges"/>'
 
 
@@ -248,7 +262,7 @@ progressbar.horizontal:dir(rtl) > trough {{ padding-left: 3px; padding-right: 2p
 """
     ]
     if dpi == 120:
-        entry = ":not(spinbutton) > entry:not(.flat)"
+        entry = ENTRY_120
         if look in ("1995", "1998"):
             entry += ":not(.chicago95-read-only)"
             left, right = 0, 4
@@ -282,6 +296,18 @@ progressbar.horizontal:dir(rtl) > trough {{ padding-left: 3px; padding-right: 2p
             selector = node + (":disabled" if disabled else ":not(:disabled)")
             image = classic_tree_expander(assets, expanded=expanded, disabled=disabled, canvas=14)
             rules.append(f'{selector} {{ -gtk-icon-source: url("{image.as_uri()}"); }}\n')
+    if dpi == 120:
+        for field, phases in CLASSIC_GTK3_FIELD_PHASES_120.items():
+            bevel = gtk3_device_bevel(CLASSIC_SUNKEN_RINGS, phases)
+            rules.append(f"{field} {{\n  box-shadow: none;\n  background-image: {bevel};\n}}\n")
+        rules.append(f"""
+{ENTRIES_120} {{
+  border-image: none;
+  border-color: transparent;
+  background-origin: border-box;
+  background-clip: border-box;
+}}
+""")
     rules.append("""
 treeview.view.chicago95-caption-tree:selected {
   background-color: @theme_base_color;
@@ -876,7 +902,7 @@ spinbutton:not(.vertical) button:disabled {{
   min-width: {size}px; min-height: {size}px; padding: 0; margin: 0;
   border: none; border-image: none; border-radius: 0; box-shadow: none;
   background-color: transparent; background-repeat: no-repeat; background-position: center;
-  background-size: {size}px {size}px; -gtk-icon-source: none;
+  background-size: {size}px {size}px; -gtk-icon-source: none; -gtk-icon-transform: scale(0);
   color: transparent; text-shadow: none; -gtk-icon-shadow: none;
 }}
 combobox arrow, combobox > box > button > box > arrow, dropdown arrow {{

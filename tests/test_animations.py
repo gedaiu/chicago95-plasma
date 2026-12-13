@@ -197,3 +197,42 @@ def test_taskbar_buttons_slide_only_while_the_effects_tab_lets_them():
 
 def test_window_buttons_tell_kwin_where_they_are_so_minimizing_aims_at_them():
     assert "tasksModel.requestPublishDelegateGeometry(entry.modelIndex," in tasks_qml()
+
+
+def effect_plugin(folder, kwin_release):
+    """A native effect plugin as KWin's build leaves it: its factory id ends in the release it was built for."""
+    plugin = folder / "better_wobblywindows.so"
+    plugin.write_bytes(b"\x7fELF\0org.kde.kwin.EffectPluginFactory" + kwin_release.encode() + b"\0")
+    return plugin
+
+
+@pytest.mark.parametrize(
+    ("contents", "release"),
+    [
+        (b"\x7fELF\0org.kde.kwin.EffectPluginFactory6.8.4\0", "6.8.4"),
+        (b"org.kde.kwin.EffectPluginFactory6.10.0\0", "6.10.0"),
+        (b"org.kde.kwin.EffectPluginFactory\0", None),
+        (b"", None),
+    ],
+)
+def test_a_native_effect_plugin_was_built_for_the_kwin_release_its_factory_id_ends_in(contents, release):
+    assert animations.plugin_kwin_release(contents) == release
+
+
+@pytest.mark.parametrize(
+    ("built_for", "running", "usable"),
+    [
+        ("6.8.4", "kwin 6.8.4\n", True),
+        ("6.8.3", "kwin 6.8.4\n", False),
+        ("6.8.40", "kwin 6.8.4\n", False),
+        ("6.8.4", "", False),
+    ],
+)
+def test_a_native_effect_plugin_is_usable_only_with_the_kwin_release_it_was_built_for(
+    tmp_path, built_for, running, usable
+):
+    assert animations.effect_plugin_usable(effect_plugin(tmp_path, built_for), running) == usable
+
+
+def test_a_native_effect_plugin_that_is_not_installed_is_not_usable_with_kwin_6_8_4(tmp_path):
+    assert not animations.effect_plugin_usable(tmp_path / "better_wobblywindows.so", "kwin 6.8.4")

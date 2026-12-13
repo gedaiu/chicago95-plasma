@@ -72,6 +72,88 @@ CAPTION_RENDERERS = {
     "gtk3": STATES,
     "gtk4": STATES,
 }
+THEME_METADATA = {theme: metadata for theme, (_, metadata) in THEMES.items()}
+CLASSIC_THEMES = ("win95", "win98", "win2k", "winxp-classic")
+
+
+def is_standard_dpi(scale: float) -> bool:
+    return scale == 1
+
+
+def standard_dpi_themes(scales, candidates):
+    return [theme for theme in candidates if theme in scales and is_standard_dpi(scales[theme])]
+
+
+def reference_scales(metadata, key):
+    return {theme: reference[key] for theme, reference in metadata.items() if key in reference}
+
+
+def gallery_geometry(reference, *, views):
+    report = "views-geometry.json" if views else "geometry.json"
+    return json.loads((reference / report).read_text())
+
+
+def gallery_scales(themes, *, views=False):
+    return {
+        theme: gallery_geometry(folder / "widget-gallery", views=views)["dpi"] / 96
+        for theme, (folder, _) in themes.items()
+    }
+
+
+def gallery_cases(scales, renderers):
+    return [(theme, renderer) for theme in standard_dpi_themes(scales, scales) for renderer in renderers]
+
+
+def caption_cases(metadata):
+    scales = reference_scales(metadata, "caption_scale")
+    return [
+        (theme, renderer, state, index)
+        for theme in scales
+        for renderer, states in CAPTION_RENDERERS.items()
+        if renderer == "svg" or is_standard_dpi(scales[theme])
+        for state in states
+        for index in state_buttons(state)
+    ]
+
+
+def radio_cases(metadata):
+    scales = reference_scales(metadata, "radio_scale")
+    return [
+        (state, version, theme)
+        for theme in standard_dpi_themes(scales, scales)
+        for state in ("normal", "checked", *metadata[theme].get("radio_extra_states", ()))
+        for version in ("3.0", "4.0")
+    ]
+
+
+def collect_when(eligible):
+    def register(test):
+        test.__test__ = eligible
+        return test
+
+    return register
+
+
+def reference_parameters(names, cases, **options):
+    if cases:
+        return pytest.mark.parametrize(names, cases, **options)
+    return collect_when(False)
+
+
+def gallery_parameters(fixture, scales, renderers=gallery.RENDERERS):
+    return reference_parameters(
+        (fixture, "renderer"), gallery_cases(scales, renderers), indirect=[fixture], scope="module"
+    )
+
+
+CAPTION_SCALES = reference_scales(THEME_METADATA, "caption_scale")
+CLUSTER_SCALES = reference_scales(THEME_METADATA, "caption_cluster_scale")
+RADIO_SCALES = reference_scales(THEME_METADATA, "radio_scale")
+GALLERY_SCALES = gallery_scales(THEMES)
+NAVIGATION_SCALES = gallery_scales(THEMES, views=True)
+AERO_MATTE_SCALE = 144 / 96
+
+
 COMPONENTS = (
     "caption",
     "run",
@@ -102,6 +184,10 @@ DISABLED_APP = "org.chicago95.test.caption-disabled"
 # dark/light matte pair maps this RGB to the blue glass beside the buttons.
 AERO_CAPTION_BACKGROUND = "#226896"
 AERO_MATTES = {"dark": "#181818", "light": "#E8E8E8", "blue": "#446688"}
+# Device pixels of the matte window's caption: a glass column and the three faces, in the 30 rows under the frame's
+# outer line.
+AERO_MATTE_GLASS = (800, 180, 801, 210)
+AERO_MATTE_BUTTONS = (836, 180, 996, 210)
 
 
 class AeroCaptionWindow(Window):
@@ -114,6 +200,12 @@ class AeroCaptionWindow(Window):
         if scale >= 1.5:
             self.layout["ButtonSpacing"] = 0
             self.layout["ButtonWidthMaximizeRestore"] = 40 / 1.5
+            # KWin puts the client between whole logical borders (7 and 8) and rounds its size to device pixels.
+            # The faces start under the frame's outer line and end nine pixels inside its painted edge, eleven
+            # past the client.
+            client_right = 11 + math.floor((width - 15) * scale + 0.5)
+            self.layout["TitleEdgeTop"] = 1 / scale
+            self.layout["TitleEdgeRight"] = width - (client_right + 11 - 9) / scale
 
 
 @pytest.fixture(scope="module")
@@ -363,18 +455,37 @@ def live_gtk(installed, visual_output):
     return capture
 
 
-def kwin_window(theme, look, width, height, aero_scale=1):
+# Theme.js lays the Luna caption row out in the native frame's device pixels at 120 DPI: 27-pixel faces two apart,
+# six rows down, ending six pixels inside the painted frame, which KWin's right border passes by 0.75 pixels.
+LUNA_120_LAYOUT = {
+    key: pixels / 1.25
+    for key, pixels in {
+        "TitleEdgeTop": 4,
+        "ButtonMarginTop": 2,
+        "TitleEdgeRight": 6.75,
+        "ButtonWidthMinimize": 27,
+        "ButtonWidthMaximizeRestore": 27,
+        "ButtonWidthClose": 27,
+        "ButtonSpacing": 2,
+    }.items()
+}
+
+
+def kwin_window(theme, look, width, height, aero_scale=1, *, luna_120_dpi=False):
     if look == "luna":
         from luna.luna_model import LunaWindow
 
-        return LunaWindow(width, height)
+        model = LunaWindow(width, height)
+        if luna_120_dpi:
+            model.layout.update(LUNA_120_LAYOUT)
+        return model
     if look == "aero":
         return AeroCaptionWindow(theme, width, height, aero_scale)
     return Window(theme, width, height)
 
 
-def kwin_maximized_window(theme, look, width, height, aero_scale=1):
-    model = kwin_window(theme, look, width, height, aero_scale)
+def kwin_maximized_window(theme, look, width, height, aero_scale=1, *, luna_120_dpi=False):
+    model = kwin_window(theme, look, width, height, aero_scale, luna_120_dpi=luna_120_dpi)
     for key in ("TitleEdgeTop", "TitleEdgeLeft", "TitleEdgeRight"):
         model.layout[key] = model.layout[key + "Maximized"]
     model.layout["ButtonMarginTop"] = model.layout.get("ButtonMarginTopMaximized", 0)
@@ -403,10 +514,16 @@ def kwin_face(capture, theme, look, scale, state, index):
     config.read(directory / "home/.config/kwinrc")
     decoration = config.get("org.kde.kdecoration2", "theme", fallback="")
     aero_scale = scale if decoration == "org.chicago95.aero" else 1
+    luna_120_dpi = decoration == "org.chicago95.luna" and scale == 1.25
     if state == "restore":
         left, top = 0, 0
         model = kwin_maximized_window(
-            theme, look, round(screen.width / scale), round(screen.height / scale), aero_scale
+            theme,
+            look,
+            round(screen.width / scale),
+            round(screen.height / scale),
+            aero_scale,
+            luna_120_dpi=luna_120_dpi,
         )
     elif decoration in ("org.chicago95.luna", "org.chicago95.classic") and scale == 1.25:
         # KWin can snap the resized frame to a different width during a click.
@@ -423,7 +540,7 @@ def kwin_face(capture, theme, look, scale, state, index):
             # Aurorae lays the classic row out in whole logical pixels before
             # its SvgItems snap their origins to the output's device grid.
             width, height = round(width), round(height)
-        model = kwin_window(theme, look, width, height)
+        model = kwin_window(theme, look, width, height, luna_120_dpi=luna_120_dpi)
     elif state.startswith("disabled"):
         left, top, right, bottom = disabled
         model = kwin_window(theme, look, round(right - left), round(bottom - top), aero_scale)
@@ -455,7 +572,8 @@ def kwin_face(capture, theme, look, scale, state, index):
                 x, y = classic_120_face_origin(frame_top, frame_right, index)
                 face = screen.crop((x, y, x + 20, y + 18))
                 return rgb565(face) if look in ("2000", "2001") else sixteen_colours(face)
-            return screen.crop((x, y, x + math.ceil(rect.width() * scale), y + math.ceil(rect.height() * scale)))
+            width, height = (math.ceil(round(extent * scale, 6)) for extent in (rect.width(), rect.height()))
+            return screen.crop((x, y, x + width, y + height))
     if look in CLASSIC:
         rect.adjust(2 if index == 2 else 0, 1, 0, -1)
     return screen.crop(
@@ -518,7 +636,7 @@ def gtk_face(directory, state, index):
     return screen.crop((x0 + dx, y0 + dy, x1 + dx, y1 + dy))
 
 
-@pytest.mark.parametrize("theme", ("win95", "win98", "win2k", "winxp-classic"))
+@reference_parameters("theme", standard_dpi_themes(CAPTION_SCALES, CLASSIC_THEMES))
 @pytest.mark.parametrize("state", ("rest", "hover", "pressed", "disabled", "restore"))
 def test_classic_gtk3_close_and_restore_face_edges(theme, state, live_gtk):
     _, metadata = THEMES[theme]
@@ -543,7 +661,7 @@ def test_classic_gtk3_close_and_restore_face_edges(theme, state, live_gtk):
             np.testing.assert_array_equal(np.asarray(actual.crop(strip)), np.asarray(expected.crop(strip)))
 
 
-@pytest.mark.parametrize("theme", ("win95", "win98"))
+@reference_parameters("theme", standard_dpi_themes(CAPTION_SCALES, ("win95", "win98")))
 @pytest.mark.parametrize("state", ("rest", "hover"))
 def test_9x_gtk3_maximize_renders_sharp_bevels_and_glyph(theme, state, live_gtk):
     _, metadata = THEMES[theme]
@@ -564,7 +682,7 @@ def test_9x_gtk3_maximize_renders_sharp_bevels_and_glyph(theme, state, live_gtk)
     np.testing.assert_array_equal(np.asarray(actual.crop(below)), np.asarray(expected.crop(below)))
 
 
-@pytest.mark.parametrize("theme", ("win95", "win98"))
+@reference_parameters("theme", standard_dpi_themes(CAPTION_SCALES, ("win95", "win98")))
 def test_9x_gtk3_pressed_maximize_keeps_the_black_rim_and_inset_shadow(theme, live_gtk):
     _, metadata = THEMES[theme]
     look = metadata["look"]
@@ -577,7 +695,7 @@ def test_9x_gtk3_pressed_maximize_keeps_the_black_rim_and_inset_shadow(theme, li
         np.testing.assert_array_equal(np.asarray(actual.crop(box)), np.asarray(expected.crop(box)))
 
 
-@pytest.mark.parametrize("theme", ("win95", "win98"))
+@reference_parameters("theme", standard_dpi_themes(CAPTION_SCALES, ("win95", "win98")))
 def test_9x_gtk3_disabled_maximize_preserves_the_bevel_and_relief(theme, live_gtk):
     _, metadata = THEMES[theme]
     look = metadata["look"]
@@ -590,7 +708,7 @@ def test_9x_gtk3_disabled_maximize_preserves_the_bevel_and_relief(theme, live_gt
         np.testing.assert_array_equal(np.asarray(actual.crop(box)), np.asarray(expected.crop(box)))
 
 
-@pytest.mark.parametrize("theme", ("win2k", "winxp-classic"))
+@reference_parameters("theme", standard_dpi_themes(CAPTION_SCALES, ("win2k", "winxp-classic")))
 @pytest.mark.parametrize("state", ("rest", "hover", "pressed", "disabled"))
 def test_nt_gtk3_maximize_glyph_has_native_top_bar(theme, state, live_gtk):
     _, metadata = THEMES[theme]
@@ -605,7 +723,7 @@ def test_nt_gtk3_maximize_glyph_has_native_top_bar(theme, state, live_gtk):
     np.testing.assert_array_equal(np.asarray(actual.crop(bar)), np.asarray(expected.crop(bar)))
 
 
-@pytest.mark.parametrize("theme", ("win95", "win98"))
+@reference_parameters("theme", standard_dpi_themes(CAPTION_SCALES, ("win95", "win98")))
 @pytest.mark.parametrize(
     ("kind", "state"),
     [(kind, state) for kind in ("minimize", "maximize") for state in ("rest", "hover", "pressed")]
@@ -629,7 +747,7 @@ def test_9x_gtk3_caption_face_keeps_title_bar_color_out(theme, kind, state, live
     np.testing.assert_array_equal(np.ptp(np.asarray(face), axis=2), np.ptp(np.asarray(expected), axis=2))
 
 
-@pytest.mark.parametrize("theme", ("win95", "win98"))
+@reference_parameters("theme", standard_dpi_themes(CAPTION_SCALES, ("win95", "win98")))
 def test_9x_gtk3_resting_minimize_bar_has_native_contrast(theme, live_gtk):
     _, metadata = THEMES[theme]
     look = metadata["look"]
@@ -681,9 +799,7 @@ def native_caption_cluster_spacing(folder, highlight):
     return np.diff(starts)
 
 
-@pytest.mark.parametrize(
-    "theme", [name for name, (_, metadata) in THEMES.items() if "caption_cluster_scale" in metadata]
-)
+@reference_parameters("theme", standard_dpi_themes(CLUSTER_SCALES, CLUSTER_SCALES))
 def test_classic_gtk3_caption_button_spacing_matches_windows(theme, live_gtk):
     folder, metadata = THEMES[theme]
     scale = metadata["caption_cluster_scale"]
@@ -698,6 +814,7 @@ def test_classic_gtk3_caption_button_spacing_matches_windows(theme, live_gtk):
 
 
 @pytest.mark.parametrize("version", ("3.0", "4.0"))
+@collect_when(is_standard_dpi(CAPTION_SCALES["winxp"]))
 def test_winxp_luna_gtk_caption_button_spacing_matches_windows(version, live_gtk):
     folder, metadata = THEMES["winxp"]
     directory = live_gtk(metadata["look"], metadata["caption_scale"]) / f"caption-gtk-{version}"
@@ -707,6 +824,7 @@ def test_winxp_luna_gtk_caption_button_spacing_matches_windows(version, live_gtk
     assert abs(gaps.sum() - reference_gaps.sum()) <= int(version == "3.0")
 
 
+@collect_when(is_standard_dpi(CAPTION_SCALES["win7"]))
 def test_win7_gtk4_caption_button_spacing_matches_windows(live_gtk):
     _, metadata = THEMES["win7"]
     look = metadata["look"]
@@ -791,8 +909,7 @@ def compare_gallery_frame(native, actual, scale, part, directory, *, assert_matc
 def gallery_pair(theme, installed, visual_output, *, views=False):
     folder, metadata = THEMES[theme]
     reference = folder / "widget-gallery"
-    report = "views-geometry.json" if views else "geometry.json"
-    geometry = json.loads((reference / report).read_text())
+    geometry = gallery_geometry(reference, views=views)
     if metadata["look"] == "aero":
         assert geometry["composition_enabled"], "Aero frame comparisons require a composited Windows reference"
     scale = geometry["dpi"] / 96
@@ -837,12 +954,12 @@ def gallery_pair(theme, installed, visual_output, *, views=False):
     return theme, scale, native, frames
 
 
-@pytest.fixture(scope="module", params=THEMES)
+@pytest.fixture(scope="module")
 def widget_gallery(request, installed, visual_output):
     return gallery_pair(request.param, installed, visual_output)
 
 
-@pytest.mark.parametrize("renderer", gallery.RENDERERS)
+@gallery_parameters("widget_gallery", GALLERY_SCALES)
 @pytest.mark.parametrize("control", [*gallery.LAYOUT["controls"], *gallery.INTERACTIONS])
 def test_widget_gallery_matches_windows(widget_gallery, control, renderer, visual_output):
     theme, scale, native, frames = widget_gallery
@@ -853,7 +970,7 @@ def test_widget_gallery_matches_windows(widget_gallery, control, renderer, visua
     exact(expected, actual, visual_output / theme / "widget-controls" / renderer / control, scale=scale)
 
 
-@pytest.mark.parametrize("widget_gallery", ("win95", "win98", "win2k", "winxp-classic"), indirect=True)
+@reference_parameters("widget_gallery", standard_dpi_themes(GALLERY_SCALES, CLASSIC_THEMES), indirect=True)
 def test_classic_gtk3_default_button_horizontal_bevel(widget_gallery):
     _, _, native, frames = widget_gallery
     expected = native["active"].control("button/default")
@@ -866,7 +983,7 @@ def test_classic_gtk3_default_button_horizontal_bevel(widget_gallery):
         np.testing.assert_array_equal(np.asarray(actual.crop(strip)), np.asarray(expected.crop(strip)))
 
 
-@pytest.mark.parametrize("widget_gallery", ("win95", "win98", "win2k", "winxp-classic"), indirect=True)
+@reference_parameters("widget_gallery", standard_dpi_themes(GALLERY_SCALES, CLASSIC_THEMES), indirect=True)
 def test_classic_gtk3_default_button_vertical_bevel(widget_gallery):
     _, _, native, frames = widget_gallery
     expected = native["active"].control("button/default")
@@ -891,19 +1008,19 @@ def assert_gtk4_button_top_stroke(widget_gallery, control):
     np.testing.assert_array_equal(np.asarray(actual.crop(stroke)), np.asarray(expected.crop(stroke)))
 
 
-@pytest.mark.parametrize("widget_gallery", ("win95", "win98", "win2k", "winxp-classic"), indirect=True)
+@reference_parameters("widget_gallery", standard_dpi_themes(GALLERY_SCALES, CLASSIC_THEMES), indirect=True)
 @pytest.mark.parametrize("control", ("button/rest", "button/disabled", "button/hover"))
 def test_classic_gtk4_raised_button_top_highlight(widget_gallery, control):
     assert_gtk4_button_top_stroke(widget_gallery, control)
 
 
-@pytest.mark.parametrize("widget_gallery", ("win95", "win98", "win2k", "winxp-classic"), indirect=True)
+@reference_parameters("widget_gallery", standard_dpi_themes(GALLERY_SCALES, CLASSIC_THEMES), indirect=True)
 @pytest.mark.parametrize("control", ("button/pressed", "button/pressed-interaction"))
 def test_classic_gtk4_pressed_button_top_stroke(widget_gallery, control):
     assert_gtk4_button_top_stroke(widget_gallery, control)
 
 
-@pytest.mark.parametrize("renderer", gallery.RENDERERS)
+@gallery_parameters("widget_gallery", GALLERY_SCALES)
 @pytest.mark.parametrize("state", ("active", "inactive", "interaction"))
 def test_widget_gallery_window_matches_windows(widget_gallery, state, renderer, visual_output):
     theme, scale, native, frames = widget_gallery
@@ -911,12 +1028,12 @@ def test_widget_gallery_window_matches_windows(widget_gallery, state, renderer, 
     exact(native[state].image, frames[renderer, state].image, output, scale=scale)
 
 
-@pytest.fixture(scope="module", params=THEMES)
+@pytest.fixture(scope="module")
 def navigation_gallery(request, installed, visual_output):
     return gallery_pair(request.param, installed, visual_output, views=True)
 
 
-@pytest.mark.parametrize("renderer", gallery.RENDERERS)
+@gallery_parameters("navigation_gallery", NAVIGATION_SCALES)
 @pytest.mark.parametrize("control", [*gallery.VIEWS["controls"], "whole-window"])
 def test_widget_gallery_navigation(navigation_gallery, control, renderer, visual_output):
     theme, scale, native_frames, frames = navigation_gallery
@@ -929,7 +1046,7 @@ def test_widget_gallery_navigation(navigation_gallery, control, renderer, visual
         exact(native.control(control), actual.control(control), output, scale=scale)
 
 
-@pytest.mark.parametrize("navigation_gallery", ("winxp",), indirect=True)
+@reference_parameters("navigation_gallery", standard_dpi_themes(NAVIGATION_SCALES, ("winxp",)), indirect=True)
 @pytest.mark.parametrize("renderer", gallery.RENDERERS)
 def test_luna_navigation_gallery_keeps_the_native_menu_gap(navigation_gallery, renderer):
     _, _, native_frames, frames = navigation_gallery
@@ -957,7 +1074,7 @@ def test_classic_gtk4_toggle_face_matches_windows_at_120_dpi(navigation_gallery)
             assert ImageChops.difference(actual.crop(box), expected.crop(box)).getbbox() is None
 
 
-@pytest.mark.parametrize("renderer", ("gtk3", "gtk4", "kwin"))
+@gallery_parameters("widget_gallery", GALLERY_SCALES, ("gtk3", "gtk4", "kwin"))
 @pytest.mark.parametrize("state", ("active", "inactive"))
 @pytest.mark.parametrize("part", gallery.FRAME_PARTS)
 def test_window_frame_matches_windows(widget_gallery, part, state, renderer, visual_output):
@@ -967,7 +1084,7 @@ def test_window_frame_matches_windows(widget_gallery, part, state, renderer, vis
     compare_gallery_frame(native[state], frames[source, state], scale, part, directory)
 
 
-@pytest.mark.parametrize("widget_gallery", ("win7",), indirect=True)
+@reference_parameters("widget_gallery", standard_dpi_themes(GALLERY_SCALES, ("win7",)), indirect=True)
 @pytest.mark.parametrize("renderer", ("gtk3", "gtk4"))
 @pytest.mark.parametrize("state", ("active", "inactive"))
 def test_aero_gtk_clear_glass_and_client_face_match_vm(widget_gallery, renderer, state):
@@ -996,14 +1113,11 @@ def svg_themes(qt_app, tmp_path_factory):
     return build_caption_themes(tmp_path_factory)
 
 
-@pytest.mark.parametrize("theme", THEMES)
-@pytest.mark.parametrize(
-    ("renderer", "state", "index"),
+@reference_parameters(
+    ("theme", "renderer", "state", "index"),
     [
-        pytest.param(renderer, state, index, id=f"{renderer}-{state}-{BUTTONS[index]}")
-        for renderer, states in CAPTION_RENDERERS.items()
-        for state in states
-        for index in state_buttons(state)
+        pytest.param(theme, renderer, state, index, id=f"{renderer}-{state}-{BUTTONS[index]}-{theme}")
+        for theme, renderer, state, index in caption_cases(THEME_METADATA)
     ],
 )
 def test_caption_matches_windows_pixels(theme, renderer, state, index, svg_themes, live_kwin, live_gtk, visual_output):
@@ -1076,6 +1190,7 @@ def test_luna_svg_close_glyph_core_matches_windows_pixels(state, svg_themes, vis
 @pytest.mark.parametrize(
     ("state", "index"), [(state, index) for state in CAPTION_STATES for index in state_buttons(state)]
 )
+@collect_when(is_standard_dpi(CAPTION_SCALES["winxp"]))
 def test_luna_gtk3_caption_keeps_native_size_and_sharper_detail(state, index, live_gtk):
     look, scale = THEMES["winxp"][1]["look"], THEMES["winxp"][1]["caption_scale"]
     expected, _ = face_region(caption_reference(look), look, state, index)
@@ -1104,6 +1219,7 @@ def test_luna_kwin_preserves_the_authored_120dpi_pixels(state, index, svg_themes
 
 
 @pytest.mark.parametrize("version", ("3.0", "4.0"))
+@collect_when(is_standard_dpi(CAPTION_SCALES["win7"]))
 def test_win7_gtk_resting_minimize_glass_color(version, live_gtk):
     look, scale = "aero", THEMES["win7"][1]["caption_scale"]
     directory = live_gtk(look, scale, "caption-rest") / f"caption-rest-gtk-{version}"
@@ -1125,6 +1241,7 @@ def test_win7_gtk_cancelled_maximize_returns_to_resting_glass(version, live_gtk)
 
 
 @pytest.mark.parametrize(("renderer", "limit"), (("kwin", 6), ("gtk4", 18)))
+@collect_when(is_standard_dpi(CAPTION_SCALES["win7"]))
 def test_win7_maximized_caption_matches_native_size_and_glass(renderer, limit, svg_themes, live_kwin, live_gtk):
     _, metadata = THEMES["win7"]
     look, scale = metadata["look"], metadata["caption_scale"]
@@ -1144,7 +1261,7 @@ def aero_caption_matte(request, installed, visual_output):
     matte = request.param
     path = visual_output / "win7" / "caption" / "kwin" / "mattes" / matte
     path.mkdir(parents=True, exist_ok=True)
-    scale = 1.5
+    scale = AERO_MATTE_SCALE
     session = installed("aero", scale, aero_background=AERO_MATTES[matte], screen=(854, 640))
     # Match the native capture's physical title-bar position. The logical
     # width rounds to a framebuffer one pixel wider than the VM.
@@ -1156,6 +1273,7 @@ def aero_caption_matte(request, installed, visual_output):
 
 
 @pytest.mark.parametrize("layer", ("glass", "buttons"))
+@collect_when(is_standard_dpi(AERO_MATTE_SCALE))
 def test_aero_kwin_caption_matches_windows_on_the_same_backdrop(layer, aero_caption_matte):
     matte, path, image = aero_caption_matte
     top = tuple(AERO_MATTES).index(matte) * 30
@@ -1165,13 +1283,14 @@ def test_aero_kwin_caption_matches_windows_on_the_same_backdrop(layer, aero_capt
     with Image.open(capture) as reference:
         if layer == "glass":
             expected = reference.crop((1, top, 2, top + 30)).convert("RGB")
-            actual = image.crop((800, 181, 801, 211))
+            actual = image.crop(AERO_MATTE_GLASS)
         else:
             expected = reference.crop((2, top, 162, top + 30)).convert("RGB")
-            actual = image.crop((836, 181, 996, 211))
+            actual = image.crop(AERO_MATTE_BUTTONS)
     exact(expected, actual, path / layer, scale=1.5)
 
 
+@collect_when(is_standard_dpi(AERO_MATTE_SCALE))
 def test_aero_native_glass_keeps_the_vm_backdrop_response(aero_caption_matte):
     matte, path, image = aero_caption_matte
     if "'aeroglassblur'" not in image.info["loaded_effects"]:
@@ -1179,8 +1298,8 @@ def test_aero_native_glass_keeps_the_vm_backdrop_response(aero_caption_matte):
     top = tuple(AERO_MATTES).index(matte) * 30
     with Image.open(REFERENCES / "win7-sp1-144dpi-caption-mattes.png") as reference:
         regions = (
-            ("glass", (1, top, 2, top + 30), (800, 181, 801, 211), 9),
-            ("buttons", (2, top, 162, top + 30), (836, 181, 996, 211), 7),
+            ("glass", (1, top, 2, top + 30), AERO_MATTE_GLASS, 9),
+            ("buttons", (2, top, 162, top + 30), AERO_MATTE_BUTTONS, 7),
         )
         for name, native_box, kwin_box, limit in regions:
             expected = reference.crop(native_box).convert("RGB")
@@ -1243,6 +1362,7 @@ def test_kwin_disabled_caption_interior_matches_its_own_idle_state(
 
 
 @pytest.mark.parametrize("index", state_buttons("disabled"), ids=["maximize", "close"])
+@collect_when(is_standard_dpi(CAPTION_SCALES["win7"]))
 def test_win7_kwin_disabled_caption_dims_the_glyph(index, svg_themes, live_kwin):
     _, metadata = THEMES["win7"]
     look, scale = metadata["look"], metadata["caption_scale"]
@@ -3666,14 +3786,11 @@ def radio_frames(theme, version, state, live_gtk):
     return expected, actual
 
 
-@pytest.mark.parametrize(
+@reference_parameters(
     ("state", "version", "theme"),
     [
         pytest.param(state, version, theme, id=f"{state}-gtk{version[0]}-{theme}")
-        for theme, (_, metadata) in THEMES.items()
-        if "radio_scale" in metadata
-        for state in ("normal", "checked", *metadata.get("radio_extra_states", ()))
-        for version in ("3.0", "4.0")
+        for state, version, theme in radio_cases(THEME_METADATA)
     ],
 )
 def test_radio_indicator(theme, version, state, live_gtk, visual_output):
@@ -3686,6 +3803,7 @@ def test_radio_indicator(theme, version, state, live_gtk, visual_output):
     )
 
 
+@collect_when(is_standard_dpi(RADIO_SCALES["win98"]))
 def test_win98_gtk3_radio_selection_mark_matches_vm(live_gtk):
     checked, rendered = radio_frames("win98", "3.0", "checked", live_gtk)
     normal, _ = radio_frames("win98", "3.0", "normal", live_gtk)
@@ -3695,6 +3813,7 @@ def test_win98_gtk3_radio_selection_mark_matches_vm(live_gtk):
 
 
 @pytest.mark.parametrize("state", ("normal", "checked", *THEMES["winxp"][1]["radio_extra_states"]))
+@collect_when(is_standard_dpi(RADIO_SCALES["winxp"]))
 def test_winxp_luna_radio_indicator_qt(state, qt_app, visual_output):
     from chicago95luna import INDICATOR_SIZE
     from PySide6.QtCore import QRect

@@ -10,7 +10,9 @@ the lines DWM's atlas draws (aero/palette.py). The caption buttons are vector fa
 
 import importlib.util
 import re
+from functools import partial
 from pathlib import Path
+from typing import NamedTuple
 from xml.etree import ElementTree as ET
 
 HERE = Path(__file__).resolve().parent
@@ -251,10 +253,37 @@ GAP = 8
 PIECES = ("topleft", "top", "topright", "left", "center", "right", "bottomleft", "bottom", "bottomright")
 
 
-def piece_boxes(x0):
+class Frame(NamedTuple):
+    """A frame's borders around a stretchable middle, the radii of its outline and of the lines around the client."""
+
+    side: int
+    top: int
+    top_radius: float
+    bottom_radius: float
+    client_dark_radius: float = 0
+    client_light_radius: float = 0
+
+    @property
+    def width(self):
+        return 2 * self.side + MIDDLE
+
+    @property
+    def height(self):
+        return self.top + MIDDLE + self.side
+
+
+RESTORED = Frame(SIDE, TOP, palette.TOP_RADIUS, palette.BOTTOM_RADIUS)
+# The 144 DPI guest's frame in device pixels (tests/references/themes/win7/widget-gallery): 7 and 40 rows of glass
+# between the same one-pixel lines, with wider corners. The decoration paints these pieces on a 150% output's pixel
+# grid.
+RESTORED_144 = Frame(11, 44, top_radius=7.5, bottom_radius=7.25, client_dark_radius=1, client_light_radius=2)
+
+
+def piece_boxes(x0, geometry=RESTORED):
     """The nine-slice pieces of a frame drawn at x0, as (name, (left, top, right, bottom))."""
-    columns = (x0, x0 + SIDE, x0 + SIDE + MIDDLE, x0 + FRAME_W)
-    rows = (0, TOP, TOP + MIDDLE, FRAME_H)
+    side, top = geometry.side, geometry.top
+    columns = (x0, x0 + side, x0 + side + MIDDLE, x0 + geometry.width)
+    rows = (0, top, top + MIDDLE, geometry.height)
     return [
         (PIECES[3 * row + column], (columns[column], rows[row], columns[column + 1], rows[row + 1]))
         for row in range(3)
@@ -292,28 +321,31 @@ def clipped(shape, piece):
     return rounded_path((left, top, right, bottom), kept)
 
 
-def inset(x0, distance):
+def inset(x0, distance, geometry=RESTORED):
     """The window outline moved distance pixels inwards, its corner radii shrinking with it."""
-    box = (x0 + distance, distance, x0 + FRAME_W - distance, FRAME_H - distance)
-    top, bottom = max(palette.TOP_RADIUS - distance, 0), max(palette.BOTTOM_RADIUS - distance, 0)
+    box = (x0 + distance, distance, x0 + geometry.width - distance, geometry.height - distance)
+    top, bottom = max(geometry.top_radius - distance, 0), max(geometry.bottom_radius - distance, 0)
     return box, (top, top, bottom, bottom)
 
 
-def around_client(x0, distance):
-    """The client area grown by distance pixels."""
-    return (x0 + SIDE - distance, TOP - distance, x0 + SIDE + MIDDLE + distance, TOP + MIDDLE + distance), (0,) * 4
+def around_client(x0, distance, geometry=RESTORED):
+    """The client area grown by distance pixels: the outline of the client, of its dark line, then of its light one."""
+    side, top = geometry.side, geometry.top
+    radius = (0, geometry.client_dark_radius, geometry.client_light_radius)[distance]
+    return (x0 + side - distance, top - distance, x0 + side + MIDDLE + distance, top + MIDDLE + distance), (radius,) * 4
 
 
-def frame_layers(x0, state, glass):
+def frame_layers(x0, state, glass, geometry=RESTORED):
     """(fill, opacity, outer shape, inner shape): glass, then the lines DWM draws over it, outside in."""
     lines = palette.FRAME_LINES
     color, opacity = glass
-    tint = [(color, opacity, inset(x0, 0), around_client(x0, 0))] if opacity else []
+    outline, client = partial(inset, x0, geometry=geometry), partial(around_client, x0, geometry=geometry)
+    tint = [(color, opacity, outline(0), client(0))] if opacity else []
     return tint + [
-        (*lines["outer"][state], inset(x0, 0), inset(x0, 1)),
-        (*lines["highlight"][state], inset(x0, 1), inset(x0, 2)),
-        (*lines["client_light"][state], around_client(x0, 2), around_client(x0, 1)),
-        (*lines["client_dark"][state], around_client(x0, 1), around_client(x0, 0)),
+        (*lines["outer"][state], outline(0), outline(1)),
+        (*lines["highlight"][state], outline(1), outline(2)),
+        (*lines["client_light"][state], client(2), client(1)),
+        (*lines["client_dark"][state], client(1), client(0)),
     ]
 
 
@@ -331,9 +363,9 @@ def frame_piece(element_id, box, layers):
     return f'<g id="{element_id}">{bounds}{shapes}</g>'
 
 
-def frame(prefix, x0, state, *, glass=None):
-    layers = frame_layers(x0, state, palette.GLASS[state] if glass is None else glass)
-    pieces = [frame_piece(f"{prefix}{name}", box, layers) for name, box in piece_boxes(x0)]
+def frame(prefix, x0, state, *, glass=None, geometry=RESTORED):
+    layers = frame_layers(x0, state, palette.GLASS[state] if glass is None else glass, geometry)
+    pieces = [frame_piece(f"{prefix}{name}", box, layers) for name, box in piece_boxes(x0, geometry)]
     return "\n".join(
         [*pieces, f'<rect id="{prefix}hint-stretch-borders" x="{x0}" y="0" width="1" height="1" fill="none"/>']
     )
@@ -365,33 +397,48 @@ def mask(x0):
     )
 
 
+def inactive_tint(gradient_id, title_rows):
+    """The restored inactive caption is cooler and darker than its frame: one tint, continuous into the side borders."""
+    side, _ = palette.GLASS["inactive"]
+    return (
+        f'<linearGradient id="{gradient_id}" gradientUnits="userSpaceOnUse" x1="0" y1="0" x2="0" y2="{title_rows}">'
+        f'<stop offset=".8" stop-color="#58A5E1"/><stop offset="1" stop-color="{side}"/></linearGradient>'
+    )
+
+
 def decoration_svg(*, native_glass=False):
-    step = FRAME_W + GAP
-    active_glass = inactive_glass = None
+    step, step_144 = FRAME_W + GAP, RESTORED_144.width + GAP
+    left_144 = 5 * step
+    glass = {"": {"active": None, "inactive": None}, "-144": {"active": None, "inactive": None}}
     definitions = ""
     if native_glass:
-        active_glass = ("none", 0)
-        side, opacity = palette.GLASS["inactive"]
-        inactive_glass = ("url(#inactive-tint)", opacity)
-        # The restored inactive caption is cooler and darker than its frame.
-        # Keep a continuous tint across the joins to the side borders.
-        definitions = (
-            '<defs><linearGradient id="inactive-tint" gradientUnits="userSpaceOnUse" '
-            f'x1="0" y1="0" x2="0" y2="{TOP}">'
-            '<stop offset=".8" stop-color="#58A5E1"/>'
-            f'<stop offset="1" stop-color="{side}"/></linearGradient></defs>'
-        )
+        _, opacity = palette.GLASS["inactive"]
+        glass = {
+            suffix: {"active": ("none", 0), "inactive": (f"url(#inactive-tint{suffix})", opacity)} for suffix in glass
+        }
+        tints = inactive_tint("inactive-tint", TOP) + inactive_tint("inactive-tint-144", RESTORED_144.top)
+        definitions = f"<defs>{tints}</defs>"
     body = "\n".join(
         [
-            frame("decoration-", 0, "active", glass=active_glass),
-            frame("decoration-inactive-", step, "inactive", glass=inactive_glass),
+            frame("decoration-", 0, "active", glass=glass[""]["active"]),
+            frame("decoration-inactive-", step, "inactive", glass=glass[""]["inactive"]),
             maximized("decoration-maximized-", 2 * step, "active"),
             maximized("decoration-maximized-inactive-", 3 * step, "inactive"),
             mask(4 * step),
+            frame("decoration-144-", left_144, "active", glass=glass["-144"]["active"], geometry=RESTORED_144),
+            frame(
+                "decoration-144-inactive-",
+                left_144 + step_144,
+                "inactive",
+                glass=glass["-144"]["inactive"],
+                geometry=RESTORED_144,
+            ),
         ]
     )
+    width = left_144 + 2 * step_144
     return (
-        f'<svg xmlns="http://www.w3.org/2000/svg" width="{5 * step}" height="{FRAME_H}">\n{definitions}{body}\n</svg>\n'
+        f'<svg xmlns="http://www.w3.org/2000/svg" width="{width}" height="{RESTORED_144.height}">\n'
+        f"{definitions}{body}\n</svg>\n"
     )
 
 

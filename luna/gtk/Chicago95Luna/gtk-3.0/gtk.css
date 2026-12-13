@@ -1261,7 +1261,7 @@ spinbutton:not(.vertical) button:disabled {
   min-width: 17px; min-height: 17px; padding: 0; margin: 0;
   border: none; border-image: none; border-radius: 0; box-shadow: none;
   background-color: transparent; background-repeat: no-repeat; background-position: center;
-  background-size: 17px 17px; -gtk-icon-source: none;
+  background-size: 17px 17px; -gtk-icon-source: none; -gtk-icon-transform: scale(0);
   color: transparent; text-shadow: none; -gtk-icon-shadow: none;
 }
 combobox arrow, combobox > box > button > box > arrow, dropdown arrow {
@@ -1308,6 +1308,45 @@ checkbutton > check {
 }
 notebook > header.left > tabs > tab label, notebook > header.right > tabs > tab label {
   margin-bottom: -1px;
+}
+entry:disabled, spinbutton:disabled, entry.chicago95-read-only:not(:disabled) {
+  border-color: #7F9DB9;
+  box-shadow: none;
+}
+
+treeview.view, textview.view {
+  border: none;
+  box-shadow: none;
+}
+
+textview.view {
+  padding: 2px 3px;
+  background-image: linear-gradient(#7F9DB9, #7F9DB9), linear-gradient(#7F9DB9, #7F9DB9), linear-gradient(#7F9DB9, #7F9DB9), linear-gradient(#7F9DB9, #7F9DB9);
+  background-position: left top, left bottom, left top, right top;
+  background-size: 100% 1px, 100% 1px, 1px 100%, 1px 100%;
+  background-repeat: no-repeat;
+}
+
+textview.view:disabled {
+  background-color: #ECE9D8;
+}
+
+scrolledwindow.frame {
+  border: 1px solid #7F9DB9;
+}
+
+scrolledwindow.frame textview.view {
+  background-image: none;
+}
+
+list {
+  padding: 1px;
+  border: 1px solid #7F9DB9;
+  background-color: #FFFFFF;
+}
+
+scrolledwindow.frame list {
+  border: none;
 }
 
 headerbar.titlebar, .titlebar.default-decoration, messagedialog .titlebar {

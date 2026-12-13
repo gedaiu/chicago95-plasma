@@ -1335,7 +1335,7 @@ spinbutton:not(.vertical) button:disabled {
   min-width: 17px; min-height: 17px; padding: 0; margin: 0;
   border: none; border-image: none; border-radius: 0; box-shadow: none;
   background-color: transparent; background-repeat: no-repeat; background-position: center;
-  background-size: 17px 17px; -gtk-icon-source: none;
+  background-size: 17px 17px; -gtk-icon-source: none; -gtk-icon-transform: scale(0);
   color: transparent; text-shadow: none; -gtk-icon-shadow: none;
 }
 combobox arrow, combobox > box > button > box > arrow, dropdown arrow {

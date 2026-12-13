@@ -697,6 +697,16 @@ def test_ui_sudo_with_sudo_askpass_asks_sudo_to_authenticate_through_it(tmp_path
     assert ((tmp_path / "sudo-calls").read_text().strip(), status) == expected
 
 
+KWIN_RELEASE = "6.8.4"
+
+
+def install_effect(plugins, name):
+    """A native effect plugin in a Qt plugin folder, naming the KWin release dry_run_log reports as running."""
+    plugin = plugins / f"kwin/effects/plugins/{name}.so"
+    plugin.parent.mkdir(parents=True, exist_ok=True)
+    plugin.write_bytes(b"org.kde.kwin.EffectPluginFactory" + KWIN_RELEASE.encode() + b"\0")
+
+
 def dry_run_log(tmp_path, *arguments, environment=None):
     subprocess.run(
         [str(REPO / "install.sh"), "--plain", "--yes", "--dry-run", *arguments],
@@ -710,6 +720,7 @@ def dry_run_log(tmp_path, *arguments, environment=None):
             "HOME": str(tmp_path),
             "TMPDIR": str(tmp_path),
             "SETUP_QT_PLUGIN_DIR": str(tmp_path / "qt-plugins"),
+            "SETUP_KWIN_VERSION": f"kwin {KWIN_RELEASE}",
             **(environment or {}),
         },
         check=False,
@@ -2366,7 +2377,7 @@ def test_luna_radio_uses_120dpi_assets_in_both_gtk_versions(tmp_path):
 @pytest.mark.parametrize(
     ("look", "theme", "dpi", "width"),
     (
-        ("1998", "Chicago95", 120, "0.625"),
+        ("1998", "Chicago95", 120, "1"),
         ("luna", "Chicago95Luna", 120, "0.8"),
         ("aero", "Chicago95Aero", 144, "0.5"),
     ),
@@ -3274,10 +3285,10 @@ def test_aero_glass_keeps_kwins_blur_from_saturating_the_desktop_behind_it(tmp_p
 
 def test_installed_native_glass_uses_the_vector_decoration_and_aero_blur(tmp_path):
     plugins = tmp_path / "plugins"
-    for filename in ("org.kde.kdecoration3/org.smod.smod.so", "kwin/effects/plugins/aeroglassblur.so"):
-        plugin = plugins / filename
-        plugin.parent.mkdir(parents=True)
-        plugin.touch()
+    decoration = plugins / "org.kde.kdecoration3/org.smod.smod.so"
+    decoration.parent.mkdir(parents=True)
+    decoration.touch()
+    install_effect(plugins, "aeroglassblur")
     theme = tmp_path / ".local/share/smod/decorations/Aero.smod.rcc"
     theme.parent.mkdir(parents=True)
     theme.touch()
@@ -3299,9 +3310,7 @@ def test_installed_native_glass_uses_the_vector_decoration_and_aero_blur(tmp_pat
 
 @pytest.mark.parametrize(("wobble", "native", "builtin"), [("yes", "false", "true"), ("no", "true", "false")])
 def test_changing_wobble_on_aero_switches_backdrop_provider(tmp_path, wobble, native, builtin):
-    plugin_dir = tmp_path / "qt-plugins/kwin/effects/plugins"
-    plugin_dir.mkdir(parents=True)
-    (plugin_dir / "aeroglassblur.so").touch()
+    install_effect(tmp_path / "qt-plugins", "aeroglassblur")
     config_reader = tmp_path / "kreadconfig6"
     config_reader.write_text(
         '#!/bin/sh\n[ "$*" = "--file kwinrc --group org.kde.kdecoration2 --key theme" ] '
@@ -3338,9 +3347,7 @@ def test_aero_restores_the_tinted_frame_when_kwin_cannot_load_native_blur(tmp_pa
 @pytest.mark.parametrize("available", [True, False])
 def test_live_blur_choice_installs_missing_effect_and_enables_it(tmp_path, available):
     if available:
-        effect = tmp_path / "qt-plugins/kwin/effects/plugins/better_wobblywindows.so"
-        effect.parent.mkdir(parents=True)
-        effect.touch()
+        install_effect(tmp_path / "qt-plugins", "better_wobblywindows")
     log = animations_log(tmp_path, "ANIM_WOBBLY=blurred\n")
     assert ("build-native.sh --install-wobbly" in log) == (not available)
     assert plugin("better_wobblywindows", "true") in log

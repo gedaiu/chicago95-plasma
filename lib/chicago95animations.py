@@ -3,6 +3,9 @@ effects installed beside them, and what KDE does now while nothing is chosen."""
 
 import json
 import os
+import re
+import shutil
+import subprocess
 from dataclasses import dataclass, field
 from pathlib import Path
 
@@ -134,15 +137,35 @@ def installed_effects(roots=DEFAULT_ROOTS):
                 settings_command(metadata.get("X-KDE-ConfigModule")),
             ),
         )
-    if roots == DEFAULT_ROOTS:
-        from PySide6.QtCore import QLibraryInfo
-
-        plugins = Path(QLibraryInfo.path(QLibraryInfo.LibraryPath.PluginsPath))
-        if (plugins / "kwin/effects/plugins/better_wobblywindows.so").is_file():
-            found["better_wobblywindows"] = InstalledEffect(
-                "Better Wobbly Windows", None, False, settings_command("better_wobblywindows_config")
-            )
+    if roots == DEFAULT_ROOTS and effect_plugin_usable(native_effect_plugin("better_wobblywindows"), kwin_version()):
+        found["better_wobblywindows"] = InstalledEffect(
+            "Better Wobbly Windows", None, False, settings_command("better_wobblywindows_config")
+        )
     return found
+
+
+def plugin_kwin_release(plugin_contents):
+    """The KWin release a native effect plugin was built for: its factory id ends in it."""
+    factory = re.search(rb"org\.kde\.kwin\.EffectPluginFactory([0-9.]+)", plugin_contents)
+    return factory.group(1).decode() if factory else None
+
+
+def effect_plugin_usable(plugin, kwin_version):
+    """KWin refuses an effect whose plugin names another KWin release, so an installed file alone proves nothing."""
+    running = kwin_version.split()[-1:]
+    return bool(running) and plugin.is_file() and [plugin_kwin_release(plugin.read_bytes())] == running
+
+
+def native_effect_plugin(effect):
+    from PySide6.QtCore import QLibraryInfo
+
+    return Path(QLibraryInfo.path(QLibraryInfo.LibraryPath.PluginsPath)) / f"kwin/effects/plugins/{effect}.so"
+
+
+def kwin_version():
+    """What the installed KWin prints for --version ("kwin 6.8.4"), or nothing without one."""
+    kwin = shutil.which("kwin_wayland") or shutil.which("kwin_x11")
+    return subprocess.run([kwin, "--version"], capture_output=True, text=True, check=False).stdout if kwin else ""
 
 
 def effect_id(token):

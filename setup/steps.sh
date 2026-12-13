@@ -1020,7 +1020,12 @@ decoration_theme() { # the Aurorae theme of the chosen decoration
 AERO_BLUR_STRENGTH=2
 native_effect_available() {
   local plugins="${SETUP_QT_PLUGIN_DIR:-$(qtpaths6 --plugin-dir 2>/dev/null)}"
-  [ -f "$plugins/kwin/effects/plugins/$1.so" ]
+  local plugin="$plugins/kwin/effects/plugins/$1.so" kwin
+  [ -f "$plugin" ] || return 1
+  # KWin refuses an effect whose plugin names another KWin release, so an installed file alone proves nothing.
+  kwin=${SETUP_KWIN_VERSION:-$(kwin_wayland --version 2>/dev/null || kwin_x11 --version 2>/dev/null)}
+  [ -n "$kwin" ] || return 1
+  grep -ao 'org\.kde\.kwin\.EffectPluginFactory[0-9.]*' "$plugin" | grep -qxF "org.kde.kwin.EffectPluginFactory${kwin##* }"
 }
 
 live_blur_available() {

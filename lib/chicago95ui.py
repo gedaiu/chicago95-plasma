@@ -1286,6 +1286,18 @@ def lower_line_edit_text(painter, widget):
         painter.translate(0, 0.5 / scale)
 
 
+def align_spin_editor(painter, widget):
+    transform = painter.deviceTransform()
+    if (
+        transform.m11() != 1.25
+        or not isinstance(widget, QLineEdit)
+        or not isinstance(widget.parentWidget(), QAbstractSpinBox)
+    ):
+        return
+    origin = transform.map(QPointF(-widget.x(), 0)).x()
+    painter.translate((floor(origin + 0.5) - origin) / transform.m11(), 0)
+
+
 def begin_device_pixel_paint(painter, rect):
     """Paint on the real device grid, anchored to a snapped rectangle."""
     transform = painter.deviceTransform()
@@ -2190,7 +2202,50 @@ class ClassicStyle(QProxyStyle):
             target.setFont(font)
         if self.look in CLASSIC_LOOKS:
             trim_document_margin(target)
+        if self.list_at_120_dpi(target):
+            target.viewport().installEventFilter(self)
         return result
+
+    def unpolish(self, target):
+        if isinstance(target, QListView):
+            target.viewport().removeEventFilter(self)
+        return super().unpolish(target)
+
+    def eventFilter(self, watched, event):
+        if event.type() != QEvent.Paint or event.rect().top() != 0:
+            return super().eventFilter(watched, event)
+        view = watched.parentWidget()
+        if self.list_at_120_dpi(view) and watched is view.viewport():
+            view.update(0, 0, view.width(), watched.y())
+        return super().eventFilter(watched, event)
+
+    def paint_list_viewport_edge(self, painter, view):
+        if not self.list_at_120_dpi(view) or view.viewportMargins().top() != 0:
+            return
+        viewport = view.viewport()
+        index = view.indexAt(QPoint(0, 0))
+        if not index.isValid() or view.isWrapping() or view.viewMode() != QListView.ListMode:
+            return
+        transform = painter.deviceTransform()
+        frame = transform.mapRect(QRectF(view.rect())).toRect().adjusted(2, 2, -2, -2)
+        viewport_top = floor(transform.map(QPointF(viewport.pos())).y() + 0.5)
+        frame.setBottom(viewport_top - 1)
+        if frame.isEmpty():
+            return
+        delegate = view.itemDelegateForIndex(index)
+        if delegate is None:
+            return
+        item = QStyleOptionViewItem()
+        view.initViewItemOption(item)
+        item.rect = view.visualRect(index)
+        if view.selectionModel().isSelected(index):
+            item.state |= QStyle.State_Selected
+        painter.save()
+        edge = transform.inverted()[0].mapRect(QRectF(frame))
+        painter.setClipRect(edge, Qt.IntersectClip)
+        painter.translate(viewport.x(), edge.top())
+        delegate.paint(painter, item, index)
+        painter.restore()
 
     @staticmethod
     @functools.lru_cache(maxsize=64)
@@ -2330,9 +2385,11 @@ class ClassicStyle(QProxyStyle):
             lower_line_edit_text(painter, widget)
             return
         if element == QStyle.PE_PanelLineEdit and option.state & QStyle.State_ReadOnly:
-            field = QStyleOptionFrame(option)
-            field.palette.setBrush(QPalette.Base, field.palette.window())
-            super().drawPrimitive(element, field, painter, widget)
+            option = QStyleOptionFrame(option)
+            option.palette.setBrush(QPalette.Base, option.palette.window())
+        if element == QStyle.PE_PanelLineEdit and self.at_classic_120_dpi(painter) and option.lineWidth == 0:
+            super().drawPrimitive(element, option, painter, widget)
+            align_spin_editor(painter, widget)
             return
         if (
             element in (QStyle.PE_IndicatorCheckBox, QStyle.PE_IndicatorRadioButton)
@@ -2386,6 +2443,7 @@ class ClassicStyle(QProxyStyle):
             rect = begin_device_pixel_paint(painter, option.rect)
             self.paint_device_input_well(painter, rect, option.palette, bool(option.state & QStyle.State_Enabled))
             painter.restore()
+            self.paint_list_viewport_edge(painter, widget)
             return
         if element == QStyle.PE_FrameLineEdit or (
             element == QStyle.PE_Frame

@@ -60,6 +60,7 @@ BUTTON_CELL = BUTTON + 3
 INACTIVE_BORDER_BLEND = 0.5
 WHITE = "#FFFFFF"
 DIGITS = 2
+BORDER_DIGITS = 3
 
 
 def rescaled_to_maximized(title_stops):
@@ -158,9 +159,9 @@ def frame_definitions(prefix, style, title, title_rows):
             side_overlay_gradient(gradient_id(prefix, "ol"), style.side_overlay["left"], "right"),
             side_overlay_gradient(gradient_id(prefix, "or"), style.side_overlay["right"], "left"),
             box_gradient(
-                gradient_id(prefix, "bl"), row_stops(BORDER, list(enumerate(style.border_left))), digits=DIGITS
+                gradient_id(prefix, "bl"), row_stops(BORDER, list(enumerate(style.border_left))), digits=BORDER_DIGITS
             ),
-            box_gradient(gradient_id(prefix, "bb"), border_bottom, "down", DIGITS),
+            box_gradient(gradient_id(prefix, "bb"), border_bottom, "down", BORDER_DIGITS),
             reused_gradient(gradient_id(prefix, "br"), gradient_id(prefix, "bb")),
         ]
     )

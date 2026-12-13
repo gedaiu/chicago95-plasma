@@ -15,8 +15,10 @@ from make_aero_aurorae import (  # noqa: E402
     button_state,
     caption_corner_radii,
     caption_rim,
+    large_caption_glyph,
     palette,
     rounded_path,
+    stops,
 )
 
 FACE_HEIGHT = palette.BUTTON_HEIGHT
@@ -24,11 +26,36 @@ CAPTION_HEIGHT = 28
 GTK4_CAPTION_TOP = 0
 NATIVE_CAPTION_DPI = 144
 MAXIMIZED_CAPTION_TOP = css_pixels(-1, NATIVE_CAPTION_DPI)
-# The restored GTK4 button boxes sit half a device pixel away from
-# the physical grid at 150%; preserve the native 45/40-pixel pitch.
+# GtkWindowControls gives Maximize's 40 device pixels a whole 27 logical ones, 40.5: its centred face and
+# Minimize before it move up to Close to keep the native 45/40-pixel pitch.
 GTK4_144_DPI_OFFSETS = {
-    "minimize": css_pixels(1.5, NATIVE_CAPTION_DPI),
-    "maximize": css_pixels(0.5, NATIVE_CAPTION_DPI),
+    "minimize": css_pixels(0.5, NATIVE_CAPTION_DPI),
+    "maximize": css_pixels(0.25, NATIVE_CAPTION_DPI),
+}
+# The restored frame in device pixels at 144 DPI: the widget gallery's borders, caption and corner radius.
+DEVICE_BORDER, DEVICE_CAPTION, DEVICE_RADIUS = 11, 44, 7
+# The corner radii of the dark and the light line around the client, measured on the gallery's bottom corners.
+DEVICE_CLIENT_RADII = (1.5, 2)
+DEVICE_FRAME = (2 * DEVICE_BORDER + 1, DEVICE_CAPTION + 1 + DEVICE_BORDER)
+# Flat DWM glass over the black VM backdrop measures (9,15,20) and
+# (3,6,8). Use translucent Sky tints so the desktop still contributes.
+GLASS_TINT = {"active": ("#73C0FF", 20), "inactive": ("#60C0FF", 8)}
+FRAME_OVERHANG = ("var(--frame-overhang-x, 0px)", "var(--frame-overhang-y, 0px)")
+# The inactive button group in device pixels at 144 DPI, measured on the widget gallery: three lines around the
+# group from the outside in, turning about a centre five pixels inside each lower corner, below one light row.
+INACTIVE_GROUP_LINES = (("#FEFEFE", 95), ("#000000", 86), ("#FEFEFE", 58))
+INACTIVE_GROUP_CORNER = 5
+INACTIVE_TOP_LIGHT = ("#FEFEFE", 35)
+# A joint between two buttons: a dark seam between two lights, each with the row it ends on.
+INACTIVE_SEAM = ("#000000", 57, 27)
+INACTIVE_LIGHT_BEFORE_SEAM = ("#FEFEFE", 46, 26)
+INACTIVE_LIGHT_AFTER_SEAM = ("#FEFEFE", 75, 27)
+# The joint columns each face paints from its left and its right end inwards; none where the group's outline turns.
+INACTIVE_FACE_ENDS = {
+    "minimize": ((), (INACTIVE_SEAM, INACTIVE_LIGHT_BEFORE_SEAM)),
+    "maximize": ((INACTIVE_LIGHT_AFTER_SEAM,), (INACTIVE_LIGHT_BEFORE_SEAM,)),
+    "restore": ((INACTIVE_LIGHT_AFTER_SEAM,), (INACTIVE_LIGHT_BEFORE_SEAM,)),
+    "close": ((INACTIVE_SEAM, INACTIVE_LIGHT_AFTER_SEAM), ()),
 }
 
 
@@ -77,6 +104,122 @@ def frame_css(directory, gtk4, dpi):
     ) + rule(f"{frame}:backdrop", border_image_source=f'url("{assets / "frame-inactive.svg"}")')
 
 
+def device_frame_art(state):
+    """The whole frame around a one-pixel client, in device pixels: glass, then the lines DWM draws over it."""
+    width, height = DEVICE_FRAME
+
+    def outline(inset):
+        return rounded_path((inset, inset, width - inset, height - inset), (DEVICE_RADIUS - inset,) * 4)
+
+    def around_client(distance, radius=0):
+        left, top = DEVICE_BORDER - distance, DEVICE_CAPTION - distance
+        return rounded_path((left, top, width - left, height - DEVICE_BORDER + distance), (radius,) * 4)
+
+    lines = palette.FRAME_LINES
+    dark, light = DEVICE_CLIENT_RADII
+    rings = (
+        (outline(0), around_client(0), *GLASS_TINT[state]),
+        (outline(0), outline(1), *lines["outer"][state]),
+        (outline(1), outline(2), *lines["highlight"][state]),
+        (around_client(2, light), around_client(1, dark), *lines["client_light"][state]),
+        (around_client(1, dark), around_client(0), *lines["client_dark"][state]),
+    )
+    return "".join(
+        f'<path d="{outer}{inner}" fill="{colour}" fill-opacity="{alpha / 255:.4f}" fill-rule="evenodd"/>'
+        for outer, inner, colour, alpha in rings
+    )
+
+
+def device_pixels(count):
+    return f"{css_pixels(count, NATIVE_CAPTION_DPI):.6g}px"
+
+
+def device_frame_tracks(border, lead, overhang):
+    """A frame axis as the near edge, the stretched run and the far edge: each with its start and extent in the
+    art, then its CSS position and size."""
+    far = f"calc(100% - {overhang})"
+    run = f"calc(100% - {overhang} - {device_pixels(lead + border)})"
+    return (
+        ("near", 0, lead, "0", device_pixels(lead)),
+        ("run", lead, 1, device_pixels(lead), run),
+        ("far", lead + 1, border, far, device_pixels(border)),
+    )
+
+
+def device_frame_pieces():
+    """The eight frame pieces around the client, each with its box in the art and its CSS size and position."""
+    names = {
+        ("near", "near"): "top-left",
+        ("near", "run"): "top",
+        ("near", "far"): "top-right",
+        ("run", "near"): "left",
+        ("run", "run"): "client",
+        ("run", "far"): "right",
+        ("far", "near"): "bottom-left",
+        ("far", "run"): "bottom",
+        ("far", "far"): "bottom-right",
+    }
+    across, down = FRAME_OVERHANG
+    pieces = {}
+    for row, top, height, y, tall in device_frame_tracks(DEVICE_BORDER, DEVICE_CAPTION, down):
+        for column, left, width, x, wide in device_frame_tracks(DEVICE_BORDER, DEVICE_BORDER, across):
+            pieces[names[row, column]] = ((left, top, width, height), f"{wide} {tall}", f"{x} {y}")
+    return pieces
+
+
+def write_device_frame(directory):
+    for state in GLASS_TINT:
+        art = device_frame_art(state)
+        for piece, ((left, top, width, height), _, _) in device_frame_pieces().items():
+            if piece == "client":
+                continue
+            (directory / f"frame-{piece}-{state}.svg").write_text(
+                f'<svg xmlns="http://www.w3.org/2000/svg" width="{width}" height="{height}" '
+                f'viewBox="{left} {top} {width} {height}">{art}</svg>\n'
+            )
+
+
+def device_frame_css(directory):
+    """The GTK 4 frame at 144 DPI, as layers on whole device pixels.
+
+    GTK lays a border or padding out as its floor, and one below a pixel as a whole pixel, yet places and paints
+    with the fractions. The thirds added here make both agree: 8 + 7 logical pixels across and 1 + 7 down hold the
+    22 device pixels of two borders and the caption's 44, in a box one half device pixel larger at most. The far
+    pieces stop at the overhang, the part of the box past its last whole device pixel, which whoever knows the
+    window's size declares. A window clips its caption to its padding box: the border beside Close is only the
+    gap Windows leaves there, the rest of it padding."""
+    frame = restored_csd(False)
+    third, border = css_pixels(0.5, NATIVE_CAPTION_DPI), css_pixels(DEVICE_BORDER, NATIVE_CAPTION_DPI)
+    near, gap = math.floor(border), palette.BUTTON_RIGHT_INSET
+    pieces = device_frame_pieces()
+
+    def images(state):
+        return ", ".join(
+            "linear-gradient(#f0f0f0, #f0f0f0)"
+            if piece == "client"
+            else f'url("{directory / f"frame-{piece}-{state}.svg"}")'
+            for piece in pieces
+        )
+
+    return rule(
+        frame,
+        margin="0",
+        padding=f"0 {border + third - gap:.6g}px 0 {border - near:.6g}px",
+        border_radius="0",
+        box_shadow="none",
+        border_style="solid",
+        border_color="transparent",
+        border_width=f"{third:.6g}px {gap}px {border + third:.6g}px {near}px",
+        background_color="transparent",
+        background_origin="border-box",
+        background_clip="border-box",
+        background_repeat="no-repeat",
+        background_image=images("active"),
+        background_size=", ".join(size for _, size, _ in pieces.values()),
+        background_position=", ".join(position for _, _, position in pieces.values()),
+    ) + rule(f"{frame}:backdrop", background_image=images("inactive"))
+
+
 def caption_widths(gtk4, dpi):
     widths = dict(palette.BUTTON_WIDTHS)
     native_maximize = css_pixels(40, NATIVE_CAPTION_DPI)
@@ -113,6 +256,44 @@ def disabled_close_glass(width):
     )
 
 
+def device_line(path, colour, alpha):
+    return f'<path d="{path}" stroke="{colour}" stroke-opacity="{alpha / 255:.3f}" fill="none"/>'
+
+
+def inactive_group_face(kind, width):
+    """This button's part of the inactive group's outline and joints, with its glyph."""
+    scale = NATIVE_CAPTION_DPI / 96
+    right, bottom = round(width * scale), round(FACE_HEIGHT * scale)
+    left_columns, right_columns = INACTIVE_FACE_ENDS[kind]
+    lines = [device_line(f"M0 0.5H{right}", *INACTIVE_TOP_LIGHT)]
+    for depth, ink in enumerate(INACTIVE_GROUP_LINES):
+        inset = depth + 0.5
+        radius = INACTIVE_GROUP_CORNER - inset
+        # The innermost line stops at a seam instead of lightening it.
+        innermost = depth == len(INACTIVE_GROUP_LINES) - 1
+        rim = caption_rim(
+            int(innermost and INACTIVE_SEAM in left_columns) if left_columns else inset,
+            0,
+            right - (int(innermost and INACTIVE_SEAM in right_columns) if right_columns else inset),
+            bottom - inset,
+            0 if left_columns else radius,
+            0 if right_columns else radius,
+            left_edge=not left_columns,
+            right_edge=not right_columns,
+        )
+        lines.append(device_line(rim, *ink))
+    for columns, start, step in ((left_columns, 0.5, 1), (right_columns, right - 0.5, -1)):
+        for index, (colour, alpha, last_row) in enumerate(columns):
+            lines.append(device_line(f"M{start + step * index:g} 0V{last_row + 1}", colour, alpha))
+    glyph_definitions, glyph = large_caption_glyph(
+        kind,
+        stops.GLYPHS[kind]["normal"],
+        "face",
+        (width - palette.BUTTON_WIDTHS["maximize" if kind == "restore" else kind]) / 2,
+    )
+    return f'<defs>{glyph_definitions}</defs><g transform="scale({1 / scale:.8f})">{"".join(lines)}</g>{glyph}'
+
+
 def uses_native_face(gtk4, dpi, kind, state):
     return dpi == NATIVE_CAPTION_DPI and (
         gtk4 or kind in ("minimize", "maximize") or (kind, state) == ("close", "deactivated")
@@ -128,6 +309,9 @@ def write_caption_faces(directory, gtk4=False, dpi=96):
         # GTK 4 can load them at the output size and paint them at the same size.
         for state, (window, look) in AURORAE_STATES.items():
             native = uses_native_face(gtk4, dpi, kind, state)
+            if native and gtk4 and (window, look) == ("inactive", "normal"):
+                write_face(directory, kind, state, width, inactive_group_face(kind, width), density=dpi / 96)
+                continue
             gtk3_backing = native and not gtk4
             straight_glyph = kind in ("maximize", "minimize")
             double_grid = (gtk3_backing and straight_glyph) or (
@@ -166,6 +350,7 @@ def write_caption_faces(directory, gtk4=False, dpi=96):
 
 
 def caption_css(directory, gtk4, dpi=96):
+    device_frame = gtk4 and dpi == NATIVE_CAPTION_DPI
     rules = [
         rule(
             "headerbar, headerbar.titlebar, .titlebar.default-decoration",
@@ -300,23 +485,32 @@ window.maximized:not(.nautilus-window) headerbar button.titlebutton.maximize {{
     # includes the caption in that allocation. Keep the client opaque even
     # for widgets such as GtkFixed that do not paint their own background.
     clear_band = f"transparent {CAPTION_HEIGHT}px, #f0f0f0 {CAPTION_HEIGHT}px" if gtk4 else "#f0f0f0, #f0f0f0"
-    rules.append(
-        rule(window, background_color="transparent", background_image=f"linear-gradient(to bottom, {clear_band})")
-    )
-    # Flat DWM glass over the black VM backdrop measures (9,15,20) and
-    # (3,6,8). Use translucent Sky tints so the desktop still contributes.
-    pixel = css_pixels(1, dpi)
-    for state, pseudo, tint in (
-        ("active", ":not(:backdrop)", "rgba(115,192,255,0.078431)"),
-        ("inactive", ":backdrop", "rgba(96,192,255,0.031373)"),
-    ):
-        outer, highlight = (palette.FRAME_LINES[layer][state] for layer in ("outer", "highlight"))
-        rim = ", ".join(
-            f"inset 0 {depth * pixel:.6f}px alpha({ink}, {alpha / 255:.6f})"
-            for depth, (ink, alpha) in enumerate((outer, highlight), 1)
-        )
-        rules.append(rule(f"{window} > headerbar.titlebar{pseudo}", background=tint, box_shadow=rim))
     header = f"{window} > headerbar.titlebar"
+    if device_frame:
+        # The frame's own layers hold the caption glass and the client lines below it.
+        rules.append(
+            rule(
+                f"{header}, {header}:backdrop",
+                background="none",
+                box_shadow="none",
+                border_bottom_color="transparent",
+            )
+        )
+    else:
+        rules.append(
+            rule(window, background_color="transparent", background_image=f"linear-gradient(to bottom, {clear_band})")
+        )
+        pixel = css_pixels(1, dpi)
+        for state, pseudo in (("active", ":not(:backdrop)"), ("inactive", ":backdrop")):
+            colour, alpha = GLASS_TINT[state]
+            outer, highlight = (palette.FRAME_LINES[layer][state] for layer in ("outer", "highlight"))
+            rim = ", ".join(
+                f"inset 0 {depth * pixel:.6f}px alpha({ink}, {alpha / 255:.6f})"
+                for depth, (ink, alpha) in enumerate((outer, highlight), 1)
+            )
+            red, green, blue = bytes.fromhex(colour[1:])
+            tint = f"rgba({red},{green},{blue},{alpha / 255:.6f})"
+            rules.append(rule(f"{header}{pseudo}", background=tint, box_shadow=rim))
     rules.append(rule(header, padding_left="0") if gtk4 else rule(header, padding="0"))
     rules.append(
         rule(
@@ -331,12 +525,17 @@ window.maximized:not(.nautilus-window) headerbar button.titlebutton.maximize {{
     )
     if gtk4:
         rules.append(rule(f"{header} windowcontrols button", background_position=f"center {GTK4_CAPTION_TOP}px"))
-        if dpi == NATIVE_CAPTION_DPI:
-            # At the outer edge of a restored glass frame, the bevel of
-            # Maximize starts one device pixel earlier than in an app toolbar.
-            offset = GTK4_144_DPI_OFFSETS["maximize"] + css_pixels(1, dpi)
-            rules.append(rule(f"{header} windowcontrols button.maximize", transform=f"translateX({offset:.6f}px)"))
-    return "\n".join(rules) + "\n" + frame_css(directory, gtk4, dpi)
+        if device_frame:
+            # The header ends where the client does. Close ends BUTTON_RIGHT_INSET inside the frame's painted
+            # edge, and the faces start below its outer line.
+            inset = css_pixels(DEVICE_BORDER + 0.5, dpi) - palette.BUTTON_RIGHT_INSET
+            rules.append(
+                rule(
+                    f"{header} windowcontrols",
+                    transform=f"translate(calc({inset:.6g}px - {FRAME_OVERHANG[0]}), {css_pixels(0.5, dpi):.6g}px)",
+                )
+            )
+    return "\n".join(rules) + "\n" + (device_frame_css(directory) if device_frame else frame_css(directory, gtk4, dpi))
 
 
 if __name__ == "__main__":
@@ -347,6 +546,8 @@ if __name__ == "__main__":
         write_caption_faces(directory / "gtk3", dpi=dpi)
         for state in ("active", "inactive"):
             (directory / f"frame-{state}.svg").write_text(frame_slice_svg(state, dpi))
+        if dpi == NATIVE_CAPTION_DPI:
+            write_device_frame(directory)
     else:
         directory = Path(sys.argv[1])
         dpi = int(sys.argv[2]) if len(sys.argv) > 2 else 96

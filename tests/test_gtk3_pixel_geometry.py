@@ -3,7 +3,7 @@
 from xml.etree import ElementTree
 
 import pytest
-from gtk_geometry import gtk3_backing_edge, gtk3_backing_half_pixel
+from gtk_geometry import gtk3_backing_edge, gtk3_backing_half_pixel, gtk3_device_bevel, gtk3_device_strokes
 from gtk_inputs import classic_checkbox_svg
 
 
@@ -15,6 +15,34 @@ def test_a_device_pixel_edge_at_120_dpi_is_the_edge_of_the_first_backing_pixel_c
     device_pixels, css_pixels
 ):
     assert gtk3_backing_edge(device_pixels, 120) == css_pixels
+
+
+@pytest.mark.parametrize(
+    ("phase", "trailing", "strokes"),
+    [
+        (0, False, [(0, 1, 0), (1, 1.5, -1), (1.5, 2.5, 0)]),
+        (2, False, [(0, 1, 1), (1, 2, 0), (2, 3, 0)]),
+        (0, True, [(0, 1, 0), (1, 1.5, -1), (1.5, 2.5, 0)]),
+        (1, True, [(0, 1, 0), (1, 2, 0), (2, 2.5, -1)]),
+        (3, True, [(0, 0.5, -1), (0.5, 1.5, 0), (1.5, 2, 1)]),
+        (2, True, [(0, 0.5, 0), (0.5, 1, 1), (1, 2, 0)]),
+    ],
+)
+def test_gtk3_strokes_at_120_dpi_cover_the_backing_pixels_of_each_device_pixel_from_an_edge(phase, trailing, strokes):
+    assert gtk3_device_strokes(phase, 3, trailing=trailing) == strokes
+
+
+def test_gtk3_bevel_at_120_dpi_recovers_a_single_backing_pixel_from_the_stroke_outside_it():
+    bevel = gtk3_device_bevel([("grey", "white"), ("black", "silver")], {"top": 0, "bottom": 3, "left": 0, "right": 0})
+    assert bevel.split(",\n")[:2] == [
+        "linear-gradient(to top, transparent 0px, white 0px, white 0.5px, transparent 0.5px)",
+        "linear-gradient(to left, transparent 0px, white 0px, white 1px, transparent 1px)",
+    ]
+    recovered = "mix(grey, black, 1.1111)"
+    assert (
+        f"linear-gradient(to bottom, transparent 1px, {recovered} 1px, {recovered} 1.5px, transparent 1.5px)" in bevel
+    )
+    assert "linear-gradient(to top, transparent 0.5px, silver 0.5px, silver 1.5px, transparent 1.5px)" in bevel
 
 
 @pytest.mark.parametrize(
@@ -46,7 +74,7 @@ def test_fractional_checkbox_backing_phase(look, y, state):
 @pytest.mark.parametrize(
     "theme,dpi,shade,width",
     [
-        ("Chicago95", 120, "@border_shade", "0.625px"),
+        ("Chicago95", 120, "mix(white, @border_shade, 1.1111)", "1px"),
         ("Chicago95Luna", 120, "#aca899", "0.8px"),
         ("Chicago95Aero", 144, "#a0a0a0", "0.5px"),
     ],
@@ -75,6 +103,25 @@ def test_gtk3_scrollbar_tile_uses_whole_backing_period(tmp_path):
     assert disabled.as_uri() in css and "background-position: 0.5px 0px;" in css
     assert tile.as_uri() in css
     assert tile.as_uri() not in classic_gtk3_scrollbar_css(tmp_path, checker, dpi=96)
+
+
+@pytest.mark.parametrize(
+    ("field", "phases"),
+    [
+        (":not(spinbutton) > entry:not(.flat)", {"top": 0, "bottom": 3, "left": 0, "right": 0}),
+        ("combobox > box > button.combo", {"top": 3, "bottom": 2, "left": 2, "right": 2}),
+        ("box.chicago95-stacked-spin", {"top": 2, "bottom": 2, "left": 0, "right": 3}),
+        (":not(scrolledwindow) > textview.view", {"top": 3, "bottom": 2, "left": 3, "right": 0}),
+        ("list.view", {"top": 0, "bottom": 2, "left": 2, "right": 0}),
+    ],
+)
+def test_gtk3_sunken_field_at_120_dpi_paints_its_rings_as_device_pixel_strokes(tmp_path, field, phases):
+    from gtk_inputs import CLASSIC_SUNKEN_RINGS, ENTRIES_120, ENTRY_120, classic_gtk3_controls_css
+
+    bevel = gtk3_device_bevel(CLASSIC_SUNKEN_RINGS, phases)
+    css = classic_gtk3_controls_css(tmp_path, dpi=120)
+    assert f"{field} {{\n  box-shadow: none;\n  background-image: {bevel};\n}}" in css.replace(ENTRIES_120, ENTRY_120)
+    assert bevel not in classic_gtk3_controls_css(tmp_path, dpi=96)
 
 
 def test_fractional_combo_arrow_has_native_strokes_and_separate_canvas(tmp_path):

@@ -313,6 +313,7 @@ def test_gtk_three_and_four_share_the_widget_rules():
             .replace(generator.scale_backend_rules(version), "")
             .replace(generator.input_backend_rules(version), "")
             .replace(generator.notebook_backend_rules(version), "")
+            .replace(generator.view_backend_rules(version), "")
             .replace(generator.libadwaita_block(), "")
             .removesuffix(
                 generator.titlebar_block(
@@ -1185,3 +1186,48 @@ def test_120dpi_gtk4_round_corners_have_softened_edges(sheet):
 def test_120dpi_gtk4_progress_trough_corner_fades_from_frame_to_white():
     rules = (COMMITTED / "progress-120dpi-gtk4.css").read_text()
     assert "transparent 1.4px, #686868 1.8px, #686868 2.2px, #ffffff 2.6px)" in rules
+
+
+def test_gtk3_disabled_and_read_only_fields_keep_the_field_border_and_lose_the_white_ring():
+    fields = "entry:disabled, spinbutton:disabled, entry.chicago95-read-only:not(:disabled)"
+    assert rule_bodies(css("3.0"), fields) == ["  border-color: #7F9DB9;\n  box-shadow: none;"]
+    assert rule_bodies(css("4.0"), fields) == []
+
+
+def test_gtk3_text_view_paints_the_field_border_gtk3_leaves_out_as_four_background_edges():
+    edge = "linear-gradient(#7F9DB9, #7F9DB9)"
+    assert rule_bodies(css("3.0"), "textview.view") == [
+        "  padding: 2px 3px;\n"
+        f"  background-image: {edge}, {edge}, {edge}, {edge};\n"
+        "  background-position: left top, left bottom, left top, right top;\n"
+        "  background-size: 100% 1px, 100% 1px, 1px 100%, 1px 100%;\n"
+        "  background-repeat: no-repeat;"
+    ]
+
+
+def test_gtk3_disabled_text_view_is_face_coloured():
+    assert rule_bodies(css("3.0"), "textview.view:disabled") == ["  background-color: #ECE9D8;"]
+
+
+def test_gtk3_tree_view_has_no_border_or_ring_because_gtk3_would_paint_them_around_every_cell():
+    assert rule_bodies(css("3.0"), "treeview.view, textview.view") == ["  border: none;\n  box-shadow: none;"]
+
+
+def test_gtk3_framed_scrolled_window_has_the_field_border_and_draws_it_for_the_text_view_and_list_it_holds():
+    assert rule_bodies(css("3.0"), "scrolledwindow.frame") == ["  border: 1px solid #7F9DB9;"]
+    assert rule_bodies(css("3.0"), "scrolledwindow.frame textview.view") == ["  background-image: none;"]
+    assert rule_bodies(css("3.0"), "scrolledwindow.frame list") == ["  border: none;"]
+
+
+def test_gtk3_list_box_is_white_with_a_white_ring_inside_the_field_border():
+    assert rule_bodies(css("3.0"), "list") == [
+        "  padding: 1px;\n  border: 1px solid #7F9DB9;\n  background-color: #FFFFFF;"
+    ]
+
+
+@pytest.mark.parametrize("version", ["3.0", "4.0"])
+def test_spin_stepper_scales_away_the_plus_and_minus_icon_an_icon_theme_without_symbolic_ones_paints_in_colour(
+    version,
+):
+    steppers = css(version).split("spinbutton:not(.vertical) button:disabled {", 1)[1].split("}", 1)[0]
+    assert "-gtk-icon-source: none; -gtk-icon-transform: scale(0);" in steppers

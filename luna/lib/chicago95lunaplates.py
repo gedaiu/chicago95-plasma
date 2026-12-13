@@ -53,6 +53,21 @@ def plate_120_gradients(colours, lit):
     )
 
 
+def spin_rim_gradients(state):
+    start, end = "#b5cbf7", "#bdcbf7"
+    highlight = "#dee7ff"
+    if state == "disabled":
+        start = end = "#e7e7de"
+        highlight = "#f7f3ef"
+    return (
+        '<linearGradient id="rim" x2="1" y2="0">'
+        f'<stop offset="0" stop-color="{start}"/><stop offset="1" stop-color="{end}"/></linearGradient>'
+        '<radialGradient id="glow" cx="0" cy="0" r="65%">'
+        f'<stop offset="0" stop-color="{highlight}"/><stop offset="1" stop-color="{highlight}" stop-opacity="0"/>'
+        "</radialGradient>"
+    )
+
+
 def combo_120_svg(state):
     """XP's 120-DPI dropdown button: an edge and a face that both darken from the top left corner to the bottom
     right one, round at every corner, under a chevron two pixels thick."""
@@ -73,19 +88,25 @@ SPIN_120_FACE = "M1 13V1.6Q1 1 1.6 1H17.4Q18 1 18 1.6V13Z"
 SPIN_120_CHEVRON = "M9.5 5L13.5 9H10L9.5 8L9 9H5.5Z"
 
 
-def spin_120_svg(direction, state):
+def spin_120_svg(direction, state, *, lit_rim=False):
     """Half of XP's 120-DPI spin plate: a flat face lit from the upper left inside a one-pixel edge that is round at
     the two outer corners, under a chevron. The lower half is the upper one turned over, its chevron about the
     chevron's own rows, and is lit half as much."""
     width, height = SPIN_120_SIZE
     colours = SPIN_120_PLATE[state]
     upper = direction == "up"
+    edge = f'<path d="{SPIN_120_OUTLINE}" fill="{colours["edge"]}"/>'
+    definitions = ""
+    if lit_rim:
+        definitions = f"<defs>{spin_rim_gradients(state)}</defs>"
+        glow = f'<path d="{SPIN_120_OUTLINE}" fill="url(#glow)"/>' if upper else ""
+        edge = f'<path d="{SPIN_120_OUTLINE}" fill="url(#rim)"/>{glow}'
     turned = "" if upper else f' transform="translate(0 {height}) scale(1 -1)"'
     pointing = "" if upper else f' transform="translate(0 {height + 1}) scale(1 -1)"'
     return (
         f'<svg xmlns="http://www.w3.org/2000/svg" width="{width}" height="{height}">'
         f"{plate_120_gradients(colours, 0.5 if upper else 0.25)}"
-        f'<g{turned}><path d="{SPIN_120_OUTLINE}" fill="{colours["edge"]}"/>'
+        f"{definitions}<g{turned}>{edge}"
         f'<path d="{SPIN_120_FACE}" fill="url(#face)"/></g>'
         f'<rect x="1" y="{1 if upper else 0}" width="{width - 2}" height="4" fill="url(#lit)"/>'
         f'<path{pointing} d="{SPIN_120_CHEVRON}" fill="{colours["ink"]}"/></svg>\n'

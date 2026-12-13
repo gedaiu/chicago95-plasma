@@ -656,12 +656,12 @@ def test_horizontal_slider_at_120_dpi_with_ticks_below_keeps_its_pointed_thumb_a
     assert (inked(image, [(54, 3), (54, 28)]), "#ACA899" in under_the_thumb) == ([True, True], True)
 
 
-def test_vertical_slider_at_120_dpi_points_its_thumb_right_a_quarter_down_when_its_values_grow_downwards(style):
+def test_vertical_slider_at_120_dpi_points_its_thumb_right_across_rows_35_through_47_at_one_quarter(style):
     image = slider_at_120_dpi(style, Qt.Vertical, QRect(0, 0, 30, 104))
 
     assert {
         "groove": inked(image, [(12, 80), (13, 80), (16, 80), (17, 80)]),
-        "thumb sides": inked(image, [(8, 33), (8, 34), (8, 46), (8, 47)]),
+        "thumb sides": inked(image, [(8, 34), (8, 35), (8, 47), (8, 48)]),
         "thumb ends": inked(image, [(2, 40), (3, 40), (28, 40), (30, 40)]),
     } == {
         "groove": [False, True, True, False],
@@ -1201,3 +1201,246 @@ def test_native_120dpi_button_centres_stock_label_on_device_grid(style, origin, 
     assert min(x for x, y in ink) == expected_left
     assert max(x for x, y in ink) == expected_left + 34
     assert (min(y for x, y in ink), max(y for x, y in ink)) == (10, 19)
+
+
+def test_selected_luna_list_at_120_dpi_has_a_white_device_pixel_between_the_blue_frame_and_row(style):
+    from PySide6.QtWidgets import QWidget
+
+    window = QWidget()
+    window.resize(144, 40)
+    view = QListWidget(window)
+    view.setGeometry(10, 4, 130, 30)
+    view.addItem("Selected")
+    view.setCurrentRow(0)
+    style_tree(window, style)
+    window.setPalette(luna_style.luna_palette())
+    image = QImage(180, 50, QImage.Format_RGB32)
+    image.setDevicePixelRatio(1.25)
+    window.render(image)
+    points = [(90, 6), (14, 10), (173, 10), (90, 7)]
+    assert [image.pixelColor(column, row) for column, row in points] == [
+        QColor("white"),
+        QColor("white"),
+        QColor("white"),
+        view.palette().color(QPalette.Highlight),
+    ]
+
+
+def test_luna_group_with_the_120_dpi_stock_font_crosses_the_title_on_device_row_eight(style):
+    from chicago95ui import win9x_ui_font
+    from PySide6.QtWidgets import QGroupBox, QWidget
+
+    window = QWidget()
+    window.resize(144, 64)
+    group = QGroupBox("Options", window)
+    group.setGeometry(10, 2, 130, 58)
+    group.setFont(win9x_ui_font("1998", 1.25))
+    style_tree(window, style)
+    window.setPalette(luna_style.luna_palette())
+    image = QImage(180, 80, QImage.Format_RGB32)
+    image.setDevicePixelRatio(1.25)
+    window.render(image)
+    assert [hex_at(image, 90, row) for row in (10, 11)] == [WINDOW_FACE, "#D0D0BF"]
+
+
+def test_selected_general_tab_at_120_dpi_ends_on_device_column_63(style):
+    from chicago95ui import win9x_ui_font
+
+    bar = QTabBar()
+    bar.setStyle(style)
+    bar.setFont(win9x_ui_font("1998", 1.25))
+    bar.setExpanding(False)
+    bar.addTab("General")
+    bar.addTab("Details")
+    option = QStyleOptionTab()
+    bar.initStyleOption(option, 0)
+    option.rect = QRect(0, 0, 50, 20)
+    image = painted_at_scale(1.25, 100, 24, lambda p: style.drawControl(QStyle.CE_TabBarTabShape, option, p, bar))
+    assert [hex_at(image, x, 10) for x in (62, 63, 64)] == ["#FCFCFE", "#919B9C", WINDOW_FACE]
+
+
+@pytest.mark.parametrize("enabled", [True, False])
+def test_luna_combo_at_120_dpi_starts_first_on_column_five_in_the_field_text_colour(style, enabled):
+    from chicago95ui import win9x_ui_font
+    from PySide6.QtWidgets import QComboBox
+
+    combo = QComboBox()
+    combo.setStyle(style)
+    combo.setPalette(luna_style.luna_palette())
+    combo.setFont(win9x_ui_font("1998", 1.25))
+    combo.addItem("First")
+    combo.resize(136, 19)
+    combo.setEnabled(enabled)
+    image = QImage(180, 30, QImage.Format_RGB32)
+    image.setDevicePixelRatio(1.25)
+    painter = QPainter(image)
+    painter.translate(2, 0)
+    combo.render(painter, QPoint())
+    painter.end()
+    group = QPalette.Active if enabled else QPalette.Disabled
+    assert image.pixelColor(8, 7) == combo.palette().color(group, QPalette.Text)
+    assert image.pixelColor(7, 7) == combo.palette().color(group, QPalette.Base)
+
+
+def test_selected_general_tab_at_120_dpi_has_ink_from_row_six_to_fifteen(style):
+    from chicago95ui import win9x_ui_font
+
+    option = QStyleOptionTab()
+    option.rect = QRect(0, 0, 50, 20)
+    option.shape = QTabBar.RoundedNorth
+    option.position = QStyleOptionTab.TabPosition.Beginning
+    option.state = QStyle.State_Enabled | QStyle.State_Selected
+    option.text = "General"
+    option.palette = luna_style.luna_palette()
+    image = QImage(80, 32, QImage.Format_RGB32)
+    image.setDevicePixelRatio(1.25)
+    image.fill(Qt.white)
+    painter = QPainter(image)
+    painter.translate(1, 2)
+    painter.setFont(win9x_ui_font("1998", 1.25))
+    style.drawControl(QStyle.CE_TabBarTabLabel, option, painter)
+    painter.end()
+    rows = [row - 3 for row in range(image.height()) if any(hex_at(image, x, row) == "#000000" for x in range(65))]
+    assert (min(rows), max(rows)) == (6, 15)
+
+
+def test_selected_luna_tab_at_120_dpi_has_three_corner_columns_before_the_solid_orange_cap(style):
+    image = tab_at_120_dpi(style, QStyle.State_Enabled | QStyle.State_Selected)
+    solid = [column for column in range(image.width()) if hex_at(image, column, 0) == "#E68B2C"]
+    assert (min(solid), max(solid)) == (8, 66)
+
+
+def test_expanding_luna_tab_at_120_dpi_fills_its_allocated_half_of_a_240_pixel_bar(style):
+    bar = QTabBar()
+    bar.setStyle(style)
+    bar.addTab("One")
+    bar.addTab("Two")
+    bar.resize(192, 20)
+    bar.setExpanding(True)
+    option = QStyleOptionTab()
+    bar.initStyleOption(option, 0)
+    image = painted_at_scale(1.25, 192, 24, lambda p: style.drawControl(QStyle.CE_TabBarTabShape, option, p, bar))
+    assert hex_at(image, 119, 10) == "#FCFCFE"
+
+
+@pytest.mark.parametrize(
+    ("orientation", "rect", "positions", "colours"),
+    [
+        (Qt.Horizontal, QRect(0, 0, 146, 28), [(100, 14), (100, 15)], ["f7f3ef", "f7efe7"]),
+        (Qt.Vertical, QRect(0, 0, 30, 104), [(14, 80), (15, 80)], ["efebe7", "f7f3ef"]),
+    ],
+)
+def test_slider_at_120_dpi_samples_both_device_pixels_inside_the_groove(style, orientation, rect, positions, colours):
+    image = rgb565(qimage_to_pil(slider_at_120_dpi(style, orientation, rect)))
+
+    assert [bytes(image.getpixel(point)).hex() for point in positions] == colours
+
+
+@pytest.mark.parametrize("title", ["Options", ""])
+def test_group_box_at_120_dpi_has_a_solid_bottom_rail_four_pixels_from_the_corner(style, title):
+    option = group_box_option(QRect(0, 0, 128, 56))
+    option.text = title
+    image = painted_at_scale(1.25, 128, 56, lambda p: style.drawComplexControl(QStyle.CC_GroupBox, option, p))
+
+    assert rgb565(qimage_to_pil(image)).getpixel((4, 69)) == (214, 211, 189)
+
+
+def test_disabled_radio_at_120_dpi_keeps_its_dot_inside_the_middle_eight_rows(style):
+    option = QStyleOptionButton()
+    option.rect = QRect(0, 4, 13, 13)
+    option.state = QStyle.State_On
+    image = painted_at_scale(1.25, 20, 22, lambda p: style.drawPrimitive(QStyle.PE_IndicatorRadioButton, option, p))
+    pixels = rgb565(qimage_to_pil(image))
+    rows = [row for row in range(9, 19) if pixels.getpixel((7, row)) != (239, 235, 222)]
+
+    assert rows == list(range(10, 18))
+
+
+def test_resting_details_tab_at_120_dpi_ends_on_column_113_with_two_light_columns_beside_it(style):
+    from chicago95ui import win9x_ui_font
+
+    bar = QTabBar()
+    bar.setStyle(style)
+    bar.setFont(win9x_ui_font("1998", 1.25))
+    bar.setExpanding(False)
+    bar.addTab("General")
+    bar.addTab("Details")
+    option = QStyleOptionTab()
+    bar.initStyleOption(option, 1)
+    option.rect = QRect(50, 0, 45, 20)
+    image = painted_at_scale(1.25, 100, 24, lambda p: style.drawControl(QStyle.CE_TabBarTabShape, option, p, bar))
+    pixels = rgb565(qimage_to_pil(image))
+
+    assert [pixels.getpixel((column, 10)) for column in range(113, 117)] == [
+        (148, 166, 181),
+        (247, 239, 222),
+        (247, 239, 222),
+        (239, 235, 222),
+    ]
+
+
+@pytest.mark.parametrize(
+    ("orientation", "rect", "corners"),
+    [
+        (Qt.Horizontal, QRect(0, 0, 146, 18), [(0, 1), (19, 1), (56, 1)]),
+        (Qt.Vertical, QRect(0, 0, 18, 104), [(1, 0), (21, 0), (1, 43)]),
+    ],
+)
+def test_scrollbar_at_120_dpi_has_white_top_corners_on_its_raised_tiles(style, orientation, rect, corners):
+    option = QStyleOptionSlider()
+    option.rect = rect
+    option.orientation = orientation
+    option.state = QStyle.State_Enabled | (
+        QStyle.State_Horizontal if orientation == Qt.Horizontal else QStyle.State_None
+    )
+    option.minimum, option.maximum, option.pageStep, option.sliderPosition = 0, 80, 20, 25
+    image = painted_at_scale(
+        1.25, rect.width(), rect.height(), lambda p: style.drawComplexControl(QStyle.CC_ScrollBar, option, p)
+    )
+
+    assert [hex_at(image, *corner) for corner in corners] == ["#FFFFFF"] * len(corners)
+
+
+def test_button_at_120_dpi_has_a_light_right_bevel_and_a_darker_left_bevel(style):
+    option = button_option(style, QRect(0, 0, 84, 24), QStyle.State_Enabled)
+    image = painted_at_scale(1.25, 84, 24, lambda p: style.drawControl(QStyle.CE_PushButtonBevel, option, p))
+    pixels = rgb565(qimage_to_pil(image))
+
+    assert [pixels.getpixel((column, 15)) for column in (0, 104)] == [(231, 223, 214), (247, 239, 231)]
+
+
+def test_pressed_button_at_120_dpi_starts_its_inner_shadow_on_device_row_two(style):
+    option = button_option(style, QRect(0, 0, 84, 24), QStyle.State_Sunken)
+    image = painted_at_scale(1.25, 84, 24, lambda p: style.drawControl(QStyle.CE_PushButtonBevel, option, p))
+
+    assert rgb565(qimage_to_pil(image)).getpixel((10, 2)) == (214, 207, 198)
+
+
+def test_spin_plate_at_120_dpi_has_a_darker_left_rim_than_right_at_row_fourteen(style):
+    image, _, _ = field_at_120_dpi(style, QStyle.CC_SpinBox, QStyleOptionSpinBox(), QRect(0, 0, 75, 24), True)
+    pixels = rgb565(qimage_to_pil(image))
+
+    assert [pixels.getpixel((column, 14)) for column in (73, 91)] == [(181, 203, 247), (189, 203, 247)]
+
+
+@pytest.mark.parametrize("height", [24, 40])
+def test_pressed_button_at_120_dpi_has_a_three_pixel_inner_bevel_above_its_face(style, height):
+    option = button_option(style, QRect(0, 0, 84, height), QStyle.State_Sunken)
+    image = painted_at_scale(1.25, 84, height, lambda p: style.drawControl(QStyle.CE_PushButtonBevel, option, p))
+    pixels = rgb565(qimage_to_pil(image))
+
+    assert [pixels.getpixel((10, row)) for row in (5, 7)] == [(231, 231, 231), (231, 227, 222)]
+
+
+def test_pressed_button_at_120_dpi_has_a_two_pixel_highlight_above_the_bottom_rim(style):
+    option = button_option(style, QRect(0, 0, 84, 24), QStyle.State_Sunken)
+    image = painted_at_scale(1.25, 84, 24, lambda p: style.drawControl(QStyle.CE_PushButtonBevel, option, p))
+    pixels = rgb565(qimage_to_pil(image))
+
+    assert [pixels.getpixel((10, row)) for row in (25, 26, 27)] == [(231, 227, 222), (239, 235, 231), (247, 243, 239)]
+
+
+def test_177_pixel_slider_at_one_quarter_starts_its_thumb_on_local_column_47(style):
+    image = slider_at_120_dpi(style, Qt.Horizontal, QRect(2, 0, 142, 25))
+
+    assert inked(image, [(49, 8), (50, 8), (62, 8), (63, 8)]) == [False, True, True, False]

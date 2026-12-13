@@ -18,8 +18,8 @@ const BORDER_LIMITS = [
 const BUTTON_SIZE_FACTORS = { 0: 0.8, 1: 1, 2: 1.2, 3: 1.4, 4: 1.6, 5: 1.8, 6: 2 };
 const NORMAL_BUTTONS = 1;
 const AERO_144_DPI_SCALE = 1.5;
-// Device pixels of the Aero frame in the 144 DPI guest, whose caption buttons are 45, 40 and 75 wide.
-const AERO_144_PIXELS = { resizeBorder: 11, maximizeRestoreWidth: 40, titleBar: 44 };
+// Device pixels of the Aero frame in the 144 DPI guest: the buttons end nine pixels inside its right edge.
+const AERO_144_PIXELS = { border: 11, top: 44, maximizeRestoreWidth: 40, titleEdgeTop: 1, titleEdgeRight: 9 };
 // Half a logical pixel of overlap aligns all three glyphs on the 96 DPI grid.
 const AERO_96_BUTTON_SPACING = -0.5;
 
@@ -54,6 +54,48 @@ function classicLayoutAt120Dpi() {
   });
 }
 
+// Device pixels of the Luna frame at 120 DPI: the artwork in decoration-120.svg and the caption row.
+const LUNA_120_PIXELS = {
+  border: 4,
+  button: 27,
+  buttonGap: 2,
+  buttonTop: 6,
+  titleEdge: 2,
+  captionTop: 4,
+  iconLeft: 6,
+  captionGap: 4,
+};
+
+function lunaLayoutAt120Dpi() {
+  const { border, button, buttonGap, buttonTop, titleEdge, captionTop, iconLeft, captionGap } = LUNA_120_PIXELS;
+  const borders = lunaBordersAt120Dpi();
+  const buttonWidth = button / CLASSIC_120_SCALE;
+
+  return Object.assign(borders, {
+    buttonWidthMinimize: buttonWidth,
+    buttonWidthMaximizeRestore: buttonWidth,
+    buttonWidthClose: buttonWidth,
+    buttonSpacing: buttonGap / CLASSIC_120_SCALE,
+    buttonMarginTop: (buttonTop - captionTop) / CLASSIC_120_SCALE,
+    titleEdgeTop: captionTop / CLASSIC_120_SCALE,
+    titleEdgeRight: borders.frameRemainderRight + (border + titleEdge) / CLASSIC_120_SCALE,
+    titleEdgeLeft: iconLeft / CLASSIC_120_SCALE,
+    titleBorderLeft: captionGap / CLASSIC_120_SCALE,
+  });
+}
+
+// The right border's fourth logical pixel ends in a transparent remainder past the four-pixel XP frame.
+function lunaBordersAt120Dpi() {
+  const artworkBorder = 3;
+  const borders = { borderLeft: artworkBorder, borderRight: artworkBorder + 1, borderBottom: artworkBorder };
+  const remainder = (borders.borderLeft + borders.borderRight) * CLASSIC_120_SCALE - 2 * LUNA_120_PIXELS.border;
+
+  return Object.assign(borders, {
+    frameArtworkMarginRight: borders.borderRight - artworkBorder,
+    frameRemainderRight: remainder / CLASSIC_120_SCALE,
+  });
+}
+
 // The device row where caption text of the given device height starts: centred in the title, like the icon.
 function captionTopAt120Dpi(textHeight) {
   const { border, title } = CLASSIC_120_PIXELS;
@@ -78,9 +120,16 @@ function isPrintableLatin1(text) {
   return /^[\x20-\x7e\xa0-\xff]*$/.test(text);
 }
 
+// KWin rounds the client's size to the output's pixels and starts it on the pixel after the whole logical border.
+function aeroFramePiecesAt144Dpi(clientWidth, clientHeight) {
+  const pixels = (extent) => Math.round(extent * AERO_144_DPI_SCALE);
+
+  return deviceFramePieces(pixels(clientWidth), pixels(clientHeight), AERO_144_PIXELS);
+}
+
 // Where each piece of that artwork goes around a client of the given device size.
-function deviceFramePieces(clientWidth, clientHeight) {
-  const { border, top: clientTop } = CLASSIC_120_PIXELS;
+function deviceFramePieces(clientWidth, clientHeight, frame = CLASSIC_120_PIXELS) {
+  const { border, top: clientTop } = frame;
   const clientRight = border + clientWidth;
   const clientBottom = clientTop + clientHeight;
 
@@ -102,8 +151,30 @@ function metrics(borderSize, buttonSize, aeroScale = 0) {
     verticalAlignment: Qt.AlignVCenter,
     buttonSizeFactor: BUTTON_SIZE_FACTORS[buttonSize] ?? 1,
   });
+  const framed = Object.assign(theme, borders(borderSize, aeroScale, theme), titleBar(theme, buttonSize, aeroScale));
+  const aeroFrameAt144Dpi =
+    borderSize === NORMAL_BORDERS && buttonSize === NORMAL_BUTTONS && aeroScale === AERO_144_DPI_SCALE;
 
-  return Object.assign(theme, borders(borderSize, aeroScale, theme), titleBar(theme, buttonSize, aeroScale));
+  return aeroFrameAt144Dpi ? Object.assign(framed, aeroCaptionRowAt144Dpi()) : framed;
+}
+
+// The caption buttons start under the device-pixel artwork's outer line, the icon at the client's left edge.
+function aeroCaptionRowAt144Dpi() {
+  const { border, titleEdgeTop } = AERO_144_PIXELS;
+
+  return {
+    aeroFrameAt144Dpi: true,
+    titleEdgeTop: titleEdgeTop / AERO_144_DPI_SCALE,
+    titleEdgeLeft: border / AERO_144_DPI_SCALE,
+  };
+}
+
+// The buttons keep the guest's distance from the painted edge, clear of the right border's transparent remainder.
+function aeroTitleEdgeRightAt144Dpi(frameWidth, clientWidth) {
+  const { border, titleEdgeRight } = AERO_144_PIXELS;
+  const painted = 2 * border + Math.round(clientWidth * AERO_144_DPI_SCALE);
+
+  return frameWidth - (painted - titleEdgeRight) / AERO_144_DPI_SCALE;
 }
 
 function aeroButtons(aeroScale) {
@@ -114,15 +185,16 @@ function aeroButtons(aeroScale) {
   return aeroScale > 0 ? { buttonSpacing: AERO_96_BUTTON_SPACING } : {};
 }
 
-// Thin and oversized KWin presets stay explicit; only the normal Aero frame takes the guest's resize border.
+// Only the normal Aero frame takes the guest's eleven-pixel border: seven logical pixels left, eight right and below.
 function borders(borderSize, aeroScale, theme) {
   const aero144 = borderSize === NORMAL_BORDERS && aeroScale === AERO_144_DPI_SCALE;
+  const guestBorder = AERO_144_PIXELS.border / AERO_144_DPI_SCALE;
   const widths = {};
 
   for (const edge of ["Left", "Right", "Bottom"]) {
-    const clamped = clampedBorder(edge, borderSize, theme);
+    const whole = edge === "Left" ? Math.floor(guestBorder) : Math.ceil(guestBorder);
 
-    widths["border" + edge] = aero144 ? AERO_144_PIXELS.resizeBorder / aeroScale : clamped;
+    widths["border" + edge] = aero144 ? whole : clampedBorder(edge, borderSize, theme);
     widths["border" + edge + "Maximized"] = 0;
   }
 
@@ -145,7 +217,9 @@ function titleBar(theme, buttonSize, aeroScale) {
   const aero144 = aeroScale === AERO_144_DPI_SCALE && buttonSize === NORMAL_BUTTONS;
 
   return {
-    borderTop: aero144 ? AERO_144_PIXELS.titleBar / aeroScale : height + theme.titleEdgeTop + theme.titleEdgeBottom,
+    borderTop: aero144
+      ? Math.floor(AERO_144_PIXELS.top / aeroScale)
+      : height + theme.titleEdgeTop + theme.titleEdgeBottom,
     borderTopMaximized: height + theme.titleEdgeTopMaximized + theme.titleEdgeBottomMaximized,
     // Raise the optical centre of the lettering one pixel within the full glass frame.
     titleHeight: aeroScale > 0 ? theme.titleHeight - 2 : theme.titleHeight,

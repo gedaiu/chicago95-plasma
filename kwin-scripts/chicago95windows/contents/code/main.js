@@ -149,8 +149,8 @@ function rectangle(left, top, width, height) {
   return { x: left, y: top, width: width, height: height };
 }
 
-// A client-decorated frame's right and bottom edges reach a 125% output's device grid only every four logical pixels.
-var DEVICE_GRID_STEPS = { 1.25: 4 };
+// Logical pixels between the sizes at which a client-decorated frame's far edges land on the output's device grid.
+var DEVICE_GRID_STEPS = { 1.25: 4, 1.5: 2 };
 
 if (workspace.windowAdded) {
   workspace.windowAdded.connect(keepOnDeviceGrid);

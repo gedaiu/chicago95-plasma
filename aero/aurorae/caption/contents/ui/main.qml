@@ -2,12 +2,19 @@
 import QtQuick
 import Qt5Compat.GraphicalEffects
 import org.kde.kwin.decoration
+import org.kde.ksvg as KSvg
 import "."
 import "Theme.js" as Theme
 
 SystemAurorae {
     id: frame
-    readonly property var auroraeTheme: Theme.metrics(decorationSettings.borderSize, decoration.readConfig("ButtonSize", 1), decoration.client.scale || 1)
+    readonly property real outputScale: decoration.client.scale || 1
+    readonly property var auroraeTheme: {
+        const theme = Theme.metrics(decorationSettings.borderSize, decoration.readConfig("ButtonSize", 1), outputScale);
+        if (theme.aeroFrameAt144Dpi)
+            theme.titleEdgeRight = Theme.aeroTitleEdgeRightAt144Dpi(width, decoration.client.width);
+        return theme;
+    }
     readonly property Item titleLabel: children.find(item => item.elide !== undefined && item.textFormat !== undefined) ?? null
     readonly property Item menuGroup: children.find(item => item.buttons?.length === 1 && item.buttons[0] === DecorationOptions.DecorationButtonMenu) ?? null
 
@@ -22,9 +29,8 @@ SystemAurorae {
             active: group?.buttons?.length > 0 && Array.from(group.buttons).every(type => [DecorationOptions.DecorationButtonMinimize, DecorationOptions.DecorationButtonMaximizeRestore, DecorationOptions.DecorationButtonClose].includes(type))
             // Aurorae positions the row in logical units. At fractional scale its
             // upper border can fall halfway between two output pixels.
-            readonly property real outputScale: decoration.client.scale || 1
-            x: Math.round((group?.x ?? 0) * outputScale) / outputScale
-            y: Math.round((group?.y ?? 0) * outputScale) / outputScale
+            x: Math.round((group?.x ?? 0) * frame.outputScale) / frame.outputScale
+            y: Math.round((group?.y ?? 0) * frame.outputScale) / frame.outputScale
             Binding {
                 target: groupLoader.group
                 property: "visible"
@@ -35,6 +41,32 @@ SystemAurorae {
                 buttons: groupLoader.group.buttons
                 theme: frame.auroraeTheme
             }
+        }
+    }
+
+    // KSvg scales the 96 DPI frame's lines to a pixel and a half on a 150% output. Paint the artwork drawn in
+    // device pixels in its place, under the caption and buttons.
+    Instantiator {
+        model: frame.auroraeTheme.aeroFrameAt144Dpi ? frame.children.filter(item => item instanceof KSvg.FrameSvgItem && ["decoration", "decoration-inactive"].includes(String(item.prefix))) : []
+        delegate: Binding {
+            required property Item modelData
+            target: modelData
+            property: "visible"
+            value: false
+        }
+    }
+    Repeater {
+        model: frame.auroraeTheme.aeroFrameAt144Dpi && !decoration.client.maximized ? Theme.aeroFramePiecesAt144Dpi(decoration.client.width, decoration.client.height) : []
+        delegate: KSvg.SvgItem {
+            required property var modelData
+            z: -1
+            x: modelData.left / frame.outputScale
+            y: modelData.top / frame.outputScale
+            width: modelData.width / frame.outputScale
+            height: modelData.height / frame.outputScale
+            smooth: false
+            imagePath: frame.auroraeTheme.decorationPath
+            elementId: (decoration.client.active ? "decoration-144-" : "decoration-144-inactive-") + modelData.name
         }
     }
 

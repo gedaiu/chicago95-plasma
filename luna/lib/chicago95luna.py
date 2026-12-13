@@ -44,6 +44,7 @@ from PySide6.QtWidgets import (
     QApplication,
     QFrame,
     QLineEdit,
+    QListView,
     QProxyStyle,
     QStyle,
     QStyleOptionButton,
@@ -118,6 +119,7 @@ MENU_TEXT_DISABLED = "#ACA899"
 GROUP_FRAME = "#D0D0BF"
 GROUP_TITLE = "#0046D5"
 GROUP_RADIUS = 4
+GROUP_RADIUS_120 = 3
 GROUP_TITLE_LEFT = 7
 GROUP_CHECK_GAP = 4
 
@@ -391,7 +393,7 @@ def paint_button_halo(painter, rect, line, colours=None):
 def button_120_renderer(width, height, state):
     from chicago95lunamarks import button_120_svg
 
-    return QSvgRenderer(button_120_svg(width, height, state).encode())
+    return QSvgRenderer(button_120_svg(width, height, state, device_bevel=True).encode())
 
 
 def paint_push_button(painter, option, halo=None):
@@ -584,7 +586,7 @@ def radio_120_image(state, checked):
     image = QImage(16, 16, QImage.Format_ARGB32_Premultiplied)
     image.fill(Qt.transparent)
     painter = QPainter(image)
-    for svg in [radio_120_face_svg(state), *([radio_120_mark_svg(state)] if checked else [])]:
+    for svg in [radio_120_face_svg(state), *([radio_120_mark_svg(state, extent=4.5)] if checked else [])]:
         QSvgRenderer(svg.encode()).render(painter)
     painter.end()
     return image
@@ -745,7 +747,8 @@ def paint_menu_item(painter, option, start_menu=False):
 
 def paint_group_frame(painter, rect):
     painter.save()
-    stroke_rounded(painter, window_cells(painter, rect), GROUP_RADIUS, GROUP_FRAME)
+    radius = GROUP_RADIUS_120 if painter.device().devicePixelRatioF() == 1.25 else GROUP_RADIUS
+    stroke_rounded(painter, window_cells(painter, rect), radius, GROUP_FRAME)
     painter.restore()
 
 
@@ -874,6 +877,24 @@ def paint_selected_tab(painter, rect):
     painter.fillRect(rect.right(), top, 1, 1, QColor(TAB_SELECTED_TOP[0]))
 
 
+def paint_selected_tab_120(painter, rect):
+    cap_height = len(TAB_SELECTED_TOP)
+    body = rect.adjusted(0, cap_height, 0, 0)
+    painter.fillRect(body, QColor(TAB_BORDER))
+    painter.fillRect(body.adjusted(1, 0, -1, 0), QColor(TAB_SELECTED_FILL))
+    cap = QRectF(rect.left(), rect.top(), rect.width(), cap_height)
+    gradient = QLinearGradient(0, cap.top() + 0.5, 0, cap.bottom() - 0.5)
+    for index, colour in enumerate(TAB_SELECTED_TOP):
+        gradient.setColorAt(index / (cap_height - 1), QColor(colour))
+    painter.save()
+    painter.setRenderHint(QPainter.Antialiasing)
+    painter.setClipRect(cap, Qt.IntersectClip)
+    painter.setPen(Qt.NoPen)
+    painter.setBrush(gradient)
+    painter.drawRoundedRect(cap.adjusted(0, 0, 0, cap_height), cap_height, cap_height)
+    painter.restore()
+
+
 def paint_unselected_tab(painter, rect, hovered=False, side=TAB_BORDER):
     top, bottom = tab_body_rows(rect, False)
     body = QRect(rect.left(), top + 1, rect.width(), bottom - top)
@@ -908,26 +929,53 @@ def window_cells(painter, rect):
     return QRect(left - snapped.x(), top - snapped.y(), right - left, bottom - top)
 
 
-def paint_tab_shape_120(painter, option):
+def native_text_tab_layout(bar, option):
+    if not isinstance(bar, QTabBar) or option.direction != Qt.LeftToRight or bar.tabAt(option.rect.center()) < 0:
+        return False
+    if bar.tabsClosable() or bar.tabRect(0).left() != 0 or bar.expanding() and bar.width() != bar.sizeHint().width():
+        return False
+    return all(
+        bar.isTabVisible(index)
+        and "&" not in bar.tabText(index)
+        and bar.tabIcon(index).isNull()
+        and bar.tabButton(index, QTabBar.LeftSide) is None
+        and bar.tabButton(index, QTabBar.RightSide) is None
+        for index in range(bar.count())
+    )
+
+
+def paint_tab_shape_120(painter, option, bar=None):
     """XP's 120 DPI tabs keep the two pixel spread of the selected tab in device pixels, on both sides of every
     tab, and their resting tabs wear the blue-grey of their top line all round."""
     selected = bool(option.state & QStyle.State_Selected)
     body = tab_body(option.rect, option.position, 1.25)
+    transform = painter.deviceTransform()
     rect = window_cells(painter, QRect(option.rect.topLeft(), body.bottomRight()))
+    if native_text_tab_layout(bar, option):
+        from chicago95ui import native_tab_span_120
+
+        span = native_tab_span_120(bar, option.rect, rect, transform)
+        rect.moveLeft(rect.left() + span.left())
+        rect.setWidth(span.width() - TAB_120_SPREAD * (body.right() < option.rect.right()))
     if body.left() > option.rect.left():
         rect.setLeft(rect.left() + TAB_120_SPREAD)
     rect.setHeight(TAB_120_STRIP_ROWS + 1)
     if selected:
-        paint_selected_tab(painter, rect.adjusted(-TAB_120_SPREAD, 0, TAB_120_SPREAD, 0))
+        paint_selected_tab_120(painter, rect.adjusted(-TAB_120_SPREAD, 0, TAB_120_SPREAD, 0))
         return
+    if option.position == QStyleOptionTab.TabPosition.End:
+        top, bottom = tab_body_rows(rect, False)
+        lip = QRect(rect.right() - TAB_120_END_ROOM + 1, top, TAB_120_END_ROOM, bottom - top + 1)
+        painter.fillRect(lip, QColor("#f7efde"))
+        rect.setRight(lip.left() - 1)
     paint_unselected_tab(painter, rect, bool(option.state & QStyle.State_MouseOver), TAB_TOP_BORDER)
 
 
-def paint_tab_shape(painter, option):
+def paint_tab_shape(painter, option, bar=None):
     painter.save()
     painter.setRenderHint(QPainter.Antialiasing, False)
     if painter.device().devicePixelRatioF() == 1.25:
-        paint_tab_shape_120(painter, option)
+        paint_tab_shape_120(painter, option, bar)
         painter.restore()
         return
     left_spread, right_spread = tab_edges(option) if option.state & QStyle.State_Selected else (0, 0)
@@ -1064,8 +1112,8 @@ def paint_spin_box_120(painter, option):
     plate = paint_field_120(painter, option, FIELD_BORDER, (0, 0, 0, 0))
     state = "normal" if option.state & QStyle.State_Enabled else "disabled"
     upper, lower = spin_halves(plate)
-    plate_120(chicago95lunaplates.spin_120_svg("up", state)).render(painter, QRectF(upper))
-    plate_120(chicago95lunaplates.spin_120_svg("down", state)).render(painter, QRectF(lower))
+    plate_120(chicago95lunaplates.spin_120_svg("up", state, lit_rim=True)).render(painter, QRectF(upper))
+    plate_120(chicago95lunaplates.spin_120_svg("down", state, lit_rim=True)).render(painter, QRectF(lower))
 
 
 def paint_combo_box(painter, option):
@@ -1377,8 +1425,9 @@ class LunaStyle(QProxyStyle):
             return super().drawPrimitive(element, option, painter, widget)
         painter_for(painter, option)
         if element == QStyle.PE_PanelLineEdit:
-            from chicago95ui import lower_line_edit_text
+            from chicago95ui import align_spin_editor, lower_line_edit_text
 
+            align_spin_editor(painter, widget)
             lower_line_edit_text(painter, widget)
 
     def styleHint(self, hint, option=None, widget=None, return_data=None):
@@ -1393,6 +1442,23 @@ class LunaStyle(QProxyStyle):
         if element == QStyle.CE_HeaderLabel:
             painter.save()
             painter.translate(*header_label_shift(scale))
+            super().drawControl(element, option, painter, widget)
+            painter.restore()
+            return
+        if (
+            element == QStyle.CE_ItemViewItem
+            and painter.deviceTransform().m11() == 1.25
+            and isinstance(widget, QListView)
+            and widget.viewMode() == QListView.ListMode
+            and widget.frameShape() == QFrame.StyledPanel
+        ):
+            frame = widget.rect().translated(-widget.viewport().pos())
+            transform = painter.deviceTransform()
+            inner = transform.mapRect(QRectF(frame)).toRect().adjusted(2, 2, -2, -2)
+            logical = transform.inverted()[0].mapRect(QRectF(inner))
+            painter.save()
+            painter.setClipRect(logical, Qt.IntersectClip)
+            painter.translate(0, max(0, logical.top()))
             super().drawControl(element, option, painter, widget)
             painter.restore()
             return
@@ -1478,12 +1544,18 @@ class LunaStyle(QProxyStyle):
             painter.drawRect(area.adjusted(0, 0, -1, -1))
             painter.restore()
             option.palette.setColor(QPalette.ButtonText, option.palette.highlightedText().color())
+        if painter.deviceTransform().m11() == 1.25 and not option.editable:
+            option = type(option)(option)
+            option.rect = QStyle.visualRect(option.direction, option.rect, option.rect.adjusted(1, 0, 0, 0))
+            option.palette.setBrush(
+                QPalette.Disabled, QPalette.ButtonText, option.palette.brush(QPalette.Disabled, QPalette.Text)
+            )
         super().drawControl(element, option, painter, widget)
 
     def draw_tab_shape(self, element, option, painter, widget):
         if option.shape not in NORTH_TAB_SHAPES:
             return super().drawControl(element, option, painter, widget)
-        paint_tab_shape(painter, option)
+        paint_tab_shape(painter, option, widget)
 
     def draw_shaped_frame(self, element, option, painter, widget):
         if option.frameShape == QFrame.HLine and option.state & QStyle.State_Sunken:
@@ -1497,7 +1569,8 @@ class LunaStyle(QProxyStyle):
     def draw_tab_label(self, element, option, painter, widget):
         label_option = type(option)(option)
         selected = bool(option.state & QStyle.State_Selected)
-        label_option.rect = option.rect.adjusted(0, 0 if selected else TAB_RAISE, 0, 0)
+        raised = selected and option.shape in NORTH_TAB_SHAPES and painter.deviceTransform().m11() == 1.25
+        label_option.rect = option.rect.adjusted(0, TAB_RAISE * (not selected), 0, -TAB_BASE_OVERLAP * raised)
         super().drawControl(element, label_option, painter, widget)
 
     def drawComplexControl(self, control, option, painter, widget=None):
@@ -1511,6 +1584,26 @@ class LunaStyle(QProxyStyle):
         painter_for(painter, option)
 
     def draw_group_box(self, option, painter, widget):
+        if (
+            painter.deviceTransform().m11() == 1.25
+            and option.text
+            and not option.subControls & QStyle.SC_GroupBoxCheckBox
+        ):
+            from chicago95ui import begin_device_pixel_paint, device_grid_font
+
+            area = begin_device_pixel_paint(painter, option.rect)
+            painter.setFont(device_grid_font(painter.font(), 1.25))
+            title = painter.fontMetrics().size(Qt.TextShowMnemonic, option.text)
+            rail = title.height() // 2
+            label = QRect(half_up(GROUP_TITLE_LEFT * 1.25), 0, title.width(), 2 * rail)
+            frame = area.adjusted(0, rail, 0, 0)
+            painter.save()
+            painter.setClipRegion(QRegion(frame).subtracted(QRegion(label.adjusted(-2, 0, 1, 0))), Qt.IntersectClip)
+            stroke_rounded(painter, frame, GROUP_RADIUS_120, GROUP_FRAME)
+            painter.restore()
+            paint_group_label(painter, option, label)
+            painter.restore()
+            return
         frame = self.subControlRect(QStyle.CC_GroupBox, option, QStyle.SC_GroupBoxFrame, widget)
         label = self.subControlRect(QStyle.CC_GroupBox, option, QStyle.SC_GroupBoxLabel, widget)
         painter.save()

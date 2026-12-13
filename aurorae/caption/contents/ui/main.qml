@@ -14,16 +14,15 @@ SystemAurorae {
         const borderSize = decorationSettings.borderSize;
         const theme = Theme.metrics(borderSize, decoration.readConfig("ButtonSize", 1));
         if (theme.alignCaptionPixels && outputScale === 1.25) {
-            // Three logical pixels paint the four-pixel XP sizing frame at 120 DPI.
-            if (borderSize === 3) {
-                theme.borderLeft = 3;
-                theme.borderRight = 3;
-                theme.borderBottom = 3;
-                theme.decorationPath = theme.decorationPath.replace(/\.svg$/, "-120.svg");
-            }
+            const nativeButtons = theme.buttonSizeFactor === 1;
             // The restored native title band is 36 device pixels high.
-            if (theme.buttonSizeFactor === 1)
+            if (nativeButtons)
                 theme.borderTop -= 1;
+            // The XP sizing frame and, around buttons of its own size, its caption row in device pixels.
+            if (borderSize === 3) {
+                theme.decorationPath = theme.decorationPath.replace(/\.svg$/, "-120.svg");
+                Object.assign(theme, nativeButtons ? Theme.lunaLayoutAt120Dpi() : Theme.lunaBordersAt120Dpi());
+            }
         }
         // The 120 DPI layout moves the icon's row; a caption Aurorae lays out itself keeps the theme's.
         theme.captionEdgeTop = theme.titleEdgeTop;
@@ -110,6 +109,26 @@ SystemAurorae {
         }
     }
 
+    // The Luna artwork ends on a whole device pixel, before the right border's remainder. KWin renders the frame a
+    // fraction of a pixel wider than its logical size: sample the artwork's own pixels instead of blending two.
+    Instantiator {
+        model: frame.auroraeTheme.frameArtworkMarginRight ? frame.children.filter(item => item instanceof KSvg.FrameSvgItem && ["decoration", "decoration-inactive"].includes(String(item.prefix))) : []
+        delegate: QtObject {
+            id: artwork
+            required property Item modelData
+            readonly property Binding margin: Binding {
+                target: artwork.modelData
+                property: "anchors.rightMargin"
+                value: frame.auroraeTheme.frameArtworkMarginRight
+            }
+            readonly property Binding sampling: Binding {
+                target: artwork.modelData
+                property: "smooth"
+                value: false
+            }
+        }
+    }
+
     // KSvg scales the frame's nine pieces off a 125% output's pixel grid. Paint the artwork drawn in device
     // pixels in their place, under the caption and buttons.
     Instantiator {
@@ -187,9 +206,8 @@ SystemAurorae {
                         // Classic has a device-size master for this scale.
                         readonly property bool deviceCanvas: frame.classicCaptionAt120Dpi || frame.lunaCaptionAt120Dpi
                         readonly property real rasterScale: deviceCanvas ? frame.outputScale : 1
-                        readonly property int extraPixel: frame.lunaCaptionAt120Dpi ? 1 : 0
-                        // KSvg rasterises whole logical pixels. The classic canvas is drawn as a whole number of them.
-                        readonly property size deviceSize: frame.classicCaptionAt120Dpi ? naturalSize : Qt.size(Math.ceil(stateDelegate.control.width * frame.outputScale) + extraPixel, Math.ceil(stateDelegate.control.height * frame.outputScale) + extraPixel)
+                        // KSvg rasterises whole logical pixels. A device canvas is drawn at its own size.
+                        readonly property size deviceSize: deviceCanvas ? naturalSize : Qt.size(Math.ceil(stateDelegate.control.width * frame.outputScale), Math.ceil(stateDelegate.control.height * frame.outputScale))
                         width: deviceSize.width / rasterScale
                         height: deviceSize.height / rasterScale
                         scale: rasterScale / frame.outputScale

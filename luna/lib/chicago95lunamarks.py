@@ -261,7 +261,7 @@ def scrollbar_120_trough_svg(horizontal, *, gtk3_2x=False):
     return scroll_120_svg(1, horizontal, gradient, shapes, gtk3_2x=gtk3_2x)
 
 
-def scroll_120_tile(width, height, state, *, thumb=False):
+def scroll_120_tile(width, height, state, *, thumb=False, square_top=False):
     """Return paint definitions and shapes of a raised tile over its shadow, as drawn in a vertical bar."""
     across, down = width - 1, height - 1
     beside, below = SCROLL_120_SHADOWS.get(state, SCROLL_120_SHADOWS["normal"])
@@ -277,9 +277,12 @@ def scroll_120_tile(width, height, state, *, thumb=False):
         )
         + scroll_120_gradient("face", tuple(zip((0, middle, 1), colours, strict=True)), weight=lean)
     )
+    highlight = f'<rect width="{across}" height="{down}" rx="2" fill="white"/>'
+    if square_top:
+        highlight = f'<path d="M0 0H{across}V{down - 2}q0 2 -2 2H2q-2 0 -2 -2Z" fill="white"/>'
     shapes = (
         f'<rect x="1" y="1" width="{across}" height="{down}" rx="2" fill="url(#shadow)"/>'
-        f'<rect width="{across}" height="{down}" rx="2" fill="white"/>'
+        f"{highlight}"
         f'<rect x="1" y="1" width="{across - 2}" height="{down - 2}" rx="1.5" fill="url(#rim)"/>'
         f'<rect x="2" y="2" width="{across - 4}" height="{down - 4}" rx="1" fill="url(#face)"/>'
     )
@@ -305,9 +308,9 @@ def scrollbar_120_arrow_points(horizontal, forward):
     return points
 
 
-def scrollbar_120_stepper_svg(horizontal, forward, state, *, include_arrow=True, gtk3_2x=False):
+def scrollbar_120_stepper_svg(horizontal, forward, state, *, include_arrow=True, gtk3_2x=False, square_top=False):
     width, height = (SCROLL_120_STEPPER, SCROLL_120_CROSS) if horizontal else (SCROLL_120_CROSS, SCROLL_120_STEPPER)
-    definitions, shapes = scroll_120_tile(width - (not horizontal), height - horizontal, state)
+    definitions, shapes = scroll_120_tile(width - (not horizontal), height - horizontal, state, square_top=square_top)
     if include_arrow:
         arrow = "#cecbc6" if state == "disabled" else "#4b6083"
         chevron = scrollbar_120_arrow_points(horizontal, forward)
@@ -324,9 +327,9 @@ def scrollbar_120_ridges(left, top):
     return f'<path d="{light}" fill="#eef4fe"/><path d="{dark}" stroke="#8cb1fe"/>'
 
 
-def scrollbar_120_thumb_svg(length, horizontal, state, *, include_grip=True, gtk3_2x=False):
+def scrollbar_120_thumb_svg(length, horizontal, state, *, include_grip=True, gtk3_2x=False, square_top=False):
     length = max(6, length)
-    definitions, shapes = scroll_120_tile(SCROLL_120_CROSS - 1, length, state, thumb=True)
+    definitions, shapes = scroll_120_tile(SCROLL_120_CROSS - 1, length, state, thumb=True, square_top=square_top)
     if include_grip and length >= 14:
         shapes += scrollbar_120_ridges(7, (length - 8) // 2)
     if horizontal:
@@ -355,18 +358,34 @@ BUTTON_120_NORMAL = (
 BUTTON_120_PRESSED = ((0, "#d3ccc2"), (0.12, "#e7e7de"), (0.2, "#e7e3de"), (0.88, "#e7e3de"), (1, "#f7f3ef"))
 
 
-def button_120_stops(state):
-    return BUTTON_120_PRESSED if state == "pressed" else BUTTON_120_NORMAL
+def button_120_stops(state, face_span=None):
+    if state != "pressed":
+        return BUTTON_120_NORMAL
+    if face_span is None:
+        return BUTTON_120_PRESSED
+    span = max(face_span, 8)
+    return (
+        BUTTON_120_PRESSED[0],
+        (3 / span, "#e7e7e7"),
+        (5 / span, "#e7e3de"),
+        (1 - 2 / span, "#e7e3de"),
+        BUTTON_120_PRESSED[-1],
+    )
 
 
-def button_120_svg(width, height, state, *, density=1, region=None):
+def button_120_svg(width, height, state, *, density=1, region=None, device_bevel=False):
     """Luna's 120-DPI push-button face, with fixed-radius corners and a scalable body."""
 
     # The original has a one-device-pixel outer bevel and outline. The
     # coloured default/hot rim has two nested contours instead of a shadow.
     def gradient(name, stops, *, face=False):
         body = "".join(f'<stop offset="{offset:g}" stop-color="{colour}"/>' for offset, colour in stops)
-        bounds = f' gradientUnits="userSpaceOnUse" x1="0" y1="2" x2="0" y2="{height - 2}"' if face else ' x2="0" y2="1"'
+        inset = 2.5 if device_bevel and state == "pressed" else 2
+        bounds = (
+            f' gradientUnits="userSpaceOnUse" x1="0" y1="{inset}" x2="0" y2="{height - inset}"'
+            if face
+            else ' x2="0" y2="1"'
+        )
         return f'<linearGradient id="{name}"{bounds}>{body}</linearGradient>'
 
     def rect(inset, radius, fill):
@@ -378,11 +397,20 @@ def button_120_svg(width, height, state, *, density=1, region=None):
     disabled = state == "disabled"
     definitions = gradient("bevel", ((0, "#e7dfce"), (0.15, "#e7dfd6"), (0.85, "#e7dfd6"), (1, "#fff7f7")))
     shapes = "" if disabled else rect(0, 3, "url(#bevel)")
+    if device_bevel and not disabled:
+        radius = 3
+        definitions += gradient(
+            "right", ((0, "#e7dfce"), (radius / height, "#f7efe7"), (1 - radius / height, "#f7efe7"), (1, "#fff7f7"))
+        )
+        shapes += (
+            f'<path d="M{width - radius} 0q{radius} 0 {radius} {radius}v{height - 2 * radius}'
+            f'q0 {radius} -{radius} {radius}Z" fill="url(#right)"/>'
+        )
     shapes += rect(1, 2.75 if disabled else 3, "#cec7bd" if disabled else "#003c73")
     if disabled:
         shapes += rect(2, 2.25, "#f7f7ef")
     else:
-        stops = button_120_stops(state)
+        stops = button_120_stops(state, height - 5 if device_bevel else None)
         definitions += gradient("face", stops, face=True)
         shapes += rect(2, 2, "url(#face)")
         if state in ("hover", "default"):
@@ -446,8 +474,7 @@ def radio_120_face_svg(state):
     )
 
 
-def radio_120_mark_svg(state):
-    extent = RADIO_120_MARK_RADIUS + RADIO_120_MARK_FEATHER
+def radio_120_mark_svg(state, extent=RADIO_120_MARK_RADIUS + RADIO_120_MARK_FEATHER):
     solid = (RADIO_120_MARK_RADIUS - RADIO_120_MARK_FEATHER) / extent
     disabled = state == "disabled"
     gloss = "" if disabled else gloss_gradient(RADIO_120_GLOSS)

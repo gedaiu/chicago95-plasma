@@ -1,6 +1,6 @@
 """Convert native control measurements to GTK's logical and backing grids."""
 
-from math import ceil
+from math import ceil, floor
 
 if __package__:
     from .classic_theme import PROGRESS_SEGMENTS
@@ -72,16 +72,67 @@ def gtk3_backing_edge(device_pixels, dpi):
     return ceil(device_pixels * backing * BASE_DPI / dpi - 0.5) / backing
 
 
+def gtk3_device_strokes(phase, count, *, trailing=False):
+    """The backing pixels each of the first `count` device pixels samples at 120 DPI, from an edge `phase` logical
+    pixels past the four-pixel device grid inward: (from, to, leak) in logical pixels from that edge. Five device
+    pixels take eight backing pixels in runs of 2, 1, 2, 1, 2; a device pixel on a single one also takes a tenth of
+    the backing pixel on one side, which leak names: -1 for the stroke outside it, 1 for the one inside."""
+    period = 8
+    edge = 2 * phase + (period if trailing else 0)
+    inward = -1 if trailing else 1
+    first = floor(edge * 5 / period + 0.5) - (1 if trailing else 0)
+    strokes = []
+    for index in range(count):
+        device = first + inward * index
+        run = [texel for texel in range(edge - period * 2, edge + period * 2) if (2 * texel + 1) * 5 // 16 == device]
+        if trailing:
+            run = [texel for texel in run if texel < edge]
+            start, end = edge - 1 - run[-1], edge - run[0]
+        else:
+            run = [texel for texel in run if texel >= edge]
+            # The compositor rounds a half pixel out of the frame: the backing pixel in it belongs to the first stroke.
+            start, end = (0 if index == 0 else run[0] - edge), run[-1] + 1 - edge
+        leak = {1: -inward, 3: inward}.get(device % 5, 0) if len(run) == 1 else 0
+        strokes.append((start / 2, end / 2, leak))
+    return strokes
+
+
+def gtk3_device_bevel(rings, phases, face=None):
+    """Background layers that paint (leading, trailing) rings, outside in, as device-pixel strokes at 120 DPI.
+    A trailing stroke owns both of its corners, and an outer ring those of the rings inside it."""
+    toward = {"top": "bottom", "bottom": "top", "left": "right", "right": "left"}
+    layers = []
+    for index, ring in enumerate(rings):
+        for edge in ("bottom", "right", "top", "left"):
+            trailing = edge in ("bottom", "right")
+            start, end, leak = gtk3_device_strokes(phases[edge], len(rings), trailing=trailing)[index]
+            colour = ring[trailing]
+            beside = [None, *(other[trailing] for other in rings), face][index + 1 + leak] if leak else None
+            if beside:
+                # The colour that samples to the ring's with a tenth of its neighbour.
+                colour = f"mix({beside}, {colour}, 1.1111)"
+            layers.append(
+                f"linear-gradient(to {toward[edge]}, transparent {start:g}px, {colour} {start:g}px, "
+                f"{colour} {end:g}px, transparent {end:g}px)"
+            )
+    return ",\n".join(layers)
+
+
 def gtk3_etched_separator_css(theme, dpi):
     """Keep etched lines distinct through GTK3's fractional output filter."""
+    # The classic line is two logical pixels that start half a device pixel off the grid in both directions: it
+    # leaves its first backing pixel clear, and its shade row is the single backing pixel that takes a tenth of
+    # the white row below it.
     style = {
-        ("Chicago95", 120): ("@border_shade", 0.625, 2),
-        ("Chicago95Luna", 120): ("#aca899", 0.8, 2),
-        ("Chicago95Aero", 144): ("#a0a0a0", 0.5, 1),
+        ("Chicago95", 120): ("mix(white, @border_shade, 1.1111)", 0.5, 1, 2),
+        ("Chicago95Luna", 120): ("#aca899", 0, 0.8, 2),
+        ("Chicago95Aero", 144): ("#a0a0a0", 0, 0.5, 1),
     }.get((theme, dpi))
     if style is None:
         return ""
-    shade, edge, height = style
+    shade, clear, edge, height = style
+    lead = f"transparent {clear:g}px, {shade} {clear:g}px" if clear else f"{shade} 0"
+    rest = f"calc(100% - {clear:g}px)" if clear else "100%"
     # Menu separators and paned drag handles have separate native metrics.
     return f"""
 :not(menu):not(popover):not(paned) > separator.horizontal {{
@@ -90,9 +141,9 @@ def gtk3_etched_separator_css(theme, dpi):
   box-shadow: none;
   background-color: transparent;
   background-image: linear-gradient(white, white),
-    linear-gradient(to bottom, {shade} 0, {shade} {edge:g}px, white {edge:g}px);
-  background-size: 1px 100%, 100% 100%;
-  background-position: right top, left top;
+    linear-gradient(to bottom, {lead}, {shade} {edge:g}px, white {edge:g}px);
+  background-size: {1 - clear:g}px {rest}, {rest} 100%;
+  background-position: right bottom, right top;
   background-repeat: no-repeat;
 }}
 """

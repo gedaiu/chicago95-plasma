@@ -614,13 +614,174 @@ def test_gtk4_caption_loads_device_sized_svgs_at_144_dpi(tmp_path):
         suffix = "" if kind in ("minimize", "maximize") else "@2x"
         gtk3_asset = assets / "gtk3" / f"{kind}-active{suffix}.svg"
         assert gtk3_asset.as_uri() in gtk3
-    assert "transform: translateX(1.000000px);" in gtk4
-    assert "transform: translateX(0.333333px);" in gtk4
+    assert "button.minimize { transform: translateX(0.333333px); }" in gtk4
+    assert "button.maximize { transform: translateX(0.166667px); }" in gtk4
     disabled = assets / "gtk3/close-deactivated.svg"
     assert f'background-image: url("{disabled.as_uri()}")' in gtk3
     svg = ET.parse(disabled).getroot()
     assert (float(svg.get("width")), float(svg.get("height"))) == (100, 40)
     assert svg.find(".//*[@id='disabledGlass']") is not None
+
+
+@pytest.fixture
+def gtk4_titlebar_at_144_dpi(tmp_path):
+    run_bash_with_steps(tmp_path, 'SETUP_DECORATION=aero; SETUP_DPI=144; write_gtk_titlebar_css "" "" ""')
+    return (tmp_path / ".config/gtk-4.0/gtk.css").read_text(), tmp_path / ".local/share/chicago95/gtk4-caption"
+
+
+def test_gtk4_frame_at_144_dpi_lays_out_487_pixels_around_a_472_pixel_client(gtk4_titlebar_at_144_dpi):
+    css, _ = gtk4_titlebar_at_144_dpi
+    # GTK 4 lays a width out as its floor, and one below a pixel as a whole pixel: 7 + 1 + 472 + 1 + 6.
+    assert "border-width: 0.333333px 6px 7.66667px 7px;" in css
+    assert "padding: 0 1.66667px 0 0.333333px;" in css
+    assert "border-image" not in css
+
+
+def test_gtk4_frame_at_144_dpi_ends_at_the_declared_overhang(gtk4_titlebar_at_144_dpi):
+    css, _ = gtk4_titlebar_at_144_dpi
+    far_corner = "calc(100% - var(--frame-overhang-x, 0px)) calc(100% - var(--frame-overhang-y, 0px))"
+    assert "background-position: 0 0, 7.33333px 0, calc(100% - var(--frame-overhang-x, 0px)) 0," in css
+    assert f", {far_corner};" in css
+    assert "calc(100% - var(--frame-overhang-x, 0px) - 14.6667px) 29.3333px" in css
+
+
+def test_gtk4_caption_buttons_at_144_dpi_end_nine_device_pixels_inside_the_painted_frame(gtk4_titlebar_at_144_dpi):
+    css, _ = gtk4_titlebar_at_144_dpi
+    assert "transform: translate(calc(1.66667px - var(--frame-overhang-x, 0px)), 0.333333px);" in css
+
+
+@pytest.mark.parametrize("state", ("active", "inactive"))
+def test_gtk4_frame_pieces_at_144_dpi_hold_the_native_lines_on_device_pixels(gtk4_titlebar_at_144_dpi, state):
+    import io
+    import subprocess
+
+    _, assets = gtk4_titlebar_at_144_dpi
+    sizes = {
+        "top-left": (11, 44),
+        "top": (1, 44),
+        "top-right": (11, 44),
+        "left": (11, 1),
+        "right": (11, 1),
+        "bottom-left": (11, 11),
+        "bottom": (1, 11),
+        "bottom-right": (11, 11),
+    }
+    pieces = {}
+    for piece, size in sizes.items():
+        svg = assets / f"frame-{piece}-{state}.svg"
+        art = Image.open(io.BytesIO(subprocess.check_output(["rsvg-convert", svg]))).convert("RGBA")
+        assert art.size == size, piece
+        pieces[piece] = Image.alpha_composite(Image.new("RGBA", size, "black"), art).convert("RGB")
+    with Image.open(REPO / f"tests/references/themes/win7/widget-gallery/{state}.png") as capture:
+        native = capture.convert("RGB")
+    # The outer line, the highlight, and the light and dark lines against the client, over the black backdrop.
+    for piece, lines, box in (
+        ("top", ((0, 0), (0, 1), (0, 42), (0, 43)), (300, 0, 301, 44)),
+        ("left", ((0, 0), (1, 0), (9, 0), (10, 0)), (0, 300, 11, 301)),
+        ("right", ((10, 0), (9, 0), (1, 0), (0, 0)), (719, 300, 730, 301)),
+        ("bottom", ((0, 10), (0, 9), (0, 1), (0, 0)), (300, 524, 301, 535)),
+    ):
+        expected = native.crop(box)
+        for point in lines:
+            difference = np.abs(np.subtract(pieces[piece].getpixel(point), expected.getpixel(point), dtype=int))
+            assert difference.max() <= 2, (piece, point)
+    # The corners turn on a seven-pixel radius: nothing is painted where the native corner shows the backdrop.
+    assert pieces["top-left"].getpixel((0, 0)) == pieces["bottom-right"].getpixel((10, 10)) == (0, 0, 0)
+    assert pieces["top-left"].getpixel((7, 0)) == pieces["top"].getpixel((0, 0))
+
+
+@pytest.fixture
+def inactive_caption_group(gtk4_titlebar_at_144_dpi):
+    """The inactive Minimize, Maximize and Close faces side by side, as RGBA device pixels."""
+    import io
+    import subprocess
+
+    _, assets = gtk4_titlebar_at_144_dpi
+    faces = [
+        np.asarray(
+            Image.open(io.BytesIO(subprocess.check_output(["rsvg-convert", assets / f"{kind}-inactive.svg"]))).convert(
+                "RGBA"
+            )
+        )
+        for kind in ("minimize", "maximize", "close")
+    ]
+    return np.concatenate(faces, axis=1).astype(float)
+
+
+def over(face, backdrop):
+    alpha = face[..., 3:] / 255
+    return face[..., :3] * alpha + backdrop * (1 - alpha)
+
+
+# The gallery's inactive button group covers x 561..720, y 1..30 of the native capture.
+INACTIVE_GROUP_ORIGIN = (561, 1)
+
+
+def native_inactive_gallery():
+    with Image.open(REPO / "tests/references/themes/win7/widget-gallery/inactive.png") as capture:
+        return np.asarray(capture.convert("RGB")).astype(float)
+
+
+def test_gtk4_inactive_close_at_144_dpi_meets_maximize_with_a_straight_dark_divider(inactive_caption_group):
+    divider = inactive_caption_group[:, 45 + 40]
+    # Black at 57/255 down to the group's dark line (86/255) and its outer light line (95/255): no rounded corner.
+    np.testing.assert_allclose(divider[1:28], [[0, 0, 0, 57]] * 27, atol=1)
+    np.testing.assert_allclose(divider[28:], [[0, 0, 0, 86], [254, 254, 254, 95]], atol=1)
+
+
+@pytest.mark.parametrize(
+    ("line", "column", "glass"),
+    [
+        ("outer light line, left", 0, -1),
+        ("dark line, left", 1, 3),
+        ("inner light line, left", 2, 3),
+        ("light before Maximize's divider", 43, 42),
+        ("Maximize's divider", 44, 42),
+        ("light after Maximize's divider", 45, 46),
+        ("light before Close's divider", 84, 83),
+        ("Close's divider", 85, 83),
+        ("light after Close's divider", 86, 87),
+        ("inner light line, right", 157, 156),
+        ("dark line, right", 158, 156),
+        ("outer light line, right", 159, 160),
+    ],
+)
+def test_gtk4_inactive_caption_group_at_144_dpi_draws_each_native_vertical_line(
+    inactive_caption_group, line, column, glass
+):
+    left, top = INACTIVE_GROUP_ORIGIN
+    rows = slice(5, 23)
+    native = native_inactive_gallery()[top:, left - 1 :][rows]
+    painted = over(inactive_caption_group[rows, column], native[:, glass + 1])
+    assert np.abs(painted - native[:, column + 1]).max() <= 3, line
+
+
+@pytest.mark.parametrize(("corner", "columns"), [("bottom-left", slice(0, 6)), ("bottom-right", slice(159, 153, -1))])
+def test_gtk4_inactive_caption_group_at_144_dpi_rounds_its_outer_bottom_corners_as_windows_does(
+    inactive_caption_group, corner, columns
+):
+    left, top = INACTIVE_GROUP_ORIGIN
+    native = native_inactive_gallery()[top:, left:]
+    # Both crops start at the corner pixel and run inward, so one set of distances serves either corner.
+    rows = slice(29, 23, -1)
+    # The glass below the group stands in for the glass under its last rows.
+    drawn_by_windows = np.abs(native[rows, columns] - native[30, columns]).max(2) > 3
+    drawn_here = inactive_caption_group[rows, columns, 3] > 0
+    # The outline turns about a point five pixels inside the corner: its outer light line between radius 4 and 5,
+    # its inner light line no nearer than radius 2. Windows shades the pixels between by hand, so only the pixels
+    # the geometry settles are compared: those wholly beyond the outline, those wholly inside it, and those
+    # whose centre the outer line covers.
+    pixel = np.arange(6)
+    nearest, centre, farthest = (
+        np.hypot(*np.meshgrid(distance, distance))
+        for distance in (np.clip(4 - pixel, 0, None), 4.5 - pixel, np.maximum(5 - pixel, pixel - 4))
+    )
+    glass = (nearest >= 5) | (farthest <= 2)
+    outer_line = (centre >= 4) & (centre <= 5)
+    assert (glass.sum(), outer_line.sum()) == (7, 9)
+    for drawn in (drawn_by_windows, drawn_here):
+        assert not drawn[glass].any(), corner
+        assert drawn[outer_line].all(), corner
 
 
 @pytest.mark.parametrize("kind", ("minimize", "close"))

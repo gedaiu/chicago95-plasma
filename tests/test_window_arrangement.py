@@ -157,10 +157,16 @@ def test_a_client_decorated_391_by_250_frame_on_a_125_percent_output_grows_to_39
     assert grid_frame(engine) == {"x": 20, "y": 16, "width": 392, "height": 252}
 
 
+def test_a_client_decorated_401_by_301_frame_on_a_150_percent_output_grows_to_402_by_302(engine):
+    assert grid_frame(engine, width=401, height=301, scale=1.5) == {"x": 20, "y": 16, "width": 402, "height": 302}
+
+
 @pytest.mark.parametrize(
     ("reason", "arguments"),
     [
         ("on a 100% output", {"scale": 1}),
+        ("of 401 by 301 on a 100% output", {"width": 401, "height": 301, "scale": 1}),
+        ("of 402 by 302 on a 150% output", {"width": 402, "height": 302, "scale": 1.5}),
         ("already on the grid", {"width": 392, "height": 252}),
         ("with a server-side decoration", {"extra": "{ clientGeometry: { x: 24, y: 40, width: 383, height: 222 } }"}),
         ("of a fixed size", {"extra": "{ resizeable: false }"}),

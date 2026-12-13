@@ -366,3 +366,57 @@ def test_a_classic_list_row_at_120_dpi_is_filled_from_the_device_row_half_a_row_
     style.drawPrimitive(QStyle.PE_PanelItemViewItem, option, painter, QListWidget())
     painter.end()
     assert [image.pixelColor(5, row).name() for row in (1, 2, 17, 18)] == ["#ffffff", "#000080", "#000080", "#ffffff"]
+
+
+@pytest.mark.parametrize(("margin", "selected_colour"), [(0, "Highlight"), (4, "Base")])
+def test_classic_list_selection_reaches_device_row_two_only_with_zero_viewport_margin(qt_app, margin, selected_colour):
+    import chicago95ui
+    from PySide6.QtGui import QImage, QPalette
+    from PySide6.QtWidgets import QListWidget
+
+    style = chicago95ui.ClassicStyle("windows")
+    style.look, style.caption_dpi = "1998", "120"
+    view = QListWidget()
+    view.setStyle(style)
+    view.setPalette(chicago95ui.retro_palette())
+    view.setViewportMargins(0, margin, 0, 0)
+    view.resize(128, 30)
+    view.addItem("Selected")
+    view.setCurrentRow(0)
+    image = QImage(160, 38, QImage.Format_RGB32)
+    image.setDevicePixelRatio(1.25)
+    view.render(image)
+    assert image.pixelColor(90, 2) == view.palette().color(QPalette.ColorRole[selected_colour])
+    view.clearSelection()
+    view.render(image)
+    assert image.pixelColor(90, 2) == view.palette().color(QPalette.Base)
+
+
+def test_disabled_spin_at_a_quarter_pixel_origin_places_42_on_the_same_columns_as_an_integral_origin(
+    qt_app, monkeypatch
+):
+    import chicago95ui
+    from PySide6.QtGui import QImage
+    from PySide6.QtWidgets import QLineEdit, QSpinBox, QWidget
+
+    monkeypatch.setattr(chicago95ui, "window_scale", lambda widget=None: 1.25)
+    style = chicago95ui.ClassicStyle("windows")
+    style.look, style.caption_dpi = "1998", "120"
+    window = QWidget()
+    window.resize(80, 24)
+    window.setPalette(chicago95ui.retro_palette())
+    spin = QSpinBox(window)
+    spin.setStyle(style)
+    spin.findChild(QLineEdit).setStyle(style)
+    spin.setFont(chicago95ui.win9x_ui_font("1998", 1.25))
+    spin.resize(75, 24)
+    spin.setValue(42)
+    spin.setEnabled(False)
+    digits = []
+    for left in (0, 1):
+        spin.move(left, 0)
+        image = QImage(100, 30, QImage.Format_RGB32)
+        image.setDevicePixelRatio(1.25)
+        window.render(image)
+        digits.append(image.copy(left + 3, 3, 18, 19))
+    assert digits[0] == digits[1]

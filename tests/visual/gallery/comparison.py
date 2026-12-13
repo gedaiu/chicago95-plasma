@@ -49,6 +49,8 @@ INTERACTIONS = {
 
 # Device pixels of the classic KWin frame's right and bottom borders past their artwork at 120 DPI.
 CLASSIC_KWIN_REMAINDER_120 = (1, 2)
+# The Luna KWin frame's right border passes its artwork; its bottom border ends with it.
+LUNA_KWIN_REMAINDER_120 = (1, 0)
 
 
 def painted_bottom(screenshot, bounds):
@@ -127,6 +129,8 @@ def capture(session, scale, *, views=False, native_geometry=None, renderers=REND
                 clear = GTK3_LUNA_CLEAR_BORDER_120
                 x, w, h = x + clear, w - 2 * clear, h - clear
             device_grid = renderer == "gtk4" and (classic and scale == 1.25 or aero and scale == 1.5)
+            # The Aero KWin frame's whole logical borders end in half a device pixel past its artwork at 144 DPI.
+            whole_pixel_frame = device_grid or renderer == "qt" and aero and scale == 1.5
             with Image.open(png) as image:
                 screenshot = image.convert("RGB")
                 if aero:
@@ -136,11 +140,12 @@ def capture(session, scale, *, views=False, native_geometry=None, renderers=REND
                     # The frame's rings start whole device pixels inside the buffer, clear for resizing.
                     clear = GTK3_FRAME_CLEAR_120
                     box = [box[0] + clear, box[1] + GTK3_FRAME_CLEAR_TOP_120, box[2] - clear, box[3] - clear]
-                if classic and scale == 1.25 and renderer == "qt":
+                if (classic or luna) and scale == 1.25 and renderer == "qt":
                     # Leave out the transparent remainder of KWin's right and bottom borders.
-                    box[2] -= CLASSIC_KWIN_REMAINDER_120[0]
-                    box[3] -= CLASSIC_KWIN_REMAINDER_120[1]
-                if device_grid:
+                    across, down = CLASSIC_KWIN_REMAINDER_120 if classic else LUNA_KWIN_REMAINDER_120
+                    box[2] -= across
+                    box[3] -= down
+                if whole_pixel_frame:
                     # KWin rounds the frame out to device pixels; the theme paints the whole ones of its own size.
                     box[2:] = (
                         start + whole_device_pixels(round(extent), scale)
