@@ -152,9 +152,7 @@ def test_set_program_access_and_defaults_wraps_onto_ink_rows_262_to_272_and_275_
     assert ink_rows(ours) == ink_rows(sp3) == [*range(4, 15), *range(17, 26)]
 
 
-def test_right_column_icons_are_24_pixels_at_column_198_three_rows_below_each_row_top_like_the_sp3_capture(
-    qt_app, sp3
-):
+def test_right_column_icons_are_24_pixels_at_column_198_three_rows_below_each_row_top_like_the_sp3_capture(qt_app, sp3):
     menu = lunamenu.LunaMenu([], [], lambda _item: None, blank_icon, None, None, user_name="Nathan")
     look = lunamenu.RIGHT_LOOK
     icons = [

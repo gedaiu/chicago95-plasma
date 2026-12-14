@@ -57,9 +57,11 @@ def test_the_menu_is_380_by_477_at_one_and_a_half_scale(screen):
     assert screen.size == (device(380), device(477))
 
 
-@pytest.mark.parametrize("index", [6, 7, 8, 9])  # Printers and Faxes, Help and Support, Search, Run...
+@pytest.mark.parametrize("index", [7, 8, 9, 10])  # Printers and Faxes, Help and Support, Search, Run...
 def test_a_right_column_icon_has_no_white_square_behind_it(screen, index):
-    left, top = device(lunamenu.RIGHT_COLUMN.left() + 1 + 6), device(lunamenu.RIGHT_ROW_TOPS[index] + 4)
+    offset = lunamenu.RIGHT_LOOK.icon_offset
+    left = device(lunamenu.RIGHT_COLUMN.left() + 1 + offset.x())
+    top = device(lunamenu.RIGHT_ROW_TOPS[index] + offset.y())
 
     assert screen.getpixel((left + 1, top + 1)) == RIGHT_COLUMN_FILL
 

@@ -497,3 +497,56 @@ def test_optional_commands_have_distinct_visible_symbols_in_each_state(qt_app, s
         assert mask.histogram()[255] >= 12, name
         masks.add(mask.tobytes())
     assert len(masks) == 5
+
+
+@pytest.mark.parametrize(("kind", "columns"), [("minimize", [2, 3]), ("close", [44, 45])])
+def test_hot_highlight_reaches_the_rounded_end_on_row_17(qt_app, kind, columns):
+    import numpy as np
+
+    recorded, drawn = restored_face(kind, SETTLED_HOVER, "hover-center")
+    assert np.abs(drawn - recorded)[17, columns].max() <= 6
+
+
+@pytest.mark.parametrize(("kind", "x", "rgb"), [("minimize", 4, (134, 155, 172)), ("close", 44, (175, 150, 109))])
+def test_pressed_highlight_reaches_the_rounded_end_on_row_17(qt_app, kind, x, rgb):
+    from test_aero_imported_art import render
+
+    width = RECORDED_CELLS[kind][0]
+    button = render(generator.button_svg(kind).encode(), (width, 20), "pressed-center")
+    assert max(abs(a - b) for a, b in zip(button.getpixel((x, 17))[:3], rgb, strict=True)) <= 3
+
+
+@pytest.mark.parametrize("kind", ["minimize", "maximize", "close", "restore"])
+def test_hover_spills_onto_the_first_three_glass_rows_and_fades_toward_the_seam(qt_app, kind):
+    import numpy as np
+    from test_aero_imported_art import render
+
+    width, first, last = RECORDED_CELLS[kind]
+    top = 19 if kind == "restore" else 22
+    region = (0, top, last - first, top + 3)
+    rest = recorded_cell(kind, 0).crop(region).convert("RGBA")
+    hot = recorded_cell(kind, SETTLED_HOVER).crop(region).convert("RGB")
+    halo = render(generator.button_svg(kind).encode(), (width + 24, 44), "hover-glow")
+    rest.alpha_composite(halo.crop((12 + first, 32, 12 + last, 35)))
+    assert (
+        np.abs(np.asarray(rest.convert("RGB"), dtype=int) - np.asarray(hot))[:, [1, width // 2, last - first - 2]].max()
+        <= 6
+    )
+
+
+def test_gtk4_hot_caption_casts_a_blue_shadow_and_hot_close_casts_a_warm_shadow(tmp_path):
+    spec = importlib.util.spec_from_file_location("gtk_caption", REPO / "aero/gtk/caption.py")
+    gtk_caption = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(gtk_caption)
+    css = gtk_caption.caption_css(tmp_path, True)
+    for kind, colour in (("maximize", "#60D2FF"), ("close", "#FF805E")):
+        selector = f"headerbar windowcontrols button.{kind}:hover"
+        hover = css.split(selector, 1)[1].split("}", 1)[0]
+        assert "box-shadow:" in hover and colour in hover
+
+
+@pytest.mark.parametrize(("kind", "column", "rgb"), [("minimize", 1, (35, 74, 97)), ("close", 46, (101, 59, 37))])
+def test_row_17_highlight_ends_in_the_dark_inner_line(qt_app, kind, column, rgb):
+    recorded, drawn = restored_face(kind, SETTLED_HOVER, "hover-center")
+    assert tuple(recorded[17, column]) == rgb
+    assert abs(drawn[17, column] - recorded[17, column]).max() <= 6

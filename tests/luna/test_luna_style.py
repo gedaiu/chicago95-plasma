@@ -190,18 +190,14 @@ def test_push_button_halo_fades_into_the_window_at_its_top_left_corner(style):
     image = paint_button_option(style, QStyle.State_None)
 
     assert [hex_at(image, 5, 0), hex_at(image, 0, 11)] == ["#E0DCC9", "#E2DDCB"]
-    assert (
-        lightness(image, 5, 0) < lightness(image, 1, 0) < lightness(image, 0, 0) < QColor(WINDOW_FACE).lightness()
-    )
+    assert lightness(image, 5, 0) < lightness(image, 1, 0) < lightness(image, 0, 0) < QColor(WINDOW_FACE).lightness()
 
 
 def test_push_button_halo_at_one_and_a_half_scale_keeps_its_one_pixel_line_and_fading_corner(style):
     image = default_button_at_scale(style, 1.5)
 
     assert [hex_at(image, 8, 0), hex_at(image, 8, 1)] == ["#E0DCC9", "#003C74"]
-    assert (
-        lightness(image, 8, 0) < lightness(image, 1, 0) < lightness(image, 0, 0) < QColor(WINDOW_FACE).lightness()
-    )
+    assert lightness(image, 8, 0) < lightness(image, 1, 0) < lightness(image, 0, 0) < QColor(WINDOW_FACE).lightness()
 
 
 def test_push_button_hover_shows_orange_ring_inside_border(style):

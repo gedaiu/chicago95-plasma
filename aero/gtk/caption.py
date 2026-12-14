@@ -12,9 +12,11 @@ from gtk_header import restored_csd, rule  # noqa: E402
 from make_aero_aurorae import (  # noqa: E402
     AURORAE_STATES,
     BUTTON_FACES,
+    GLOW_PADDING,
     button_state,
     caption_corner_radii,
     caption_rim,
+    exterior_glow,
     large_caption_glyph,
     palette,
     rounded_path,
@@ -311,6 +313,13 @@ def write_caption_faces(directory, gtk4=False, dpi=96):
     widths = caption_widths(dpi)
     for kind in BUTTON_FACES:
         width = widths[kind]
+        if dpi == 96:
+            defs, halo = exterior_glow(kind, width)
+            depth = FACE_HEIGHT + 2 * GLOW_PADDING
+            (directory / f"{kind}-glow.svg").write_text(
+                f'<svg xmlns="http://www.w3.org/2000/svg" width="{width}" height="{depth}" '
+                f'viewBox="{GLOW_PADDING} 0 {width} {depth}"><defs>{defs}</defs>{halo}</svg>'
+            )
         # The 144-DPI glyphs and outlines already describe the device grid.
         # GTK 4 can load them at the output size and paint them at the same size.
         for state, (window, look) in AURORAE_STATES.items():
@@ -353,6 +362,33 @@ def write_caption_faces(directory, gtk4=False, dpi=96):
                 density=dpi / 96 if native and gtk4 else 2,
                 suffix="" if native else "@2x",
             )
+
+
+def caption_background(directory, kind, state, width, gtk4, dpi):
+    face = (directory / f"{kind}-{state}.svg").as_uri()
+    graphic = f'url("{face}")'
+    if not uses_native_face(gtk4, dpi, kind, state):
+        hidpi = (directory / f"{kind}-{state}@2x.svg").as_uri()
+        graphic = f'-gtk-scaled({graphic}, url("{hidpi}"))'
+    size = f"{width}px {FACE_HEIGHT}px"
+    if dpi != 96:
+        return graphic, size, ""
+    if AURORAE_STATES[state][1] != "hot":
+        return graphic, size, "box-shadow: none; "
+    glow = palette.CLOSE_GLOW if kind == "close" else palette.CAPTION_GLOW
+    halo = (directory / f"{kind}-glow.svg").as_uri()
+    return (
+        f'{graphic}, url("{halo}")',
+        f"{size}, {width}px {FACE_HEIGHT + 2 * GLOW_PADDING}px",
+        f"box-shadow: 0 1px 4px {glow['colour']}; ",
+    )
+
+
+def caption_position(align, offset, dpi):
+    position = f"{align} {offset:g}px" if offset >= 0 else f"{align} {offset:.6f}px"
+    if dpi == 96:
+        return f"{position}, {align} {offset - GLOW_PADDING:.6f}px"
+    return position
 
 
 def caption_css(directory, gtk4, dpi=96):
@@ -402,10 +438,13 @@ headerbar windowcontrols button > image, headerbar button.titlebutton > image {
 headerbar windowcontrols { border-spacing: 0; }
 headerbar windowcontrols button:hover, headerbar windowcontrols button:active { box-shadow: none; }
 headerbar windowcontrols button > image { min-width: 0; min-height: 0; -gtk-icon-size: 1px; }
-headerbar windowcontrols button, headerbar windowcontrols button:disabled {
-  background-position: center 4px;
-}
 """)
+        rules.append(
+            rule(
+                "headerbar windowcontrols button, headerbar windowcontrols button:disabled",
+                background_position=caption_position("center", 4, dpi),
+            )
+        )
         if dpi == NATIVE_CAPTION_DPI:
             # GtkWindowControls rounds the allocation of each button up to a
             # whole logical pixel. Realign the restored faces on the device grid.
@@ -449,14 +488,14 @@ headerbar button.titlebutton:active, headerbar button.titlebutton:disabled {
     rules.append(f"""
 window.maximized:not(.nautilus-window) headerbar windowcontrols button,
 window.maximized:not(.nautilus-window) headerbar button.titlebutton {{
-  background-position: center {maximized_caption_top(dpi):.6f}px;
+  background-position: {caption_position("center", maximized_caption_top(dpi), dpi)};
 }}
 """)
     if gtk4:
         rules.append(f"""
 window.maximized:not(.nautilus-window) headerbar windowcontrols button.maximize,
 window.maximized:not(.nautilus-window) headerbar button.titlebutton.maximize {{
-  background-position: right {maximized_caption_top(dpi):.6f}px;
+  background-position: {caption_position("right", maximized_caption_top(dpi), dpi)};
 }}
 """)
     widths = caption_widths(dpi)
@@ -476,15 +515,11 @@ window.maximized:not(.nautilus-window) headerbar button.titlebutton.maximize {{
                 "disabled": ":disabled",
             }[look]
             selector = ", ".join(s + suffix for s in selectors)
-            face = (directory / f"{kind}-{state}.svg").as_uri()
-            graphic = f'url("{face}")'
-            if not uses_native_face(gtk4, dpi, kind, state):
-                hidpi = (directory / f"{kind}-{state}@2x.svg").as_uri()
-                graphic = f'-gtk-scaled({graphic}, url("{hidpi}"))'
+            graphic, size, shadow = caption_background(directory, kind, state, width, gtk4, dpi)
             rules.append(
-                f"{selector} {{ min-width: {minimum_width}px; min-height: {FACE_HEIGHT}px; "
+                f"{selector} {{ {shadow}min-width: {minimum_width}px; min-height: {FACE_HEIGHT}px; "
                 f"background-image: {graphic}; "
-                f"background-size: {width}px {FACE_HEIGHT}px; }}"
+                f"background-size: {size}; }}"
             )
     window = restored_csd(False) + ":not(.solid-csd):not(.nautilus-window)"
     # GTK 3 draws the background image from the client origin. GTK 4
@@ -531,7 +566,10 @@ window.maximized:not(.nautilus-window) headerbar button.titlebutton.maximize {{
     )
     if gtk4:
         rules.append(
-            rule(f"{header} windowcontrols button", background_position=f"center {gtk4_caption_top(dpi):.6g}px")
+            rule(
+                f"{header} windowcontrols button",
+                background_position=caption_position("center", gtk4_caption_top(dpi), dpi),
+            )
         )
         if device_frame:
             # The header ends where the client does. Close ends BUTTON_RIGHT_INSET inside the frame's painted

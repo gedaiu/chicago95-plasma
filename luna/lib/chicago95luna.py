@@ -21,9 +21,10 @@ Every colour and size was sampled from the 1x originals in tests/references (x, 
 
 from functools import cache, lru_cache
 from math import ceil, floor
+from weakref import WeakKeyDictionary
 
 import chicago95lunaplates
-from PySide6.QtCore import QPoint, QPointF, QRect, QRectF, QSize, Qt
+from PySide6.QtCore import QEvent, QPoint, QPointF, QRect, QRectF, QSize, Qt
 from PySide6.QtGui import (
     QColor,
     QFont,
@@ -43,6 +44,7 @@ from PySide6.QtWidgets import (
     QAbstractScrollArea,
     QApplication,
     QComboBox,
+    QDialog,
     QFrame,
     QLineEdit,
     QListView,
@@ -838,10 +840,10 @@ def group_box_rects(rect, title, indicator):
     }
 
 
-def paint_group_label(painter, option, label_rect):
+def paint_group_label(painter, option, label_rect, mnemonic_flags):
     enabled = bool(option.state & QStyle.State_Enabled)
     painter.setPen(QColor(GROUP_TITLE if enabled else DISABLED_TEXT))
-    painter.drawText(label_rect, Qt.AlignLeft | Qt.AlignVCenter | Qt.TextShowMnemonic | Qt.TextSingleLine, option.text)
+    painter.drawText(label_rect, Qt.AlignLeft | Qt.AlignVCenter | mnemonic_flags | Qt.TextSingleLine, option.text)
 
 
 def layout_scale(widget):
@@ -1470,6 +1472,7 @@ class LunaStyle(QProxyStyle):
 
     def __init__(self):
         super().__init__("Fusion")
+        self.dialog_connections = WeakKeyDictionary()
         self.primitive_painters = {
             QStyle.PE_PanelButtonCommand: paint_push_button,
             QStyle.PE_FrameLineEdit: lambda painter, option: paint_field_frame(painter, option.rect, option),
@@ -1509,6 +1512,9 @@ class LunaStyle(QProxyStyle):
         return luna_palette()
 
     def polish(self, subject):
+        if isinstance(subject, QDialog) and subject not in self.dialog_connections:
+            subject.installEventFilter(self)
+            self.dialog_connections[subject] = subject.finished.connect(self.clear_dialog_mnemonics)
         if isinstance(subject, QLineEdit):
             font = subject.font()
             font.setFamilies(field_font_families(font.families(), layout_scale(subject)))
@@ -1520,6 +1526,22 @@ class LunaStyle(QProxyStyle):
             return super().polish(subject)
         subject.setPalette(luna_palette())
         subject.setFont(luna_font())
+
+    def unpolish(self, subject):
+        if isinstance(subject, QDialog) and subject in self.dialog_connections:
+            subject.removeEventFilter(self)
+            subject.disconnect(self.dialog_connections.pop(subject))
+            subject.setProperty("lunaShowMnemonics", None)
+        return super().unpolish(subject)
+
+    def clear_dialog_mnemonics(self):
+        self.sender().setProperty("lunaShowMnemonics", False)
+
+    def eventFilter(self, dialog, event):
+        if event.type() == QEvent.KeyPress and event.key() == Qt.Key_Alt and not dialog.property("lunaShowMnemonics"):
+            dialog.setProperty("lunaShowMnemonics", True)
+            dialog.update()
+        return super().eventFilter(dialog, event)
 
     def pixelMetric(self, metric, option=None, widget=None):
         if metric == QStyle.PM_MenuHMargin and widget is not None and widget.property("lunaStartMenuCascade"):
@@ -1550,9 +1572,16 @@ class LunaStyle(QProxyStyle):
             lower_line_edit_text(painter, widget)
 
     def styleHint(self, hint, option=None, widget=None, return_data=None):
+        if hint == QStyle.SH_UnderlineShortcut and widget is not None and isinstance(widget.window(), QDialog):
+            return int(bool(widget.window().property("lunaShowMnemonics")))
         if hint == QStyle.SH_ItemView_ShowDecorationSelected and isinstance(widget, QTreeView):
             return 0
         return super().styleHint(hint, option, widget, return_data)
+
+    def mnemonic_flags(self, option, widget):
+        if self.styleHint(QStyle.SH_UnderlineShortcut, option, widget):
+            return Qt.TextShowMnemonic
+        return Qt.TextShowMnemonic | Qt.TextHideMnemonic
 
     def drawControl(self, element, option, painter, widget=None):
         scale = painter.device().devicePixelRatioF()
@@ -1605,7 +1634,7 @@ class LunaStyle(QProxyStyle):
             self.drawItemText(
                 painter,
                 QRect(left, 0, rect.width() - left, rect.height()),
-                Qt.AlignLeft | Qt.AlignVCenter | Qt.TextShowMnemonic,
+                Qt.AlignLeft | Qt.AlignVCenter | self.mnemonic_flags(option, widget),
                 option.palette,
                 bool(option.state & QStyle.State_Enabled),
                 option.text,
@@ -1703,6 +1732,7 @@ class LunaStyle(QProxyStyle):
         painter_for(painter, option)
 
     def draw_group_box(self, option, painter, widget):
+        mnemonic_flags = self.mnemonic_flags(option, widget)
         if (
             painter.deviceTransform().m11() == 1.25
             and option.text
@@ -1720,7 +1750,7 @@ class LunaStyle(QProxyStyle):
             painter.setClipRegion(QRegion(frame).subtracted(QRegion(label.adjusted(-2, 0, 1, 0))), Qt.IntersectClip)
             stroke_rounded(painter, frame, GROUP_RADIUS_120, GROUP_FRAME)
             painter.restore()
-            paint_group_label(painter, option, label)
+            paint_group_label(painter, option, label, mnemonic_flags)
             painter.restore()
             return
         frame = self.subControlRect(QStyle.CC_GroupBox, option, QStyle.SC_GroupBoxFrame, widget)
@@ -1730,7 +1760,7 @@ class LunaStyle(QProxyStyle):
         painter.setClipRegion(group_label_rect_clip(frame, label))
         paint_group_frame(painter, frame)
         painter.setClipping(False)
-        paint_group_label(painter, option, label)
+        paint_group_label(painter, option, label, mnemonic_flags)
         painter.restore()
         if option.subControls & QStyle.SC_GroupBoxCheckBox:
             self.draw_group_check_box(option, painter, widget)

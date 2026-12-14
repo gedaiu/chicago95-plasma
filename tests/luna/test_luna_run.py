@@ -114,3 +114,56 @@ def test_luna_run_dialog_matches_xprun_outside_text_and_icon(run_picture, xp_run
 
 def test_luna_run_dialog_keeps_the_classic_outline_hidden(luna_run):
     assert not luna_run.outline.isVisible()
+
+
+def test_open_and_browse_gain_an_underline_on_alt_and_lose_it_when_run_reopens(qt_app, luna_run):
+    from PIL import ImageChops
+    from PySide6.QtCore import Qt
+    from PySide6.QtGui import QCursor
+    from PySide6.QtTest import QTest
+    from PySide6.QtWidgets import QLabel
+
+    QCursor.setPos(luna_run.mapToGlobal(luna_run.rect().bottomRight()))
+    qt_app.processEvents()
+    label = next(label for label in luna_run.findChildren(QLabel) if label.buddy() is luna_run.field)
+    browse = luna_run.buttons["&Browse..."]
+
+    def captions():
+        return [grab_picture(control) for control in (label, browse)]
+
+    hidden = captions()
+    QTest.keyPress(luna_run, Qt.Key_Alt)
+    visible = captions()
+    QTest.keyRelease(luna_run, Qt.Key_Alt)
+    native = reference("themes/winxp/run.png")
+    for before, after, box in zip(hidden, visible, [(14, 104, 22, 105), (272, 160, 278, 161)], strict=True):
+        changed = ImageChops.difference(before, after).getbbox()
+        assert changed is not None
+        assert changed[3] - changed[1] == 1
+        assert before.crop(changed).getextrema() == native.crop(box).getextrema()
+    assert captions() == visible
+    luna_run.close()
+    luna_run.show()
+    luna_run.activateWindow()
+    qt_app.processEvents()
+    assert captions() == hidden
+    browse.setFocus()
+    QTest.keyPress(luna_run, Qt.Key_O, Qt.AltModifier)
+    QTest.keyRelease(luna_run, Qt.Key_O, Qt.AltModifier)
+    assert luna_run.field.hasFocus()
+
+
+def test_group_title_matches_plain_options_until_alt(luna_look):
+    from PySide6.QtCore import Qt
+    from PySide6.QtTest import QTest
+    from PySide6.QtWidgets import QDialog, QGroupBox
+
+    dialog = QDialog()
+    group = QGroupBox("Options", dialog)
+    dialog.show()
+    plain = grab_picture(group)
+    group.setTitle("&Options")
+    assert grab_picture(group) == plain
+    QTest.keyPress(dialog, Qt.Key_Alt)
+    QTest.keyRelease(dialog, Qt.Key_Alt)
+    assert grab_picture(group) != plain

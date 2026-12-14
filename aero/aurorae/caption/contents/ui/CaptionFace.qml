@@ -33,8 +33,15 @@ Item {
         height: face.height
         opacity: face.highlight
         visible: opacity > 0
+        KSvg.SvgItem {
+            anchors.fill: parent
+            anchors.margins: -12 * face.height / 20
+            visible: face.scaledArtwork === face.artwork
+            imagePath: face.artwork
+            elementId: "hover-glow"
+        }
         Repeater {
-            model: 12
+            model: face.scaledArtwork === face.artwork ? 0 : 12
             delegate: Rectangle {
                 required property int index
                 readonly property real pixel: face.height / 20

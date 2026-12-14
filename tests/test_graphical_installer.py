@@ -22,6 +22,12 @@ def app(qt_app):
     return qt_app
 
 
+@pytest.fixture(autouse=True)
+def fresh_home(tmp_path_factory, monkeypatch):
+    # The wizard inherits ~/.config/chicago95/setup.conf; the desktop's own install must not move these answers.
+    monkeypatch.setenv("HOME", str(tmp_path_factory.mktemp("home")))
+
+
 def advance_to(w, target):
     while w.currentId() != target:
         assert w.button(QWizard.NextButton).isEnabled()

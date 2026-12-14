@@ -408,8 +408,12 @@ needs_xp_dialog_fonts = pytest.mark.skipif(
     [(white_ink, (40, 119, 270, 136)), (black_ink, (250, 171, 297, 185))],
     ids=["bold Tahoma labels", "MS Sans Serif Cancel"],
 )
-def test_turn_off_lettering_at_96_dpi_matches_the_guest_capture_pixel_for_pixel(qt_app, ink, box):
-    assert ink(drawn(qt_app, "turn off"), box) == ink(reference("themes/winxp/shutdown-96dpi.png"), box)
+def test_turn_off_lettering_after_alt_at_96_dpi_matches_the_guest_capture_pixel_for_pixel(turn_off, ink, box):
+    QTest.keyPress(turn_off, Qt.Key_Alt)
+    QTest.keyRelease(turn_off, Qt.Key_Alt)
+    assert ink(qimage_to_pil(luna_dialogs.grab_image(turn_off)), box) == ink(
+        reference("themes/winxp/shutdown-96dpi.png"), box
+    )
 
 
 @pytest.mark.parametrize("edge", ["top", "left", "right", "bottom"])
@@ -533,3 +537,17 @@ def test_button_tooltip_is_displayed_without_running_action(request, dialog_name
     assert calls == []
     QToolTip.hideText()
     dialog.close()
+
+
+@pytest.mark.parametrize(("dialog_name", "centre", "row"), [("turn_off", 242, 132), ("log_off", 215, 131)])
+def test_restart_and_log_off_gain_white_mnemonic_ink_after_alt(request, dialog_name, centre, row):
+    dialog = request.getfixturevalue(dialog_name)
+
+    def underline_width():
+        image = luna_dialogs.grab_image(dialog)
+        return sum(image.pixelColor(x, row) == Qt.white for x in range(centre - 25, centre + 25))
+
+    assert underline_width() == 0
+    QTest.keyPress(dialog, Qt.Key_Alt)
+    QTest.keyRelease(dialog, Qt.Key_Alt)
+    assert underline_width() > 0

@@ -109,14 +109,13 @@ POWER_BUTTON_COLOURS = {
 
 
 class ButtonSpec:
-    def __init__(self, command, label, mnemonic, colour, glyph, centre, underlined=True):
+    def __init__(self, command, label, mnemonic, colour, glyph, centre):
         self.command = command
         self.label = label
         self.mnemonic = mnemonic
         self.colour = colour
         self.glyph = glyph
         self.centre = centre
-        self.underlined = underlined
 
 
 BUTTON_HELP = {
@@ -134,8 +133,8 @@ TURN_OFF_SPECS = [
     ButtonSpec("restart", "Restart", "R", "green", "restart", 242),
 ]
 LOG_OFF_SPECS = [
-    ButtonSpec("switch_user", "Switch User", "S", "switch", "switch_user", 100, underlined=False),
-    ButtonSpec("log_off", "Log Off", "L", "orange", "log_off", 215, underlined=False),
+    ButtonSpec("switch_user", "Switch User", "S", "switch", "switch_user", 100),
+    ButtonSpec("log_off", "Log Off", "L", "orange", "log_off", 215),
 ]
 
 
@@ -473,7 +472,7 @@ def label_font(power, gdi_metrics=False):
     return font
 
 
-def paint_label(painter, spec, centre, baseline, enabled=True, *, gdi_metrics=False):
+def paint_label(painter, spec, centre, baseline, enabled, *, show_mnemonic, gdi_metrics=False):
     font = label_font(spec.command in POWER_BUTTON_COLOURS, gdi_metrics)
     metrics = QFontMetrics(font)
     advance = metrics.horizontalAdvance(spec.label)
@@ -482,7 +481,7 @@ def paint_label(painter, spec, centre, baseline, enabled=True, *, gdi_metrics=Fa
     colour = WHITE if enabled else QColor(160, 160, 160)
     painter.setPen(colour)
     painter.drawText(left, baseline, spec.label)
-    if not spec.underlined:
+    if not show_mnemonic:
         return
     index = spec.label.upper().index(spec.mnemonic)
     start = left + metrics.horizontalAdvance(spec.label[:index])
@@ -532,6 +531,7 @@ class LunaDialog(QDialog):
             artwork = Path(__file__).with_name("images") / "xp-luna-power-panel.svg"
             self.power_panel = QSvgRenderer(str(artwork))
         self.luna_style = LunaStyle()
+        self.setStyle(self.luna_style)
         standard_power = self.IS_POWER_CHOOSER and not self.large_power
         button_painter = (
             paint_large_power_cancel if self.large_power else paint_power_cancel if standard_power else paint_cancel
@@ -602,12 +602,21 @@ class LunaDialog(QDialog):
         paint_title(painter, self.title, self.large_power, self.IS_POWER_CHOOSER)
         slot = LARGE_POWER_FLAG if self.large_power else QRectF(*FLAG_ORIGIN, 38, 32)
         paint_flag(painter, self.flag, slot)
+        show_mnemonic = self.luna_style.styleHint(QStyle.SH_UnderlineShortcut, widget=self)
         for spec in self.SPECS:
             button = self.buttons[spec.command]
             centre = button.x() + button.width() // 2
             standard_power = self.IS_POWER_CHOOSER and not self.large_power
             baseline = 128 if self.large_power else POWER_LABEL_BASELINE if standard_power else LABEL_BASELINE
-            paint_label(painter, spec, centre, baseline, button.isEnabled(), gdi_metrics=standard_power)
+            paint_label(
+                painter,
+                spec,
+                centre,
+                baseline,
+                button.isEnabled(),
+                show_mnemonic=show_mnemonic,
+                gdi_metrics=standard_power,
+            )
 
 
 class TurnOffDialog(LunaDialog):

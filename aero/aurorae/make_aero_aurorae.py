@@ -495,12 +495,6 @@ CAPTION_TURN = (5, 15)
 CAPTION_GLOSS_ROWS = (1, 9, 17, 18)
 
 
-def turned_line_gradient(gradient_id, column, foot):
-    """A side line's own column down to its turn, then the colour of the row it joins."""
-    _, row = CAPTION_TURN
-    return vertical_gradient(gradient_id, [*column[:row], *[foot] * (len(column) - row)], height=len(column))
-
-
 def zone_tint(face, edge_column, top, bottom):
     """The side tint between two rows: the colour and the opacity per column that turn the centre column into the
     first one inside the lines, spread as the fitted shading of those rows."""
@@ -553,17 +547,37 @@ def caption_cell(kind, face, width, prefix, *, hot=False):
     centre, turn = CAPTION_TURN
     inner = centre - lines
     definitions = [vertical_gradient(f"{prefix}Gloss", rows, height=height)]
+    # No tint over an opaque highlight or lip reaches the colours of its ends: such a row takes the atlas' own,
+    # column by column, which only a cell of whole pixels has.
+    own_rows = {
+        row: name
+        for row, name in ((height - 3, "highlight"), (height - 2, "lip"))
+        if rows[row][1] == 255 and float(width).is_integer()
+    }
     shapes = []
 
     def column(name, x, profile):
         definitions.append(vertical_gradient(f"{prefix}{name}", profile, height=height))
         shapes.append(f'<path d="{rect(x, 0, 1, height)}" fill="url(#{prefix}{name})"/>')
 
+    def turned_gradient(gradient_id, depth, profile, foot, direction):
+        lip_row = height - 2
+        if depth == 1 and lip_row in own_rows:
+            # The dark arc joins the lip at its tangent, where the lip still has its edge colour.
+            lip_end = inner if direction > 0 else -inner - 1
+            return vertical_gradient(
+                gradient_id,
+                [*profile[: turn + 1], face["lip"][lip_end]],
+                positions=[*range(turn + 1), lip_row],
+                height=height,
+            )
+        return vertical_gradient(gradient_id, [*profile[:turn], *[foot] * (height - turn)], height=height)
+
     def turned(name, depth, profile, foot, end, direction):
         # A filled band keeps the element's bounds on the cell: a stroke's would reach half a pixel above it.
         outer, radius = end + direction * depth, centre - depth
         sweep = int(direction < 0)
-        definitions.append(turned_line_gradient(f"{prefix}{name}", profile, foot))
+        definitions.append(turned_gradient(f"{prefix}{name}", depth, profile, foot, direction))
         shapes.append(
             f'<path d="M{outer} 0V{turn}a{radius} {radius} 0 0 {sweep} {direction * radius} {radius}v-1'
             f'a{radius - 1} {radius - 1} 0 0 {1 - sweep} {-direction * (radius - 1)} {1 - radius}V0Z" '
@@ -590,12 +604,10 @@ def caption_cell(kind, face, width, prefix, *, hot=False):
     left = lines - (kind != "minimize")
     right = width - lines if kind == "close" else width - 1
     inside_lines = face["left"][-1] if kind == "close" else face["right"][0]
-    # No tint over an opaque highlight or lip reaches the colours of its ends: such a row takes the atlas' own.
-    own_rows = {row: name for row, name in ((height - 3, "highlight"), (height - 2, "lip")) if rows[row][1] == 255}
     for row, name in own_rows.items():
         across = [
             face["left"][-1][row],
-            *squeezed(face[name], width - 2 * lines),
+            *squeezed(face[name], int(width) - 2 * lines),
             *(line[row] for line in face["right"][:-1]),
         ]
         ramp = gradient_stops(across, lambda value: paint(*value), offset=lines - 1, total=width)
@@ -603,8 +615,9 @@ def caption_cell(kind, face, width, prefix, *, hot=False):
             f'<linearGradient id="{prefix}{name}" x1="0" y1="0" x2="{width}" y2="0" '
             f'gradientUnits="userSpaceOnUse">{ramp}</linearGradient>'
         )
-        start = centre if kind == "minimize" else lines - 1
-        end = width - centre if kind == "close" else width - 1
+        corner_inset = lines if name == "highlight" else centre
+        start = corner_inset if kind == "minimize" else lines - 1
+        end = width - corner_inset if kind == "close" else width - 1
         shapes.append(f'<path d="{rect(start, row, end - start, 1)}" fill="url(#{prefix}{name})"/>')
     for zone, (top, bottom) in enumerate(zip(CAPTION_GLOSS_ROWS, CAPTION_GLOSS_ROWS[1:], strict=False)):
         tint = None if top in own_rows else zone_tint(face, inside_lines, top, bottom)
@@ -1569,6 +1582,63 @@ def button_width(kind, large):
     return widths["maximize" if kind == "restore" else kind]
 
 
+GLOW_PADDING = 12
+
+
+def exterior_glow(kind, width):
+    """The horizontal spread modulates the falloff above and below the rim."""
+    close = kind == "close"
+    glow = palette.CLOSE_GLOW if close else palette.CAPTION_GLOW
+    reach = 16 if close else 10
+    pad, height = GLOW_PADDING, palette.BUTTON_HEIGHT
+    span, depth = width + 2 * pad, height + 2 * pad
+
+    def gradient(name, colour, length, axis, samples):
+        ramp = "".join(
+            f'<stop offset="{position / length:.6f}" stop-color="{colour}" stop-opacity="{alpha:.4f}"/>'
+            for position, alpha in samples
+        )
+        return f'<linearGradient id="{name}" x2="{int(axis == "x")}" y2="{int(axis == "y")}">{ramp}</linearGradient>'
+
+    # Frame 55 minus frame 0, projected onto the glow colour at the ends and centre of tile rows 22..24.
+    ends = (0.55, 0.44) if close else (0.58, 0.58)
+    horizontal = [
+        (0, 0),
+        (pad - 3, 0.22),
+        (pad + 0.5, ends[0]),
+        (pad + reach / 2, 0.88),
+        (pad + reach, 1),
+        (pad + width - reach, 1),
+        (pad + width - reach / 2, 0.86),
+        (pad + width - 0.5, ends[1]),
+        (span - pad + 3, 0.18),
+        (span, 0),
+    ]
+    peak, decay = (0.66, 0.71) if close else (0.81, 0.75)
+    top = 0.85 if close else 0.94
+    vertical = [
+        (0, 0),
+        (pad - 5.5, top * decay**5),
+        (pad - 1.5, 0.71 if close else 0.91),
+        (pad - 0.5, top),
+        (pad + height - 0.5, top),
+    ]
+    vertical.extend((pad + height + 0.5 + d, peak * decay**d) for d in (0, 1, 2, 4, 7))
+    vertical.append((depth, 0))
+    defs = gradient("spread", "white", span, "x", horizontal) + gradient(
+        "falloff", glow["colour"], depth, "y", vertical
+    )
+    defs += (
+        f'<mask id="spreadMask" maskUnits="userSpaceOnUse" x="0" y="0" width="{span}" height="{depth}">'
+        f'<rect width="{span}" height="{depth}" fill="url(#spread)"/></mask>'
+    )
+    ring = rect(0, 0, span, depth) + rect(pad, pad, width, height)
+    return (
+        defs,
+        f'<path id="hover-glow" d="{ring}" fill-rule="evenodd" fill="url(#falloff)" mask="url(#spreadMask)"/>',
+    )
+
+
 def button_svg(kind, large=False):
     width = button_width(kind, large)
     height = palette.BUTTON_HEIGHT
@@ -1578,7 +1648,15 @@ def button_svg(kind, large=False):
         definitions.append(defs)
         groups.append(f'<g id="{state}-center">{shapes}</g>')
     total = len(AURORAE_STATES) * (width + GAP)
-    return sprite_sheet(total, height, definitions, groups)
+    if large:
+        return sprite_sheet(total, height, definitions, groups)
+    glow, ring = exterior_glow(kind, width)
+    return sprite_sheet(
+        total,
+        2 * (height + GLOW_PADDING),
+        [*definitions, glow],
+        [*groups, f'<g transform="translate(0 {height})">{ring}</g>'],
+    )
 
 
 RC = """[General]

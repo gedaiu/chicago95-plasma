@@ -862,3 +862,22 @@ def test_live_high_density_radio_matches_guest(aero_gtk_home, tmp_path, version)
         sampled = face.resize((20, 20), Image.Resampling.LANCZOS).crop((0, 0, 19, 19)).convert("RGB")
         error = np.abs(np.asarray(sampled, dtype=int) - np.asarray(native, dtype=int)).mean()
         assert error < 19, (label, error)
+
+
+@pytest.mark.parametrize("version", ["3.0", "4.0"])
+def test_hot_close_illuminates_the_three_glass_rows_immediately_below_the_gtk_face(gtk_captures, version):
+    frames = []
+    for index in (0, 1):
+        layer = Image.open(gtk_captures / version / f"{index}.png").convert("RGBA")
+        matte = Image.new("RGBA", layer.size, "#528bb9")
+        matte.alpha_composite(layer)
+        frames.append(np.asarray(matte.convert("RGB"), dtype=int))
+    rest, hot = frames
+    red, green, blue = hot.transpose(2, 0, 1)
+    y, x = np.where((red > 230) & (green > 210) & (blue < 130))
+    column = round(np.median(x[y == y.max()]))
+    glass = slice(y.max() + 3, y.max() + 6)
+    # caption-close.png, frames 0 and 55: the centre of rows 22..24 retains this fraction of the glow.
+    alpha = np.array([0.66, 0.47, 0.33])[:, None]
+    expected = rest[glass, column] * (1 - alpha) + np.array([255, 128, 94]) * alpha
+    assert np.abs(hot[glass, column] - expected).max() <= 6

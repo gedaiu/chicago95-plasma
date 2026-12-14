@@ -1,7 +1,7 @@
 """The resting Luna push button against XP's own: Cancel in the Run dialog, tests/references/themes/winxp/run.png.
 
 Its rim spans x=177..251, y=143..165 of the capture (75x23); the tests below name pixels inside that box, so
-column 0 is x=177 and row 0 is y=143. The same pixels are at 240..314, 422..444 of xpdisplayprop-1x.png.
+column 0 is x=177 and row 0 is y=143. The same pixels are at 239..313, 422..444 of xpdisplayprop-1x.png.
 """
 
 import numpy as np
@@ -97,3 +97,21 @@ def test_push_button_rim_is_the_xp_colour_on_each_side_over_the_window_behind_it
 
     left_over_the_dialog_face = (0xE2, 0xDD, 0xCB)
     assert drawn == [native[0], left_over_the_dialog_face if window == "#ECE9D8" else native[1], *native[2:]]
+
+
+@pytest.mark.parametrize(
+    ("file", "left", "row"),
+    [("themes/winxp/run.png", 177, 153), ("themes/winxp/run.png", 258, 153), ("xpdisplayprop-1x.png", 239, 432)],
+    ids=["Run Cancel", "Run Browse", "Display Properties Cancel"],
+)
+def test_face_at_row_10_goes_from_f5f5f1_to_f4f4f0_then_f3f3ef_efeee8_e9e6e0(cancel, file, left, row):
+    columns = [2, 3, 5, 70, 71, 72]
+    with Image.open(REFERENCES / file) as capture:
+        image = capture.convert("RGB")
+        native = [image.getpixel((left + x, row)) for x in columns]
+
+    assert (
+        [tuple(pixel) for pixel in cancel[10, columns]]
+        == native
+        == [(245, 245, 241), (245, 245, 241), (244, 244, 240), (243, 243, 239), (239, 238, 232), (233, 230, 224)]
+    )
