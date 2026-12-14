@@ -1,7 +1,8 @@
 """The Luna Start menu's 96-DPI layout against the two native captures it shares its programs with.
 
-xpdesktop.png (XP RTM, box (0,93)-(380,570)) and themes/winxp/start-menu.png (XP SP3) agree pixel for pixel on every
-measurement below; the RTM capture is used where the SP3 one underlines its mnemonics.
+xpdesktop.png (XP RTM, box (0,93)-(380,570)) and themes/winxp/start-menu.png (XP SP3) agree pixel for pixel on the
+left column, the header and the footer; the RTM capture is used there where the SP3 one underlines its mnemonics.
+The right column is the SP3 capture's: eleven rows at pitch 30 where RTM has ten at pitch 32.
 """
 
 import importlib.util
@@ -112,15 +113,72 @@ def test_all_programs_arrow_spans_columns_129_to_144_as_in_both_captures(ours, r
     assert [ink_columns(image, box, not_white) for image in (ours, rtm, sp3)] == [(129, 144)] * 3
 
 
-@pytest.mark.parametrize("rows", [(66, 235), (237, 307), (309, 436)], ids=["bold rows", "settings rows", "help rows"])
-def test_right_column_titles_and_submenu_arrow_equal_the_rtm_capture_pixel_for_pixel(ours, rtm, rows):
-    top, bottom = rows
-    assert differing(ours, rtm, (226, top, 372, bottom)) == 0
+SP3_RIGHT_ROWS = {
+    "My Documents": 70,
+    "My Recent Documents": 100,
+    "My Pictures": 130,
+    "My Music": 160,
+    "My Computer": 190,
+    "Control Panel": 228,
+    "Set Program Access and Defaults": 258,
+    "Printers and Faxes": 288,
+    "Help and Support": 326,
+    "Search": 356,
+    "Run...": 386,
+}
+SP3_MNEMONIC_UNDERLINE = 20  # rows below a row's top: the capture underlines its mnemonics there, we draw none
+RIGHT_COLUMN_FILL = (211, 229, 250)
 
 
-def test_right_separator_rows_235_236_307_308_follow_the_rtm_bitmap_within_2_levels(ours, rtm):
-    rows = [235, 236, 307, 308]
-    assert int(np.abs(ours[rows, 191:372].astype(int) - rtm[rows, 191:372].astype(int)).max()) <= 2
+def test_right_column_lists_the_sp3_captures_eleven_rows_from_row_70_at_pitch_30_in_its_three_groups(qt_app):
+    menu = lunamenu.LunaMenu([], [], lambda _item: None, blank_icon, None, None, user_name="Nathan")
+    rows = {row.text: row.rect.top() for row in menu.rows if row.look is lunamenu.RIGHT_LOOK}
+    assert list(rows.items()) == list(SP3_RIGHT_ROWS.items())
+
+
+@pytest.mark.parametrize("top", SP3_RIGHT_ROWS.values(), ids=SP3_RIGHT_ROWS.keys())
+def test_right_column_title_and_submenu_arrow_equal_the_sp3_capture_pixel_for_pixel_off_the_underline_row(
+    ours, sp3, top
+):
+    underline = top + SP3_MNEMONIC_UNDERLINE
+    above, below = (226, top, 372, underline), (226, underline + 1, 372, top + 30)
+    assert differing(ours, sp3, above) + differing(ours, sp3, below) == 0
+
+
+def test_set_program_access_and_defaults_wraps_onto_ink_rows_262_to_272_and_275_to_283_like_the_sp3_capture(ours, sp3):
+    def ink_rows(image):
+        return np.flatnonzero((image[258:288, 226:372] != RIGHT_COLUMN_FILL).any(axis=(1, 2))).tolist()
+
+    assert ink_rows(ours) == ink_rows(sp3) == [*range(4, 15), *range(17, 26)]
+
+
+def test_right_column_icons_are_24_pixels_at_column_198_three_rows_below_each_row_top_like_the_sp3_capture(
+    qt_app, sp3
+):
+    menu = lunamenu.LunaMenu([], [], lambda _item: None, blank_icon, None, None, user_name="Nathan")
+    look = lunamenu.RIGHT_LOOK
+    icons = [
+        (row.rect.left() + look.icon_offset.x(), row.rect.top() + look.icon_offset.y(), look.icon_size.height())
+        for row in menu.rows
+        if row.look is look
+    ]
+    art_filling_its_box = [
+        top for title, top in SP3_RIGHT_ROWS.items() if title not in ("Set Program Access and Defaults", "Run...")
+    ]
+    native_art_rows = [
+        np.flatnonzero((sp3[top : top + 30, 192:225] != RIGHT_COLUMN_FILL).any(axis=(1, 2)))[[0, -1]].tolist()
+        for top in art_filling_its_box
+    ]
+    assert (icons, native_art_rows) == ([(198, top + 3, 24) for top in SP3_RIGHT_ROWS.values()], [[3, 26]] * 9)
+
+
+def test_right_separator_rows_225_226_323_324_follow_the_sp3_bitmap_within_2_levels(ours, sp3):
+    rows = [225, 226, 323, 324]
+    assert int(np.abs(ours[rows, 191:372].astype(int) - sp3[rows, 191:372].astype(int)).max()) <= 2
+
+
+def test_right_column_is_plain_d3e5fa_from_row_416_to_435_below_run_like_the_sp3_capture(ours, sp3):
+    assert differing(ours, sp3, (192, 416, 372, 436)) == 0
 
 
 def test_footer_titles_are_plain_white_ink_at_the_rtm_captures_pixels(ours, rtm):

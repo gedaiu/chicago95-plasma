@@ -1,18 +1,30 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 416 136" preserveAspectRatio="none">
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 312 110" preserveAspectRatio="none">
   <defs>
     <linearGradient id="panel-base">
-      <stop stop-color="#5a7dde"/>
-      <stop offset="1" stop-color="#5b80e1"/>
+      <stop stop-color="#5a7cde"/>
+      <stop offset=".063" stop-color="#5c80df"/>
+      <stop offset=".1542" stop-color="#6688e2"/>
+      <stop offset=".3177" stop-color="#7798ea"/>
+      <stop offset=".4547" stop-color="#85a7f1"/>
+      <stop offset=".5723" stop-color="#8eaff5"/>
+      <stop offset=".6819" stop-color="#87a9f2"/>
+      <stop offset=".7985" stop-color="#7b9ded"/>
+      <stop offset=".9087" stop-color="#6f91e7"/>
+      <stop offset="1" stop-color="#6689e2"/>
     </linearGradient>
     <radialGradient id="panel-glow" gradientUnits="userSpaceOnUse" cx="0" cy="0" r="1"
-        gradientTransform="translate(242 49) scale(211 302)">
-      <stop stop-color="#9ebbfb"/>
-      <stop offset=".25" stop-color="#9ebbfb" stop-opacity=".8"/>
-      <stop offset=".5" stop-color="#9ebbfb" stop-opacity=".55"/>
-      <stop offset=".75" stop-color="#9ebbfb" stop-opacity=".28"/>
-      <stop offset="1" stop-color="#9ebbfb" stop-opacity="0"/>
+        gradientTransform="translate(189.95 39.2) scale(137.85 106.94)">
+      <stop stop-color="#fff" stop-opacity=".1356"/>
+      <stop offset="1" stop-color="#fff" stop-opacity="0"/>
+    </radialGradient>
+    <radialGradient id="panel-shade" gradientUnits="userSpaceOnUse" cx="0" cy="0" r="1"
+        gradientTransform="translate(176.43 111.1) scale(100.87 39.94)">
+      <stop stop-color="#039" stop-opacity=".0341"/>
+      <stop offset="1" stop-color="#039" stop-opacity="0"/>
     </radialGradient>
   </defs>
-  <rect width="416" height="136" fill="url(#panel-base)"/>
-  <rect width="416" height="136" fill="url(#panel-glow)"/>
+  <rect width="312" height="110" fill="url(#panel-base)"/>
+  <rect width="312" height="110" fill="url(#panel-glow)"/>
+  <rect width="312" height="110" fill="url(#panel-shade)"/>
+  <rect y="109" width="312" height="1" fill="#039" fill-opacity=".025"/>
 </svg>

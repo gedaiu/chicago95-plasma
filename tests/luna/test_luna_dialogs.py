@@ -346,11 +346,28 @@ def test_preview_compares_dialogs_with_references(qt_app):
     assert sheet.size == (1256, 800)
 
 
-@pytest.mark.parametrize("dialog_name", ["turn_off", "log_off"])
+def test_turn_off_cancel_rim_runs_up_to_its_corners_like_the_xp_capture(turn_off):
+    # tests/references/xpshutdowndialog.png, Cancel's rim at 243..302, 168..187: the pixels beside its four
+    # corners are #0D3994 at 244,168 and 301,168, #2E58AB at 244,187 and #A1B4D9 at 301,187, not the band's blue.
+    ours, native = qimage_to_pil(luna_dialogs.grab_image(turn_off)).convert("RGB"), reference("xpshutdowndialog.png")
+    beside_corners = [(244, 168), (301, 168), (244, 187), (301, 187)]
+
+    assert [native.getpixel(point) for point in beside_corners] == [
+        (0x0D, 0x39, 0x94),
+        (0x0D, 0x39, 0x94),
+        (0x2E, 0x58, 0xAB),
+        (0xA1, 0xB4, 0xD9),
+    ]
+    assert [
+        max(abs(a - b) for a, b in zip(ours.getpixel(point), native.getpixel(point), strict=True))
+        for point in beside_corners
+    ] == pytest.approx([0, 0, 0, 0], abs=24)
+
+
 @pytest.mark.parametrize("state", ["normal", "hover", "focus", "pressed", "disabled"])
 @pytest.mark.parametrize("scale", [1, 1.5, 2])
-def test_cancel_rounded_corners_leave_blue_background(request, dialog_name, state, scale):
-    dialog = request.getfixturevalue(dialog_name)
+def test_log_off_cancel_rounded_corners_leave_blue_background(log_off, state, scale):
+    dialog = log_off
     button = dialog.cancel_button
     button.setEnabled(state != "disabled")
     button.setAttribute(Qt.WA_UnderMouse, state in ("hover", "pressed"))

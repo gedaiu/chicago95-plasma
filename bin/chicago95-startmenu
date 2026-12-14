@@ -1096,6 +1096,7 @@ def luna_commands():
         "my_pictures": ["xdg-open", user_directory(QStandardPaths.PicturesLocation)],
         "my_music": ["xdg-open", user_directory(QStandardPaths.MusicLocation)],
         "printers": ["kcmshell6", "kcm_printer_manager"],
+        "defaults": ["kcmshell6", "kcm_componentchooser"],
     }
 
 

@@ -69,8 +69,6 @@ LABEL_BASELINE = 130
 POWER_LABEL_BASELINE = 131
 # Setup's 96 DPI strike of XP's MS Sans Serif: the chooser's Cancel is set in MS Shell Dlg, not Tahoma.
 SHELL_DIALOG_STRIKE = "Chicago95 Windows XP MS Sans Serif"
-# The stock button's outer ring over the blue band (tests/references/xpshutdowndialog.png, x=243..302 y=168..187).
-POWER_CANCEL_HALO = {"top": "#133D92", "left": "#113C94", "right": "#375FAF", "bottom": "#9DB1D8"}
 CANCEL_RECT = QRect(243, 168, 60, 20)
 LARGE_POWER_SIZE = (334, 197)
 LARGE_POWER_ICON_RECTS = (QRect(58, 79, 35, 32), QRect(149, 79, 35, 32), QRect(240, 79, 35, 32))
@@ -301,7 +299,7 @@ def paint_power_cancel(painter, option):
     face = QStyleOptionButton(option)
     if not option.state & QStyle.State_HasFocus:
         face.features &= ~QStyleOptionButton.DefaultButton
-    paint_push_button(painter, face, POWER_CANCEL_HALO)
+    paint_push_button(painter, face)
 
 
 def paint_power_cancel_label(painter, option):

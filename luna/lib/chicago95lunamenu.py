@@ -28,10 +28,11 @@ inside that box (xpstartmenu.png is a 282px downscale and is not used for pixels
                     a title wider than its row wraps to two lines, baselines 17px and 30px below the top
   All Programs      row 402..435, text x=46 on baseline 21px below the top, green arrow 16x24 at (129,407), 11px
                     after the title's advance
-  right rows        24px icon at x=198, text x=226, pitch 32, tops 70, 102, 134, 166, 198 (bold #0A246A),
-                    238, 270 (regular), 310, 342, 374 (regular); baseline 20px below the top
-  right separators  rows 235 (#81B6FF at the centre, x 219..352) and 236 (#EDEDED), and 307 and 308
-  submenu arrow     4x7 triangle over x 365..368, rows 114..120 in My Recent Documents
+  right rows        the SP3 capture's eleven: 24px icon at x=198 3px below the row top, text x=226, pitch 30, tops
+                    70, 100, 130, 160, 190 (bold #0A246A), 228, 258, 288 (regular), 326, 356, 386 (regular);
+                    baseline 19px below the top, a wrapped title's baselines 13px and 26px below it
+  right separators  rows 225 (#81B6FF at the centre, x 219..352) and 226 (#EDEDED), and 323 and 324
+  submenu arrow     4x7 triangle over x 365..368, rows 111..117 in My Recent Documents
   footer buttons    24px icons at y=444; Log Off icon x=176 and text x=204, Turn Off Computer icon x=251 and
                     text x=279, its advance ending before x=370, 11px between a title's advance and the next icon,
                     plain white text on a baseline 16px below the icon top
@@ -114,7 +115,7 @@ HEIGHT = BODY_TOP + LEFT_COLUMN.height() + FOOTER_HEIGHT
 FOOTER_TOP = HEIGHT - FOOTER_HEIGHT
 
 ROW_PITCH_LEFT = 40
-ROW_PITCH_RIGHT = 32
+ROW_PITCH_RIGHT = 30
 MOST_USED_SLOTS = 6
 PINNED_TOP = 70
 MOST_USED_TOP = 159
@@ -123,14 +124,13 @@ ALL_PROGRAMS_RECT = QRect(2, 402, 188, 34)
 ALL_PROGRAMS_POPUP_X = 130
 ALL_PROGRAMS_ARROW_GAP = 11
 SUBMENU_HOVER_MS = 800  # measured on XP SP3 for All Programs and My Recent Documents
-RIGHT_ROW_TOPS = [70, 102, 134, 166, 198, 238, 270, 310, 342, 374]
+RIGHT_ROW_TOPS = [70, 100, 130, 160, 190, 228, 258, 288, 326, 356, 386]
 RIGHT_BOLD_ROWS = 5
-RIGHT_SEPARATOR_ROWS = (235, 307)
+RIGHT_SEPARATOR_ROWS = (225, 323)
 FOOTER_ICON_TOP = 444
 FOOTER_TEXT_END = 370
 FOOTER_BUTTON_GAP = 11
 TEXT_MARGIN = 4
-WRAPPED_BASELINES = (17, 30)
 
 OUTER_EDGE = QColor("#1854C2")
 FOOTER_LINE = QColor("#1865CD")
@@ -359,6 +359,7 @@ RIGHT_ITEMS = [
     ("My Music", "folder-music", "my_music"),
     ("My Computer", "computer", "my_computer"),
     ("Control Panel", "preferences-system", "control_panel"),
+    ("Set Program Access and Defaults", "preferences-desktop-default-applications", "defaults"),
     ("Printers and Faxes", "printer", "printers"),
     ("Help and Support", "help-contents", "help"),
     ("Search", "system-search", "search"),
@@ -395,12 +396,13 @@ class RowLook:
     subtitle_baseline: int
     colour: QColor
     highlights: bool = True
+    wrapped_baselines: tuple[int, ...] = ()
 
 
-LEFT_LOOK = RowLook(QSize(32, 32), QPoint(8, 4), 44, 23, 31, LEFT_TEXT)
+LEFT_LOOK = RowLook(QSize(32, 32), QPoint(8, 4), 44, 23, 31, LEFT_TEXT, wrapped_baselines=(17, 30))
 PINNED_LOOK = RowLook(QSize(32, 32), QPoint(8, 4), 44, 18, 31, LEFT_TEXT)
 ALL_PROGRAMS_LOOK = RowLook(QSize(16, 24), QPoint(0, 5), 44, 21, 21, LEFT_TEXT)
-RIGHT_LOOK = RowLook(QSize(24, 24), QPoint(6, 4), 34, 20, 20, RIGHT_TEXT)
+RIGHT_LOOK = RowLook(QSize(24, 24), QPoint(6, 3), 34, 19, 19, RIGHT_TEXT, wrapped_baselines=(13, 26))
 FOOTER_LOOK = RowLook(QSize(24, 24), QPoint(0, 0), 28, 16, 16, WHITE, highlights=False)
 
 
@@ -729,7 +731,7 @@ def paint_submenu_arrow(painter, row, colour):
     left = row.rect.right() - 7
     painter.setPen(Qt.NoPen)
     painter.setBrush(colour)
-    middle = row.rect.top() + 16
+    middle = row.rect.top() + 15
     tip = QPointF(left + 4, middle - 0.5)
     painter.drawPolygon(QPolygonF([QPointF(left, middle - 4), tip, QPointF(left, middle + 3)]))
 
@@ -762,9 +764,10 @@ def wrapped_title(text, metrics, room):
 
 
 def row_lines(row, metrics, room):
-    """(baseline, text) of each line of the title: a most used title wider than its row wraps to two lines."""
-    if row.look is LEFT_LOOK and " " in row.text and metrics.horizontalAdvance(row.text) > room:
-        return list(zip(WRAPPED_BASELINES, wrapped_title(row.text, metrics, room), strict=True))
+    """(baseline, text) of each line of the title: where the look wraps, a title wider than its row takes two."""
+    wraps = row.look.wrapped_baselines and " " in row.text and metrics.horizontalAdvance(row.text) > room
+    if wraps:
+        return list(zip(row.look.wrapped_baselines, wrapped_title(row.text, metrics, room), strict=True))
     return [(row.look.baseline, row_title(row, metrics, room))]
 
 

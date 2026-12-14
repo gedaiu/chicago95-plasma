@@ -179,29 +179,29 @@ def test_push_button_has_blue_border_white_top_and_soft_corner(qt_app, style):
     assert "#003C74" not in (hex_at(image, 0, 0), hex_at(image, 1, 1))
 
 
-def test_push_button_halo_follows_the_rounded_corner_instead_of_squaring_it(style):
-    # The halo above a button is #E0DCC9 at 244,422 of xpdisplayprop-1x.png, the one beside it #E1DDCA at 239,426.
+def lightness(image, x, y):
+    return image.pixelColor(x, y).lightness()
+
+
+def test_push_button_halo_fades_into_the_window_at_its_top_left_corner(style):
+    # Cancel's rim in xpdisplayprop-1x.png starts at 239,422: #E0DCC9 above the button (244,422), #E2DECB beside
+    # it (239,427..439; ours is one green level short, see test_luna_push_button_bevel.py), and towards the corner
+    # #E4DFCE at 240,422 then #E9E7D5 at 239,422, short of the window's #ECE9D8.
     image = paint_button_option(style, QStyle.State_None)
 
-    assert [hex_at(image, x, y) for x, y in ((0, 0), (1, 0), (0, 1), (5, 0), (0, 11))] == [
-        WINDOW_FACE,
-        WINDOW_FACE,
-        WINDOW_FACE,
-        "#E0DCC9",
-        "#E1DDCA",
-    ]
+    assert [hex_at(image, 5, 0), hex_at(image, 0, 11)] == ["#E0DCC9", "#E2DDCB"]
+    assert (
+        lightness(image, 5, 0) < lightness(image, 1, 0) < lightness(image, 0, 0) < QColor(WINDOW_FACE).lightness()
+    )
 
 
-def test_push_button_halo_at_one_and_a_half_scale_leaves_the_corner_to_the_window(style):
+def test_push_button_halo_at_one_and_a_half_scale_keeps_its_one_pixel_line_and_fading_corner(style):
     image = default_button_at_scale(style, 1.5)
 
-    assert [hex_at(image, x, y) for x, y in ((0, 0), (1, 0), (2, 0), (0, 2), (8, 0))] == [
-        WINDOW_FACE,
-        WINDOW_FACE,
-        WINDOW_FACE,
-        WINDOW_FACE,
-        "#E0DCC9",
-    ]
+    assert [hex_at(image, 8, 0), hex_at(image, 8, 1)] == ["#E0DCC9", "#003C74"]
+    assert (
+        lightness(image, 8, 0) < lightness(image, 1, 0) < lightness(image, 0, 0) < QColor(WINDOW_FACE).lightness()
+    )
 
 
 def test_push_button_hover_shows_orange_ring_inside_border(style):

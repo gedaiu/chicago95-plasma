@@ -64,19 +64,31 @@ BUTTON_GRADIENT = [
     "#F4F4F0", "#F3F3EF", "#F3F3EE", "#F2F2ED", "#F1F1ED", "#F1F1EC", "#F0F0EB", "#F0F0EA",
 ]  # fmt: skip
 BUTTON_BOTTOM_ROWS = ["#ECEBE6", "#E2DFD6", "#D6D0C5"]
-BUTTON_HALO = {"top": "#E0DCC9", "left": "#E2DECB", "right": "#F0EEE0", "bottom": "#F8F7F0"}
-# The rim turns from one side's colour into the next along the diagonal through each corner pixel, from so
-# many pixels before it to so many after (tests/references/themes/winxp/run.png, Cancel at 177..251, 143..165,
-# and tests/references/xpshutdowndialog.png, Cancel at 243..302, 168..187).
-BUTTON_HALO_RADII = {"top left": 2, "top right": 1, "bottom left": 1, "bottom right": 1.5}
-BUTTON_HALO_TURN_SPANS = {"top left": (1, 1), "top right": (4, 6), "bottom left": (4, 5), "bottom right": (4.5, -0.5)}
-HALO_EASED_TURN = ((0, 0), (0.25, 0.1), (0.75, 0.9), (1, 1))
-HALO_EVEN_TURN = ((0, 0), (1, 1))
+# The rim is translucent: a dark sand on the top and left, white on the right and bottom, so it holds over the
+# dialog face (tests/references/themes/winxp/run.png, Cancel at 177..251, 143..165), the tab page
+# (xpdisplayprop-1x.png, Apply at 202..290, 381..403) and the Turn Off band (xpshutdowndialog.png, Cancel at
+# 243..302, 168..187).
+BUTTON_HALO = {
+    "top": (147, 132, 101, 33),
+    "left": (150, 132, 106, 29),
+    "right": (255, 255, 255, 55),
+    "bottom": (255, 255, 255, 157),
+}
+BUTTON_HALO_RADII = {"top left": 2, "top right": 1.5, "bottom left": 1.5, "bottom right": 1.5}
+# How the rim turns each corner, along the diagonal through the corner pixel: (pixels past the corner, side,
+# share of that side's opacity). The dark sides fade out and the light ones in; they never mix.
 BUTTON_HALO_TURNS = {
-    "top left": HALO_EVEN_TURN,
-    "top right": HALO_EASED_TURN,
-    "bottom left": HALO_EASED_TURN,
-    "bottom right": HALO_EVEN_TURN,
+    "top left": ((-0.5, "top", 1), (0.5, "left", 1)),
+    "top right": ((-4, "top", 1), (-2, "top", 0.9), (2.7, "top", 0), (4, "right", 0.8), (5.5, "right", 1)),
+    "bottom left": (
+        (-4, "left", 1),
+        (-2, "left", 0.7),
+        (-0.5, "left", 0),
+        (2, "bottom", 0.62),
+        (3, "bottom", 0.86),
+        (5, "bottom", 1),
+    ),
+    "bottom right": ((-4.5, "right", 1), (0.5, "bottom", 1)),
 }
 # The face's own bevel: the right edge multiplies the face darker, easing in over three columns and fading
 # in under the top corner; the left two columns carry a faint white.
@@ -420,39 +432,28 @@ BUTTON_FACES = {
 }
 
 
-def paint_button_halo(painter, rect, line, colours=None):
-    """The soft rim under the button, lit from the top left: one colour a side, turning into the next round
-    each corner."""
-    colours = BUTTON_HALO if colours is None else colours
+def paint_button_halo(painter, rect, line):
+    """The soft rim under the button, lit from the top left: one translucent colour a side, turning into the
+    next round each corner."""
     half = line / 2
     left, top, right, bottom = rect.left(), rect.top(), rect.right() + 1, rect.bottom() + 1
     across, down = rect.width() // 2, rect.height() // 2
+    wide, high = rect.width() - across, rect.height() - down
     corners = {
-        "top left": (QPointF(left + half, top + half), QRect(left, top, across, down), -1, "top", "left"),
-        "top right": (QPointF(right - half, top + half), QRect(left + across, top, rect.width() - across, down), 1, "top", "right"),
-        "bottom left": (
-            QPointF(left + half, bottom - half),
-            QRect(left, top + down, across, rect.height() - down),
-            1,
-            "left",
-            "bottom",
-        ),
-        "bottom right": (
-            QPointF(right - half, bottom - half),
-            QRect(left + across, top + down, rect.width() - across, rect.height() - down),
-            -1,
-            "right",
-            "bottom",
-        ),
+        "top left": (QPointF(left + half, top + half), QRect(left, top, across, down), -1),
+        "top right": (QPointF(right - half, top + half), QRect(left + across, top, wide, down), 1),
+        "bottom left": (QPointF(left + half, bottom - half), QRect(left, top + down, across, high), 1),
+        "bottom right": (QPointF(right - half, bottom - half), QRect(left + across, top + down, wide, high), -1),
     }
-    for name, (middle, quarter, sideways, first, last) in corners.items():
-        before, after = (length * line for length in BUTTON_HALO_TURN_SPANS[name])
+    for name, (middle, quarter, sideways) in corners.items():
+        stops = BUTTON_HALO_TURNS[name]
+        first, last = stops[0][0], stops[-1][0]
         turn = QLinearGradient(
-            middle + QPointF(-sideways * before / 2, -before / 2), middle + QPointF(sideways * after / 2, after / 2)
+            middle + QPointF(sideways * first, first) * half, middle + QPointF(sideways * last, last) * half
         )
-        start, end = QColor(colours[first]).getRgb()[:3], QColor(colours[last]).getRgb()[:3]
-        for position, share in BUTTON_HALO_TURNS[name]:
-            turn.setColorAt(position, QColor(*(round(a + (b - a) * share) for a, b in zip(start, end, strict=True))))
+        for past, side, share in stops:
+            red, green, blue, alpha = BUTTON_HALO[side]
+            turn.setColorAt((past - first) / (last - first), QColor(red, green, blue, round(alpha * share)))
         painter.save()
         painter.setRenderHint(QPainter.Antialiasing)
         painter.setClipRect(quarter, Qt.IntersectClip)
@@ -467,7 +468,7 @@ def button_120_renderer(width, height, state):
     return QSvgRenderer(button_120_svg(width, height, state, device_bevel=True).encode())
 
 
-def paint_push_button(painter, option, halo=None):
+def paint_push_button(painter, option):
     state = button_state(option)
     if 1.23 <= painter.device().devicePixelRatioF() <= 1.27:
         from chicago95ui import begin_device_pixel_paint
@@ -484,11 +485,14 @@ def paint_push_button(painter, option, halo=None):
     line, ring, radius = max(1, int(scale)), round(2 * scale), BUTTON_RADIUS * scale
     body = rect.adjusted(line, line, -line, -line)
     if state != "disabled":
-        paint_button_halo(painter, rect, line, halo)
+        paint_button_halo(painter, rect, line)
+    painter.save()
     painter.setClipPath(rounded_path(body, radius, line), Qt.IntersectClip)
     BUTTON_FACES[state](painter, body.adjusted(line, line, -line, -line), ring)
-    painter.setClipping(False)
+    painter.restore()
     border = BUTTON_BORDER_DISABLED if state == "disabled" else BUTTON_BORDER
+    # The antialiased stroke otherwise leaves a trace of the border on the rim beside it at some widths.
+    painter.setClipRect(body, Qt.IntersectClip)
     stroke_rounded(painter, body, radius, border, line)
     painter.restore()
 
