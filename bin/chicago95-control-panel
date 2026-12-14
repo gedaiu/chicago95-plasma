@@ -816,6 +816,7 @@ def paint_xp_classic_explorer_bands(painter, width, rows):
     painter.fillRect(logo_left, menu[0] + menu[1], 1, 1, white)
     paint_logo_box(painter, QRect(logo_left, menu[0], XP_LOGO_BOX_DEVICE_WIDTH, menu[1]))
 
+
 PAGE_TABS = {
     "Booting Screen": ("Boot Screen",),
     "Display": ("Background", "Screen Saver", "Appearance", "Effects", "Settings"),
@@ -7227,9 +7228,8 @@ class ControlPanel(QMainWindow):
 
     def build_web_view(self):
         frame = QFrame()
-        if not self.xp_device_grid:
-            frame.setFrameStyle(QFrame.StyledPanel | QFrame.Sunken)
-            frame.setLineWidth(2)
+        frame.setFrameStyle(QFrame.StyledPanel | QFrame.Sunken)
+        frame.setLineWidth(2)
         self.icon_view.setFrameShape(QFrame.NoFrame)
         self.sidebar = (
             XPTaskPane(self.actions, luna=self.xp_luna)

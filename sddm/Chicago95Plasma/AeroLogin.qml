@@ -79,6 +79,7 @@ Rectangle {
         property string sprite: "switch-user-button"
         property string glyph
         property int labelSize: page.largeText ? 16 : 12
+        property int labelRise: 0
         hoverEnabled: true
         background: Image {
             source: page.art(control.sprite + (control.down && control.sprite !== "access-button" ? "-active" : control.hovered || control.activeFocus ? "-hover" : "") + ".svg")
@@ -92,6 +93,7 @@ Rectangle {
             Text {
                 id: buttonLabel
                 anchors.centerIn: parent
+                anchors.verticalCenterOffset: -control.labelRise
                 text: control.text
                 color: "white"
                 font.family: page.uiFamily
@@ -402,6 +404,8 @@ Rectangle {
         y: Math.min(476 + Math.round((page.height - 600) * 184 / 360), page.height - height - 90)
         width: Math.max(93, contentItem.implicitWidth + 20)
         height: page.largeText ? 34 : 28
+        labelSize: page.largeText ? 16 : 15
+        labelRise: 1
         visible: page.rejected
         text: qsTr("OK")
         background: Image {

@@ -175,7 +175,8 @@ class XpExplorerHeader(QWidget):
         self.bands = dict(zip((rows.menu, rows.toolbar, rows.address), (menu_bar, toolbar, address_row), strict=True))
         for band in self.bands.values():
             band.setParent(self)
-        self.setFixedHeight(floor(rows.height / self.devicePixelRatioF() + 0.5))
+        # One more logical row than the bands need: the framed pane's icons were fitted to native rows below it.
+        self.setFixedHeight(floor(rows.height / self.devicePixelRatioF() + 0.5) + 1)
 
     def resizeEvent(self, _event):
         scale = self.devicePixelRatioF()

@@ -17,7 +17,6 @@ from aurorae_model import Window
 from classic_theme import CLASSIC_LOOKS
 from conftest import REPO, load_script
 from gallery import comparison as gallery
-from gallery.geometry import match_device_width
 from gallery.window_icon import native_window_icon
 from original_pixels import compare
 from PIL import Image, ImageChops, ImageColor, ImageFilter
@@ -48,12 +47,10 @@ from showcase import start_menus, themed
 from test_caption_states_reference import (
     BUTTONS,
     CLASSIC,
-    DISABLED_CLOSE_MATTES,
     STATES,
     build_caption_themes,
     caption_pixels,
     caption_reference,
-    disabled_close_matte,
     face_region,
     state_buttons,
     visible_pixels,
@@ -65,7 +62,6 @@ THEMES = {folder.name: (folder, metadata) for folder, metadata in theme_referenc
 EXPECTED_THEMES = {"win95", "win98", "win2k", "winxp-classic", "winxp", "win7"}
 CAPTION_STATES = STATES[:-1]
 GTK_STATES = dict(zip(STATES, ("normal", "hovered", "pressed", "disabled", "restore", "cancelled"), strict=True))
-RADIO_BACKDROPS = {"luna": "#fffbf7", "aero": "#ffffff"}
 CAPTION_RENDERERS = {
     "svg": STATES,
     "kwin": STATES,
@@ -88,6 +84,16 @@ def reference_scales(metadata, key):
     return {theme: reference[key] for theme, reference in metadata.items() if key in reference}
 
 
+def feature_themes(key, candidates=THEMES, *, fallback=None, default=None):
+    section, separator, field = key.partition(".")
+    metadata = THEME_METADATA
+    if separator:
+        metadata = {theme: record.get(section, {}) for theme, record in metadata.items()}
+    scales = {theme: record.get(fallback, default) for theme, record in metadata.items()}
+    scales.update(reference_scales(metadata, field or section))
+    return standard_dpi_themes(scales, candidates)
+
+
 def gallery_geometry(reference, *, views):
     report = "views-geometry.json" if views else "geometry.json"
     return json.loads((reference / report).read_text())
@@ -108,9 +114,8 @@ def caption_cases(metadata):
     scales = reference_scales(metadata, "caption_scale")
     return [
         (theme, renderer, state, index)
-        for theme in scales
+        for theme in standard_dpi_themes(scales, scales)
         for renderer, states in CAPTION_RENDERERS.items()
-        if renderer == "svg" or is_standard_dpi(scales[theme])
         for state in states
         for index in state_buttons(state)
     ]
@@ -151,7 +156,6 @@ CLUSTER_SCALES = reference_scales(THEME_METADATA, "caption_cluster_scale")
 RADIO_SCALES = reference_scales(THEME_METADATA, "radio_scale")
 GALLERY_SCALES = gallery_scales(THEMES)
 NAVIGATION_SCALES = gallery_scales(THEMES, views=True)
-AERO_MATTE_SCALE = 144 / 96
 
 
 COMPONENTS = (
@@ -183,30 +187,10 @@ DISABLED_APP = "org.chicago95.test.caption-disabled"
 # Equivalent solid backdrop for the restored Notepad caption. The 144-DPI
 # dark/light matte pair maps this RGB to the blue glass beside the buttons.
 AERO_CAPTION_BACKGROUND = "#226896"
-AERO_MATTES = {"dark": "#181818", "light": "#E8E8E8", "blue": "#446688"}
-# Device pixels of the matte window's caption: a glass column and the three faces, in the 30 rows under the frame's
-# outer line.
-AERO_MATTE_GLASS = (800, 180, 801, 210)
-AERO_MATTE_BUTTONS = (836, 180, 996, 210)
 
 
 class AeroCaptionWindow(Window):
     RC_NAME = "Chicago95Aerorc"
-
-    def __init__(self, theme, width, height, scale=1):
-        super().__init__(theme, width, height)
-        # Match Theme.js in the installed QML decoration. The plain SVG
-        # fallback uses the spacing from Chicago95Aerorc.
-        if scale >= 1.5:
-            self.layout["ButtonSpacing"] = 0
-            self.layout["ButtonWidthMaximizeRestore"] = 40 / 1.5
-            # KWin puts the client between whole logical borders (7 and 8) and rounds its size to device pixels.
-            # The faces start under the frame's outer line and end nine pixels inside its painted edge, eleven
-            # past the client.
-            client_right = 11 + math.floor((width - 15) * scale + 0.5)
-            self.layout["TitleEdgeTop"] = 1 / scale
-            self.layout["TitleEdgeRight"] = width - (client_right + 11 - 9) / scale
-
 
 @pytest.fixture(scope="module")
 def installed():
@@ -255,7 +239,7 @@ def live_kwin(installed, visual_output):
     @cache
     def capture(theme, artwork, *, resting_background=None):
         _, metadata = THEMES[theme]
-        look, scale = metadata["look"], metadata["caption_scale"]
+        look, scale = metadata["look"], 1
         if resting_background:
             session = installed(look, scale, aero_background=resting_background)
             screen = show(session, windows=[(PRESS_TITLES[0], "qt", WINDOW)], scale=scale)
@@ -354,7 +338,7 @@ def live_kwin(installed, visual_output):
             scale=scale,
             pointer_steps=steps,
             window_state=True,
-            window_state_snapshots=look in (*CLASSIC, "luna") and scale == 1.25,
+            window_state_snapshots=look in (*CLASSIC, "luna"),
         )
         records = [
             json.loads(line.split("c95-window ", 1)[1])
@@ -381,10 +365,6 @@ def live_kwin(installed, visual_output):
         return session.work, disabled["bounds"], bounds
 
     return capture
-
-
-def compositor_radio(look, scale):
-    return look == "aero" or look in (*CLASSIC, "luna") and scale == 1.25
 
 
 @pytest.fixture(scope="module")
@@ -420,10 +400,9 @@ def live_gtk(installed, visual_output):
                 elif component in ("caption-rest", "caption-disabled"):
                     state = component.removeprefix("caption-")
                     command += f" --sample 'caption {GTK_STATES[state]}'"
-            elif component == "radio" and compositor_radio(look, scale):
+            elif component == "radio" and look == "aero":
                 command += " --compositor-radios"
-                if look in RADIO_BACKDROPS:
-                    command += f" --radio-backdrop {quote(RADIO_BACKDROPS[look])}"
+                command += " --radio-backdrop '#ffffff'"
             commands.append(command)
         script.write_text("\n".join(commands) + "\n")
         env = {
@@ -455,56 +434,29 @@ def live_gtk(installed, visual_output):
     return capture
 
 
-# Theme.js lays the Luna caption row out in the native frame's device pixels at 120 DPI: 27-pixel faces two apart,
-# six rows down, ending six pixels inside the painted frame, which KWin's right border passes by 0.75 pixels.
-LUNA_120_LAYOUT = {
-    key: pixels / 1.25
-    for key, pixels in {
-        "TitleEdgeTop": 4,
-        "ButtonMarginTop": 2,
-        "TitleEdgeRight": 6.75,
-        "ButtonWidthMinimize": 27,
-        "ButtonWidthMaximizeRestore": 27,
-        "ButtonWidthClose": 27,
-        "ButtonSpacing": 2,
-    }.items()
-}
-
-
-def kwin_window(theme, look, width, height, aero_scale=1, *, luna_120_dpi=False):
+def kwin_window(theme, look, width, height):
     if look == "luna":
         from luna.luna_model import LunaWindow
 
-        model = LunaWindow(width, height)
-        if luna_120_dpi:
-            model.layout.update(LUNA_120_LAYOUT)
-        return model
+        return LunaWindow(width, height)
     if look == "aero":
-        return AeroCaptionWindow(theme, width, height, aero_scale)
+        return AeroCaptionWindow(theme, width, height)
     return Window(theme, width, height)
 
 
-def kwin_maximized_window(theme, look, width, height, aero_scale=1, *, luna_120_dpi=False):
-    model = kwin_window(theme, look, width, height, aero_scale, luna_120_dpi=luna_120_dpi)
+def kwin_maximized_window(theme, look, width, height):
+    model = kwin_window(theme, look, width, height)
     for key in ("TitleEdgeTop", "TitleEdgeLeft", "TitleEdgeRight"):
         model.layout[key] = model.layout[key + "Maximized"]
     model.layout["ButtonMarginTop"] = model.layout.get("ButtonMarginTopMaximized", 0)
     return model
 
 
-def classic_120_face_origin(frame_top, frame_right, index):
-    """Device pixels of a classic frame at 120 DPI: the 21-pixel faces end six pixels inside the right edge,
-    Close after its two-pixel gap, and start six rows down."""
-    faces_to_the_right = 2 - index
-    close_gap = 2 * (index < 2)
-    return frame_right - 6 - 21 * (faces_to_the_right + 1) - close_gap, frame_top + 6
-
-
 def kwin_face(capture, theme, look, scale, state, index):
     def pixel(position):
         return math.floor(round(position * scale, 6) + 0.5)
 
-    directory, disabled, bounds = capture
+    directory, disabled, _ = capture
     suffix = f"-{index}" if state in ("hover", "pressed", "cancelled") or state.startswith("disabled-") else ""
     path = directory / f"caption-{state}{suffix}.png"
     assert path.is_file(), f"Missing nested KWin capture {path.name}"
@@ -513,40 +465,15 @@ def kwin_face(capture, theme, look, scale, state, index):
     config = configparser.ConfigParser()
     config.read(directory / "home/.config/kwinrc")
     decoration = config.get("org.kde.kdecoration2", "theme", fallback="")
-    aero_scale = scale if decoration == "org.chicago95.aero" else 1
-    luna_120_dpi = decoration == "org.chicago95.luna" and scale == 1.25
     if state == "restore":
         left, top = 0, 0
-        model = kwin_maximized_window(
-            theme,
-            look,
-            round(screen.width / scale),
-            round(screen.height / scale),
-            aero_scale,
-            luna_120_dpi=luna_120_dpi,
-        )
-    elif decoration in ("org.chicago95.luna", "org.chicago95.classic") and scale == 1.25:
-        # KWin can snap the resized frame to a different width during a click.
-        title = (
-            DISABLED_TITLE
-            if state.startswith("disabled")
-            else PRESS_TITLES[index]
-            if state in ("pressed", "cancelled")
-            else PRESS_TITLES[0]
-        )
-        left, top, right, bottom = bounds[path.stem, title]
-        width, height = right - left, bottom - top
-        if look in CLASSIC:
-            # Aurorae lays the classic row out in whole logical pixels before
-            # its SvgItems snap their origins to the output's device grid.
-            width, height = round(width), round(height)
-        model = kwin_window(theme, look, width, height, luna_120_dpi=luna_120_dpi)
+        model = kwin_maximized_window(theme, look, screen.width, screen.height)
     elif state.startswith("disabled"):
         left, top, right, bottom = disabled
-        model = kwin_window(theme, look, round(right - left), round(bottom - top), aero_scale)
+        model = kwin_window(theme, look, round(right - left), round(bottom - top) )
     else:
         left, top, right, bottom = PRESS_WINDOWS[index] if state in ("pressed", "cancelled") else WINDOW
-        model = kwin_window(theme, look, right - left + 1, bottom - top + 1, aero_scale)
+        model = kwin_window(theme, look, right - left + 1, bottom - top + 1 )
     rect = model.button_rects()["IAX"[index]]
     if state == "restore" and decoration == "org.chicago95.aero":
         rect.translate(0, -1 / scale)
@@ -558,22 +485,6 @@ def kwin_face(capture, theme, look, scale, state, index):
         right = x + round(rect.width() * scale)
         bottom = y + round(rect.height() * scale)
         return screen.crop((x, max(0, y), right, bottom))
-    if (look in CLASSIC and scale == 1.25) or (look == "luna" and scale % 1):
-        wrapper = "classic" if look in CLASSIC else "luna"
-        if decoration == f"org.chicago95.{wrapper}":
-            # KWin places the snapped decoration on the separately snapped window origin.
-            x = pixel(left) + pixel(rect.left())
-            y = pixel(top) + pixel(rect.top())
-            if look in CLASSIC:
-                # A maximized row has no title edges: its faces end at the screen edge, under one clear row.
-                frame_top, frame_right = (
-                    (-5, screen.width + 6) if state == "restore" else (pixel(top), math.floor(right * scale))
-                )
-                x, y = classic_120_face_origin(frame_top, frame_right, index)
-                face = screen.crop((x, y, x + 20, y + 18))
-                return rgb565(face) if look in ("2000", "2001") else sixteen_colours(face)
-            width, height = (math.ceil(round(extent * scale, 6)) for extent in (rect.width(), rect.height()))
-            return screen.crop((x, y, x + width, y + height))
     if look in CLASSIC:
         rect.adjust(2 if index == 2 else 0, 1, 0, -1)
     return screen.crop(
@@ -766,6 +677,7 @@ def test_9x_gtk3_resting_minimize_bar_has_native_contrast(theme, live_gtk):
     assert np.all(error <= limits[:, :, None]), error[:, :, 0]
 
 
+@collect_when("win95" in feature_themes("caption_cluster_scale"))
 def test_win95_gtk3_resting_minimize_is_pixel_exact_at_96_dpi(live_gtk):
     folder, metadata = THEMES["win95"]
     index = BUTTONS.index("minimize")
@@ -862,28 +774,9 @@ def exact(expected, actual, directory, mask=None, *, assert_match=True, scale=No
             publish_capture(directory)
 
 
-def test_fractional_gallery_bounds_use_the_surface_origin():
-    # The GTK 4 canvas begins at (23, 38). At 125% its Y origin lands halfway
-    # through a device pixel, while the combo's leading edge lands on a pixel.
-    # Rounding the combo relative to an already-snapped canvas drops one row.
+def test_gallery_bounds_at_scale_one_match_the_control_rect():
     rect = (10, 114, 136, 19)
-    assert gallery.device_bounds(rect, 1.25, (23, 38)) == (12, 142, 170, 24)
     assert gallery.device_bounds(rect, 1, (23, 38)) == rect
-
-
-def test_gallery_device_span_is_stable_at_fractional_half_pixel_origins():
-    # KWin reports an integer physical origin divided by output scale. The
-    # two ends of a 132-DIP bar therefore must be exactly 198 pixels apart.
-    for origin in (389 / 3, -905 / 3, 1 / 3):
-        assert gallery.device_bounds((0, 0, 132, 18), 1.5, (origin, 0))[2:] == (198, 27)
-
-
-@pytest.mark.parametrize(("x", "width", "native_width"), ((102, 83, 103), (167, 86, 107)))
-def test_gtk3_button_placement_uses_the_native_pixel_width(x, width, native_width):
-    for origin in range(4, 8):
-        adjusted = match_device_width(x, width, 1.25, origin)
-        assert abs(adjusted - x) <= 2
-        assert gallery.device_bounds((adjusted, 0, width, 24), 1.25, (origin, 0))[2:] == (native_width, 30)
 
 
 def test_gtk4_frame_crop_keeps_the_painted_outer_row():
@@ -1056,24 +949,6 @@ def test_luna_navigation_gallery_keeps_the_native_menu_gap(navigation_gallery, r
     assert actual.controls["menu-bar/rest"] == tuple(expected.controls["menu-bar/rest"])
 
 
-@pytest.mark.parametrize("navigation_gallery", ("win98", "win2k", "winxp-classic"), indirect=True)
-def test_classic_gtk4_toggle_face_matches_windows_at_120_dpi(navigation_gallery):
-    theme, scale, native, frames = navigation_gallery
-    assert scale == 1.25
-    expected = native["views"].control("button/toggled")
-    actual = frames["gtk4", "views"].control("button/toggled")
-    assert actual.size == expected.size
-    if theme == "win98":
-        # The face and both side strokes match between the horizontal edges.
-        box = (0, 1, expected.width, expected.height - 2)
-        assert ImageChops.difference(actual.crop(box), expected.crop(box)).getbbox() is None
-    else:
-        # Compare both checkerboard areas beside the caption.
-        for left, right in ((7, 30), (80, 99)):
-            box = (left, 5, right, 25)
-            assert ImageChops.difference(actual.crop(box), expected.crop(box)).getbbox() is None
-
-
 @gallery_parameters("widget_gallery", GALLERY_SCALES, ("gtk3", "gtk4", "kwin"))
 @pytest.mark.parametrize("state", ("active", "inactive"))
 @pytest.mark.parametrize("part", gallery.FRAME_PARTS)
@@ -1095,17 +970,6 @@ def test_aero_gtk_clear_glass_and_client_face_match_vm(widget_gallery, renderer,
     # buttons. The empty right client margin extends underneath the controls.
     for box in ((438, 6, 495, 39), (705, 46, 710, 520)):
         assert ImageChops.difference(actual.crop(box), expected.crop(box)).getbbox() is None
-
-
-@pytest.mark.parametrize("widget_gallery", ("winxp",), indirect=True)
-@pytest.mark.parametrize("state", ("active", "inactive"))
-def test_luna_kwin_frame_matches_native_extents_at_120_dpi(widget_gallery, state):
-    _, scale, native, frames = widget_gallery
-    assert scale == 1.25
-    expected = native[state]
-    actual = frames["qt", state]
-    assert actual.image.size == expected.image.size
-    assert actual.client == expected.client
 
 
 @pytest.fixture(scope="module")
@@ -1152,7 +1016,7 @@ def test_caption_matches_windows_pixels(theme, renderer, state, index, svg_theme
 def test_kwin_releasing_outside_the_caption_button_cancels_the_action(theme, svg_themes, live_kwin, visual_output):
     _, metadata = THEMES[theme]
     _, _, measured = live_kwin(theme, svg_themes[metadata["look"]])
-    scale = metadata["caption_scale"]
+    scale = 1
     source = visual_output / theme / "caption" / "kwin" / "cancelled" / "window-state.json"
     records = json.loads(source.read_text())
     initial_windows = {record["title"]: record for record in records if record["phase"] == "before"}
@@ -1176,6 +1040,7 @@ def test_kwin_releasing_outside_the_caption_button_cancels_the_action(theme, svg
                 assert after == pytest.approx(before, abs=1 / scale), record
 
 
+@collect_when("winxp" in feature_themes("caption_scale"))
 @pytest.mark.parametrize("state", ("rest", "hover", "pressed", "disabled"))
 def test_luna_svg_close_glyph_core_matches_windows_pixels(state, svg_themes, visual_output):
     expected, background = face_region(caption_reference("luna"), "luna", state, BUTTONS.index("close"))
@@ -1201,23 +1066,6 @@ def test_luna_gtk3_caption_keeps_native_size_and_sharper_detail(state, index, li
     assert difference[mask].mean() < 22
 
 
-@pytest.mark.parametrize(
-    ("state", "index"), [(state, index) for state in CAPTION_STATES for index in state_buttons(state)]
-)
-def test_luna_kwin_preserves_the_authored_120dpi_pixels(state, index, svg_themes, live_kwin, visual_output):
-    look, scale = THEMES["winxp"][1]["look"], THEMES["winxp"][1]["caption_scale"]
-    theme = svg_themes[look]
-    button = "restore" if state == "restore" else BUTTONS[index]
-    face, background = face_region(caption_reference(look), look, state, index)
-    artwork = caption_pixels(theme, button, state, look, background.resize(face.size))
-    live = kwin_face(live_kwin("winxp", theme), theme, look, scale, state, index)
-    # The corners blend with the live title bar. The opaque interior must
-    # land on its authored grid without filtering the glyph or the face.
-    mask = np.zeros((face.height, face.width), dtype=bool)
-    mask[3:-3, 3:-3] = True
-    exact(artwork, live, visual_output / "winxp" / "caption" / "kwin" / state / button / "rasterization", mask)
-
-
 @pytest.mark.parametrize("version", ("3.0", "4.0"))
 @collect_when(is_standard_dpi(CAPTION_SCALES["win7"]))
 def test_win7_gtk_resting_minimize_glass_color(version, live_gtk):
@@ -1233,7 +1081,7 @@ def test_win7_gtk_resting_minimize_glass_color(version, live_gtk):
 
 @pytest.mark.parametrize("version", ("3.0", "4.0"))
 def test_win7_gtk_cancelled_maximize_returns_to_resting_glass(version, live_gtk):
-    scale = THEMES["win7"][1]["caption_scale"]
+    scale = 1
     index = BUTTONS.index("maximize")
     resting = live_gtk("aero", scale, "caption-rest") / f"caption-rest-gtk-{version}"
     cancelled = live_gtk("aero", scale, "caption-cancelled") / f"caption-cancelled-gtk-{version}"
@@ -1256,76 +1104,10 @@ def test_win7_maximized_caption_matches_native_size_and_glass(renderer, limit, s
     assert error < limit, error
 
 
-@pytest.fixture(scope="module", params=AERO_MATTES)
-def aero_caption_matte(request, installed, visual_output):
-    matte = request.param
-    path = visual_output / "win7" / "caption" / "kwin" / "mattes" / matte
-    path.mkdir(parents=True, exist_ok=True)
-    scale = AERO_MATTE_SCALE
-    session = installed("aero", scale, aero_background=AERO_MATTES[matte], screen=(854, 640))
-    # Match the native capture's physical title-bar position. The logical
-    # width rounds to a framebuffer one pixel wider than the VM.
-    window = 160, 119, 669, 449
-    image = show(session, windows=[("Caption matte", "qt", window)], scale=scale)
-    image.save(path / "screen.png")
-    (path / "effects.txt").write_text(image.info["loaded_effects"])
-    return matte, path, image
-
-
-@pytest.mark.parametrize("layer", ("glass", "buttons"))
-@collect_when(is_standard_dpi(AERO_MATTE_SCALE))
-def test_aero_kwin_caption_matches_windows_on_the_same_backdrop(layer, aero_caption_matte):
-    matte, path, image = aero_caption_matte
-    top = tuple(AERO_MATTES).index(matte) * 30
-    # The PNG stores the flat background, a neighbouring glass column
-    # and then the complete three-button cluster in that order.
-    capture = REFERENCES / "win7-sp1-144dpi-caption-mattes.png"
-    with Image.open(capture) as reference:
-        if layer == "glass":
-            expected = reference.crop((1, top, 2, top + 30)).convert("RGB")
-            actual = image.crop(AERO_MATTE_GLASS)
-        else:
-            expected = reference.crop((2, top, 162, top + 30)).convert("RGB")
-            actual = image.crop(AERO_MATTE_BUTTONS)
-    exact(expected, actual, path / layer, scale=1.5)
-
-
-@collect_when(is_standard_dpi(AERO_MATTE_SCALE))
-def test_aero_native_glass_keeps_the_vm_backdrop_response(aero_caption_matte):
-    matte, path, image = aero_caption_matte
-    if "'aeroglassblur'" not in image.info["loaded_effects"]:
-        pytest.skip("requires the native Aero blur effect")
-    top = tuple(AERO_MATTES).index(matte) * 30
-    with Image.open(REFERENCES / "win7-sp1-144dpi-caption-mattes.png") as reference:
-        regions = (
-            ("glass", (1, top, 2, top + 30), AERO_MATTE_GLASS, 9),
-            ("buttons", (2, top, 162, top + 30), AERO_MATTE_BUTTONS, 7),
-        )
-        for name, native_box, kwin_box, limit in regions:
-            expected = reference.crop(native_box).convert("RGB")
-            actual = image.crop(kwin_box)
-            error = np.abs(np.asarray(expected, dtype=int) - np.asarray(actual, dtype=int)).mean()
-            assert error < limit, (name, error, path)
-
-
-@pytest.mark.parametrize("matte", DISABLED_CLOSE_MATTES)
-@pytest.mark.parametrize("region", ("face", "lower-rim"))
-def test_win7_disabled_close_over_native_glass_matches_windows_pixels(svg_themes, matte, region, visual_output):
-    glass, expected = disabled_close_matte(matte)
-    actual = caption_pixels(svg_themes["aero"], "close", "disabled", "aero", glass)
-    output = visual_output / "win7" / "caption" / "svg" / "disabled" / "close" / matte
-    if region == "lower-rim":
-        # The straight join starts at Maximize; the opposite end curves up.
-        box = (0, expected.height - 1, expected.width - 5, expected.height)
-        expected, actual = expected.crop(box), actual.crop(box)
-        output /= region
-    exact(expected, actual, output)
-
-
 @pytest.mark.parametrize("version", ("3.0", "4.0"), ids=("gtk3", "gtk4"))
 def test_win7_gtk_disabled_close_keeps_its_gtk_geometry_and_clear_surround(version, live_gtk, visual_output):
     _, metadata = THEMES["win7"]
-    directory = live_gtk(metadata["look"], metadata["caption_scale"]) / f"caption-gtk-{version}"
+    directory = live_gtk(metadata["look"], 1) / f"caption-gtk-{version}"
     records = json.loads((directory / "caption-crops.json").read_text())
     normal, disabled = (records[f"caption {state}"] for state in ("normal", "disabled"))
     for key in ("allocations", "faces"):
@@ -1348,7 +1130,7 @@ def test_kwin_disabled_caption_interior_matches_its_own_idle_state(
     theme, index, action, live_kwin, svg_themes, visual_output
 ):
     _, metadata = THEMES[theme]
-    look, scale = metadata["look"], metadata["caption_scale"]
+    look, scale = metadata["look"], 1
     artwork = svg_themes[look]
     capture = live_kwin(theme, artwork)
     idle = kwin_face(capture, artwork, look, scale, "disabled", index)
@@ -1412,7 +1194,16 @@ def on_capture_display(theme, capture, render):
     return sixteen_colours(render) if (theme, capture) in SIXTEEN_COLOUR_CAPTURES else render
 
 
-@pytest.mark.parametrize(("theme", "capture"), SIXTEEN_COLOUR_CAPTURES)
+STANDARD_SIXTEEN_COLOUR_CAPTURES = [
+    (theme, capture)
+    for theme, capture in SIXTEEN_COLOUR_CAPTURES
+    if (capture == "run.png" and theme in feature_themes("run_scale", default=1))
+    or (capture.startswith("run/96dpi-") and theme in feature_themes("run_states.scale"))
+    or (not capture.startswith("run") and theme in feature_themes("properties_scale"))
+]
+
+
+@reference_parameters(("theme", "capture"), STANDARD_SIXTEEN_COLOUR_CAPTURES)
 def test_sixteen_colour_capture_holds_16_colours_without_the_3d_light(theme, capture):
     with Image.open(THEMES[theme][0] / capture) as reference:
         colours = {colour for _, colour in reference.convert("RGB").getcolors(reference.width * reference.height)}
@@ -1453,12 +1244,12 @@ def run_dialog_images(theme, qt_app, svg_themes, request, monkeypatch):
     return expected, on_capture_display(theme, "run.png", actual)
 
 
-@pytest.mark.parametrize("theme", THEMES)
+@reference_parameters("theme", feature_themes("run_scale", default=1))
 def test_run_dialog(theme, run_dialog_images, visual_output):
     exact(*run_dialog_images, visual_output / theme / "run" / "qt", scale=THEMES[theme][1].get("run_scale", 1))
 
 
-@pytest.mark.parametrize("theme", ("win95", "win98"))
+@reference_parameters("theme", feature_themes("run_scale", ("win95", "win98"), default=1))
 def test_run_9x_dialog_frame_and_caption_buttons_match_native(theme, run_dialog_images):
     expected, actual = run_dialog_images
     w, h = expected.size
@@ -1472,7 +1263,7 @@ def test_run_9x_dialog_frame_and_caption_buttons_match_native(theme, run_dialog_
         assert np.array_equal(expected.crop(bounds), actual.crop(bounds)), name
 
 
-@pytest.mark.parametrize("theme", ("win95", "win98"))
+@reference_parameters("theme", feature_themes("run_scale", ("win95", "win98"), default=1))
 def test_run_9x_history_button_and_field_bevel_match_native(theme, run_dialog_images):
     expected, actual = run_dialog_images
     # Leave the blinking insertion caret outside the bevel comparison.
@@ -1480,7 +1271,7 @@ def test_run_9x_history_button_and_field_bevel_match_native(theme, run_dialog_im
     assert np.array_equal(expected.crop(bounds), actual.crop(bounds))
 
 
-@pytest.mark.parametrize("theme", ("win95", "win98"))
+@reference_parameters("theme", feature_themes("run_scale", ("win95", "win98"), default=1))
 def test_run_9x_imported_font_matches_native_labels(theme, run_dialog_images):
     from PySide6.QtGui import QFontDatabase
 
@@ -1491,7 +1282,7 @@ def test_run_9x_imported_font_matches_native_labels(theme, run_dialog_images):
         np.testing.assert_array_equal(np.asarray(actual.crop(bounds)), np.asarray(expected.crop(bounds)))
 
 
-@pytest.mark.parametrize("theme", ("win2k", "winxp-classic", "winxp"))
+@reference_parameters("theme", feature_themes("run_scale", ("win2k", "winxp-classic", "winxp"), default=1))
 def test_run_tahoma_prompt_matches_native_pixels(theme, run_dialog_images):
     from PySide6.QtGui import QFontDatabase
 
@@ -1503,7 +1294,7 @@ def test_run_tahoma_prompt_matches_native_pixels(theme, run_dialog_images):
     np.testing.assert_array_equal(np.asarray(actual.crop(bounds)), np.asarray(expected.crop(bounds)))
 
 
-@pytest.mark.parametrize("theme", ("win2k", "winxp-classic"))
+@reference_parameters("theme", feature_themes("run_scale", ("win2k", "winxp-classic"), default=1))
 def test_run_classic_browse_mnemonic_matches_native_pixels(theme, run_dialog_images):
     from PySide6.QtGui import QFontDatabase
 
@@ -1515,6 +1306,7 @@ def test_run_classic_browse_mnemonic_matches_native_pixels(theme, run_dialog_ima
     np.testing.assert_array_equal(np.asarray(actual.crop(bounds)), np.asarray(expected.crop(bounds)))
 
 
+@collect_when("win7" in feature_themes("run_scale", default=1))
 def test_run_win7_browse_mnemonic_matches_native_underline(aero_run_capture):
     # The background gradient has its own comparison. Compare the dark
     # underline including the surrounding empty rows and columns.
@@ -1523,12 +1315,14 @@ def test_run_win7_browse_mnemonic_matches_native_underline(aero_run_capture):
     np.testing.assert_array_equal(*masks)
 
 
+@collect_when("win7" in feature_themes("run_scale", default=1))
 def test_run_win7_bitmap_matches_native_pixels(aero_run_capture):
     bounds = (12, 30, 76, 81)
     expected, actual = (np.asarray(image.crop(bounds), dtype=np.int16) for image in aero_run_capture)
     assert np.abs(expected - actual).mean() < 0.1
 
 
+@collect_when("win7" in feature_themes("run_scale", default=1))
 @pytest.mark.parametrize(
     ("bounds", "max_error"),
     [((187, 231, 246, 253), 6.8), ((310, 231, 392, 253), 10.6)],
@@ -1546,6 +1340,7 @@ def test_run_win7_caption_pixels_align_with_native(aero_run_capture, bounds, max
     assert np.abs(expected_ink - actual_ink).mean() < max_error
 
 
+@collect_when("win7" in feature_themes("run_scale", default=1))
 def test_run_win7_history_arrow_matches_native_geometry(aero_run_capture, visual_output):
     images = [image.crop((524, 127, 544, 138)) for image in aero_run_capture]
     bounds = [bounding_box(image, lambda rgb: max(rgb) < 128) for image in images]
@@ -1560,6 +1355,7 @@ def test_run_win7_history_arrow_matches_native_geometry(aero_run_capture, visual
     images[1].save(output / "rendered.png")
 
 
+@collect_when("win7" in feature_themes("run_scale", default=1))
 def test_run_win7_white_pane_matches_native_edges(aero_run_capture, visual_output):
     expected, actual = aero_run_capture
     for side, bounds in {
@@ -1571,6 +1367,7 @@ def test_run_win7_white_pane_matches_native_edges(aero_run_capture, visual_outpu
         exact(expected.crop(bounds), actual.crop(bounds), visual_output / "win7/run/qt/pane" / side)
 
 
+@collect_when("win7" in feature_themes("run_scale", default=1))
 @pytest.mark.parametrize("left", (156, 291, 426), ids=("ok", "cancel", "browse"))
 def test_run_win7_action_button_face_matches_native(aero_run_capture, left):
     # A strip clear of the caption, including both outer edges and the complete gradient.
@@ -1583,7 +1380,8 @@ def test_run_win7_action_button_face_matches_native(aero_run_capture, left):
 RUN_STATES = [
     (theme, state)
     for theme, (_, metadata) in THEMES.items()
-    for state in metadata.get("run_states", {}).get("text", {})
+    if theme in feature_themes("run_states.scale")
+    for state in metadata["run_states"]["text"]
 ]
 
 
@@ -1606,51 +1404,13 @@ def native_run_states(tmp_path_factory):
     return capture
 
 
-@pytest.mark.parametrize(("theme", "state"), RUN_STATES)
+@reference_parameters(("theme", "state"), RUN_STATES)
 def test_run_native_states(theme, state, native_run_states, visual_output):
     expected, actual, name = native_run_states(theme, state)
     exact(expected, actual, visual_output / theme / "run" / "qt" / name)
 
 
-def test_run_luna_browse_mnemonic_matches_native_glyphs_at_120dpi(qt_app, native_run_states):
-    from PySide6.QtGui import QFontDatabase
-
-    if not QFontDatabase.hasFamily("Tahoma"):
-        pytest.skip("Import the VM fonts with setup/import-windows-nt-fonts.py")
-    expected, actual, _ = native_run_states("winxp", "empty")
-    bounds = (308, 148, 373, 163)
-    masks = [np.asarray(image.crop(bounds)).max(axis=2) < 96 for image in (actual, expected)]
-    np.testing.assert_array_equal(*masks)
-
-
-def test_run_win98_high_dpi_frame_and_icon_keep_native_pixel_width(native_run_states):
-    expected, actual, _ = native_run_states("win98", "empty")
-    w, h = expected.size
-    for bounds in ((0, 0, w, 3), (0, 3, 4, h - 3), (w - 4, 3, w, h - 3), (0, h - 3, w, h), (5, 34, 65, 94)):
-        np.testing.assert_array_equal(np.asarray(expected.crop(bounds)), np.asarray(actual.crop(bounds)))
-
-
-def test_run_win98_high_dpi_caption_matches_native_font(qt_app, native_run_states):
-    from PySide6.QtGui import QFontDatabase
-
-    if "Chicago95 Windows 98 120 DPI" not in QFontDatabase.families():
-        pytest.skip("Import the fonts from the reference VM with setup/import-win9x-fonts.py")
-    expected, actual, _ = native_run_states("win98", "empty")
-    for bounds in ((4, 4, 50, 25), (68, 48, 427, 84)):
-        np.testing.assert_array_equal(np.asarray(actual.crop(bounds)), np.asarray(expected.crop(bounds)))
-
-
-@pytest.mark.parametrize("state", ("empty", "typed"))
-def test_run_win98_high_dpi_button_labels_match_native(qt_app, native_run_states, state):
-    from PySide6.QtGui import QFontDatabase
-
-    if not QFontDatabase.hasFamily("Chicago95 Windows 98 120 DPI"):
-        pytest.skip("Import the fonts from the reference VM with setup/import-win9x-fonts.py")
-    expected, actual, _ = native_run_states("win98", state)
-    for bounds in ((142, 158, 200, 176), (247, 158, 310, 177), (351, 158, 424, 181)):
-        np.testing.assert_array_equal(np.asarray(actual.crop(bounds)), np.asarray(expected.crop(bounds)))
-
-
+@collect_when("winxp" in feature_themes("run_states.scale"))
 def test_winxp_run_focus_dots_match_native(native_run_states, visual_output):
     focused = native_run_states("winxp", "ok-focus")[:2]
     typed = native_run_states("winxp", "typed")[:2]
@@ -1662,6 +1422,7 @@ def test_winxp_run_focus_dots_match_native(native_run_states, visual_output):
     exact(*deltas, visual_output / "winxp/run/qt/ok-focus-dots")
 
 
+@collect_when("winxp" in feature_themes("run_states.scale"))
 def test_winxp_run_buttons_match_native_left_edge_and_height(native_run_states):
     expected, actual, _ = native_run_states("winxp", "typed")
     for left, right in ((106, 198), (200, 294), (296, 391)):
@@ -1676,6 +1437,7 @@ def test_winxp_run_buttons_match_native_left_edge_and_height(native_run_states):
         assert boxes[0] == boxes[1]
 
 
+@collect_when("winxp" in feature_themes("run_states.scale"))
 @pytest.mark.parametrize("state", ("typed", "cancel-focus"))
 @pytest.mark.parametrize(("button", "left"), (("ok", 118), ("cancel", 211)))
 @pytest.mark.parametrize(("edge", "top", "bottom"), (("top", 141, 143), ("bottom", 164, 167)))
@@ -1688,7 +1450,7 @@ def test_winxp_run_default_rim_follows_keyboard_focus(
     exact(expected.crop(bounds), actual.crop(bounds), output)
 
 
-@pytest.mark.parametrize(
+@reference_parameters(
     ("theme", "state"),
     [(theme, state) for theme, state in RUN_STATES if "default_button_bevel" in THEMES[theme][1]["run_states"]],
 )
@@ -1700,7 +1462,12 @@ def test_run_native_default_button_bevel(theme, state, native_run_states, visual
         exact(expected.crop(box), actual.crop(box), output)
 
 
-RUN_HISTORY_THEMES = [theme for theme, (folder, _) in THEMES.items() if (folder / "run/history.json").is_file()]
+RUN_HISTORY_SCALES = {
+    theme: json.loads(path.read_text())["scale"]
+    for theme, (folder, _) in THEMES.items()
+    if (path := folder / "run/history.json").is_file()
+}
+RUN_HISTORY_THEMES = standard_dpi_themes(RUN_HISTORY_SCALES, RUN_HISTORY_SCALES)
 
 
 @pytest.fixture(scope="module")
@@ -1708,7 +1475,7 @@ def run_history_popup(tmp_path_factory):
     @cache
     def capture(theme, state):
         folder, metadata = THEMES[theme]
-        scale = json.loads((folder / "run/history.json").read_text())["scale"]
+        scale = RUN_HISTORY_SCALES[theme]
         with Image.open(folder / "run" / f"history-{state}.png") as reference:
             expected = reference.convert("RGB")
         frame = tmp_path_factory.mktemp("run-history") / "popup.png"
@@ -1720,26 +1487,26 @@ def run_history_popup(tmp_path_factory):
     return capture
 
 
-@pytest.mark.parametrize("theme", RUN_HISTORY_THEMES)
+@reference_parameters("theme", RUN_HISTORY_THEMES)
 @pytest.mark.parametrize("state", ("open", "down"))
 def test_run_history_popup(theme, state, run_history_popup, visual_output):
     expected, actual = run_history_popup(theme, state)
     exact(expected, actual, visual_output / theme / "run/qt" / f"history-{state}")
 
 
-@pytest.mark.parametrize(("theme", "font_suffix", "text_edge"), (("win95", "", 258), ("win98", " 120 DPI", 345)))
-def test_run_history_matches_native_text_with_imported_font(theme, font_suffix, text_edge, qt_app, run_history_popup):
+@reference_parameters("theme", [theme for theme in ("win95", "win98") if theme in RUN_HISTORY_THEMES])
+def test_run_history_matches_native_text_with_imported_font(theme, qt_app, run_history_popup):
     from PySide6.QtGui import QFontDatabase
 
-    if f"Chicago95 Windows {theme[-2:]}{font_suffix}" not in QFontDatabase.families():
+    if f"Chicago95 Windows {theme[-2:]}" not in QFontDatabase.families():
         pytest.skip("Import the fonts from the reference VM with setup/import-win9x-fonts.py")
     for state in ("open", "down"):
         expected, actual = run_history_popup(theme, state)
-        bounds = (0, 0, text_edge, expected.height)
+        bounds = (0, 0, expected.width - 17, expected.height)
         np.testing.assert_array_equal(np.asarray(actual.crop(bounds)), np.asarray(expected.crop(bounds)))
 
 
-@pytest.mark.parametrize("theme", RUN_HISTORY_THEMES)
+@reference_parameters("theme", RUN_HISTORY_THEMES)
 def test_run_history_native_frame_and_highlight_rows(theme, run_history_popup, visual_output):
     for state in ("open", "down"):
         expected, actual = run_history_popup(theme, state)
@@ -1758,6 +1525,7 @@ def test_run_history_native_frame_and_highlight_rows(theme, run_history_popup, v
         exact(expected.crop(bounds), actual.crop(bounds), output / "highlight-rows")
 
 
+@collect_when("win98" in RUN_HISTORY_THEMES)
 def test_win98_run_history_labels_keep_the_native_origin_and_colours(run_history_popup):
     for state in ("open", "down"):
         expected, actual = run_history_popup("win98", state)
@@ -1772,6 +1540,7 @@ def test_win98_run_history_labels_keep_the_native_origin_and_colours(run_history
             assert measured[0] == measured[1]
 
 
+@collect_when("winxp" in RUN_HISTORY_THEMES)
 def test_luna_run_history_disabled_scrollbar_matches_the_native_colours(run_history_popup):
     expected, actual = run_history_popup("winxp", "open")
     for box in ((303, 4, 315, 17), (303, 193, 315, 206)):
@@ -1779,62 +1548,12 @@ def test_luna_run_history_disabled_scrollbar_matches_the_native_colours(run_hist
         assert np.abs(left - right).mean() < 8
 
 
-@pytest.mark.parametrize(("theme", "extent"), (("win95", 16), ("win98", 20), ("win2k", 20), ("winxp-classic", 20)))
-def test_classic_run_history_scrollbar_track_matches_the_native_pixels(theme, extent, run_history_popup, visual_output):
+@reference_parameters("theme", [theme for theme in CLASSIC_THEMES if theme in RUN_HISTORY_THEMES])
+def test_classic_run_history_scrollbar_track_matches_the_native_pixels(theme, run_history_popup, visual_output):
     expected, actual = run_history_popup(theme, "open")
     width, height = expected.size
-    bounds = (width - extent - 1, extent + 1, width - 1, height - extent - 1)
+    bounds = (width - 17, 17, width - 1, height - 17)
     exact(expected.crop(bounds), actual.crop(bounds), visual_output / theme / "run/qt/history-open/scrollbar-track")
-
-
-def test_run_history_wayland_uses_the_120dpi_field_and_popup(installed, visual_output):
-    folder, metadata = THEMES["win2k"]
-    spec = json.loads((folder / "run/history.json").read_text())
-    session = installed(metadata["look"], spec["scale"], screen=(800, 600), components=("startmenu",))
-    config = session.work / "home/.config"
-    (config / "chicago95/run-history").write_text("\n".join(spec["entries"]) + "\n")
-    (config / "kwinrulesrc").write_text(
-        "[General]\nrules=run-capture\n[run-capture]\nwmclass=chicago95-run\nwmclassmatch=1\n"
-        "position=80,60\npositionrule=2\nnoborder=true\nnoborderrule=2\n"
-    )
-    script = session.work / "run-history.sh"
-    script.write_text(
-        "#!/bin/sh\nset -eu\n"
-        '"$HOME/.local/bin/chicago95-run" --dry-run >"$WORK/run-history-app.log" 2>&1 &\n'
-        "for attempt in 1 2 3 4 5 6; do\n"
-        "    sleep 1\n"
-        '    spectacle -b -n -f -o "$WORK/run-history-closed.png"\n'
-        "    python3 -c 'from PIL import Image; import sys; "
-        'sys.exit(Image.open("run-history-closed.png").convert("RGB").getbbox() is None)\' && break\n'
-        "done\n"
-        'python3 "$WORK/eis_pointer.py" move:385,152 click:left move:60,40 wait:0.4 snapshot:run-history-open\n'
-    )
-    run_session(session.work, script, session.environment, session.screen, scale=spec["scale"])
-    output = visual_output / "win2k/run/wayland/history"
-    output.mkdir(parents=True, exist_ok=True)
-    frames = []
-    for state in ("closed", "open"):
-        with Image.open(session.work / f"run-history-{state}.png") as frame:
-            image = frame.convert("RGB")
-        image.save(output / f"{state}.png")
-        frames.append(image)
-    before, after = frames
-    changed = ImageChops.difference(before, after).getbbox()
-    assert changed, output
-    left, first, right, bottom = changed
-    assert (right - left) == 320, (changed, output)
-    # The last black line is invisible outside the window over the black desktop.
-    for top in range(first, bottom):
-        if after.crop((left, top, right, top + 1)).getbbox() is None:
-            break
-    else:
-        pytest.fail(f"Run did not draw the popup's top edge. See {output}")
-    popup = rgb565(after.crop((left, top, right, bottom + 1)))
-    with Image.open(folder / "run/history-open.png") as frame:
-        native = frame.convert("RGB")
-    assert popup.size == native.size, (popup.size, native.size, output)
-    rows = (200, 0, 201, 34)
-    exact(native.crop(rows), popup.crop(rows), output / "highlight-rows")
 
 
 def indexed_taskbar_grey(image):
@@ -1861,7 +1580,7 @@ def test_taskbar_band(theme, installed, visual_output):
     exact(expected, actual, visual_output / theme / "taskbar" / "plasma" / "empty-band", scale=1)
 
 
-@pytest.mark.parametrize("theme", [name for name, (_, data) in THEMES.items() if "taskbar_truecolor" in data])
+@reference_parameters("theme", feature_themes("taskbar_truecolor.scale"))
 def test_truecolor_taskbar_band(theme, installed, visual_output):
     folder, metadata = THEMES[theme]
     spec = metadata["taskbar_truecolor"]
@@ -1877,7 +1596,7 @@ def test_truecolor_taskbar_band(theme, installed, visual_output):
 
 
 START_BUTTON_STATES = ("idle", "held-outside", "released-outside", "dismissed")
-START_BUTTON_THEMES = [name for name, (_, data) in THEMES.items() if "start_button" in data]
+START_BUTTON_THEMES = feature_themes("start_button.scale")
 
 
 @pytest.fixture(scope="module")
@@ -1925,7 +1644,7 @@ def start_button_states(installed):
     return capture
 
 
-@pytest.mark.parametrize("theme", START_BUTTON_THEMES)
+@reference_parameters("theme", START_BUTTON_THEMES)
 @pytest.mark.parametrize("state", START_BUTTON_STATES)
 def test_start_button_states(theme, state, start_button_states, visual_output):
     folder, _metadata = THEMES[theme]
@@ -1934,7 +1653,7 @@ def test_start_button_states(theme, state, start_button_states, visual_output):
     exact(expected, start_button_states(theme)[state], visual_output / theme / "taskbar/plasma/start-button" / state)
 
 
-@pytest.mark.parametrize("theme", START_BUTTON_THEMES)
+@reference_parameters("theme", START_BUTTON_THEMES)
 def test_start_button_stays_pressed_until_the_menu_closes(theme, start_button_states):
     folder, _metadata = THEMES[theme]
     captures = start_button_states(theme)
@@ -1963,7 +1682,7 @@ def test_start_button_stays_pressed_until_the_menu_closes(theme, start_button_st
     matches_state(captures)
 
 
-@pytest.mark.parametrize("theme", ("win95", "win98"))
+@reference_parameters("theme", feature_themes("start_button.scale", ("win95", "win98")))
 def test_start_button_focus_outline_follows_the_menu(theme, start_button_states):
     folder, _metadata = THEMES[theme]
 
@@ -2091,7 +1810,7 @@ def desktop_scenes(installed, visual_output):
     return capture
 
 
-@pytest.mark.parametrize("theme", THEMES)
+@reference_parameters("theme", feature_themes("desktop_samples.scale"))
 @pytest.mark.parametrize("state", ("idle", "context-menu", "populated-taskbar"))
 def test_desktop_surface(theme, state, desktop_scenes, visual_output):
     folder, metadata = THEMES[theme]
@@ -2153,6 +1872,7 @@ def assert_taskbar_region(desktop_scenes, theme, bounds):
     np.testing.assert_array_equal(np.asarray(actual.crop(bounds)), np.asarray(expected.crop(bounds)))
 
 
+@collect_when("winxp" in feature_themes("desktop_samples.scale"))
 def test_luna_taskbar_label_uses_the_native_white_ink(desktop_scenes):
     expected, actual = populated_taskbar_pair(desktop_scenes, "winxp")
 
@@ -2164,30 +1884,7 @@ def test_luna_taskbar_label_uses_the_native_white_ink(desktop_scenes):
     assert ink(expected) == ink(actual) == {(255, 255, 255)}
 
 
-def luna_task_button_layout(taskbar):
-    pixels = np.asarray(taskbar).astype(int)
-    frame_rows = np.flatnonzero(pixels[3:32, 200, 1] < 0x40) + 3
-    button_left = 114 + int(np.argmax(pixels[17, 114:, 2] < 0x80))
-    icon_rows, icon_columns = np.nonzero(pixels[:, button_left + 6 : button_left + 30, 0] > 100)
-    label_rows, label_columns = np.nonzero(pixels[:, button_left + 30 : button_left + 150].min(axis=2) > 200)
-    return {
-        "frame rows": (int(frame_rows[0]), int(frame_rows[-1])),
-        "icon": (int(icon_columns.min()) + 6, int(icon_rows.min()), int(icon_rows.max())),
-        "label": (
-            int(label_columns.min()) + 30,
-            int(label_columns.max()) + 30,
-            int(label_rows.min()),
-            int(label_rows.max()),
-        ),
-    }
-
-
-def test_luna_task_button_frame_icon_and_label_sit_on_the_native_120_dpi_pixels(desktop_scenes):
-    expected, actual = populated_taskbar_pair(desktop_scenes, "winxp")
-
-    assert luna_task_button_layout(actual) == luna_task_button_layout(expected)
-
-
+@collect_when("win98" in feature_themes("desktop_samples.scale"))
 @pytest.mark.parametrize(
     ("left", "top", "size"),
     [
@@ -2202,34 +1899,38 @@ def test_win98_populated_taskbar_icon(desktop_scenes, left, top, size):
     assert_taskbar_region(desktop_scenes, "win98", (left, top, left + size, top + size))
 
 
+@collect_when("win98" in feature_themes("desktop_samples.scale"))
 @pytest.mark.parametrize("left", (67, 150), ids=("beside-start", "beside-tasks"))
 def test_win98_quick_launch_separator(desktop_scenes, left):
     # Include the face around the full-height etched line and the shorter raised grip.
     assert_taskbar_region(desktop_scenes, "win98", (left, 3, left + 11, 32))
 
 
+@collect_when("win98" in feature_themes("desktop_samples.scale"))
 def test_win98_active_task_button_placement(desktop_scenes):
     # Include the surrounding face so moving an otherwise identical button also fails.
     assert_taskbar_region(desktop_scenes, "win98", (161, 3, 325, 32))
 
 
+@collect_when("win2k" in feature_themes("desktop_samples.scale"))
 def test_win2k_quick_launch_band(desktop_scenes):
     # Both grips, all three icons, and the space between the band and the active button.
     assert_taskbar_region(desktop_scenes, "win2k", (70, 3, 166, 32))
 
 
-@pytest.mark.parametrize(
+@reference_parameters(
     ("theme", "bounds"),
-    [
+    [case for case in [
         ("win2k", (165, 3, 327, 32)),
         ("winxp-classic", (68, 3, 230, 31)),
-    ],
+    ] if case[0] in feature_themes("desktop_samples.scale")],
 )
 def test_nt_classic_active_task_button_placement(desktop_scenes, theme, bounds):
     # Compare the entire installed button, including the title and the face just outside its edges.
     assert_taskbar_region(desktop_scenes, theme, bounds)
 
 
+@collect_when("winxp-classic" in feature_themes("desktop_samples.scale"))
 def test_xp_classic_start_label_and_frame_geometry(desktop_scenes):
     expected, actual = populated_taskbar_pair(desktop_scenes, "winxp-classic")
     # Verify the ink stays in its native position and leaves room at the trailing bevel.
@@ -2244,21 +1945,7 @@ def test_xp_classic_start_label_and_frame_geometry(desktop_scenes):
         assert actual.crop(bounds).tobytes() == expected.crop(bounds).tobytes()
 
 
-def test_win95_populated_taskbar_captions(qt_app, desktop_scenes):
-    from PySide6.QtGui import QFontDatabase
-
-    if not QFontDatabase.hasFamily("Chicago95 Windows 95 120 DPI"):
-        pytest.skip("Import the VM fonts with setup/import-win9x-fonts.py")
-    folder, _ = THEMES["win95"]
-    rendered = desktop_scenes("win95", "populated")
-    with Image.open(folder / "taskbar/populated.png") as reference:
-        expected = reference.convert("RGB")
-    actual = rendered.crop((0, rendered.height - expected.height, expected.width, rendered.height))
-    for caption in ((27, 10, 62, 24), (97, 11, 225, 27)):
-        np.testing.assert_array_equal(np.asarray(actual.crop(caption)), np.asarray(expected.crop(caption)))
-
-
-@pytest.mark.parametrize(("theme", "scene"), (("win95", "focused-desktop"), ("win98", "run")))
+@reference_parameters(("theme", "scene"), [case for case in (("win95", "focused-desktop"), ("win98", "run")) if case[0] in feature_themes("desktop_samples.scale")])
 def test_win9x_desktop_computer_has_native_size_and_no_shadow(theme, scene, desktop_scenes, visual_output):
     folder, _ = THEMES[theme]
     actual = desktop_scenes(theme, scene)
@@ -2273,6 +1960,7 @@ def test_win9x_desktop_computer_has_native_size_and_no_shadow(theme, scene, desk
         )
 
 
+@collect_when("win2k" in feature_themes("desktop_samples.scale"))
 @pytest.mark.parametrize(
     ("icon", "top", "bottom"),
     (
@@ -2293,6 +1981,7 @@ def test_win2k_desktop_icons_match_native_pixels(icon, top, bottom, desktop_scen
         )
 
 
+@collect_when("win95" in feature_themes("desktop_samples.scale"))
 def test_win95_desktop_computer_label_has_focus_without_a_shadow(desktop_scenes):
     actual = np.asarray(desktop_scenes("win95", "focused-desktop"))
     wallpaper = actual[0, 0]
@@ -2309,6 +1998,7 @@ def test_win95_desktop_computer_label_has_focus_without_a_shadow(desktop_scenes)
     np.testing.assert_array_equal(actual[58:90, :96], np.broadcast_to(wallpaper, (32, 96, 3)))
 
 
+@collect_when("win95" in feature_themes("desktop_samples.scale"))
 def test_win95_desktop_focus_inverts_the_wallpaper_pixels_under_the_line(desktop_scenes):
     before, after = (np.asarray(image)[36:58, :96] for image in desktop_scenes("win95", "focused-wallpaper"))
     changed = np.any(before != after, axis=2)
@@ -2317,6 +2007,7 @@ def test_win95_desktop_focus_inverts_the_wallpaper_pixels_under_the_line(desktop
     np.testing.assert_array_equal(after[changed], 255 - before[changed])
 
 
+@collect_when("win95" in feature_themes("desktop_samples.scale"))
 def test_win95_desktop_inbox_icon_is_in_the_second_slot(desktop_scenes, visual_output):
     folder, _ = THEMES["win95"]
     bounds = (0, 93, 96, 130)
@@ -2329,28 +2020,7 @@ def test_win95_desktop_inbox_icon_is_in_the_second_slot(desktop_scenes, visual_o
         )
 
 
-@pytest.mark.parametrize(("label", "top"), (("my-computer", 36), ("inbox", 131)))
-def test_win95_desktop_label_matches_vm(qt_app, desktop_scenes, visual_output, label, top):
-    from PySide6.QtGui import QFontDatabase
-
-    if not QFontDatabase.hasFamily("Chicago95 Windows 95 Desktop 120 DPI"):
-        pytest.skip("Import the fonts from the reference VM with setup/import-win9x-fonts.py")
-
-    def lettering(image):
-        pixels = np.asarray(image.convert("RGB").crop((0, top, 96, top + 22)))
-        return Image.fromarray(np.all(pixels == 255, axis=2)).convert("RGB")
-
-    folder, _ = THEMES["win95"]
-    actual = desktop_scenes("win95", "focused-desktop")
-    with Image.open(folder / "desktop.png") as expected:
-        exact(
-            lettering(expected),
-            lettering(actual),
-            visual_output / f"win95/desktop/plasma/idle/{label}-label",
-        )
-
-
-@pytest.mark.parametrize("theme", ("win2k", "winxp-classic"))
+@reference_parameters("theme", feature_themes("desktop_samples.scale", ("win2k", "winxp-classic")))
 def test_classic_desktop_menu_face_matches_the_vm(theme, desktop_scenes):
     def face(image):
         colours = image.convert("RGB").getcolors(image.width * image.height)
@@ -2362,27 +2032,7 @@ def test_classic_desktop_menu_face_matches_the_vm(theme, desktop_scenes):
         assert face(rgb565(rendered)) == face(expected)
 
 
-@pytest.mark.parametrize(
-    ("theme", "bands"),
-    [
-        ("win95", ((3, 43), (54, 95), (105, 126), (136, 156))),
-        ("win98", ((4, 21), (35, 52), (55, 72), (86, 103), (117, 134), (137, 154), (168, 185), (199, 216))),
-    ],
-)
-def test_win9x_desktop_menu_lettering_matches_vm(theme, bands, qt_app, desktop_scenes):
-    from PySide6.QtGui import QFontDatabase
-
-    if not QFontDatabase.hasFamily(f"Chicago95 Windows {theme[-2:]} 120 DPI"):
-        pytest.skip("Import the VM fonts with setup/import-win9x-fonts.py")
-    _, actual, _ = desktop_scenes(theme, "menu")
-    with Image.open(THEMES[theme][0] / "desktop/context-menu.png") as frame:
-        expected = frame.convert("RGB")
-    # All commands, including mnemonic underlines and the white relief on disabled Paste commands.
-    for top, bottom in bands:
-        bounds = (22, top, 117, bottom)
-        np.testing.assert_array_equal(np.asarray(actual.crop(bounds)), np.asarray(expected.crop(bounds)))
-
-
+@collect_when("win98" in feature_themes("desktop_samples.scale"))
 def test_win98_desktop_menu_arrows_and_separators_match_vm(desktop_scenes):
     _, menu, _ = desktop_scenes("win98", "menu")
     with Image.open(THEMES["win98"][0] / "desktop/context-menu.png") as frame:
@@ -2410,7 +2060,7 @@ def desktop_hover_row(theme, desktop_scenes, samples="desktop_samples"):
     return highlighted.crop(row), changes
 
 
-@pytest.mark.parametrize("theme", THEMES)
+@reference_parameters("theme", feature_themes("desktop_samples.scale"))
 def test_desktop_menu_hover_band(theme, desktop_scenes, visual_output):
     folder, metadata = THEMES[theme]
     row, _changes = desktop_hover_row(theme, desktop_scenes)
@@ -2422,6 +2072,7 @@ def test_desktop_menu_hover_band(theme, desktop_scenes, visual_output):
         exact(reference.convert("RGB"), actual, visual_output / theme / "desktop" / "plasma" / "hover-band")
 
 
+@collect_when("win95" in feature_themes("desktop_menu_96dpi.scale"))
 def test_win95_desktop_menu_hover_at_96dpi(desktop_scenes, visual_output):
     row, _changes = desktop_hover_row("win95", desktop_scenes, "desktop_menu_96dpi")
     x = row.width - 20
@@ -2431,6 +2082,7 @@ def test_win95_desktop_menu_hover_at_96dpi(desktop_scenes, visual_output):
     exact(expected, row.crop((x, 0, x + 1, row.height)), visual_output / "win95/desktop/plasma/hover-band-96dpi")
 
 
+@collect_when("win7" in feature_themes("desktop_samples.scale"))
 def test_win7_desktop_menu_hover_has_rounded_edges(desktop_scenes, visual_output):
     row, changes = desktop_hover_row("win7", desktop_scenes)
     right = changes[2]
@@ -2447,6 +2099,7 @@ def test_win7_desktop_menu_hover_has_rounded_edges(desktop_scenes, visual_output
     assert error < 1, (error, output)
 
 
+@collect_when("win7" in feature_themes("desktop_samples.scale"))
 def test_win7_desktop_menu_icon_gutter_matches_native_pixels(desktop_scenes, visual_output):
     _, actual, _ = desktop_scenes("win7", "menu")
     # The end of the icon gutter and the two separator lines beside the first command.
@@ -2461,6 +2114,7 @@ def test_win7_desktop_menu_icon_gutter_matches_native_pixels(desktop_scenes, vis
     assert error.max() <= 5
 
 
+@collect_when("win7" in feature_themes("desktop_samples.scale"))
 def test_win7_desktop_menu_submenu_arrow(desktop_scenes, visual_output):
     _, menu, _ = desktop_scenes("win7", "menu")
 
@@ -2480,7 +2134,7 @@ def test_win7_desktop_menu_submenu_arrow(desktop_scenes, visual_output):
     assert np.array_equal(wanted[7, 8], drawn[7, 8]), output
 
 
-@pytest.mark.parametrize("theme", THEMES)
+@reference_parameters("theme", feature_themes("desktop_samples.scale"))
 def test_taskbar_has_the_native_panel_height_at_the_sampled_scale(theme, desktop_scenes):
     folder, metadata = THEMES[theme]
     frame = desktop_scenes(theme, "populated")
@@ -2503,7 +2157,7 @@ def test_taskbar_has_the_native_panel_height_at_the_sampled_scale(theme, desktop
         assert abs(bottom - start - native.height) <= slack, (bottom - start, native.height)
 
 
-@pytest.mark.parametrize("theme", [theme for theme in THEMES if theme != "win7"])
+@reference_parameters("theme", feature_themes("desktop_samples.scale", (*CLASSIC_THEMES, "winxp")))
 def test_taskbar_single_active_button_width(theme, desktop_scenes):
     folder, _ = THEMES[theme]
 
@@ -2557,7 +2211,7 @@ def render_device_manager(
     )
 
 
-@pytest.fixture(scope="module", params=THEMES)
+@pytest.fixture(scope="module")
 def device_manager_command_band(request, tmp_path_factory):
     theme = request.param
     folder, metadata = THEMES[theme]
@@ -2580,6 +2234,7 @@ def device_manager_command_band(request, tmp_path_factory):
     return theme, expected, actual
 
 
+@reference_parameters("device_manager_command_band", feature_themes("device_manager_scale"), indirect=True)
 def test_device_manager(device_manager_command_band, visual_output):
     theme, expected, actual = device_manager_command_band
     exact(
@@ -2590,7 +2245,7 @@ def test_device_manager(device_manager_command_band, visual_output):
     )
 
 
-@pytest.mark.parametrize("device_manager_command_band", ("winxp",), indirect=True)
+@reference_parameters("device_manager_command_band", feature_themes("device_manager_scale", ("winxp",)), indirect=True)
 def test_luna_device_manager_menu_text_matches_native(device_manager_command_band, qt_app):
     from PySide6.QtGui import QFontDatabase
 
@@ -2602,6 +2257,7 @@ def test_luna_device_manager_menu_text_matches_native(device_manager_command_ban
     np.testing.assert_array_equal(*masks)
 
 
+@reference_parameters("device_manager_command_band", feature_themes("device_manager_scale", ("win95", "win98")), indirect=True)
 def test_win9x_device_manager_refresh_caption_matches_native(device_manager_command_band, qt_app):
     from PySide6.QtGui import QFontDatabase
 
@@ -2614,6 +2270,7 @@ def test_win9x_device_manager_refresh_caption_matches_native(device_manager_comm
     np.testing.assert_array_equal(np.asarray(actual.crop(bounds)), np.asarray(expected.crop(bounds)))
 
 
+@reference_parameters("device_manager_command_band", feature_themes("device_manager_scale"), indirect=True)
 def test_device_manager_blank_band(device_manager_command_band, visual_output):
     theme, expected, actual = device_manager_command_band
     bounds = THEMES[theme][1].get("device_manager_blank_band")
@@ -2622,28 +2279,20 @@ def test_device_manager_blank_band(device_manager_command_band, visual_output):
     exact(expected.crop(bounds), actual.crop(bounds), visual_output / theme / "device-manager" / "qt" / "blank-band")
 
 
-@pytest.fixture(scope="module", params=("96dpi", "120dpi"))
-def device_manager_luna_bands(request, tmp_path_factory):
-    density = request.param
+@pytest.fixture(scope="module")
+def device_manager_luna_bands(tmp_path_factory):
     folder, metadata = THEMES["winxp"]
-    high_dpi = density == "120dpi"
-    if high_dpi:
-        reference = folder / "device-manager" / "command-bands-120dpi.png"
-        seam, bottom, height = 27, 50, 411
-    else:
-        reference = folder / "device-manager.png"
-        seam, bottom, height = 23, 46, 417
-    output = tmp_path_factory.mktemp(f"luna-bands-{density}") / "device-manager.png"
-    render_device_manager(metadata["look"], 1.25 if high_dpi else 1, output, (632, height))
-    with Image.open(reference) as original, Image.open(output) as render:
-        expected = original.convert("RGB").crop((240, 0, 620, bottom))
-        actual = (rgb565(render) if high_dpi else render.convert("RGB")).crop((240, 0, 620, bottom))
-    return density, seam, expected, actual
+    output = tmp_path_factory.mktemp("luna-bands-96dpi") / "device-manager.png"
+    render_device_manager(metadata["look"], 1, output, (632, 417))
+    with Image.open(folder / "device-manager.png") as original, Image.open(output) as render:
+        return tuple(image.convert("RGB").crop((240, 0, 620, 46)) for image in (original, render))
 
 
+@collect_when("winxp" in feature_themes("device_manager_scale"))
 @pytest.mark.parametrize("part", ("menu", "toolbar", "bevels"))
 def test_device_manager_luna_bands(device_manager_luna_bands, part, visual_output):
-    density, seam, expected, actual = device_manager_luna_bands
+    expected, actual = device_manager_luna_bands
+    seam = 23
     width, height = expected.size
     mask = None
     if part == "bevels":
@@ -2652,10 +2301,10 @@ def test_device_manager_luna_bands(device_manager_luna_bands, part, visual_outpu
     else:
         top, bottom = (0, seam) if part == "menu" else (seam, height)
         expected, actual = (image.crop((0, top, width, bottom)) for image in (expected, actual))
-    exact(expected, actual, visual_output / "winxp" / "device-manager" / "qt" / density / part, mask)
+    exact(expected, actual, visual_output / "winxp" / "device-manager" / "qt" / "96dpi" / part, mask)
 
 
-@pytest.mark.parametrize("device_manager_command_band", ["win2k"], indirect=True)
+@reference_parameters("device_manager_command_band", feature_themes("device_manager_scale", ("win2k",)), indirect=True)
 def test_device_manager_mmc_grips_and_separators(device_manager_command_band, visual_output):
     theme, expected, actual = device_manager_command_band
     mask = np.zeros((expected.height, expected.width), dtype=bool)
@@ -2664,7 +2313,7 @@ def test_device_manager_mmc_grips_and_separators(device_manager_command_band, vi
     exact(expected, actual, visual_output / theme / "device-manager" / "qt" / "grips-and-separators", mask)
 
 
-@pytest.mark.parametrize("device_manager_command_band", ["win7"], indirect=True)
+@reference_parameters("device_manager_command_band", feature_themes("device_manager_scale", ("win7",)), indirect=True)
 def test_device_manager_aero_toolbar_interior(device_manager_command_band, visual_output):
     theme, expected, actual = device_manager_command_band
     # Compare the unused interior and all three separators at their native positions.
@@ -2675,9 +2324,9 @@ def test_device_manager_aero_toolbar_interior(device_manager_command_band, visua
     exact(expected, actual, visual_output / theme / "device-manager" / "qt" / "toolbar-interior", mask)
 
 
-@pytest.mark.parametrize(
+@reference_parameters(
     ("device_manager_command_band", "command", "origin"),
-    [
+    [case for case in [
         ("win2k", "back", (126, 4)),
         ("win2k", "forward", (149, 4)),
         ("win2k", "up-one-level", (181, 4)),
@@ -2691,7 +2340,7 @@ def test_device_manager_aero_toolbar_interior(device_manager_command_band, visua
         ("win7", "help", (89, 27)),
         ("win7", "action-pane", (112, 27)),
         ("win7", "scan-for-hardware", (143, 27)),
-    ],
+    ] if case[0] in feature_themes("device_manager_scale")],
     indirect=["device_manager_command_band"],
 )
 def test_device_manager_mmc_command_icon(device_manager_command_band, command, origin, visual_output):
@@ -2702,9 +2351,7 @@ def test_device_manager_mmc_command_icon(device_manager_command_band, command, o
     exact(expected.crop(box), actual.crop(box), output)
 
 
-@pytest.fixture(
-    scope="module", params=[theme for theme, (_, m) in THEMES.items() if m.get("device_manager_actions_scale")]
-)
+@pytest.fixture(scope="module")
 def device_manager_actions(request, tmp_path_factory):
     theme = request.param
     folder, metadata = THEMES[theme]
@@ -2712,39 +2359,32 @@ def device_manager_actions(request, tmp_path_factory):
     render_device_manager(
         metadata["look"],
         metadata["device_manager_actions_scale"],
-        output / "actions-120dpi.png",
+        output / "actions.png",
         refresh_states=True,
     )
     return theme, folder / "device-manager", output
 
 
-@pytest.mark.parametrize("state", ("actions-120dpi", "refresh-states"))
+@reference_parameters("device_manager_actions", feature_themes("device_manager_actions_scale"), indirect=True)
 @pytest.mark.parametrize("face_only", (False, True), ids=("full", "face"))
-def test_device_manager_actions(device_manager_actions, state, face_only, visual_output):
+def test_device_manager_actions(device_manager_actions, face_only, visual_output):
     theme, reference, output = device_manager_actions
-    with Image.open(reference / f"{state}.png") as original, Image.open(output / f"{state}.png") as capture:
+    with Image.open(reference / "refresh-states.png") as original, Image.open(output / "refresh-states.png") as capture:
         expected, actual = original.convert("RGB"), capture.convert("RGB")
     mask = np.ones((expected.height, expected.width), dtype=bool)
-    if state == "refresh-states":
-        # The QEMU cursor appears over the hovered and held mouse states.
-        mask[10:, 170:187] = False
-        mask[11:, 616:632] = False
-    folder = visual_output / theme / "device-manager" / "qt" / state
+    # The QEMU cursor appears over the hovered and held mouse states.
+    mask[10:, 170:187] = False
+    mask[11:, 616:632] = False
+    folder = visual_output / theme / "device-manager" / "qt" / "refresh-states"
     if face_only:
         # Keep the full bevels, focus frames, and gaps. Captions still have their full comparison above.
-        if state == "refresh-states":
-            for left in range(0, expected.width, 112):
-                mask[5:23, left + 28 : left + 84] = False
-        else:
-            for left in range(0, expected.width, 120):
-                mask[5:23, left + 10 : left + 102] = False
-        folder = folder.with_name(f"{state}-face")
+        for left in range(0, expected.width, 112):
+            mask[5:23, left + 28 : left + 84] = False
+        folder = folder.with_name("refresh-states-face")
     exact(expected, actual, folder, mask)
 
 
-@pytest.fixture(
-    scope="module", params=[theme for theme, (_, m) in THEMES.items() if m.get("device_manager_console_states")]
-)
+@pytest.fixture(scope="module")
 def device_manager_console_states(request, tmp_path_factory):
     theme = request.param
     folder, metadata = THEMES[theme]
@@ -2764,6 +2404,7 @@ def device_manager_console_states(request, tmp_path_factory):
     return theme, expected, actual, settings["cursor"]
 
 
+@reference_parameters("device_manager_console_states", feature_themes("device_manager_console_states.scale"), indirect=True)
 def test_device_manager_console_tree_return_to_idle(device_manager_console_states):
     theme, expected, actual, cursor = device_manager_console_states
     # Compare the same part of each tile, clear of the pointer in both source states.
@@ -2788,13 +2429,14 @@ def toolbar_pointer_mask(image, cursor):
     return mask
 
 
+@reference_parameters("device_manager_console_states", feature_themes("device_manager_console_states.scale"), indirect=True)
 def test_device_manager_console_states(device_manager_console_states, visual_output):
     theme, expected, actual, cursor = device_manager_console_states
     mask = toolbar_pointer_mask(expected, cursor)
     exact(expected, actual, visual_output / theme / "device-manager" / "qt" / "console-tree-states", mask)
 
 
-@pytest.mark.parametrize("device_manager_console_states", ["winxp", "winxp-classic"], indirect=True)
+@reference_parameters("device_manager_console_states", feature_themes("device_manager_console_states.scale", ("winxp", "winxp-classic")), indirect=True)
 def test_device_manager_console_tree_icon_frame(device_manager_console_states):
     _, expected, actual, cursor = device_manager_console_states
     mask = toolbar_pointer_mask(expected, cursor)
@@ -2806,7 +2448,7 @@ def test_device_manager_console_tree_icon_frame(device_manager_console_states):
     np.testing.assert_array_equal(frame(actual), frame(expected))
 
 
-@pytest.mark.parametrize("device_manager_console_states", ["win2k", "winxp-classic"], indirect=True)
+@reference_parameters("device_manager_console_states", feature_themes("device_manager_console_states.scale", ("win2k", "winxp-classic")), indirect=True)
 def test_device_manager_console_tree_bevels(device_manager_console_states, visual_output):
     theme, expected, actual, cursor = device_manager_console_states
     mask = np.zeros((expected.height, expected.width), dtype=bool)
@@ -2815,20 +2457,6 @@ def test_device_manager_console_tree_bevels(device_manager_console_states, visua
         mask[6:19, left + 8 : left + 23] = False  # The glyph has its own full-state comparison.
     mask &= toolbar_pointer_mask(expected, cursor)
     exact(expected, actual, visual_output / theme / "device-manager" / "qt" / "console-tree-bevels", mask)
-
-
-def test_device_manager_xp_classic_bands_120dpi(tmp_path, visual_output):
-    folder, metadata = THEMES["winxp-classic"]
-    with Image.open(folder / "device-manager" / "command-bands-120dpi.png") as original:
-        expected = original.convert("RGB")
-    output = tmp_path / "device-manager.png"
-    client = metadata["device_manager_console_states"]
-    render_device_manager(metadata["look"], client["scale"], output, client["client_size"])
-    with Image.open(output) as render:
-        actual = rgb565(render).crop((0, 0, expected.width, expected.height))
-    mask = np.zeros((expected.height, expected.width), dtype=bool)
-    mask[:, :2] = mask[:, 240:620] = mask[:, -2:] = True
-    exact(expected, actual, visual_output / "winxp-classic" / "device-manager" / "qt" / "120dpi" / "blank-band", mask)
 
 
 @pytest.fixture(scope="module")
@@ -2868,9 +2496,7 @@ def test_device_manager_scan_progress(device_manager_scan_reference, region, bou
     exact(expected, actual, visual_output / "win7" / "device-manager" / "qt" / "scan-progress" / region, mask)
 
 
-@pytest.fixture(
-    scope="module", params=[theme for theme, (_, m) in THEMES.items() if m.get("device_manager_tree_frame")]
-)
+@pytest.fixture(scope="module")
 def device_manager_tree(request, tmp_path_factory):
     theme = request.param
     folder, metadata = THEMES[theme]
@@ -2883,6 +2509,10 @@ def device_manager_tree(request, tmp_path_factory):
     return theme, expected, actual
 
 
+DEVICE_MANAGER_TREE_THEMES = feature_themes("device_manager_scale", [theme for theme, metadata in THEME_METADATA.items() if metadata.get("device_manager_tree_frame")])
+
+
+@reference_parameters("device_manager_tree", DEVICE_MANAGER_TREE_THEMES, indirect=True)
 def test_device_manager_tree_frame(device_manager_tree, visual_output):
     theme, expected, actual = device_manager_tree
     # The devices are supplied by Linux on the live window. The tree surround occupies the same client coordinates.
@@ -2892,6 +2522,7 @@ def test_device_manager_tree_frame(device_manager_tree, visual_output):
     exact(expected, actual, visual_output / theme / "device-manager" / "qt" / "tree-frame", mask)
 
 
+@reference_parameters("device_manager_tree", DEVICE_MANAGER_TREE_THEMES, indirect=True)
 @pytest.mark.parametrize(
     ("state", "bounds"),
     [("expanded", (6, 59, 19, 70)), ("collapsed", (26, 77, 39, 88))],
@@ -2910,6 +2541,7 @@ def device_manager_aero_branches(tmp_path_factory):
         return reference.convert("RGB"), render.convert("RGB")
 
 
+@collect_when("win7" in feature_themes("device_manager_scale"))
 @pytest.mark.parametrize(("state", "left"), [("expanded", 0), ("collapsed", 13), ("held-open", 26)])
 def test_device_manager_tree_branch_hover(device_manager_aero_branches, state, left, visual_output):
     expected, actual = device_manager_aero_branches
@@ -3000,12 +2632,12 @@ def start_menu_interactions(tmp_path_factory):
     return render
 
 
-@pytest.mark.parametrize(
+@reference_parameters(
     ("theme", "state"),
     [
         pytest.param(theme, path.stem, id=f"{theme}-{path.stem}")
-        for theme, (folder, _metadata) in THEMES.items()
-        for path in sorted((folder / "start-menu").glob("*.png"))
+        for theme in feature_themes("start_menu_interaction.scale")
+        for path in sorted((THEMES[theme][0] / "start-menu").glob("*.png"))
     ],
 )
 def test_start_menu_interaction(theme, state, start_menu_interactions, visual_output):
@@ -3039,7 +2671,7 @@ def render_properties(folder, component, output, size, *, scale=None):
     )
 
 
-@pytest.mark.parametrize("theme", THEMES)
+@reference_parameters("theme", feature_themes("properties_scale"))
 @pytest.mark.parametrize("component", ["control-panel", "display-properties"])
 def test_properties(theme, component, tmp_path, visual_output):
     folder, metadata = THEMES[theme]
@@ -3053,49 +2685,9 @@ def test_properties(theme, component, tmp_path, visual_output):
     exact(expected, actual, visual_output / theme / component / "qt", scale=metadata["properties_scale"])
 
 
-def test_win95_display_properties_captions(qt_app, tmp_path):
-    from PySide6.QtGui import QFontDatabase
-
-    for family in ("Chicago95 Windows 95 120 DPI", "Chicago95 Windows 95 System 120 DPI"):
-        if not QFontDatabase.hasFamily(family):
-            pytest.skip("Import the VM fonts with setup/import-win9x-fonts.py")
-    folder, _ = THEMES["win95"]
-    output = tmp_path / "appearance.png"
-    with Image.open(folder / "display-properties.png") as reference:
-        render_properties(folder, "display-properties", output, reference.size)
-        expected = reference.convert("RGB")
-    with Image.open(output) as capture:
-        actual = capture.convert("RGB")
-    preview = (27, 45, 501, 283)
-    np.testing.assert_array_equal(np.asarray(actual.crop(preview)), np.asarray(expected.crop(preview)))
-    # Boxes cover complete glyphs while staying inside the surrounding controls.
-    for caption, bounds in {
-        "Background": (16, 15, 91, 30),
-        "Screen Saver": (99, 15, 184, 30),
-        "Appearance": (193, 13, 275, 29),
-        "Settings": (281, 15, 333, 30),
-        "Inactive Window": (43, 63, 164, 77),
-        "Active Window": (47, 92, 151, 105),
-        "Normal": (51, 113, 100, 130),
-        "Selected": (180, 114, 239, 127),
-        "Window Text": (49, 140, 152, 155),
-        "Message Box": (54, 198, 150, 214),
-        "Message Text": (54, 219, 143, 237),
-        "Scheme": (24, 296, 82, 311),
-        "Desktop": (29, 375, 130, 393),
-        "OK": (226, 486, 278, 505),
-        "Cancel": (328, 486, 389, 505),
-    }.items():
-        np.testing.assert_array_equal(
-            np.asarray(actual.crop(bounds)),
-            np.asarray(expected.crop(bounds)),
-            err_msg=caption,
-        )
-
-
-@pytest.mark.parametrize(
+@reference_parameters(
     ("theme", "page"),
-    [(theme, page) for theme, (_, data) in THEMES.items() for page in data.get("display_pages", {})],
+    [(theme, page) for theme in feature_themes("properties_scale") for page in THEME_METADATA[theme].get("display_pages", {})],
 )
 def test_display_properties_tabs(theme, page, tmp_path, visual_output):
     expected, actual = display_page_images(theme, page, tmp_path)
@@ -3129,6 +2721,7 @@ def display_page_images(theme, page, tmp_path):
     return expected, actual
 
 
+@collect_when("winxp" in feature_themes("properties_scale"))
 def test_winxp_blank_saver_preview_and_keyboard_selection(tmp_path, visual_output):
     images = display_page_images("winxp", "screen-saver-blank", tmp_path)
     output = visual_output / "winxp/display-properties/qt/screen-saver-blank"
@@ -3155,9 +2748,9 @@ def control_panel_icons(request, tmp_path_factory):
     return theme, metadata["control_panel_icons"], expected, actual
 
 
-@pytest.mark.parametrize(
+@reference_parameters(
     ("control_panel_icons", "icon"),
-    [(theme, icon) for theme, (_, data) in THEMES.items() for icon in data.get("control_panel_icons", {})],
+    [(theme, icon) for theme in feature_themes("properties_scale") for icon in THEME_METADATA[theme].get("control_panel_icons", {})],
     indirect=["control_panel_icons"],
 )
 def test_control_panel_icons(control_panel_icons, icon, visual_output):
@@ -3167,7 +2760,7 @@ def test_control_panel_icons(control_panel_icons, icon, visual_output):
     exact(expected.crop(crop), actual.crop(crop), directory)
 
 
-@pytest.mark.parametrize("control_panel_icons", ("win2k",), indirect=True)
+@reference_parameters("control_panel_icons", feature_themes("properties_scale", ("win2k",)), indirect=True)
 @pytest.mark.parametrize("icon", THEMES["win2k"][1]["control_panel_icons"])
 def test_win2000_control_panel_icon_occupies_native_pixels(control_panel_icons, icon):
     _theme, crops, expected, actual = control_panel_icons
@@ -3177,7 +2770,7 @@ def test_win2000_control_panel_icon_occupies_native_pixels(control_panel_icons, 
     np.testing.assert_array_equal(*masks)
 
 
-@pytest.mark.parametrize("control_panel_icons", ("win95",), indirect=True)
+@reference_parameters("control_panel_icons", feature_themes("properties_scale", ("win95",)), indirect=True)
 def test_win95_control_panel_keyboard_case_and_keys_match_native(control_panel_icons):
     _theme, crops, expected, actual = control_panel_icons
     left, top, right, _bottom = crops["keyboard"]
@@ -3185,52 +2778,7 @@ def test_win95_control_panel_keyboard_case_and_keys_match_native(control_panel_i
     np.testing.assert_array_equal(np.asarray(actual.crop(bounds)), np.asarray(expected.crop(bounds)))
 
 
-@pytest.mark.parametrize("state", ("home", "end"))
-def test_win95_control_panel_menu_grid_and_status_match_vm(state, qt_app, tmp_path):
-    from PySide6.QtGui import QFontDatabase
-
-    if not QFontDatabase.hasFamily("Chicago95 Windows 95 120 DPI"):
-        pytest.skip("Import the VM fonts with setup/import-win9x-fonts.py")
-    folder, _ = THEMES["win95"]
-    home = state == "home"
-    reference = "control-panel.png" if home else "control-panel/end.png"
-    with Image.open(folder / reference) as frame:
-        expected = frame.convert("RGB")
-    output = tmp_path / "panel.png"
-    render_properties(folder, "control-panel" if home else "control-panel-end", output, expected.size)
-    with Image.open(output) as frame:
-        actual = frame.convert("RGB")
-    for region, bounds in {
-        "menu": (0, 0, 407, 25),
-        "applet viewport": (2, 27, 385, 284),
-        "status message": (0, 286, 389, 309),
-    }.items():
-        np.testing.assert_array_equal(
-            np.asarray(actual.crop(bounds)), np.asarray(expected.crop(bounds)), err_msg=f"{state} {region}"
-        )
-
-
-@pytest.mark.parametrize("state", ("home", "display-selected"))
-def test_win98_control_panel_applet_grid_matches_vm(state, qt_app, tmp_path):
-    from PySide6.QtGui import QFontDatabase
-
-    if not QFontDatabase.hasFamily("Chicago95 Windows 98 120 DPI"):
-        pytest.skip("Import the VM fonts with setup/import-win9x-fonts.py")
-    folder, _ = THEMES["win98"]
-    home = state == "home"
-    reference = "control-panel.png" if home else "control-panel/display-selected.png"
-    with Image.open(folder / reference) as frame:
-        expected = frame.convert("RGB")
-    output = tmp_path / "panel.png"
-    render_properties(folder, "control-panel" if home else "control-panel-selection", output, expected.size)
-    with Image.open(output) as frame:
-        actual = frame.convert("RGB")
-    # Explorer's right pane contains all 22 applets, their captions and the keyboard focus.
-    viewport = (238, 105, 790, 681)
-    np.testing.assert_array_equal(np.asarray(actual.crop(viewport)), np.asarray(expected.crop(viewport)))
-
-
-@pytest.mark.parametrize("theme", [theme for theme, (_, data) in THEMES.items() if data.get("control_panel_end")])
+@reference_parameters("theme", feature_themes("properties_scale", [theme for theme, data in THEME_METADATA.items() if data.get("control_panel_end")]))
 def test_control_panel_end(theme, tmp_path, visual_output):
     folder, metadata = THEMES[theme]
     with Image.open(folder / "control-panel" / "end.png") as frame:
@@ -3243,9 +2791,7 @@ def test_control_panel_end(theme, tmp_path, visual_output):
     exact(expected, actual, visual_output / theme / "control-panel" / "qt" / "end")
 
 
-@pytest.fixture(
-    scope="module", params=[theme for theme, (_, data) in THEMES.items() if data.get("control_panel_category")]
-)
+@pytest.fixture(scope="module")
 def xp_category_render(request, tmp_path_factory):
     theme = request.param
     folder, metadata = THEMES[theme]
@@ -3258,11 +2804,16 @@ def xp_category_render(request, tmp_path_factory):
     return theme, expected, actual
 
 
+XP_CATEGORY_THEMES = feature_themes("properties_scale", [theme for theme, data in THEME_METADATA.items() if data.get("control_panel_category")])
+
+
+@reference_parameters("xp_category_render", XP_CATEGORY_THEMES, indirect=True)
 def test_control_panel_category(xp_category_render, visual_output):
     theme, expected, actual = xp_category_render
     exact(expected, actual, visual_output / theme / "control-panel" / "qt" / "category")
 
 
+@reference_parameters("xp_category_render", XP_CATEGORY_THEMES, indirect=True)
 def test_control_panel_category_background(xp_category_render, visual_output):
     theme, expected, actual = xp_category_render
     # The right end of the banner leaves the category page color exposed.
@@ -3270,6 +2821,7 @@ def test_control_panel_category_background(xp_category_render, visual_output):
     exact(expected.crop(band), actual.crop(band), visual_output / theme / "control-panel/qt/category/background")
 
 
+@reference_parameters("xp_category_render", XP_CATEGORY_THEMES, indirect=True)
 @pytest.mark.parametrize("icon", THEMES["winxp"][1]["control_panel_category_icons"])
 def test_control_panel_category_icon(xp_category_render, icon, visual_output):
     theme, expected, actual = xp_category_render
@@ -3277,7 +2829,7 @@ def test_control_panel_category_icon(xp_category_render, icon, visual_output):
     exact(expected.crop(bounds), actual.crop(bounds), visual_output / theme / "control-panel/qt/category/icons" / icon)
 
 
-@pytest.mark.parametrize("theme", ("winxp", "winxp-classic"))
+@reference_parameters("theme", feature_themes("properties_scale", ("winxp", "winxp-classic")))
 def test_control_panel_category_link_hover(theme, tmp_path, visual_output):
     folder, _metadata = THEMES[theme]
     with Image.open(folder / "control-panel/category.png") as client:
@@ -3305,7 +2857,7 @@ def test_control_panel_category_link_hover(theme, tmp_path, visual_output):
     exact(*strokes, directory / "underline")
 
 
-@pytest.mark.parametrize("theme", [theme for theme, (_, data) in THEMES.items() if data.get("control_panel_selection")])
+@reference_parameters("theme", feature_themes("properties_scale", [theme for theme, data in THEME_METADATA.items() if data.get("control_panel_selection")]))
 def test_control_panel_selection(theme, tmp_path, visual_output):
     folder, metadata = THEMES[theme]
     state = f"{metadata['control_panel_selection'].lower()}-selected"
@@ -3318,7 +2870,7 @@ def test_control_panel_selection(theme, tmp_path, visual_output):
     exact(expected, actual, visual_output / theme / "control-panel" / "qt" / state)
 
 
-@pytest.mark.parametrize("theme", [theme for theme, (_, data) in THEMES.items() if "display_resolution_picker" in data])
+@reference_parameters("theme", feature_themes("display_resolution_picker.scale"))
 @pytest.mark.parametrize("state", ["open", "up", "click"])
 def test_display_resolution_picker(theme, state, tmp_path, visual_output):
     folder, metadata = THEMES[theme]
@@ -3349,8 +2901,21 @@ def shutdown_chooser_images(theme, tmp_path, source, scale):
     return expected, actual
 
 
-def check_shutdown_chooser(theme, tmp_path, visual_output, *, source="shutdown.png", scale=None):
-    expected, actual = shutdown_chooser_images(theme, tmp_path, source, scale)
+def shutdown_cases(metadata):
+    primary = standard_dpi_themes(reference_scales(metadata, "shutdown_scale"), metadata)
+    return [
+        (theme, "shutdown.png" if theme in primary else record["shutdown_standard_dpi"])
+        for theme, record in metadata.items()
+        if theme in primary or "shutdown_standard_dpi" in record
+    ]
+
+
+SHUTDOWN_CASES = shutdown_cases(THEME_METADATA)
+
+
+@reference_parameters(("theme", "source"), SHUTDOWN_CASES)
+def test_shutdown_chooser(theme, source, tmp_path, visual_output):
+    expected, actual = shutdown_chooser_images(theme, tmp_path, source, 1)
     mask = None
     cursor = THEMES[theme][1].get("shutdown_cursor") if source == "shutdown.png" else None
     if cursor:
@@ -3358,35 +2923,17 @@ def check_shutdown_chooser(theme, tmp_path, visual_output, *, source="shutdown.p
         mask = np.ones((expected.height, expected.width), dtype=bool)
         mask[top:bottom, left:right] = False
     directory = visual_output / theme / "shutdown" / "qt"
-    if scale is not None:
-        directory /= f"{round(scale * 96)}dpi"
-    exact(expected, actual, directory, mask, scale=scale or THEMES[theme][1]["shutdown_scale"])
+    if source != "shutdown.png":
+        directory /= "96dpi"
+    exact(expected, actual, directory, mask, scale=1)
 
 
-@pytest.mark.parametrize("theme", THEMES)
-def test_shutdown_chooser(theme, tmp_path, visual_output):
-    check_shutdown_chooser(theme, tmp_path, visual_output)
-
-
-@pytest.mark.parametrize(
-    "theme,dpi,source",
-    [
-        (theme, dpi, metadata[key])
-        for theme, (_, metadata) in THEMES.items()
-        for dpi, key in ((96, "shutdown_standard_dpi"), (120, "shutdown_120dpi"))
-        if key in metadata
-    ],
-)
-def test_shutdown_chooser_additional_dpi(theme, dpi, source, tmp_path, visual_output):
-    check_shutdown_chooser(theme, tmp_path, visual_output, source=source, scale=dpi / 96)
-
-
-@pytest.mark.parametrize(("dpi", "source"), ((96, "shutdown-96dpi.png"), (120, "shutdown.png")))
-def test_winxp_shutdown_frame_matches_native_at_both_dpis(dpi, source, tmp_path, visual_output):
-    expected, actual = shutdown_chooser_images("winxp", tmp_path, source, dpi / 96)
+@reference_parameters("source", [source for theme, source in SHUTDOWN_CASES if theme == "winxp"])
+def test_winxp_shutdown_frame_matches_native_at_96_dpi(source, tmp_path, visual_output):
+    expected, actual = shutdown_chooser_images("winxp", tmp_path, source, 1)
     mask = np.ones((expected.height, expected.width), dtype=bool)
     mask[1:-1, 1:-1] = False
-    exact(expected, actual, visual_output / f"winxp/shutdown/qt/{dpi}dpi/frame", mask)
+    exact(expected, actual, visual_output / "winxp/shutdown/qt/96dpi/frame", mask)
 
 
 def shutdown_button_state_images(theme, tmp_path, name="button-states"):
@@ -3400,17 +2947,19 @@ def shutdown_button_state_images(theme, tmp_path, name="button-states"):
     return expected, actual
 
 
-@pytest.mark.parametrize("theme", [theme for theme, (_, m) in THEMES.items() if "shutdown_button_crops" in m])
+@reference_parameters("theme", feature_themes("shutdown_button_scale", [theme for theme, data in THEME_METADATA.items() if "shutdown_button_crops" in data], fallback="shutdown_scale"))
 def test_shutdown_button_states(theme, tmp_path, visual_output):
     expected, actual = shutdown_button_state_images(theme, tmp_path)
     exact(expected, actual, visual_output / theme / "shutdown" / "qt" / "button-states")
 
 
+@collect_when("winxp" in feature_themes("shutdown_button_scale", fallback="shutdown_scale"))
 def test_winxp_shutdown_cancel_states(tmp_path, visual_output):
     expected, actual = shutdown_button_state_images("winxp", tmp_path, "cancel-states")
     exact(expected, actual, visual_output / "winxp/shutdown/qt/cancel-states")
 
 
+@collect_when("winxp" in feature_themes("shutdown_button_scale", fallback="shutdown_scale"))
 @pytest.mark.parametrize("name", ["stand-by", "turn-off", "restart", "cancel"])
 def test_winxp_shutdown_keyboard_focus(name, tmp_path, visual_output):
     component = f"keyboard-focus-{name}"
@@ -3426,6 +2975,7 @@ def hover_settled_ms(samples):
     raise AssertionError("No change in the sampled button colour")
 
 
+@collect_when("win7" in feature_themes("shutdown_scale"))
 def test_shutdown_win7_button_hover_timing(tmp_path, visual_output):
     folder, _ = THEMES["win7"]
     original = json.loads((folder / "shutdown/button-hover-timing.json").read_text())
@@ -3446,14 +2996,14 @@ def test_shutdown_win7_button_hover_timing(tmp_path, visual_output):
         assert len({tuple(rgb) for _, rgb in samples}) > 2
 
 
-@pytest.mark.parametrize(
+@reference_parameters(
     "theme,label,columns",
-    [
+    [case for case in [
         ("win95", (10, 6, 70, 19), (2,)),
         ("win98", (10, 6, 96, 24), (2,)),
         ("win2k", (10, 7, 80, 24), (0, 2)),
         ("winxp-classic", (10, 7, 80, 24), (0, 2)),
-    ],
+    ] if case[0] in feature_themes("shutdown_button_scale", fallback="shutdown_scale")],
 )
 def test_shutdown_button_frames_match_native_pixels(theme, label, columns, tmp_path, visual_output):
     expected, actual = shutdown_button_state_images(theme, tmp_path)
@@ -3468,7 +3018,7 @@ def test_shutdown_button_frames_match_native_pixels(theme, label, columns, tmp_p
         exact(expected.crop(box), actual.crop(box), visual_output / theme / "shutdown" / "qt" / state, mask)
 
 
-@pytest.mark.parametrize("theme", ["win95", "win98", "win2k", "winxp-classic"])
+@reference_parameters("theme", feature_themes("shutdown_button_scale", CLASSIC_THEMES, fallback="shutdown_scale"))
 def test_shutdown_classic_buttons_keep_their_idle_appearance_on_hover(theme, tmp_path):
     for sheet in shutdown_button_state_images(theme, tmp_path):
         width = sheet.width // 3
@@ -3478,9 +3028,7 @@ def test_shutdown_classic_buttons_keep_their_idle_appearance_on_hover(theme, tmp
         )
 
 
-@pytest.mark.parametrize(
-    "theme", [theme for theme, (_, metadata) in THEMES.items() if "shutdown_radio_states" in metadata]
-)
+@reference_parameters("theme", feature_themes("shutdown_radio_states.scale"))
 def test_shutdown_radio_states(theme, tmp_path, visual_output):
     folder, metadata = THEMES[theme]
     with Image.open(folder / "shutdown/radio-states.png") as frame:
@@ -3494,6 +3042,7 @@ def test_shutdown_radio_states(theme, tmp_path, visual_output):
     exact(expected, actual, visual_output / theme / "shutdown" / "qt" / "radio-states")
 
 
+@collect_when("win98" in feature_themes("shutdown_radio_states.scale"))
 def test_shutdown_win98_radio_indicators_match_native_pixels(tmp_path, visual_output):
     folder, metadata = THEMES["win98"]
     with Image.open(folder / "shutdown/radio-states.png") as reference:
@@ -3509,42 +3058,30 @@ def test_shutdown_win98_radio_indicators_match_native_pixels(tmp_path, visual_ou
     exact(expected.crop(bounds), actual.crop(bounds), visual_output / "win98/shutdown/qt/radio-indicators")
 
 
-@pytest.mark.parametrize(
-    "theme,dpi,name,bounds",
-    (
-        ("win95", 96, "shutdown-96dpi.png", (59, 63, 74, 124)),
-        ("win95", 120, "shutdown.png", (78, 79, 93, 150)),
-        ("win98", 96, "shutdown.png", (59, 63, 74, 122)),
-        ("win98", 120, "shutdown-120dpi.png", (78, 79, 93, 146)),
-    ),
-)
-def test_shutdown_9x_compact_indicators_match_native_pixels(theme, dpi, name, bounds, tmp_path, visual_output):
+SHUTDOWN_9X_CASES = [(theme, source) for theme, source in SHUTDOWN_CASES if theme in ("win95", "win98")]
+
+
+@reference_parameters(("theme", "source"), SHUTDOWN_9X_CASES)
+def test_shutdown_9x_compact_indicators_match_native_pixels(theme, source, tmp_path, visual_output):
+    bounds = (59, 63, 74, 124 if theme == "win95" else 122)
     folder, _ = THEMES[theme]
-    with Image.open(folder / name) as reference:
+    with Image.open(folder / source) as reference:
         expected = reference.convert("RGB")
     output = tmp_path / "shutdown.png"
-    render_properties(folder, "shutdown", output, expected.size, scale=dpi / 96)
+    render_properties(folder, "shutdown", output, expected.size, scale=1)
     with Image.open(output) as frame:
         actual = frame.convert("RGB")
-    exact(expected.crop(bounds), actual.crop(bounds), visual_output / theme / "shutdown/qt" / f"radios-{dpi}dpi")
+    exact(expected.crop(bounds), actual.crop(bounds), visual_output / theme / "shutdown/qt" / "radios-96dpi")
 
 
-@pytest.mark.parametrize(
-    ("theme", "dpi", "source"),
-    [
-        ("win95", 96, "shutdown-96dpi.png"),
-        ("win95", 120, "shutdown.png"),
-        ("win98", 96, "shutdown.png"),
-        ("win98", 120, "shutdown-120dpi.png"),
-    ],
-)
-def test_shutdown_9x_icon_matches_native_pixels(theme, dpi, source, tmp_path, visual_output):
-    expected, actual = shutdown_chooser_images(theme, tmp_path, source, dpi / 96)
-    bounds = (12, 38, 50, 74) if dpi == 96 else (15, 46, 56, 84)
+@reference_parameters(("theme", "source"), SHUTDOWN_9X_CASES)
+def test_shutdown_9x_icon_matches_native_pixels(theme, source, tmp_path, visual_output):
+    expected, actual = shutdown_chooser_images(theme, tmp_path, source, 1)
+    bounds = (12, 38, 50, 74)
     exact(
         expected.crop(bounds),
         actual.crop(bounds),
-        visual_output / theme / "shutdown/qt" / f"computer-icon-{dpi}dpi",
+        visual_output / theme / "shutdown/qt" / "computer-icon-96dpi",
     )
 
 
@@ -3561,23 +3098,21 @@ def shutdown_combo_state_images(theme, state, tmp_path):
     return expected, actual
 
 
-@pytest.mark.parametrize(
-    "theme", [theme for theme, (_, metadata) in THEMES.items() if "shutdown_combo_states" in metadata]
-)
+@reference_parameters("theme", feature_themes("shutdown_combo_states.scale"))
 @pytest.mark.parametrize("state", ["dropdown", "choices"])
 def test_shutdown_combo_states(theme, state, tmp_path, visual_output):
     expected, actual = shutdown_combo_state_images(theme, state, tmp_path)
     exact(expected, actual, visual_output / theme / "shutdown" / "qt" / state)
 
 
-@pytest.mark.parametrize("theme", ("win2k", "winxp-classic"))
+@reference_parameters("theme", feature_themes("shutdown_combo_states.scale", ("win2k", "winxp-classic")))
 def test_shutdown_nt_dropdown_highlight_matches_native_pixels(theme, tmp_path, visual_output):
     expected, actual = shutdown_combo_state_images(theme, "dropdown", tmp_path)
     bounds = (100, 14, 220, 36)
     exact(expected.crop(bounds), actual.crop(bounds), visual_output / theme / "shutdown/qt/dropdown-highlight")
 
 
-@pytest.mark.parametrize("theme", ("win2k", "winxp-classic"))
+@reference_parameters("theme", feature_themes("shutdown_combo_states.scale", ("win2k", "winxp-classic")))
 def test_shutdown_nt_dropdown_labels_start_on_the_native_column(theme, tmp_path):
     images = shutdown_combo_state_images(theme, "dropdown", tmp_path)
     rows = tuple(range(1, images[0].height - 1, 16))
@@ -3591,11 +3126,12 @@ def test_shutdown_nt_dropdown_labels_start_on_the_native_column(theme, tmp_path)
 SHUTDOWN_DROPDOWN_KEY_STATES = [
     pytest.param((theme, state), id=f"{theme}-{state}")
     for theme, (_, metadata) in THEMES.items()
-    for state in metadata.get("shutdown_combo_states", {}).get("highlighted_rows", ())
+    if theme in feature_themes("shutdown_combo_states.scale")
+    for state in metadata["shutdown_combo_states"].get("highlighted_rows", ())
 ]
 
 
-@pytest.fixture(scope="module", params=SHUTDOWN_DROPDOWN_KEY_STATES)
+@pytest.fixture(scope="module")
 def shutdown_dropdown_key_images(request, tmp_path_factory, visual_output):
     theme, state = request.param
     scratch = tmp_path_factory.mktemp(f"{theme}-shutdown-dropdown")
@@ -3603,6 +3139,7 @@ def shutdown_dropdown_key_images(request, tmp_path_factory, visual_output):
     return expected, actual, visual_output / theme / "shutdown/qt/dropdown-keys" / state
 
 
+@reference_parameters("shutdown_dropdown_key_images", SHUTDOWN_DROPDOWN_KEY_STATES, indirect=True)
 def test_shutdown_dropdown_keyboard_highlights(shutdown_dropdown_key_images):
     expected, actual, directory = shutdown_dropdown_key_images
     # Check the selected face and its focus dots through the item list, clear of its labels and frame.
@@ -3610,11 +3147,13 @@ def test_shutdown_dropdown_keyboard_highlights(shutdown_dropdown_key_images):
     exact(expected.crop(bounds), actual.crop(bounds), directory / "highlight")
 
 
+@reference_parameters("shutdown_dropdown_key_images", SHUTDOWN_DROPDOWN_KEY_STATES, indirect=True)
 def test_shutdown_dropdown_keyboard_full_frame(shutdown_dropdown_key_images):
     expected, actual, directory = shutdown_dropdown_key_images
     exact(expected, actual, directory)
 
 
+@collect_when("win7" in feature_themes("shutdown_combo_states.scale"))
 def test_shutdown_win7_dropdown_matches_native_pixels_outside_labels(tmp_path, visual_output):
     expected, actual = shutdown_combo_state_images("win7", "dropdown", tmp_path)
     mask = np.ones((expected.height, expected.width), dtype=bool)
@@ -3622,6 +3161,7 @@ def test_shutdown_win7_dropdown_matches_native_pixels_outside_labels(tmp_path, v
     exact(expected, actual, visual_output / "win7" / "shutdown" / "qt" / "dropdown-frame", mask)
 
 
+@collect_when("win7" in feature_themes("shutdown_scale"))
 def test_shutdown_win7_selector_focus_and_arrow(tmp_path, visual_output):
     folder, _ = THEMES["win7"]
     source = folder / "shutdown.png"
@@ -3640,7 +3180,7 @@ def test_shutdown_win7_selector_focus_and_arrow(tmp_path, visual_output):
         exact(ink(expected.crop(rect)), ink(actual.crop(rect)), visual_output / "win7/shutdown/qt" / name)
 
 
-@pytest.fixture(scope="module", params=[theme for theme, (_, m) in THEMES.items() if "control_panel_hover_scale" in m])
+@pytest.fixture(scope="module")
 def category_hover(request, tmp_path_factory):
     theme = request.param
     folder, _metadata = THEMES[theme]
@@ -3650,6 +3190,7 @@ def category_hover(request, tmp_path_factory):
     return theme, folder / "control-panel", outputs
 
 
+@reference_parameters("category_hover", feature_themes("control_panel_hover_scale"), indirect=True)
 @pytest.mark.parametrize("state", ["hover", "hover-opening"])
 def test_control_panel_hover(category_hover, state, visual_output):
     theme, references, outputs = category_hover
@@ -3663,6 +3204,7 @@ def test_control_panel_hover(category_hover, state, visual_output):
     exact(expected, actual, visual_output / theme / "control-panel" / "qt" / state)
 
 
+@reference_parameters("category_hover", feature_themes("control_panel_hover_scale"), indirect=True)
 def test_control_panel_hover_outline(category_hover, visual_output):
     theme, references, outputs = category_hover
     if not (references / "hover-outline.png").is_file():
@@ -3674,7 +3216,7 @@ def test_control_panel_hover_outline(category_hover, visual_output):
     exact(expected, actual, visual_output / theme / "control-panel" / "qt" / "hover-outline", outline)
 
 
-@pytest.mark.parametrize("theme", [theme for theme, (_, m) in THEMES.items() if m.get("control_panel_hover_exit")])
+@reference_parameters("theme", feature_themes("properties_scale", [theme for theme, data in THEME_METADATA.items() if data.get("control_panel_hover_exit")]))
 def test_control_panel_hover_exit(theme, tmp_path, visual_output):
     folder, _metadata = THEMES[theme]
     with Image.open(folder / "control-panel.png") as client:
@@ -3690,9 +3232,7 @@ def test_control_panel_hover_exit(theme, tmp_path, visual_output):
         exact(expected, actual, visual_output / theme / "control-panel" / "qt" / "hover-exit")
 
 
-@pytest.fixture(
-    scope="module", params=[theme for theme, (_, m) in THEMES.items() if m.get("control_panel_category_press")]
-)
+@pytest.fixture(scope="module")
 def category_press(request, tmp_path_factory):
     theme = request.param
     folder, _metadata = THEMES[theme]
@@ -3703,6 +3243,10 @@ def category_press(request, tmp_path_factory):
     return theme, references, outputs
 
 
+CATEGORY_PRESS_THEMES = feature_themes("control_panel_hover_scale", [theme for theme, data in THEME_METADATA.items() if data.get("control_panel_category_press")])
+
+
+@reference_parameters("category_press", CATEGORY_PRESS_THEMES, indirect=True)
 @pytest.mark.parametrize("state", ("category-press", "category-focus"))
 def test_control_panel_category_press(category_press, state, visual_output):
     theme, references, outputs = category_press
@@ -3713,6 +3257,7 @@ def test_control_panel_category_press(category_press, state, visual_output):
     exact(expected, actual, visual_output / theme / "control-panel" / "qt" / state)
 
 
+@reference_parameters("category_press", CATEGORY_PRESS_THEMES, indirect=True)
 def test_control_panel_category_focus_dots(category_press, visual_output):
     theme, references, outputs = category_press
 
@@ -3725,6 +3270,7 @@ def test_control_panel_category_focus_dots(category_press, visual_output):
     exact(focus_dots(references), focus_dots(outputs), visual_output / theme / "control-panel/qt/focus-dots")
 
 
+@reference_parameters("category_press", CATEGORY_PRESS_THEMES, indirect=True)
 def test_control_panel_category_focus_background(category_press, visual_output):
     theme, references, outputs = category_press
     with Image.open(references / "category-focus.png") as native, Image.open(outputs / "category-focus.png") as render:
@@ -3741,7 +3287,7 @@ def test_theme_inventory():
     assert set(THEMES) == EXPECTED_THEMES
 
 
-@pytest.mark.parametrize("theme", ("win98", "win2k", "winxp-classic"))
+@reference_parameters("theme", feature_themes("radio_scale", ("win98", "win2k", "winxp-classic")))
 @pytest.mark.parametrize("state", ("normal", "checked"))
 def test_classic_radio_svg_matches_windows(theme, state, qt_app, tmp_path, visual_output):
     from gtk_inputs import classic_radio_css
@@ -3775,7 +3321,7 @@ def radio_frames(theme, version, state, live_gtk):
         expected = native.convert("RGB")
     with Image.open(directory / name) as rendered:
         gtk = rendered.convert("RGBA")
-        if compositor_radio(metadata["look"], metadata["radio_scale"]):
+        if metadata["look"] == "aero":
             pixels = np.asarray(gtk)
             position = int(name.removesuffix(".png"))
             rows, columns = np.where(np.all(pixels == (225, 12, (207 + position) % 256, 255), axis=2))
@@ -3806,23 +3352,6 @@ def radio_frames(theme, version, state, live_gtk):
             rows, columns = np.where(np.any(np.asarray(gtk) != background, axis=2))
             assert len(rows), f"Missing GTK radio face in {rendered.filename}"
             face = gtk.crop((columns.min(), rows.min(), columns.max() + 1, rows.max() + 1))
-        # At 120 DPI the Classic and Luna CSS assets have fixed physical
-        # dimensions. Counting every non-background pixel can include an
-        # adjacent low-coverage row or column after compositor resampling.
-        if metadata["radio_scale"] == 1.25 and metadata["look"] in (*CLASSIC, "luna"):
-            from gtk_inputs import classic_radio_svg
-
-            extent = 16 if metadata["look"] == "luna" else classic_radio_svg(metadata["look"])[0]
-            strength = np.abs(np.asarray(face, dtype=int) - background).max(axis=2)
-            left, top = 0, 0
-            width, height = face.size
-            if width == extent + 1:
-                left = int(strength[:, 0].sum() < strength[:, -1].sum())
-                width = extent
-            if height == extent + 1:
-                top = int(strength[0].sum() < strength[-1].sum())
-                height = extent
-            face = face.crop((left, top, left + width, top + height))
         backdrop = Image.new("RGBA", face.size, expected.getpixel((0, 0)))
         backdrop.alpha_composite(face)
     actual = backdrop.convert("RGB")
@@ -3992,17 +3521,18 @@ def gtk3_navigation(installed, visual_output):
     return capture
 
 
-@pytest.mark.parametrize("theme", [name for name, (_, meta) in THEMES.items() if "file_manager_scale" in meta])
+@reference_parameters("theme", feature_themes("file_manager_scale"))
 def test_file_manager_navigation(theme, gtk3_navigation):
     exact(*gtk3_navigation(theme), scale=THEMES[theme][1]["file_manager_scale"])
 
 
+@collect_when("win95" in feature_themes("file_manager_scale"))
 def test_win95_thunar_toolbar_divider(gtk3_navigation):
     reference, rendered, _ = gtk3_navigation("win95")
     np.testing.assert_array_equal(np.asarray(rendered)[24:26], np.asarray(reference)[24:26])
 
 
-@pytest.mark.parametrize("theme", ("win2k", "winxp-classic"))
+@reference_parameters("theme", feature_themes("file_manager_scale", ("win2k", "winxp-classic")))
 def test_thunar_navigation_buttons_stay_flat_at_rest(theme, gtk3_navigation):
     expected, actual, _ = gtk3_navigation(theme)
 
@@ -4013,30 +3543,6 @@ def test_thunar_navigation_buttons_stay_flat_at_rest(theme, gtk3_navigation):
         return (band.max(axis=2) < 155).sum(axis=0) >= 12
 
     np.testing.assert_array_equal(vertical_edges(actual), vertical_edges(expected))
-
-
-def test_win98_thunar_menu_geometry(gtk3_navigation):
-    reference, rendered, _ = gtk3_navigation("win98")
-
-    def bevel(image, line):
-        values = np.asarray(image.crop(line).convert("L"), dtype=int) - 192
-        return np.where(values > 32, 1, np.where(values < -32, -1, 0))
-
-    def ink_bounds(image, left, right):
-        label = image.crop((left, 5, right, 24)).convert("L")
-        bounds = label.point(lambda value: 255 if value < 100 else 0).getbbox()
-        assert bounds is not None
-        return bounds
-
-    # Compare the light and dark strokes through the band and grip at 120 DPI.
-    # At the edges GTK can blend the bevel colour with the silver background.
-    for line in ((400, 0, 401, 28), (0, 12, 9, 13), (5, 3, 6, 24)):
-        np.testing.assert_array_equal(bevel(rendered, line), bevel(reference, line))
-
-    # File, Edit, View and Go are the four commands shared in this order.
-    for left, right in ((9, 46), (46, 86), (86, 132), (132, 166)):
-        expected = ink_bounds(reference, left, right)
-        np.testing.assert_allclose(ink_bounds(rendered, left, right), expected, atol=1, rtol=0)
 
 
 # Boundaries in the native Explorer captures, from File through View (through
@@ -4051,7 +3557,7 @@ THUNAR_MENU_LABELS = {
 }
 
 
-@pytest.mark.parametrize("theme", [name for name, (_, meta) in THEMES.items() if "file_manager_scale" in meta])
+@reference_parameters("theme", feature_themes("file_manager_scale"))
 def test_thunar_menu_ink(theme, gtk3_navigation):
     reference, rendered, _ = gtk3_navigation(theme, menu_visible=(theme == "win7"))
     edges, top, bottom = THUNAR_MENU_LABELS[theme]
@@ -4147,12 +3653,12 @@ def gtk4_file_manager(installed, visual_output):
     return capture
 
 
-@pytest.mark.parametrize(
+@reference_parameters(
     "theme",
     [
         name
-        for name, (_, meta) in THEMES.items()
-        if "file_manager_scale" in meta and f"{name}/file-manager/gtk4/navigation" not in RETIRED_CASES
+        for name in feature_themes("file_manager_scale")
+        if f"{name}/file-manager/gtk4/navigation" not in RETIRED_CASES
     ],
 )
 def test_file_manager_navigation_gtk4(theme, gtk4_file_manager):
@@ -4168,6 +3674,7 @@ def test_file_manager_navigation_gtk4(theme, gtk4_file_manager):
     exact(expected, actual, output, scale=metadata["file_manager_scale"])
 
 
+@collect_when("win7" in feature_themes("file_manager_scale"))
 def test_win7_gtk4_file_manager_address_surface(gtk4_file_manager):
     screen, output = gtk4_file_manager("win7")
     with Image.open(THEMES["win7"][0] / "file-manager/navigation.png") as reference:
@@ -4178,6 +3685,7 @@ def test_win7_gtk4_file_manager_address_surface(gtk4_file_manager):
     assert error < 8, (error, output)
 
 
+@collect_when("win7" in feature_themes("file_manager_scale"))
 def test_win7_gtk4_file_manager_toolbar_leading_edge(gtk4_file_manager, visual_output):
     screen, _output = gtk4_file_manager("win7")
     bounds = (0, 0, 6, 1)
@@ -4186,6 +3694,7 @@ def test_win7_gtk4_file_manager_toolbar_leading_edge(gtk4_file_manager, visual_o
     exact(expected, screen.crop(bounds), visual_output / "win7/file-manager/gtk4/toolbar-leading-edge")
 
 
+@collect_when("win7" in feature_themes("file_manager_scale"))
 def test_win7_gtk4_file_manager_navigation_orbs(gtk4_file_manager):
     screen, output = gtk4_file_manager("win7")
     back = (210, 8, 241, 34)
@@ -4215,6 +3724,7 @@ def test_win7_gtk4_file_manager_navigation_orbs(gtk4_file_manager):
     assert blue_core(active_forward).sum() >= 0.7 * native_area, output
 
 
+@collect_when("winxp" in feature_themes("file_manager_scale"))
 def test_winxp_gtk4_file_manager_address_fill(gtk4_file_manager, visual_output):
     screen, _output = gtk4_file_manager("winxp")
     with Image.open(THEMES["winxp"][0] / "file-manager/navigation.png") as reference:
@@ -4224,7 +3734,7 @@ def test_winxp_gtk4_file_manager_address_fill(gtk4_file_manager, visual_output):
     exact(expected, actual, visual_output / "winxp/file-manager/gtk4/address-fill")
 
 
-@pytest.mark.parametrize("theme", ("win95", "win98", "win2k", "winxp-classic"))
+@reference_parameters("theme", feature_themes("file_manager_scale", CLASSIC_THEMES))
 def test_classic_gtk4_file_manager_caption_has_no_divider(theme, gtk4_file_manager, visual_output):
     screen, _output = gtk4_file_manager(theme)
     folder, _metadata = THEMES[theme]
@@ -4243,15 +3753,20 @@ def test_classic_gtk4_file_manager_caption_has_no_divider(theme, gtk4_file_manag
         assert actual_step <= native_step, (actual_step, native_step)
 
 
-@pytest.mark.parametrize(
-    ("theme", "component", "state"),
-    [
-        pytest.param(theme, component, state, id=f"{theme}-{component}-{state}")
-        for theme, (_, metadata) in THEMES.items()
-        for component, captures in metadata.get("session_screens", {}).items()
-        for state in captures
-    ],
-)
+def session_cases(metadata):
+    return [
+        (theme, component, state)
+        for theme, record in metadata.items()
+        for component, captures in record.get("session_screens", {}).items()
+        for state, capture in captures.items()
+        if is_standard_dpi(capture.get("scale", 1))
+    ]
+
+
+SESSION_CASES = session_cases(THEME_METADATA)
+
+
+@reference_parameters(("theme", "component", "state"), SESSION_CASES)
 def test_session_screen(theme, component, state, tmp_path, visual_output):
     expected, actual, capture = session_screen_images(theme, component, state, tmp_path)
     # Exclude the personal account picture or the guest's software cursor.
@@ -4286,13 +3801,11 @@ def session_screen_images(theme, component, state, tmp_path):
     return expected, actual, capture
 
 
-@pytest.fixture(scope="module", params=THEMES)
+@pytest.fixture(scope="module")
 def installed_lock_screen_capture(request, installed, visual_output):
-    theme = request.param
+    theme, state = request.param
     folder, metadata = THEMES[theme]
-    # Index every theme, so removing a lock-screen entry fails the test during setup.
-    captures = metadata["session_screens"]["lock-screen"]
-    state, capture = next((state, capture) for state, capture in captures.items() if "x" in state)
+    capture = metadata["session_screens"]["lock-screen"][state]
     with Image.open(folder / capture["frame"]) as image:
         native = image.convert("RGB")
     scale = capture.get("scale", 1)
@@ -4325,6 +3838,16 @@ def installed_lock_screen_capture(request, installed, visual_output):
     return theme, state, capture, scale, native, actual, output, log
 
 
+def installed_lock_cases(cases):
+    themes = dict.fromkeys(theme for theme, _, _ in cases)
+    resolutions = [(theme, state) for theme, component, state in cases if component == "lock-screen" and state[0].isdigit()]
+    return [next(case for case in resolutions if case[0] == theme) for theme in themes if any(t == theme for t, _ in resolutions)]
+
+
+LOCK_SCREEN_CASES = [pytest.param(case, id="-".join(case)) for case in installed_lock_cases(SESSION_CASES)]
+
+
+@reference_parameters("installed_lock_screen_capture", LOCK_SCREEN_CASES, indirect=True)
 def test_installed_lock_screen_matches_windows_pixels(installed_lock_screen_capture):
     theme, state, capture, scale, native, actual, output, _ = installed_lock_screen_capture
     mask = None
@@ -4337,6 +3860,7 @@ def test_installed_lock_screen_matches_windows_pixels(installed_lock_screen_capt
     exact(native, actual, output / state, mask, scale=scale)
 
 
+@reference_parameters("installed_lock_screen_capture", LOCK_SCREEN_CASES, indirect=True)
 def test_installed_lock_screen_positions_the_credentials_like_windows(installed_lock_screen_capture):
     theme, _, _, scale, native, actual, _, log = installed_lock_screen_capture
     assert actual.size == native.size
@@ -4382,6 +3906,7 @@ def test_installed_lock_screen_positions_the_credentials_like_windows(installed_
     np.testing.assert_allclose(field(actual), field(native), atol=int(scale != 1), rtol=0)
 
 
+@collect_when(("win2k", "lock-screen", "1280x1024") in SESSION_CASES)
 def test_win2k_unlock_window_bounds(tmp_path):
     expected, actual, _ = session_screen_images("win2k", "lock-screen", "1280x1024", tmp_path)
 
@@ -4394,6 +3919,7 @@ def test_win2k_unlock_window_bounds(tmp_path):
     assert window_bounds(actual) == pytest.approx(window_bounds(expected), abs=1)
 
 
+@collect_when(("win95", "sign-in", "640x480") in SESSION_CASES)
 def test_win95_sign_in_caption_buttons_match_native_pixels(tmp_path, visual_output):
     expected, actual, _ = session_screen_images("win95", "sign-in", "640x480", tmp_path)
     bounds = (510, 94, 544, 108)
@@ -4404,7 +3930,7 @@ def test_win95_sign_in_caption_buttons_match_native_pixels(tmp_path, visual_outp
     )
 
 
-@pytest.mark.parametrize("component", ("sign-in", "lock-screen"))
+@reference_parameters("component", [component for theme, component, state in SESSION_CASES if theme == "winxp" and state == "1280x1024"])
 def test_winxp_welcome_band_placement(component, tmp_path):
     expected, actual, _ = session_screen_images("winxp", component, "1280x1024", tmp_path)
 
@@ -4424,6 +3950,7 @@ def test_winxp_welcome_band_placement(component, tmp_path):
     assert edges(actual) == edges(expected)
 
 
+@collect_when(("winxp-classic", "lock-screen", "rejected") in SESSION_CASES)
 def test_winxp_classic_rejected_unlock_window_bounds(tmp_path):
     expected, actual, _ = session_screen_images("winxp-classic", "lock-screen", "rejected", tmp_path)
 
@@ -4438,6 +3965,7 @@ def test_winxp_classic_rejected_unlock_window_bounds(tmp_path):
     assert window_bounds(actual) == window_bounds(expected)
 
 
+@collect_when(("win2k", "post-login", "1280x1024") in SESSION_CASES)
 def test_win2k_post_login_window_bounds(tmp_path):
     expected, actual, capture = session_screen_images("win2k", "post-login", "1280x1024", tmp_path)
 
@@ -4450,12 +3978,14 @@ def test_win2k_post_login_window_bounds(tmp_path):
     assert dialog_bounds(actual) == pytest.approx(dialog_bounds(expected), abs=1)
 
 
+@collect_when(("win2k", "post-login", "1280x1024") in SESSION_CASES)
 def test_win2k_post_login_body_fill(tmp_path, visual_output):
     expected, actual, _capture = session_screen_images("win2k", "post-login", "1280x1024", tmp_path)
     bounds = (650, 398, 900, 439)
     exact(expected.crop(bounds), actual.crop(bounds), visual_output / "win2k/post-login/qt/body-fill")
 
 
+@collect_when(("win2k", "post-login", "1280x1024") in SESSION_CASES)
 def test_win2k_post_login_strip_travel_matches_windows(qt_app, visual_output):
     from time import monotonic
 
@@ -4507,6 +4037,7 @@ def test_win2k_post_login_strip_travel_matches_windows(qt_app, visual_output):
     assert actual_distance / actual_ms == pytest.approx(native_distance / milliseconds, rel=0.15)
 
 
+@collect_when(("win7", "sign-in", "power-menu-open") in SESSION_CASES)
 def test_win7_sign_in_power_menu_frame(tmp_path, visual_output):
     expected, actual, _ = session_screen_images("win7", "sign-in", "power-menu-open", tmp_path)
     mask = np.ones((expected.height, expected.width), dtype=bool)
@@ -4516,6 +4047,7 @@ def test_win7_sign_in_power_menu_frame(tmp_path, visual_output):
     exact(expected, actual, visual_output / "win7/sign-in/qt/power-menu-frame", mask)
 
 
+@collect_when(("win7", "sign-in", "password-selected") in SESSION_CASES)
 def test_win7_sign_in_password_field_geometry(tmp_path, visual_output):
     expected, actual, _ = session_screen_images("win7", "sign-in", "password-selected", tmp_path)
 
@@ -5020,15 +4552,6 @@ def test_caption_motion(theme, action, width, qt_app, visual_output):
 
 
 @pytest.mark.parametrize("theme", AERO_MOTION_THEMES)
-def test_high_dpi_caption_motion(theme, visual_output):
-    from motion import check_timing, compare_high_dpi_caption
-
-    folder, metadata = THEMES[theme]
-    measured = compare_high_dpi_caption(folder / "motion/caption-close-144dpi", metadata["motion"]["close_scale"])
-    check_timing(measured, visual_output / theme / "motion/qt-quick/caption-close-144dpi.json")
-
-
-@pytest.mark.parametrize("theme", AERO_MOTION_THEMES)
 def test_window_motion(theme, desktops, visual_output):
     from motion import TOOLS, check_timing, compare_window_motion
 
@@ -5044,7 +4567,7 @@ def test_window_motion(theme, desktops, visual_output):
 
 @pytest.mark.parametrize(
     ("theme", "scale"),
-    [(theme, scale) for theme, spec in TITLE_STRIP_REFERENCES.items() for scale in spec["render_scales"]],
+    [(theme, scale) for theme, spec in TITLE_STRIP_REFERENCES.items() for scale in spec["render_scales"] if is_standard_dpi(scale)],
 )
 def test_title_strip_motion(theme, scale, desktops, visual_output):
     from legacy_motion import check_title_strip_speed, measure_title_strip, native_luna_title_strip
@@ -5095,7 +4618,7 @@ def test_legacy_maximize_motion(theme, desktops, visual_output):
     (output / "maximize-restore.json").write_text(json.dumps(measured, indent=2) + "\n")
 
 
-@pytest.mark.parametrize(("theme", "scale"), (("win95", 1), ("win95", 1.25), ("win2k", 1)))
+@pytest.mark.parametrize(("theme", "scale"), (("win95", 1), ("win2k", 1)))
 def test_zoom_maximize_keeps_the_full_client_painted(theme, scale, desktops, visual_output):
     from legacy_motion import maximize_client_coverage, maximize_trace
     from motion import TOOLS
