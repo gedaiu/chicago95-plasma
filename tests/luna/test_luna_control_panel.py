@@ -58,22 +58,84 @@ def test_classic_look_keeps_the_classic_window_chrome(qt_app):
     ]
 
 
-def test_header_toolbar_band_is_the_xp_face_under_a_white_line_with_no_grip(window):
-    band = window.header.layout().itemAt(1).widget()
-    image = grab_picture(band)
-    row = [image.getpixel((x, 20)) for x in range(image.width - 60, image.width - 5)]
-    assert (image.getpixel((image.width - 20, 0)), set(row)) == (hex_rgb("#FFFFFF"), {hex_rgb(FACE)})
+@pytest.fixture
+def xp_window(control_panel, tmp_path):
+    settings = tmp_path / "xp.conf"
+    settings.write_text("LOOK=luna\n")
+    panel = control_panel.ControlPanel(settings_path=settings)
+    panel.resize(800, 574)
+    panel.show()
+    yield panel
+    panel.close()
 
 
-def test_toolbar_band_left_edge_has_no_raised_grip_lines(window):
-    image = grab_picture(window.header.layout().itemAt(1).widget())
-    assert {image.getpixel((x, 20)) for x in range(0, 4)} == {hex_rgb(FACE)}
+def test_menu_toolbar_and_address_occupy_rows_0_24_64_and_end_at_86(xp_window):
+    header = xp_window.header
+    bands = (xp_window.menu_bar, xp_window.toolbar, xp_window.address_bar)
+    geometry = [(band.mapTo(header, band.rect().topLeft()).y(), band.height()) for band in bands]
+    assert (header.devicePixelRatioF(), geometry, header.height(), xp_window.centralWidget().y()) == (
+        1,
+        [(0, 22), (24, 38), (64, 22)],
+        86,
+        86,
+    )
 
 
-def test_header_bands_left_edges_are_the_face_under_the_white_line_in_every_band(window):
-    bands = [window.header.layout().itemAt(index).widget() for index in range(3)]
-    edges = [[grab_picture(band).getpixel((1, row)) for row in (0, 1, 3)] for band in bands]
-    assert edges == [[hex_rgb("#FFFFFF"), hex_rgb(FACE), hex_rgb(FACE)]] * 3
+def test_rows_48_49_and_88_89_are_d8d2bd_then_white(xp_window):
+    image = grab_picture(xp_window)
+    dark, white = hex_rgb("#D8D2BD"), hex_rgb("#FFFFFF")
+    rows = [[image.getpixel((x, y - 26)) for x in range(800)] for y in (48, 49, 88, 89)]
+    assert rows == [[dark] * 761 + [white] + [dark] * 38, [white] * 800, [dark] * 800, [white] * 800]
+
+
+def test_toolbar_dividers_at_164_and_316_and_logo_box_at_761(xp_window):
+    image = grab_picture(xp_window)
+    native = reference("xpcontrolpanel.png")
+    divider = hex_rgb("#CAC6AF")
+    assert [[y for y in range(50, 88) if image.getpixel((x, y - 26)) == divider] for x in (164, 316)] == [
+        list(range(52, 87)),
+        list(range(52, 87)),
+    ]
+    assert [image.getpixel((x, 0)) for x in range(760, 800)] == [native.getpixel((x, 26)) for x in range(760, 800)]
+
+
+def test_search_and_folders_captions_start_at_199_and_271_on_row_64(xp_window):
+    image = grab_picture(xp_window)
+    starts = []
+    for left, right in ((196, 235), (269, 313)):
+        ink = [(x, y) for x in range(left, right) for y in range(52, 85) if image.getpixel((x, y - 26)) == (0, 0, 0)]
+        columns, rows = zip(*ink, strict=True)
+        starts.append((min(columns), min(rows)))
+    assert starts == [(199, 64), (271, 64)]
+
+
+def test_control_panel_crumb_starts_at_72_and_dropdown_plate_at_726(xp_window):
+    image = grab_picture(xp_window)
+    crumb = [x for x in range(69, 150) for y in range(69, 81) if image.getpixel((x, y)) == (0, 0, 0)]
+    plate = [x for x in range(718, 742) if image.getpixel((x, 74))[2] - image.getpixel((x, 74))[0] > 50]
+    assert (min(crumb), min(plate, default=None), max(plate, default=None)) == (72, 726, 740)
+
+
+def test_row_111_has_the_cdcabb_shadow_around_the_694_pixel_address_field(xp_window):
+    image = grab_picture(xp_window)
+    shadow = hex_rgb("#CDCABB")
+    assert [image.getpixel((x, 85)) for x in range(800)] == [shadow] * 49 + [hex_rgb("#7F9DB9")] * 694 + [shadow] * 57
+
+
+def test_row_26_and_both_rebar_edges_match_native_within_3_rgb_levels(xp_window):
+    image = grab_picture(xp_window)
+    native = reference("xpcontrolpanel.png")
+    points = (
+        [(x, 26) for x in (4, 100, 200, 300, 400, 500, 600, 700, 740)]
+        + [(4, y) for y in (50, 60, 70, 80, 86, 90, 100, 110)]
+        + [(795, y) for y in (50, 70, 86, 100, 110)]
+    )
+    # The native edges depart from a linear blend between rows 50 and 100 by up to three channel levels.
+    errors = {
+        (x, y): max(abs(a - b) for a, b in zip(image.getpixel((x, y - 26)), native.getpixel((x, y)), strict=True))
+        for x, y in points
+    }
+    assert max(errors.values()) <= 3, errors
 
 
 def test_status_bar_edges_draw_no_classic_bevel_colours(window):

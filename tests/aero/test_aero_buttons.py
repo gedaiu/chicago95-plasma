@@ -172,6 +172,102 @@ def test_complete_caption_face_against_guest(
         assert difference[:17, 0].mean() < 16
 
 
+SETTLED_HOVER = 55
+
+
+def restored_face(kind, frame, element):
+    """A 96-DPI face as a recording's frame shows it and as the theme draws it over that recording's resting glass."""
+    import numpy as np
+    from test_aero_imported_art import render
+
+    width, first, last = RECORDED_CELLS[kind]
+    recorded = recorded_cell(kind, frame).crop((0, 2, last - first, 22))
+    drawn = recorded_cell(kind, 0).crop((0, 22, last - first, 23)).resize(recorded.size).convert("RGBA")
+    button = render((REPO / f"aero/aurorae/theme/{kind}.svg").read_bytes(), (width, 20), element)
+    drawn.alpha_composite(button.crop((first, 0, last, 20)))
+    return np.asarray(recorded.convert("RGB"), dtype=int), np.asarray(drawn.convert("RGB"), dtype=int)
+
+
+@pytest.mark.parametrize("kind", ["minimize", "maximize", "close"])
+def test_settled_hover_matches_the_recording_within_six_levels_on_rows_17_to_19(qt_app, kind):
+    import numpy as np
+
+    recorded, drawn = restored_face(kind, SETTLED_HOVER, "hover-center")
+
+    assert np.abs(drawn - recorded)[17:20].mean() < 6
+
+
+def test_hot_maximize_highlight_row_17_pales_from_10_254_251_at_the_centre_to_149_212_233_at_the_seam(qt_app):
+    import numpy as np
+
+    recorded, drawn = restored_face("maximize", SETTLED_HOVER, "hover-center")
+    # The recording starts at the cell's column 1: these are the cell's columns 2, 4, 6, 7 and 13.
+    columns = [1, 3, 5, 6, 12]
+
+    assert recorded[17, columns].tolist() == [
+        [149, 212, 233],
+        [149, 226, 239],
+        [117, 239, 245],
+        [58, 245, 247],
+        [10, 254, 251],
+    ]
+    # The ramp keeps a stop where the row bends by more than four levels, and lies over the face at the atlas' 98%.
+    assert np.abs(drawn - recorded)[17, columns].max() <= 6
+
+
+def test_hot_maximize_lip_row_18_darkens_from_45_134_149_at_the_centre_to_44_105_131_towards_the_seam(qt_app):
+    import numpy as np
+
+    recorded, drawn = restored_face("maximize", SETTLED_HOVER, "hover-center")
+    # The cell's columns 4, 6 and 13, clear of the glow's rounded corners.
+    columns = [3, 5, 12]
+
+    assert recorded[18, columns].tolist() == [[44, 105, 131], [47, 119, 142], [45, 134, 149]]
+    assert np.abs(drawn - recorded)[18, columns].max() <= 6
+
+
+@pytest.mark.parametrize(
+    ("kind", "column", "lip", "rim"),
+    [
+        ("minimize", 13, [45, 134, 149], [104, 206, 249]),
+        ("maximize", 12, [45, 134, 149], [105, 206, 249]),
+        ("close", 24, [139, 89, 42], [240, 151, 130]),
+    ],
+)
+def test_hover_glow_lights_the_dark_lip_and_the_bottom_rim_at_the_centre_of_the_cell(qt_app, kind, column, lip, rim):
+    import numpy as np
+
+    recorded, drawn = restored_face(kind, SETTLED_HOVER, "hover-center")
+
+    assert recorded[18:20, column].tolist() == [lip, rim]
+    assert np.abs(drawn - recorded)[18:20, column].max() <= 4
+
+
+def test_hover_glow_fades_along_the_maximize_rim_to_135_209_241_beside_the_seam(qt_app):
+    import numpy as np
+
+    recorded, drawn = restored_face("maximize", SETTLED_HOVER, "hover-center")
+
+    assert recorded[19, [0, 4]].tolist() == [[135, 209, 241], [116, 208, 247]]
+    assert np.abs(drawn - recorded)[19, [0, 4]].max() <= 6
+
+
+def test_pressed_maximize_highlight_row_17_pales_from_10_253_250_at_the_centre_to_141_196_210_beside_the_lines(qt_app):
+    import numpy as np
+    from test_aero_imported_art import render
+
+    # BUTTONACTIVECAPTION's pressed state, atlas row 18, columns 4, 7, 8 and 14: the cell's 3, 6, 7 and 13.
+    native = [[141, 196, 210], [110, 231, 234], [52, 239, 239], [10, 253, 250]]
+    button = render((REPO / "aero/aurorae/theme/maximize.svg").read_bytes(), (27, 20), "pressed-center")
+    drawn = np.asarray(button.convert("RGB"), dtype=int)[17, [3, 6, 7, 13]]
+
+    assert np.abs(drawn - native).max() <= 3
+
+
+def test_squeezed_cell_keeps_the_columns_at_both_ends_and_drops_the_middle():
+    assert generator.squeezed(list(range(7)), 5) == [0, 1, 2, 5, 6]
+
+
 @pytest.mark.parametrize("band", range(3), ids=("dark", "light", "blue"))
 def test_maximize_sheen_matches_native_glass(qt_app, band):
     import numpy as np
@@ -312,11 +408,17 @@ def test_close_bevel_retains_glass_transparency_in_each_state(qt_app, large):
         # BUTTONACTIVECLOSE's lower rim runs to the seam with Maximize (alpha 169) and its outer end is rounded.
         corner = button.getpixel((0 if large else width - 1, height - 1))
         lower_rim = button.getpixel((width // 2, height - 1))
+        glowing = not large and state.startswith("hover")
         if large and state == "deactivated":
             assert corner == lower_rim
         elif large and state == "active":
             # The square join has a translucent lower highlight in the VM mattes.
             assert 188 <= corner[3] <= 192
+        elif glowing:
+            # The settled hover of the 96-DPI recording lights the glass outside the rounded end from
+            # (109, 141, 175) to (165, 136, 146): the glow's 41% there.
+            # #FF805E through the premultiplied raster's rounding.
+            assert corner == (255, 129, 95, 105)
         else:
             assert corner[3] == 0
         top = button.getpixel((width // 2, 0))
@@ -329,6 +431,11 @@ def test_close_bevel_retains_glass_transparency_in_each_state(qt_app, large):
             assert lower_rim == (*expected.getpixel((width // 2, height - 1)), 255)
             continue
         red, green, blue, alpha = lower_rim
+        if glowing:
+            # The glow's 73% over the rim's 66%, or an inactive window's 50%; the hover glow tests pin the
+            # colours the recording shows.
+            assert alpha == {"hover": 232, "hover-inactive": 220}[state]
+            continue
         assert max(red, green, blue) - min(red, green, blue) < 5
         if large and state == "active":
             assert 193 <= alpha <= 199

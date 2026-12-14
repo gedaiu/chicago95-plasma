@@ -8,12 +8,16 @@ inside that box (xpstartmenu.png is a 282px downscale and is not used for pixels
   left column       white, x 2..189, rows 66..435 (370 rows)
   divider           x=190, #95BDEE, rows 66..435 (palette.py's x=198 and #B5BDCC are a text pixel, not the divider)
   right column      #D3E5FA, x 191..377, with a fade to #A6C2E6 at its right edge (RIGHT_FADE_STOPS)
-  outer edges       x=0 and x=379 #1854C2; the left highlight and the right shade are gradients (LEFT_HIGHLIGHT_STOPS,
-                    RIGHT_SHADE_STOPS); x=1 #91A4DA and x=378 #2B6DD1 beside the body, #396FC2 and x=379 #2657B8
+  outer edges       x=0 and x=379 #1854C2; the header's and the footer's side shading are HEADER_SHADES and
+                    FOOTER_LEFT_SHADES, FOOTER_RIGHT_SHADE_STOPS; x=1 a vertical gradient beside the header
+                    (HEADER_LEFT_LINE_STOPS), #91A4DA and x=378 #2B6DD1 beside the body, #396FC2 and x=379 #2657B8
                     beside the rule, and vertical gradients beside the footer (FOOTER_*_LINE_STOPS)
+  header row 63     #1969D0 over x 2..36, #1B6BD1 from x=43, darkening from x=347 to #1765CA at x=378
+                    (HEADER_BOTTOM_LINE_STOPS, HEADER_BOTTOM_LINE_END_STOPS); columns 54..83 are #1C6BD1 in the
+                    capture, a level this leaves out
   footer            row 436 #1865CD under the programs, #2773D3 under the divider, #1B69CE under the places;
                     rows 437..476 a vertical gradient (FOOTER_STOPS) with side shading
-                    (FOOTER_LEFT_SHADE_STOPS, FOOTER_RIGHT_SHADE_STOPS)
+                    (FOOTER_LEFT_SHADES, FOOTER_RIGHT_SHADE_STOPS)
   corners           top corners are circular arcs of CORNER_RADIUS; bottom square
   avatar            frame 52x52 at (7,6), 2px #CCD6EB; picture 48x48 at (9,8)
   user name         14 point Franklin Gothic Medium smoothed in grey levels, ink x 68..122, rows 24..36
@@ -39,16 +43,19 @@ Fitted gradients, to the luna.msstyles bitmaps (tests/luna/luna_sprites.py; posi
 and the footer's centre columns are instead within 1 and 3 of themes/winxp/start-menu.png, whose footer is dithered:
 
   HEADER_STOPS            StartPanel.UserPane (StartUserPanel.bmp) centre columns, bitmap rows 1..62 as box rows 0..61
-  LEFT_SHADE_STOPS, LEFT_HIGHLIGHT_STOPS, RIGHT_SHADE_STOPS
-                          the bitmap's outer columns as one flat colour at a horizontal alpha profile over the header
-                          gradient (a dark overlay, plus a light one on the left), fitted by random-perturbation hill
-                          climbing for the fewest pixels more than 12 off
+  HEADER_SHADES           themes/winxp/start-menu.png rows 0..62 less its centre column, columns 2..66 outside the
+                          avatar and 320..378: flat colours whose alpha is a horizontal profile times a vertical one,
+                          fitted by least squares. On the left a dark shade, the frame's highlight and the glow under
+                          the top edge, which keeps its 56 columns on every row and so is no ellipse; on the right
+                          the edge shade, which starts at column 334, and the darker top corner over rows 0..20
   RULE_STOPS              StartPanel.ProgList and StartPanel.PlacesList row 1 (x 2..189 and 190..), the bitmaps
                           stretched to their column, within 1.5 of the capture's row 64
   FOOTER_STOPS            StartPanel.Logoff (StartPanelLogoffBackground.bmp) centre columns, bitmap rows 0..38 as box
                           rows 437..475
-  FOOTER_LEFT_SHADE_STOPS, FOOTER_RIGHT_SHADE_STOPS
-                          the bitmap's outer columns, fitted like the header's
+  FOOTER_LEFT_SHADES      themes/winxp/start-menu.png columns 2..51 less column 100, fitted like HEADER_SHADES
+  FOOTER_RIGHT_SHADE_STOPS
+                          the bitmap's outer columns as one flat colour at a horizontal alpha profile, fitted by
+                          random-perturbation hill climbing for the fewest pixels more than 12 off
   RIGHT_FADE_STOPS        StartPanel.PlacesList row 3, columns 372..377
 CORNER_RADIUS             a circle tangent to both edges whose cut matches the reference's 3, 2, 1, 1 transparent
                           pixels on rows 0..3 of the top corners
@@ -73,6 +80,7 @@ from PySide6.QtGui import (
     QFontMetricsF,
     QIcon,
     QIconEngine,
+    QImage,
     QLinearGradient,
     QPainter,
     QPainterPath,
@@ -149,7 +157,27 @@ HEADER_STOPS = [
     (61, "#4792EC"),
     (62, "#4792EC"),
 ]
-HEADER_BOTTOM_LINE = QColor("#1B6BD1")
+HEADER_BOTTOM_LINE_STOPS = [
+    (2, "#1969D0"),
+    (36, "#1969D0"),
+    (43, "#1B6BD1"),
+    (347, "#1B6BD1"),
+    (356, "#1B6ACF"),
+    (373, "#1B6ACF"),
+]
+# Its own gradient: one over the whole row has under three table entries a pixel and misses the last colour.
+HEADER_BOTTOM_LINE_END_STOPS = [(373, "#1B6ACF"), (376, "#1967CD"), (378, "#1765CA")]
+HEADER_LEFT_LINE_STOPS = [
+    (2, "#5183D3"),
+    (3, "#4B7FD1"),
+    (4, "#658AD4"),
+    (6, "#5F80D0"),
+    (9, "#6A88D3"),
+    (12, "#708DD5"),
+    (22, "#6E8DD6"),
+    (40, "#7191D8"),
+    (63, "#7997DB"),
+]
 RULE_STOPS = [
     (2, "#FFFFFF"),
     (36, "#FFFFFF"),
@@ -199,41 +227,56 @@ RIGHT_FADE_STOPS = [
     (376, "#B8D0EE"),
     (377, "#A6C2E6"),
 ]
-LEFT_HIGHLIGHT_STOPS = [
-    (1, "#61F7CED9"),
-    (2, "#54F7CED9"),
-    (3, "#46F7CED9"),
-    (4, "#36F7CED9"),
-    (6, "#1AF7CED9"),
-    (9, "#00F7CED9"),
-]
-LEFT_SHADE_STOPS = [
-    (1, "#000029D4"),
-    (3, "#4B0029D4"),
-    (6, "#3A0029D4"),
-    (10, "#2F0029D4"),
-    (15, "#270029D4"),
-    (21, "#080029D4"),
-    (28, "#000029D4"),
-]
-RIGHT_SHADE_STOPS = [
-    (350, "#00000036"),
-    (358, "#07000036"),
-    (364, "#14000036"),
-    (368, "#19000036"),
-    (372, "#1A000036"),
-    (377, "#2B000036"),
-    (378, "#37000036"),
-]
-FOOTER_LEFT_SHADE_STOPS = [
-    (2, "#2F1140C6"),
-    (5, "#681140C6"),
-    (9, "#771140C6"),
-    (15, "#531140C6"),
-    (22, "#381140C6"),
-    (31, "#171140C6"),
-    (40, "#001140C6"),
-]
+
+
+@dataclass(frozen=True)
+class Shade:
+    """A flat colour whose alpha, of 255, is a profile across the columns times a profile down the rows."""
+
+    colour: str
+    across: tuple
+    down: tuple
+
+
+HEADER_SHADES = (
+    Shade(
+        "#034CCE",
+        ((2, 118), (3, 129), (6, 171), (10, 183), (15, 118), (21, 63), (28, 18), (36, 0)),
+        ((0, 221), (3, 236), (6, 243), (30, 255), (62, 223)),
+    ),
+    Shade(
+        "#A4A9DB",
+        ((2, 151), (3, 126), (4, 102), (5, 77), (6, 58), (7, 48), (8, 36), (9, 27), (10, 23), (12, 0)),
+        ((0, 93), (1, 164), (2, 255), (3, 255), (4, 241), (5, 232), (6, 245), (30, 230), (62, 224)),
+    ),
+    Shade(
+        "#FEFFF3",
+        ((2, 31), (4, 74), (6, 101), (8, 112), (12, 111), (16, 96), (25, 71), (35, 32), (44, 13), (58, 3)),
+        ((0, 245), (1, 255), (2, 154), (3, 76), (4, 43), (5, 32), (6, 15), (8, 0)),
+    ),
+    Shade(
+        "#072266",
+        ((334, 0), (346, 1), (356, 8), (364, 19), (368, 24), (372, 26), (374, 29), (376, 49), (377, 65), (378, 80)),
+        ((0, 247), (4, 255), (30, 239), (62, 198)),
+    ),
+    Shade(
+        "#03489C",
+        ((334, 0), (346, 2), (356, 0), (364, 27), (368, 56), (372, 89), (375, 112), (378, 94)),
+        ((0, 255), (1, 217), (2, 192), (3, 230), (4, 253), (8, 188), (12, 94), (16, 44), (20, 0)),
+    ),
+)
+FOOTER_LEFT_SHADES = (
+    Shade(
+        "#0037C6",
+        ((2, 81), (3, 77), (5, 94), (7, 113), (9, 105), (12, 92), (15, 80), (22, 50), (31, 19), (40, 3), (48, 0)),
+        ((437, 196), (447, 214), (457, 211), (467, 227), (476, 255)),
+    ),
+    Shade(
+        "#9766B0",
+        ((2, 60), (3, 44), (4, 28), (5, 22), (6, 14), (8, 0)),
+        ((437, 93), (447, 140), (457, 212), (467, 255), (476, 169)),
+    ),
+)
 FOOTER_RIGHT_SHADE_STOPS = [
     (350, "#000A1943"),
     (366, "#060A1943"),
@@ -252,7 +295,6 @@ FOOTER_LEFT_LINE_STOPS = [
     (FOOTER_TOP + 35, "#324EB4"),
     (HEIGHT - 1, "#1D3AAB"),
 ]
-FOOTER_LEFT_GLOW = QColor("#B03D5EBB")
 FOOTER_RIGHT_LINE_STOPS = [
     (FOOTER_TOP, "#1763C8"),
     (FOOTER_TOP + 1, "#2E69BF"),
@@ -556,6 +598,30 @@ def stops_gradient(start, end, stops, vertical=False):
     return gradient
 
 
+def alpha_stops(colour, profile):
+    return [(position, QColor(colour.red(), colour.green(), colour.blue(), alpha)) for position, alpha in profile]
+
+
+def paint_shade(painter, shade):
+    """The colour at its profile across, cut by its profile down on a layer of the device's own resolution."""
+    left, right = shade.across[0][0], shade.across[-1][0]
+    top, bottom = shade.down[0][0], shade.down[-1][0]
+    rect = QRect(left, top, right - left + 1, bottom - top + 1)
+    scale = painter.device().devicePixelRatioF()
+    layer = QImage(
+        math.ceil(rect.width() * scale), math.ceil(rect.height() * scale), QImage.Format_ARGB32_Premultiplied
+    )
+    layer.setDevicePixelRatio(scale)
+    layer.fill(Qt.transparent)
+    cut = QPainter(layer)
+    cut.translate(-rect.topLeft())
+    cut.fillRect(rect, stops_gradient(left, right, alpha_stops(QColor(shade.colour), shade.across)))
+    cut.setCompositionMode(QPainter.CompositionMode_DestinationIn)
+    cut.fillRect(rect, stops_gradient(top, bottom, alpha_stops(QColor(Qt.black), shade.down), vertical=True))
+    cut.end()
+    painter.drawImage(rect.topLeft(), layer)
+
+
 def paint_side_lines(painter, top, bottom, left_colour, right_colour, right_edge=OUTER_EDGE):
     painter.fillRect(0, top, 1, bottom - top, OUTER_EDGE)
     painter.fillRect(WIDTH - 1, top, 1, bottom - top, right_edge)
@@ -569,10 +635,11 @@ def footer_line_gradient(stops):
 
 def paint_header(painter):
     painter.fillRect(0, 0, WIDTH, HEADER_HEIGHT, stops_gradient(0, HEADER_HEIGHT - 2, HEADER_STOPS, vertical=True))
-    painter.fillRect(0, HEADER_HEIGHT - 1, WIDTH, 1, HEADER_BOTTOM_LINE)
-    painter.fillRect(1, 0, 27, HEADER_HEIGHT - 1, stops_gradient(1, 28, LEFT_SHADE_STOPS))
-    painter.fillRect(1, 0, 8, HEADER_HEIGHT - 1, stops_gradient(1, 9, LEFT_HIGHLIGHT_STOPS))
-    painter.fillRect(350, 0, 29, HEADER_HEIGHT - 1, stops_gradient(350, 378, RIGHT_SHADE_STOPS))
+    for shade in HEADER_SHADES:
+        paint_shade(painter, shade)
+    paint_stops_row(painter, HEADER_HEIGHT - 1, HEADER_BOTTOM_LINE_STOPS)
+    paint_stops_row(painter, HEADER_HEIGHT - 1, HEADER_BOTTOM_LINE_END_STOPS)
+    painter.fillRect(1, 2, 1, HEADER_HEIGHT - 2, stops_gradient(2, HEADER_HEIGHT - 1, HEADER_LEFT_LINE_STOPS, True))
     painter.fillRect(0, 0, 1, HEADER_HEIGHT, OUTER_EDGE)
     painter.fillRect(WIDTH - 1, 0, 1, HEADER_HEIGHT, OUTER_EDGE)
     painter.fillRect(0, HEADER_HEIGHT, WIDTH, RULE_HEIGHT, stops_gradient(2, 377, RULE_STOPS))
@@ -594,9 +661,9 @@ def paint_footer(painter):
     paint_stops_row(painter, FOOTER_TOP, FOOTER_LINE_PLACES_STOPS)
     footer = QRect(0, FOOTER_TOP + 1, WIDTH, HEIGHT - FOOTER_TOP - 1)
     painter.fillRect(footer, stops_gradient(FOOTER_TOP + 1, HEIGHT - 1, FOOTER_STOPS, vertical=True))
-    painter.fillRect(2, footer.top(), 38, footer.height(), stops_gradient(2, 40, FOOTER_LEFT_SHADE_STOPS))
+    for shade in FOOTER_LEFT_SHADES:
+        paint_shade(painter, shade)
     painter.fillRect(350, footer.top(), 28, footer.height(), stops_gradient(350, 378, FOOTER_RIGHT_SHADE_STOPS))
-    painter.fillRect(2, footer.top(), 1, footer.height(), FOOTER_LEFT_GLOW)
     paint_side_lines(
         painter,
         FOOTER_TOP,

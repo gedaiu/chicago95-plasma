@@ -75,6 +75,12 @@ def differing(ours, native, box):
     return int((ours[top:bottom, left:right] != native[top:bottom, left:right]).any(axis=2).sum())
 
 
+def further_off_than(levels, ours, native, boxes):
+    """How many pixels of the boxes are more than `levels` off the capture in any channel."""
+    off = np.abs(ours.astype(int) - native).max(axis=2) > levels
+    return sum(int(off[top:bottom, left:right].sum()) for left, top, right, bottom in boxes)
+
+
 def ink_columns(image, box, is_ink):
     left, top, right, bottom = box
     columns = np.flatnonzero(is_ink(image[top:bottom, left:right].astype(int)).any(axis=0))
@@ -224,6 +230,40 @@ def test_left_frame_line_turns_738bd0_beside_all_programs_on_rows_407_to_435_lik
 
 def test_left_separators_second_row_is_fefefe_over_columns_18_to_177_like_the_sp3_capture(ours, sp3):
     assert [ours[row, 2:190].tolist() for row in (156, 401)] == [sp3[row, 2:190].tolist() for row in (156, 401)]
+
+
+HEADER_LEFT_OF_THE_AVATAR = [(5, 0, 67, 6), (2, 6, 7, 63), (7, 62, 67, 63)]
+
+
+def test_header_right_shade_starts_at_column_334_and_leaves_at_most_60_pixels_more_than_3_levels_off_the_capture(
+    ours, sp3
+):
+    assert further_off_than(3, ours, sp3, [(320, 4, 379, 63), (320, 0, 375, 4)]) <= 60
+
+
+def test_header_left_glow_around_the_avatar_leaves_at_most_110_pixels_more_than_3_levels_off_the_capture(ours, sp3):
+    assert further_off_than(3, ours, sp3, HEADER_LEFT_OF_THE_AVATAR) <= 110
+
+
+def test_header_left_line_runs_658ad4_to_7997db_down_column_1_within_2_levels_of_the_capture(ours, sp3):
+    assert further_off_than(2, ours, sp3, [(1, 4, 2, 64)]) == 0
+
+
+def test_header_bottom_row_63_is_1969d0_at_the_left_1b6bd1_in_the_middle_and_1765ca_at_column_378(ours, sp3):
+    columns = [2, 36, 45, 200, 347, 360, 378]
+    assert ours[63, columns].tolist() == sp3[63, columns].tolist()
+
+
+def test_header_bottom_row_63_is_within_1_level_of_the_capture_from_column_1_to_378(ours, sp3):
+    assert further_off_than(1, ours, sp3, [(1, 63, 379, 64)]) == 0
+
+
+def test_footer_left_shade_leaves_at_most_700_pixels_more_than_3_levels_off_the_dithered_capture(ours, sp3):
+    assert further_off_than(3, ours, sp3, [(2, 437, 52, 477)]) <= 700
+
+
+def test_footer_left_shade_stays_within_13_levels_of_the_dithered_capture(ours, sp3):
+    assert further_off_than(13, ours, sp3, [(2, 437, 52, 477)]) == 0
 
 
 def test_a_dropped_menu_is_freed_at_once_so_its_icons_never_wait_for_the_collector(qt_app):

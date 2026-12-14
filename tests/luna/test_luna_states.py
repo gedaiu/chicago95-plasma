@@ -124,7 +124,7 @@ def test_combo_arrow_is_grey_when_disabled_and_slate_when_enabled(style, palette
 
 @pytest.mark.parametrize(
     ("state", "y", "colour"),
-    # The resting face under its top edge is #D0DEFC at 186,88 of xptimedate.png.
+    # The resting face under its top edge is #D0DEFC at 185,88 of xptimedate.png.
     [("normal", 3, "#D0DEFC"), ("hover", 2, "#FFC73C"), ("pressed", 3, "#B7C9F3"), ("disabled", 3, "#F5F4EA")],
 )
 def test_spin_up_button_state_pixel(style, palette, state, y, colour):

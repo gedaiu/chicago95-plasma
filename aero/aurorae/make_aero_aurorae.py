@@ -520,7 +520,32 @@ def zone_tint(face, edge_column, top, bottom):
     return "#{:02X}{:02X}{:02X}".format(*tint), [strength * value / shade[0] for value in shade]
 
 
-def caption_cell(kind, face, width, prefix):
+def squeezed(stops, count):
+    """DWM keeps a cell's columns at both ends and drops the rest from its middle."""
+    return [*stops[: (count + 1) // 2], *stops[len(stops) - count // 2 :]]
+
+
+def caption_glow(kind, width, prefix):
+    """DWM's hover glow where it overlaps the cell: the ring around the hollow that leaves the face clear."""
+    glow = palette.CLOSE_GLOW if kind == "close" else palette.CAPTION_GLOW
+    left, bottom, radius = (palette.GLOW_HOLLOW[name] for name in ("left", "bottom", "radius"))
+    right = width - glow["hollow_right"]
+    reach = glow["reach"] + 0.5
+    ramp = "".join(
+        f'<stop offset="{number(round(x / width, 5))}" stop-color="{glow["colour"]}" stop-opacity="{glow[level]}"/>'
+        for x, level in ((0.5, "ends"), (reach, "peak"), (width - reach, "peak"), (width - 0.5, "ends"))
+    )
+    hollow = (
+        f"M{left} 0V{number(bottom - radius)}a{radius} {radius} 0 0 0 {radius} {radius}"
+        f"H{right - radius}a{radius} {radius} 0 0 0 {radius} -{radius}V0Z"
+    )
+    return (
+        f'<linearGradient id="{prefix}Glow" x1="0" y1="0" x2="1" y2="0">{ramp}</linearGradient>',
+        f'<path d="{rect(0, 0, width, palette.BUTTON_HEIGHT)}{hollow}" fill="url(#{prefix}Glow)" fill-rule="evenodd"/>',
+    )
+
+
+def caption_cell(kind, face, width, prefix, *, hot=False):
     """A 96-DPI cell as DWM draws it: straight seams where cells join, three lines turning at the group's ends."""
     height = palette.BUTTON_HEIGHT
     rows = face["rows"]
@@ -565,8 +590,24 @@ def caption_cell(kind, face, width, prefix):
     left = lines - (kind != "minimize")
     right = width - lines if kind == "close" else width - 1
     inside_lines = face["left"][-1] if kind == "close" else face["right"][0]
+    # No tint over an opaque highlight or lip reaches the colours of its ends: such a row takes the atlas' own.
+    own_rows = {row: name for row, name in ((height - 3, "highlight"), (height - 2, "lip")) if rows[row][1] == 255}
+    for row, name in own_rows.items():
+        across = [
+            face["left"][-1][row],
+            *squeezed(face[name], width - 2 * lines),
+            *(line[row] for line in face["right"][:-1]),
+        ]
+        ramp = gradient_stops(across, lambda value: paint(*value), offset=lines - 1, total=width)
+        definitions.append(
+            f'<linearGradient id="{prefix}{name}" x1="0" y1="0" x2="{width}" y2="0" '
+            f'gradientUnits="userSpaceOnUse">{ramp}</linearGradient>'
+        )
+        start = centre if kind == "minimize" else lines - 1
+        end = width - centre if kind == "close" else width - 1
+        shapes.append(f'<path d="{rect(start, row, end - start, 1)}" fill="url(#{prefix}{name})"/>')
     for zone, (top, bottom) in enumerate(zip(CAPTION_GLOSS_ROWS, CAPTION_GLOSS_ROWS[1:], strict=False)):
-        tint = zone_tint(face, inside_lines, top, bottom)
+        tint = None if top in own_rows else zone_tint(face, inside_lines, top, bottom)
         if not tint:
             continue
         colour, opacities = tint
@@ -577,6 +618,10 @@ def caption_cell(kind, face, width, prefix):
             f'<linearGradient id="{prefix}Sides{zone}" x1="0" y1="0" x2="1" y2="0">{ramp}</linearGradient>'
         )
         shapes.append(f'<path d="{rect(left, top, right - left, bottom - top)}" fill="url(#{prefix}Sides{zone})"/>')
+    if hot:
+        glow, ring = caption_glow(kind, width, prefix)
+        definitions.append(glow)
+        shapes.append(ring)
     return "".join(definitions), "".join(shapes)
 
 
@@ -1462,7 +1507,7 @@ def button_state(
             interaction=interaction,
         )
     else:
-        face_definitions, face_shapes = caption_cell(kind, face, width, f"f{prefix}")
+        face_definitions, face_shapes = caption_cell(kind, face, width, f"f{prefix}", hot=look == "hot")
     face_shapes = f'<g transform="translate({x0} 0)">{face_shapes}</g>'
     if disabled_close:
         ink = large_disabled_close_glyph(x0 + (width - original_width) / 2, crisp=crisp_glyph)
@@ -1506,7 +1551,7 @@ def extra_caption_svg(kind):
     definitions, groups = [], []
     for i, (state, (window, look)) in enumerate(AURORAE_STATES.items()):
         face = button_face(stops.FACES["caption"][window][look])
-        defs, background = caption_cell("extra", face, width, f"f{i}")
+        defs, background = caption_cell("extra", face, width, f"f{i}", hot=look == "hot")
         definitions.append(defs)
         colours = stops.GLYPHS["maximize"][look]
         colour, alpha = colours["top"]

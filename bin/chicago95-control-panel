@@ -1888,7 +1888,7 @@ class AddressBar(QWidget):
     navigate = Signal(tuple)
     refresh_requested = Signal()
 
-    def __init__(self, known_pages, aero=False, icon=None, native_icon=False):
+    def __init__(self, known_pages, aero=False, icon=None, native_icon=False, dropdown_button=ArrowButton):
         super().__init__()
         self.aero = aero
         self.known_page_tuples = known_pages
@@ -1950,7 +1950,7 @@ class AddressBar(QWidget):
             self.dropdown.setPopupMode(QToolButton.InstantPopup)
             self.dropdown.setAutoRaise(True)
         else:
-            self.dropdown = ArrowButton()
+            self.dropdown = dropdown_button()
         self.dropdown.setAccessibleName("Go to a Control Panel page")
         self.dropdown.setMenu(self.build_known_pages_menu())
         box_layout.addWidget(self.dropdown)
@@ -7200,7 +7200,9 @@ class ControlPanel(QMainWindow):
         self.xp = look in ("2001", "luna") and style in ("classic", "luna")
         self.xp_luna = self.xp and style == "luna"
         # The 120 DPI captures put Explorer's bands on device rows between logical pixels.
-        self.xp_device_grid = self.xp and chicago95ui.window_scale(self) == 1.25
+        scale = chicago95ui.window_scale(self)
+        self.xp_device_grid = self.xp and scale == 1.25
+        self.luna_header_96 = self.xp_luna and scale == 1
         self.xp_category = False
         self.xp_group = None
         self.uses_web_view = self.win98 or self.win2000 or self.xp
@@ -7360,7 +7362,9 @@ class ControlPanel(QMainWindow):
             if compact_menu
             else chrome.menu_style()
         )
-        if self.xp_device_grid:
+        if self.luna_header_96:
+            menu_height = 22
+        if self.xp_device_grid or self.luna_header_96:
             self.menu_style = self.xp_device_menu_style()
         if self.win2000:
             self.menu_bar.setFont(chicago95ui.ui_font(11, look="2000"))
@@ -7372,6 +7376,10 @@ class ControlPanel(QMainWindow):
             self.setMenuWidget(self.menu_bar)
             return
         self.toolbar = self.build_standard_toolbar()
+        known_pages = [HOME_PAGE] + [HOME_PAGE + (applet.name,) for applet in APPLETS if not applet.external_tool]
+        if self.luna_header_96:
+            self.build_luna_header_96(known_pages)
+            return
         if self.xp:
             from chicago95lunacontrolpanel import LunaLogoBox
 
@@ -7379,7 +7387,6 @@ class ControlPanel(QMainWindow):
             self.logo_box.setFixedWidth(30)
         else:
             self.logo_box = chrome.logo_box()
-        known_pages = [HOME_PAGE] + [HOME_PAGE + (applet.name,) for applet in APPLETS if not applet.external_tool]
         if self.xp_device_grid:
             self.build_xp_device_header(known_pages)
             return
@@ -7392,22 +7399,12 @@ class ControlPanel(QMainWindow):
         self.address_bar.navigate.connect(self.navigate)
         address_row = self.address_bar
         if self.win2000 or self.xp:
-            address_row = QWidget()
-            address_layout = QHBoxLayout(address_row)
-            address_layout.setContentsMargins(0, 0, 0, 0)
-            address_layout.setSpacing(4)
-            address_layout.addWidget(self.address_bar, 1)
-            go = QToolButton()
-            go.setText("Go")
+            address_row, go = self.address_row_with_go()
             if self.win2000:
                 go.setIcon(QIcon(str(control_panel_asset("win2000-go.svg"))))
                 go.setIconSize(QSize(11, 12))
             else:
                 go.setIcon(QIcon.fromTheme("go-jump"))
-            go.setToolButtonStyle(Qt.ToolButtonTextBesideIcon)
-            go.setAutoRaise(True)
-            go.clicked.connect(lambda: self.show_page(self.history.current))
-            address_layout.addWidget(go)
         self.header = QWidget()
         layout = QVBoxLayout(self.header)
         layout.setContentsMargins(0, 0, 0, 0)
@@ -7423,6 +7420,53 @@ class ControlPanel(QMainWindow):
             layout.addWidget(band)
         if not self.uses_web_view:
             layout.addWidget(header_band(None, 0, grip=False))
+        self.setMenuWidget(self.header)
+
+    def address_row_with_go(self):
+        address_row = QWidget()
+        address_layout = QHBoxLayout(address_row)
+        address_layout.setContentsMargins(0, 0, 0, 0)
+        address_layout.setSpacing(4)
+        address_layout.addWidget(self.address_bar, 1)
+        go = QToolButton()
+        go.setText("Go")
+        go.setToolButtonStyle(Qt.ToolButtonTextBesideIcon)
+        go.setAutoRaise(True)
+        go.clicked.connect(lambda: self.show_page(self.history.current))
+        address_layout.addWidget(go)
+        return address_row, go
+
+    def build_luna_header_96(self, known_pages):
+        import chicago95lunacontrolpanel as luna_chrome
+
+        self.address_bar = AddressBar(
+            known_pages,
+            icon=QIcon(str(control_panel_asset("xp-task-panel.svg"))),
+            dropdown_button=luna_chrome.LunaAddressDrop,
+        )
+        self.address_bar.navigate.connect(self.navigate)
+        address_row, go = self.address_row_with_go()
+        self.address_bar.crumb_layout.setContentsMargins(0, 0, 2, 0)
+        self.address_bar.setFont(luna_chrome.explorer_font(self.address_bar))
+        self.address_bar.layout().setContentsMargins(6, 0, 0, 0)
+        self.address_bar.layout().setSpacing(0)
+        self.address_bar.layout().itemAt(0).widget().setFixedWidth(43)
+        self.address_bar.box.setObjectName("lunaAddressField")
+        self.address_bar.box.setStyleSheet(
+            "QFrame#lunaAddressField { border: 1px solid #7f9db9; background: white; }"
+            "QToolButton { padding: 0; border: 0; }"
+        )
+        self.address_bar.box.layout().setContentsMargins(0, 0, 1, 0)
+        go.setIcon(QIcon(str(control_panel_asset("xp-go.svg"))))
+        go.setIconSize(QSize(20, 20))
+        go.setFixedSize(53, 22)
+        self.header = luna_chrome.XpExplorerHeader(
+            luna_chrome.LUNA_EXPLORER_ROWS_96,
+            luna_chrome.paint_luna_explorer_bands,
+            self.menu_bar,
+            self.toolbar,
+            address_row,
+        )
         self.setMenuWidget(self.header)
 
     def build_xp_device_header(self, known_pages):
@@ -7888,8 +7932,14 @@ class ControlPanel(QMainWindow):
         return toolbar
 
     def build_compact_toolbar(self):
+        if self.luna_header_96:
+            from chicago95lunacontrolpanel import LunaToolbarLook96
+
+            return self.build_xp_device_toolbar(LunaToolbarLook96)
         if self.xp_device_grid:
-            return self.build_xp_device_toolbar()
+            from chicago95lunacontrolpanel import LunaToolbarLook
+
+            return self.build_xp_device_toolbar(LunaToolbarLook if self.xp_luna else XpClassicToolbarLook)
         toolbar = QWidget()
         height = (
             XP_LUNA_TOOLBAR_HEIGHT if self.xp_luna else XP_CLASSIC_TOOLBAR_HEIGHT if self.xp else WIN2000_TOOLBAR_HEIGHT
@@ -7958,11 +8008,11 @@ class ControlPanel(QMainWindow):
         search.triggered.connect(self.toggle_web_search)
         return search
 
-    def build_xp_device_toolbar(self):
-        """XP's toolbar at 120 DPI, with Explorer's own bitmaps where data/toolbar-icons holds them."""
+    def build_xp_device_toolbar(self, look):
+        """XP's toolbar on the device grid, with Explorer's own bitmaps where data/toolbar-icons holds them."""
         import chicago95lunacontrolpanel as luna_chrome
 
-        toolbar = luna_chrome.XpToolbar(luna_chrome.LunaToolbarLook if self.xp_luna else XpClassicToolbarLook)
+        toolbar = luna_chrome.XpToolbar(look)
         search = self.web_search_action()
         folders = QAction("Folders", self)
         folders.triggered.connect(lambda: self.actions.start_process("xdg-open", [str(Path.home())]))

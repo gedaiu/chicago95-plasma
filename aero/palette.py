@@ -38,6 +38,13 @@ BUTTON_WIDTHS = {"minimize": 29, "maximize": 27, "close": 49}
 # The 144-DPI guest's 45, 40.5 and 75 device pixels as the 96-DPI units of the optical masters.
 LARGE_BUTTON_WIDTHS = {"minimize": 30, "maximize": 27, "close": 50}
 BUTTON_RIGHT_INSET = 6
+# DWM lays a glow over a hovered caption button (BUTTONGLOW, BUTTONCLOSEGLOW): a ring whose hollow leaves the face
+# clear. The settled hover less the resting frame of the 96-DPI recordings gives the part inside the cell. The hollow
+# starts one column in, ends hollow_right columns before the cell's right edge and reaches down to row 18.64 between
+# 3-pixel corners; the ring's opacity rises from `ends` at the cell's sides to `peak`, `reach` pixels in.
+GLOW_HOLLOW = {"left": 1, "bottom": 18.64, "radius": 3}
+CAPTION_GLOW = {"colour": "#60D2FF", "ends": 0.57, "peak": 0.92, "reach": 9, "hollow_right": 0}
+CLOSE_GLOW = {"colour": "#FF805E", "ends": 0.41, "peak": 0.73, "reach": 11, "hollow_right": 1}
 # Where a caption button's glyph is centred: its face's content margins (left, right, top, bottom) in the atlas.
 BUTTON_CONTENT = {"caption-end": (3, 1, 2, 4), "caption": (2, 3, 2, 4), "close": (1, 2, 2, 4)}
 

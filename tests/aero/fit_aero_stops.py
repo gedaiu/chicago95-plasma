@@ -280,13 +280,26 @@ def fit_state(image, glass=GLASS, edge=EDGE):
     }
 
 
+def row_between_lines(image, y):
+    return [stop(image.getpixel((x, y))) for x in range(CAPTION_EDGE, image.width - CAPTION_EDGE)]
+
+
+def fit_caption_state(image):
+    """A caption face with its highlight and the dark lip under it as whole rows. A hot or pressed face pales the
+    highlight towards the ends at the centre's luminance, which no black shade expresses, and no band reaches the
+    lip."""
+    lip = image.height - BOTTOM_ROWS
+    return {
+        **fit_state(image, edge=CAPTION_EDGE),
+        "highlight": row_between_lines(image, lip - 1),
+        "lip": row_between_lines(image, lip),
+    }
+
+
 def fitted_faces():
     return {
         face: {
-            window: {
-                state: fit_state(state_image(parts[index], number), edge=CAPTION_EDGE)
-                for number, state in enumerate(STATES)
-            }
+            window: {state: fit_caption_state(state_image(parts[index], number)) for number, state in enumerate(STATES)}
             for index, window in enumerate(("active", "inactive"))
         }
         for face, parts in FACES.items()
