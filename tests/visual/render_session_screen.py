@@ -2,6 +2,7 @@
 
 import json
 import os
+import shutil
 import subprocess
 import sys
 from pathlib import Path
@@ -9,7 +10,13 @@ from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 
 from conftest import REPO, load_script  # noqa: E402
-from login_theme import login_view, render_aero_lock, render_classic_lock, render_login  # noqa: E402
+from login_theme import (  # noqa: E402
+    build_nt_dialog_fonts,
+    login_view,
+    render_aero_lock,
+    render_classic_lock,
+    render_login,
+)
 from PIL import Image  # noqa: E402
 from PySide6.QtCore import QObject, QPointF, Qt, QUrl  # noqa: E402
 from PySide6.QtQuick import QQuickView  # noqa: E402
@@ -207,7 +214,8 @@ def render(manifest, component, state, destination):
             app,
             output.parent,
             size=size,
-            user="Jim Midnite",
+            # The accounts typed into the two guests.
+            user="Jim Midnite" if look == "1995" else "Midnite",
             users=(),
             loginStyle="classic",
             loginTitle="Welcome to Windows",
@@ -246,7 +254,8 @@ def render(manifest, component, state, destination):
                 output.parent / "splash",
                 booting=False,
                 size=size,
-                stage=3,
+                # The guest was captured while "Loading your personal settings...", KSplash's first stage.
+                stage=0,
                 logonStyle="2000",
                 desktopColor="#3a6ea5",
             ) as view:
@@ -268,19 +277,27 @@ def render(manifest, component, state, destination):
                     caret_visible=capture.get("caret_visible"),
                 )
         else:
-            actual = render_login(
-                app,
-                output.parent,
-                size=size,
-                user="ref",
-                users=("ref",),
-                banner=banner,
-                loginStyle="2000",
-                loginTitle="Log On to Windows",
-                titleActive="#0A246A,#A6CAF0",
-                scale=scale,
-                desktopColor="#000000" if look == "2001" else "",
-            )
+            from showcase import themed
+
+            theme = output.parent / "theme"
+            dialog_fonts = build_nt_dialog_fonts(theme, look)
+            shutil.copy(REPO / "luna/qml/HighColorGradient.qml", theme)
+            with themed(app, look):
+                actual = render_login(
+                    app,
+                    output.parent,
+                    size=size,
+                    user="ref",
+                    users=("ref",),
+                    banner=banner,
+                    loginStyle="2000",
+                    loginTitle="Log On to Windows",
+                    titleActive="#0A246A,#A6CAF0",
+                    scale=scale,
+                    desktopColor="#000000" if look == "2001" else "",
+                    dialogFonts=str(dialog_fonts).lower(),
+                    titleGradient="HighColorGradient.qml",
+                )
     if "bounds" in capture:
         actual = actual.crop(capture["bounds"])
     actual.save(output)

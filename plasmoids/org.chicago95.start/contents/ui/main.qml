@@ -52,7 +52,9 @@ PlasmoidItem {
     onHeightChanged: measureScreenEdgeInset()
     Component.onCompleted: measureScreenEdgeInset()
     readonly property int buttonWidth: (button.item as Item)?.implicitWidth ?? 0
-    readonly property int gapAfterButton: ["2000", "2001"].includes(Plasmoid.configuration.look) ? 1 : 0
+    // Windows 2000 leaves the pixel after Start only at 120 DPI; XP Classic leaves it at every scale.
+    readonly property bool leavesGapAt120Dpi: Plasmoid.configuration.look === "2000" && (Window.window?.devicePixelRatio ?? Screen.devicePixelRatio) === 1.25
+    readonly property int gapAfterButton: Plasmoid.configuration.look === "2001" || leavesGapAt120Dpi ? 1 : 0
     // Windows 7's first pinned program follows the orb's 58-pixel slot, which begins at the screen's edge.
     readonly property int appletWidth: buttonWidth - (isLuna ? 0 : panelMarginOverlap) + gapAfterButton
     Layout.minimumWidth: appletWidth

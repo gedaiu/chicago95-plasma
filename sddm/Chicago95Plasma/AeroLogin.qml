@@ -182,13 +182,13 @@ Rectangle {
         Text {
             id: nameLabel
             anchors.top: portrait.bottom
-            anchors.topMargin: page.unlockOnly ? -1 : 0
+            anchors.topMargin: page.unlockOnly ? -1 : -2
             anchors.horizontalCenter: parent.horizontalCenter
             color: "white"
             style: Text.Raised
             styleColor: "#344853"
             font.family: page.uiFamily
-            font.pixelSize: page.largeText ? 30 : page.unlockOnly ? 24 : 23
+            font.pixelSize: page.largeText ? 30 : 24
             width: Math.min(implicitWidth, parent.width - 32)
             elide: Text.ElideRight
             text: page.manual ? qsTr("Other user") : page.account
@@ -208,7 +208,7 @@ Rectangle {
         Column {
             id: fields
             anchors.top: lockedLabel.visible ? lockedLabel.bottom : nameLabel.bottom
-            anchors.topMargin: page.unlockOnly ? 6 : 7
+            anchors.topMargin: page.unlockOnly ? 6 : 8
             anchors.horizontalCenter: parent.horizontalCenter
             spacing: 4
             CredentialField {
@@ -221,8 +221,15 @@ Rectangle {
                 id: password
                 objectName: "aeroPassword"
                 echoMode: page.reveal ? TextInput.Normal : TextInput.Password
-                passwordCharacter: "\u2022"
-                font.letterSpacing: page.reveal || length === 0 ? 0 : 2
+                passwordCharacter: "\u25cf"
+                // GDI advances each password dot by whole pixels.
+                font.letterSpacing: page.reveal || length === 0 ? 0 : Math.round(passwordDot.advanceWidth) - passwordDot.advanceWidth
+                TextMetrics {
+                    id: passwordDot
+                    font.family: password.font.family
+                    font.pixelSize: password.font.pixelSize
+                    text: password.passwordCharacter
+                }
                 placeholderText: qsTr("Password")
                 onAccepted: page.submit()
                 Button {
@@ -274,11 +281,23 @@ Rectangle {
         selectionColor: "#3399ff"
         selectedTextColor: "white"
         leftPadding: 7
-        topPadding: 0
+        topPadding: Math.floor((height - contentHeight) / 2)
         bottomPadding: 0
         font.family: page.uiFamily
         font.pixelSize: page.largeText ? 18 : 12
         selectByMouse: true
+        verticalAlignment: TextInput.AlignTop
+        cursorDelegate: BlinkingCaret {
+            id: caret
+            entry: field
+            Rectangle {
+                y: 1
+                width: 1
+                height: caret.height - 1
+                color: field.color
+                visible: field.cursorVisible && caret.lit
+            }
+        }
         background: Rectangle {
             anchors.fill: parent
             radius: 2
@@ -394,7 +413,7 @@ Rectangle {
     }
     Image {
         id: stockWordmark
-        visible: page.unlockOnly && page.originalFlag && page.brandText === "Windows 7" && page.brandEdition === "Professional"
+        visible: page.originalFlag && page.brandText === "Windows 7" && page.brandEdition === "Professional"
         anchors.horizontalCenter: parent.horizontalCenter
         anchors.bottom: parent.bottom
         anchors.bottomMargin: 23

@@ -125,14 +125,19 @@ AeroLockScreen {
         view.close()
 
 
+def build_nt_dialog_fonts(theme, look):
+    """Setup's 120 DPI dialog strikes of the look's Tahoma in theme; False where that Tahoma is not imported."""
+    theme.mkdir(parents=True, exist_ok=True)
+    edition = "XP" if look == "2001" else "2000"
+    subprocess.run([sys.executable, REPO / "setup/make_nt_dialog_fonts.py", edition, theme], check=True)
+    return all((theme / f"Dialog120-{style}.ttf").is_file() for style in ("Regular", "Bold", "Message"))
+
+
 def render_classic_lock(folder, size, banner=None, *, look="2000", typed=False, rejected=False, caret_visible=None):
     from reference import qimage_to_pil
 
     theme = prepare_login_theme(THEME, folder, banner=banner).parent
-    if look in ("2000", "2001"):
-        edition = "XP" if look == "2001" else "2000"
-        subprocess.run([sys.executable, REPO / "setup/make_nt_dialog_fonts.py", edition, theme], check=True)
-    dialog_fonts = all((theme / f"Dialog120-{style}.ttf").is_file() for style in ("Regular", "Bold", "Message"))
+    dialog_fonts = look in ("2000", "2001") and build_nt_dialog_fonts(theme, look)
     scene = theme / "test-lock.qml"
     scene.write_text("""import QtQuick
 ClassicLockScreen {

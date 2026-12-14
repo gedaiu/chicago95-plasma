@@ -13,11 +13,15 @@ Item {
     property color textColor: "#ffffff"
     property bool smoothText: false
 
-    readonly property int buttonHeight: 25
-    readonly property int labelLeft: 29
-    readonly property int buttonTop: 3
-    readonly property int iconLeft: 6
-    readonly property int iconTop: 4
+    readonly property real pixelScale: Window.window?.devicePixelRatio ?? Screen.devicePixelRatio
+    // XP at 120 DPI keeps the 16px icon and grows the button to 29 of the taskbar's 34 device rows.
+    readonly property bool grid120: pixelScale === 1.25
+    readonly property real pixel: 1 / pixelScale
+    readonly property real buttonHeight: grid120 ? 29 * pixel : 25
+    readonly property real labelLeft: grid120 ? 34 * pixel : 29
+    readonly property real buttonTop: grid120 ? 3 * pixel : 3
+    readonly property real iconLeft: grid120 ? 11 * pixel : 6
+    readonly property real iconTop: grid120 ? 5 * pixel : 4
 
     HoverHandler {
         id: pointer

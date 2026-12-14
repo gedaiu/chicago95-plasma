@@ -326,16 +326,42 @@ class Win9xShutdownIcon(QWidget):
         painter.drawImage(inverse.mapRect(bounds), self.image)
 
 
-def classic_shutdown_icon(parent, size=None):
+def shutdown_artwork(name):
     import chicago95lunadialogs
 
-    images = Path(chicago95lunadialogs.__file__).with_name("images")
-    if size is None:
-        # Both guests use the same 32×32 SHELL32 icon group 136 at 96 and 120 DPI.
-        return Win9xShutdownIcon(parent, images / "win9x-shutdown-computer.png")
-    label = QLabel(parent)
-    label.setPixmap(QIcon(str(images / "xp-classic-shutdown-computer.svg")).pixmap(size, label.devicePixelRatioF()))
-    return label
+    return Path(chicago95lunadialogs.__file__).with_name("images") / name
+
+
+def classic_shutdown_icon(parent):
+    # Both guests use the same 32×32 SHELL32 icon group 136 at 96 and 120 DPI.
+    return Win9xShutdownIcon(parent, shutdown_artwork("win9x-shutdown-computer.png"))
+
+
+class FramePixelPart(QWidget):
+    """A part of a classic dialog placed in the frame's pixels, which are device pixels at 120 DPI: whole
+    logical pixels cannot reach those."""
+
+    def __init__(self, dialog, frame_rect):
+        super().__init__(dialog)
+        scale = dialog.frame_scale()
+        self.target = QRectF(frame_rect.topLeft() / scale, frame_rect.size() / scale)
+        self.setGeometry(self.target.toAlignedRect())
+
+    def begin_frame_pixels(self, painter):
+        return chicago95ui.begin_device_pixel_paint(painter, self.target.translated(-QPointF(self.pos())))
+
+
+class NtShutdownIcon(FramePixelPart):
+    """2000 and XP Classic keep the computer picture 27x32 pixels at 96 and 120 DPI."""
+
+    def __init__(self, dialog, corner):
+        super().__init__(dialog, QRectF(*corner, 27, 32))
+        self.artwork = QSvgRenderer(str(shutdown_artwork("xp-classic-shutdown-computer.svg")))
+
+    def paintEvent(self, _event):
+        painter = QPainter(self)
+        self.artwork.render(painter, QRectF(self.begin_frame_pixels(painter)))
+        painter.end()
 
 
 def centre_on_screen(dialog):
@@ -448,6 +474,18 @@ class ClassicShutdownButton(QPushButton):
         )
         painter.setPen(palette.buttonText().color())
         chicago95ui.paint_win9x_bitmap_text(painter, option.text, self.font(), origin.x(), origin.y())
+
+
+class DefaultRingButton(QPushButton):
+    """Qt ends the default button's ring a pixel inside its right and bottom edges; Windows rules all four."""
+
+    def paintEvent(self, event):
+        super().paintEvent(event)
+        if not self.isDefault():
+            return
+        painter = QPainter(self)
+        painter.setPen(Qt.black)
+        painter.drawRect(self.rect().adjusted(0, 0, -1, -1))
 
 
 class ClassicShutdownChoices(QStyledItemDelegate):
@@ -799,6 +837,42 @@ class BrandBanner(QWidget):
         painter.end()
 
 
+class OriginalBanner(FramePixelPart):
+    """The edition's 413x77 banner bitmap as its dialogs place it, a bitmap pixel to a device pixel, across the
+    client width under the title: 2000 keeps it at the left and repeats its last column, XP centres it on
+    its side colour (tests/test_classic_dialog_120_dpi.py)."""
+
+    PICTURE, STRIP = QSize(413, 72), 5
+    XP_SIDE = QColor("#5a7edc")
+
+    def __init__(self, dialog, art, centred):
+        frame = chicago95ui.DIALOG_FRAME
+        top = frame + floor(chicago95ui.DIALOG_TITLE * dialog.frame_scale() + 0.5) + 1
+        height = self.PICTURE.height() + self.STRIP
+        super().__init__(dialog, QRectF(frame, top, dialog.frame_size()[0] - 2 * frame, height))
+        self.art = art
+        self.centred = centred
+
+    def paintEvent(self, _event):
+        painter = QPainter(self)
+        area = self.begin_frame_pixels(painter)
+        width, height = self.PICTURE.width(), self.PICTURE.height()
+        left = (area.width() - width) // 2 if self.centred else 0
+        if self.centred:
+            painter.fillRect(0, 0, area.width(), height, self.XP_SIDE)
+        else:
+            painter.drawImage(
+                QRect(left + width, 0, area.width() - left - width, height), self.art, QRect(412, 0, 1, 72)
+            )
+        painter.drawImage(QPoint(left, 0), self.art, QRect(0, 0, width, height))
+        # A narrower client shows the middle of the strip; a wider one stretches it.
+        strip = QRect((area.width() - width) // 2, height, width, self.STRIP)
+        if area.width() > width:
+            strip = QRect(0, height, area.width(), self.STRIP)
+        painter.drawImage(strip, self.art, QRect(0, height, width, self.STRIP))
+        painter.end()
+
+
 class XPShutdownBanner(QWidget):
     def __init__(self, look, parent):
         super().__init__(parent)
@@ -918,6 +992,12 @@ class ShutDownDialog(chicago95ui.ClassicDialog):
             return native
         return super().caption_font()
 
+    def frame_size(self):
+        width, height = super().frame_size()
+        # Windows 98 ends its 120 DPI dialog on device row 212, half a row before our whole logical pixels do.
+        half_row_over = self.style == "1998" and len(self.choices) == 3 and self.frame_scale() == 1.25
+        return width, height - int(half_row_over)
+
     def compact_native_font(self):
         if len(self.choices) == 3:
             return chicago95ui.win9x_ui_font(self.style, chicago95ui.window_scale(self))
@@ -1019,25 +1099,28 @@ class ShutDownDialog(chicago95ui.ClassicDialog):
         large_fonts = self.devicePixelRatioF() >= 1.125
         if large_fonts:
             self.resize_body(*((383, 204) if xp else (381, 226)))
-        if xp or large_fonts:
+        if large_fonts:
             from chicago95luna import luna_font
 
             font = luna_font()
-            if large_fonts:
-                # Setup's 8 point, 120 DPI strikes of each edition's Tahoma, the dialog one first: it keeps
-                # the bearings GDI gives a dialog's text.
-                dialog_strike = f"Chicago95 Windows {'XP' if xp else '2000'} Unlock Dialog"
-                font.setFamilies(
-                    [dialog_strike, chicago95ui.XP_FIELD_LINKED_FAMILY_120, "Tahoma", "Liberation Sans", "Noto Sans"]
-                )
-                chicago95ui.font_rendering(font, QFont.NoAntialias)
-                font.setHintingPreference(QFont.PreferNoHinting)
+            # Setup's 8 point, 120 DPI strikes of each edition's Tahoma, the dialog one first: it keeps
+            # the bearings GDI gives a dialog's text.
+            dialog_strike = f"Chicago95 Windows {'XP' if xp else '2000'} Unlock Dialog"
+            font.setFamilies(
+                [dialog_strike, chicago95ui.XP_FIELD_LINKED_FAMILY_120, "Tahoma", "Liberation Sans", "Noto Sans"]
+            )
+            chicago95ui.font_rendering(font, QFont.NoAntialias)
+            font.setHintingPreference(QFont.PreferNoHinting)
             body.setFont(font)
-        banner_type = XPShutdownBanner if xp else BrandBanner
-        banner = banner_type(self.look, body)
-        banner.setGeometry(0, 1, body.width(), 62 if large_fonts else 77)
-        icon = classic_shutdown_icon(body, QSize(23, 26) if large_fonts else QSize(27, 32))
-        icon.move(*((19, 73) if large_fonts else (22, 89)))
+        elif xp:
+            body.setFont(chicago95ui.classic_ui_font(self.style))
+        artwork = original_banner(self.look, "lock")
+        if artwork.isNull():
+            banner_type = XPShutdownBanner if xp else BrandBanner
+            banner_type(self.look, body).setGeometry(0, 1, body.width(), 62 if large_fonts else 77)
+        else:
+            OriginalBanner(self, artwork, centred=xp and large_fonts)
+        NtShutdownIcon(self, (28, 117) if large_fonts else (25, 109))
         if xp and large_fonts:
             question_pos = (61, 74)
             combo_rect = (61, 94, 242, 19)
@@ -1051,13 +1134,13 @@ class ShutDownDialog(chicago95ui.ClassicDialog):
         elif xp:
             question_pos = (66, 89)
             combo_rect = (66, 111, 260, 21)
-            description_rect = (66, 141, 258, 34)
-            x_positions, y, width, height = (164, 245, 326), 187, 75, 24
+            description_rect = (66, 143, 258, 34)
+            x_positions, y, width, height = (164, 245, 326), 187, 75, 23
         else:
-            question_pos = (65, 91)
+            question_pos = (65, 89)
             combo_rect = (65, 111, 260, 21)
-            description_rect = (65, 145, 256, 34)
-            x_positions, y, width, height = (163, 244, 325), 211, 75, 24
+            description_rect = (65, 143, 256, 34)
+            x_positions, y, width, height = (163, 244, 325), 211, 75, 23
         if large_fonts:
             question = StrikeLabel(body, QPointF(80, 118), 400)
             question.setText(QUESTIONS[self.style])
@@ -1067,9 +1150,10 @@ class ShutDownDialog(chicago95ui.ClassicDialog):
             question.move(*question_pos)
         self.combo = QComboBox(body)
         self.combo.setGeometry(*combo_rect)
+        # Qt starts the choice right of the native one: by a pixel at 96 DPI, and by the strike's whole-pixel
+        # advances at 120 DPI.
+        self.combo.setProperty("classicLabelDeviceOffset", QPointF(-2 if large_fonts else -1, 0))
         if large_fonts:
-            # The strike's whole-pixel advances leave the choice a device pixel right of the native one.
-            self.combo.setProperty("classicLabelDeviceOffset", QPointF(-2, 0))
             view = self.combo.view()
             view.window().setFrameStyle(QFrame.Box | QFrame.Plain)
             view.window().installEventFilter(DevicePixelPopupFrame(self.combo))
@@ -1100,23 +1184,27 @@ class ShutDownDialog(chicago95ui.ClassicDialog):
             self.description = QLabel(body)
             self.description.setWordWrap(True)
             self.description.setGeometry(*description_rect)
-        if not large_fonts and not xp:
+        if not large_fonts:
             self.description.setAlignment(Qt.AlignTop)
         self.combo.currentIndexChanged.connect(self.describe)
         self.describe()
         self.combo.setFocus()  # the original opens with the choice focused
-        # Qt paints the bottom and right edges inside the rectangle, and the left edge too for ordinary buttons.
+        # Qt keeps a pixel around an ordinary button free for the default button's ring.
         self.buttons = {}
         labels = ("OK", "Cancel", "&Help")
         for x, role, label in zip(x_positions, ("confirm", "cancel", "help"), labels, strict=True):
-            start, painted_width = (x, width + 1) if role == "confirm" else (x - 1, width + 2)
+            frame = QRect(x, y, width, height)
             if large_fonts:
                 button = ClassicShutdownButton(label, body, leading_inset=0, dotted_frame=True)
-                start, painted_width = x, width + 1
+                frame.adjust(0, 0, 1, 0)
             else:
-                button = QPushButton(label, body)
+                button = DefaultRingButton(label, body)
+                # Both captures set the captions a pixel left of and above the ink's centre.
+                button.setProperty("classicLabelDeviceOffset", QPoint(-1, -1))
+            if not large_fonts and role != "confirm":
+                frame.adjust(-1, -1, 1, 1)
             self.buttons[role] = button
-            button.setGeometry(start, y, painted_width, height)
+            button.setGeometry(frame)
             button.setToolTip(
                 {
                     "confirm": "Performs the selected action.",
@@ -1590,33 +1678,46 @@ LOGIN_BANNER_SIZE = (411, 93)
 STATUS_BANNER_SIZE = (437, 61)
 
 
+STOCK_BANNER_NAMES = {"2000": ("Windows 2000", "2000"), "2001": ("Windows XP", "xp")}
+STOCK_LOGOS = (
+    "",
+    "Windows2000Flag.svg",
+    "waving-flag.png",
+    "logo-flag-16.png",
+    "logo-xp-16.png",
+    "windows-xp-flag.svg",
+)
+
+
+def original_banner(look, kind):
+    """The edition's own "logon" or "lock" banner bitmap for its stock branding, null for custom branding:
+    that keeps the drawn layout."""
+    os_name, edition = STOCK_BANNER_NAMES.get(look.get("style"), ("", ""))
+    stock = (
+        os_name
+        and look.get("osName", "").startswith(os_name)
+        and look.get("osCompany", "Microsoft") == "Microsoft"
+        and os.path.basename(look.get("osLogo", "")) in STOCK_LOGOS
+    )
+    if not stock:
+        return QImage()
+    filename = f"{edition}-{kind}-banner.png"
+    candidates = (
+        os.path.join(os.path.dirname(os.path.realpath(__file__)), "..", "data", filename),
+        os.path.expanduser("~/.local/share/chicago95/" + filename),
+    )
+    return next((image for image in map(QImage, candidates) if not image.isNull()), QImage())
+
+
 def render_login_banner(look, path, scale=4, *, status=False, lock=False):
     """Draw the classic login banner or the shorter session status banner for QML."""
-    original = {"2000": ("Windows 2000", "2000-logon-banner.png"), "2001": ("Windows XP", "xp-logon-banner.png")}.get(
-        look.get("style")
-    )
-    default_logos = ("", "Windows2000Flag.svg", "waving-flag.png", "logo-flag-16.png", "logo-xp-16.png")
-    if (
-        not status
-        and original
-        and look.get("osName", "").startswith(original[0])
-        and look.get("osCompany", "Microsoft") == "Microsoft"
-        and os.path.basename(look.get("osLogo", "")) in default_logos
-    ):
-        # Original static banner artwork; custom branding still uses the drawn layout.
-        filename = original[1].replace("-logon-", "-lock-") if lock else original[1]
-        candidates = [
-            os.path.join(os.path.dirname(os.path.realpath(__file__)), "..", "data", filename),
-            os.path.expanduser("~/.local/share/chicago95/" + filename),
-        ]
-        for candidate in candidates:
-            image = QImage(candidate)
-            if not image.isNull():
-                if lock:
-                    return image.save(str(path))
-                return image.scaled(
-                    image.width() * scale, image.height() * scale, Qt.IgnoreAspectRatio, Qt.FastTransformation
-                ).save(str(path))
+    image = QImage() if status else original_banner(look, "lock" if lock else "logon")
+    if not image.isNull() and lock:
+        return image.save(str(path))
+    if not image.isNull():
+        return image.scaled(
+            image.width() * scale, image.height() * scale, Qt.IgnoreAspectRatio, Qt.FastTransformation
+        ).save(str(path))
     width, height = STATUS_BANNER_SIZE if status else LOGIN_BANNER_SIZE
     if lock:
         width, height, scale = 413, 77, 1

@@ -652,7 +652,7 @@ def paint_start_menu_popup(painter, rect):
     edge.setColorAt(1, QColor("#8cb6ef"))
     painter.fillRect(QRectF(x + pixel, y, pixel, height), edge)
     ramp = QLinearGradient(x + 2 * pixel, y, x + left_bevel, y)
-    ramp.setColorAt(0, QColor("#2876e7"))
+    ramp.setColorAt(0, QColor("#2879e7"))
     ramp.setColorAt(0.65, QColor("#317fe7"))
     ramp.setColorAt(1, QColor("#3282ef"))
     painter.fillRect(QRectF(x + 2 * pixel, y, left_bevel - 2 * pixel, height), ramp)

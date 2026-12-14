@@ -1,0 +1,26 @@
+import QtQuick 2.15
+
+// A field's label with its access key underlined, as Windows shows it once the keyboard is in use.
+ClassicText {
+    id: label
+    property real hair: 1
+    property real underlineWidth: 0
+    property bool underlined: true
+    // Below the baseline. The lock screen's labels sit half a screen pixel off the grid.
+    property real underlineDrop: hair / 2
+    property alias sequence: shortcut.sequence
+    property alias shortcutEnabled: shortcut.enabled
+    signal activated
+    Rectangle {
+        visible: label.underlined
+        x: -label.hair
+        y: label.baselineOffset + label.underlineDrop
+        width: label.underlineWidth
+        height: label.hair
+        color: label.color
+    }
+    Shortcut {
+        id: shortcut
+        onActivated: label.activated()
+    }
+}

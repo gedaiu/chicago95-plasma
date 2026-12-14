@@ -2323,6 +2323,12 @@ class ClassicStyle(QProxyStyle):
     def drawPrimitive(self, element, option, painter, widget=None):
         if element == QStyle.PE_FrameFocusRect and is_drop_down_list(widget):
             return
+        if element == QStyle.PE_FrameDefaultButton and self.look in CLASSIC_LOOKS:
+            # Windows rules the default button in the window frame colour, black where 2000's dark shadow is grey.
+            ring = QStyleOptionButton(option)
+            ring.palette.setColor(QPalette.Shadow, Qt.black)
+            super().drawPrimitive(element, ring, painter, widget)
+            return
         if self.tree_at_120_dpi(widget) and self.at_classic_120_dpi(painter):
             if element == QStyle.PE_IndicatorBranch:
                 self.paint_tree_branch_120(painter, option, widget)
@@ -3209,7 +3215,7 @@ class ClassicStyle(QProxyStyle):
 
     def draw_scaled_combo(self, option, painter):
         """Keep a closed combo's well, bevel and arrow on the device grid."""
-        if not self.at_classic_120_dpi(painter) or option.editable or option.rect.width() < 24:
+        if not self.at_classic_120_dpi(painter) or option.rect.width() < 24:
             return False
         from PySide6.QtWidgets import QStyleOptionComboBox
 
@@ -3227,7 +3233,7 @@ class ClassicStyle(QProxyStyle):
             painter.fillRect(button.adjusted(1, 1, -1, -1), palette.button())
         else:
             self.paint_win95_raised_panel(painter, button, palette)
-        if enabled and option.state & QStyle.State_HasFocus:
+        if enabled and option.state & QStyle.State_HasFocus and not option.editable:
             focus = QRect(3, 3, rect.width() - 26, rect.height() - 6)
             focus = QStyle.visualRect(option.direction, rect, focus)
             device_option = QStyleOptionComboBox(option)
@@ -3938,6 +3944,21 @@ DIALOG_FRAME, DIALOG_TITLE = 3, 18
 CLOSE_FACE = (16, 14)
 
 
+# At 120 DPI the decoration's close-120.svg holds the 21x19 face in device pixels, 2 right and 1 down in its cell;
+# help-120.svg holds the help face at the cell's left, as the guests draw it two pixels before the close button.
+CLOSE_FACE_120, CLOSE_CELL_120 = (21, 19), (25, 20)
+
+
+def paint_bevel_rings(painter, rect, rings):
+    """One-pixel rings from the outside in, each as (top and left, bottom and right)."""
+    left, top, w, h = rect.getRect()
+    for depth, (top_left, bottom_right) in enumerate(rings):
+        painter.fillRect(left + depth, top + depth, w - 2 * depth - 1, 1, top_left)
+        painter.fillRect(left + depth, top + depth, 1, h - 2 * depth - 1, top_left)
+        painter.fillRect(left + depth, top + h - 1 - depth, w - 2 * depth, 1, bottom_right)
+        painter.fillRect(left + w - 1 - depth, top + depth, 1, h - 2 * depth, bottom_right)
+
+
 class ClassicDialog(QDialog):
     """A dialog that draws its own frame and title bar, as the originals' dialogs look and the window
     decoration can't: a 3px raised frame (light and dark, white and shadow, face), an 18px title with
@@ -3977,32 +3998,42 @@ class ClassicDialog(QDialog):
     def caption_font(self):
         return ui_font(bold=True, look=self.style)
 
+    def frame_scale(self):
+        """Device pixels per frame pixel: at 120 DPI Windows keeps each frame ring one device pixel wide and
+        enlarges the title, so the frame is painted on the device grid."""
+        return 1.25 if self.devicePixelRatioF() == 1.25 else 1
+
+    def frame_size(self):
+        """In frame pixels; half a device pixel rounds up, as Qt's backing store does."""
+        scale = self.frame_scale()
+        return floor(self.width() * scale + 0.5), floor(self.height() * scale + 0.5)
+
     def caption_baseline(self, title):
-        return QPointF(title.left() + 2, title.top() + 13)
+        """In frame pixels; the 120 DPI captures set Tahoma a row below the MS Sans Serif strike."""
+        if self.frame_scale() == 1:
+            return QPointF(title.left() + 2, title.top() + 13)
+        return QPointF(title.left() + 2, title.top() + 16 + int(self.style in NT_CLASSIC_FONT_FAMILIES))
 
     def paintEvent(self, _event):
         scheme = read_scheme()
         face, bevel = scheme["face"], bevel_colors(scheme["face"], bevel_for_style(self.style))
-        is_9x = self.style in ("1995", "1998")
         painter = QPainter(self)
         painter.fillRect(self.rect(), face)
-        outer_light = bevel["light"]
-        rings = [(outer_light, bevel["dark"]), (QColor("#ffffff"), bevel["shadow"]), (face, face)]
-        # At 120 DPI Windows 9x enlarges the caption and keeps each dialog frame ring one pixel wide.
-        scale = 1.25 if is_9x and self.devicePixelRatioF() == 1.25 else 1
-        painter.save()
+        white = QColor("#ffffff")
+        scale = self.frame_scale()
         painter.scale(1 / scale, 1 / scale)
-        w, h = round(self.width() * scale), round(self.height() * scale)
-        for depth, (top_left, bottom_right) in enumerate(rings):
-            painter.fillRect(depth, depth, w - 2 * depth - 1, 1, top_left)
-            painter.fillRect(depth, depth, 1, h - 2 * depth - 1, top_left)
-            painter.fillRect(depth, h - 1 - depth, w - 2 * depth, 1, bottom_right)
-            painter.fillRect(w - 1 - depth, depth, 1, h - 2 * depth, bottom_right)
-        painter.restore()
-        title, close = self.title_rect(), self.close_rect()
+        w, h = self.frame_size()
+        paint_bevel_rings(
+            painter, QRect(0, 0, w, h), [(bevel["light"], bevel["dark"]), (white, bevel["shadow"]), (face, face)]
+        )
+        large = scale == 1.25
+        title = QRect(DIALOG_FRAME, DIALOG_FRAME, w - 2 * DIALOG_FRAME, floor(DIALOG_TITLE * scale + 0.5))
+        close_size = CLOSE_FACE_120 if large else CLOSE_FACE
+        close = QRect(title.right() + 1 - 2 - close_size[0], title.top() + 2, *close_size)
+        help_face = close.translated(-2 - close.width(), 0) if large else self.help_rect()
         gradient_start, gradient_end = title.left(), close.left() - 2
         if self.help_button and self.style in NT_CLASSIC_FONT_FAMILIES:
-            gradient_end = self.help_rect().left() - 2
+            gradient_end = help_face.left() - 2
             if self.style == "2001":
                 # Match XP's blend across the face behind the caption buttons.
                 gradient_start += 1.5
@@ -4013,32 +4044,30 @@ class ClassicDialog(QDialog):
         )  # only the active window's title is in the active colours
         gradient.setColorAt(0, scheme[f"title_{state}"])
         gradient.setColorAt(1, scheme[f"title_{state}_blend"])
-        caption_height = floor(DIALOG_TITLE * scale + 0.5)
-        painter.fillRect(
-            QRectF(DIALOG_FRAME / scale, DIALOG_FRAME / scale, (w - 2 * DIALOG_FRAME) / scale, caption_height / scale),
-            gradient,
-        )
-        painter.setFont(self.caption_font())
+        painter.fillRect(title, gradient)
+        caption_font = self.caption_font()
+        if large:
+            caption_font = device_grid_font(caption_font, scale)
+            caption_font.setHintingPreference(QFont.PreferFullHinting)
+        painter.setFont(caption_font)
         painter.setPen(scheme[f"title_{state}_text"])
         painter.drawText(self.caption_baseline(title), self.windowTitle())
         from PySide6.QtSvg import QSvgRenderer
 
         # Each element covers its button's cell, the face a row down: the close cell is 18 wide with the
         # face at its right, the help cell 16 wide.
-        buttons = [("close.svg", close, 2, "pressed" if self.held else state)] + (
-            [("help.svg", self.help_rect(), 0, state)] if self.help_button else []
-        )
-        for file, button_rect, lead, button_state in buttons:
+        close_cell = QRectF(close.left() - 2, close.top() - 1, *(CLOSE_CELL_120 if large else (18, 16)))
+        buttons = [("close-120.svg" if large else "close.svg", close_cell, "pressed" if self.held else state)]
+        if self.help_button:
+            help_cell = QRectF(help_face.left(), help_face.top() - 1, *(CLOSE_CELL_120 if large else (16, 16)))
+            buttons.append(("help-120.svg" if large else "help.svg", help_cell, state))
+        for file, cell, button_state in buttons:
             button = QSvgRenderer(os.path.join(DECORATION, file))
             element = {"active": "active-center", "inactive": "inactive-center", "pressed": "pressed-center"}[
                 button_state
             ]
             if button.isValid():
-                button.render(
-                    painter,
-                    element if button.elementExists(element) else "active-center",
-                    QRectF(button_rect.left() - lead, button_rect.top() - 1, 16 + lead, 16),
-                )
+                button.render(painter, element if button.elementExists(element) else "active-center", cell)
         painter.end()
 
     def changeEvent(self, event):

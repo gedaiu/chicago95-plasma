@@ -217,6 +217,39 @@ def test_2000_banner_parts_match_the_originals_word_by_word(startmenu, qt_app, t
     )
 
 
+def separator_lines(image):
+    """(row, first column) of each shadow line that has a white line under it, right of the banner."""
+    shadows = ((128, 128, 128), (132, 132, 132))  # the second is the first on the original's 15-bit display
+    lines = []
+    for y in range(image.height - 3):
+        columns = [x for x in range(BANNER[1], 190) if image.getpixel((x, y)) in shadows]
+        if len(columns) > 100 and image.getpixel((columns[0], y + 1)) == (255, 255, 255):
+            lines.append((y, columns[0]))
+    return lines
+
+
+def test_2000_separators_sit_on_rows_103_and_303_from_column_26_like_the_original(startmenu, qt_app, tmp_path):
+    style = STYLES["2000"]
+    reference = screenshot(style["screenshot"]).crop(style["menu"])
+    ours = render_start_menu(
+        startmenu, qt_app, tmp_path, style["settings"], style["kdeglobals"], extra_top=style["extra_top"]
+    )
+    assert separator_lines(ours) == separator_lines(reference) == [(103, 26), (303, 26)]
+
+
+def test_2000_documents_arrow_spans_columns_192_to_195_like_the_original(startmenu, qt_app, tmp_path):
+    style = STYLES["2000"]
+    reference = screenshot(style["screenshot"]).crop(style["menu"])
+    ours = render_start_menu(
+        startmenu, qt_app, tmp_path, style["settings"], style["kdeglobals"], extra_top=style["extra_top"]
+    )
+
+    def arrow_columns(image):
+        return sorted({x for x in range(180, 198) for y in range(140, 172) if image.getpixel((x, y)) == (0, 0, 0)})
+
+    assert arrow_columns(ours) == arrow_columns(reference) == [192, 193, 194, 195]
+
+
 @pytest.mark.parametrize(("look", "guest"), [("1995", "win95-osr2"), ("1998", "win98-se")])
 def test_start_menu_rows_and_frame_against_vga_guests(startmenu, qt_app, tmp_path, look, guest):
     native = screenshot(guest + "-start")

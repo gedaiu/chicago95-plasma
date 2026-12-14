@@ -31,7 +31,11 @@ Rectangle {
         return Math.max(screenScale, Math.floor(Math.min(width * screenScale / 640, height * screenScale / 720)));
     }
     readonly property real pixelScale: screenPixels / screenScale
-    readonly property string uiFamily: uiFont.status === FontLoader.Ready ? uiFont.name : "sans-serif"
+    // At 120 DPI Windows lays the 2000 dialog out again for its larger font instead of enlarging the 96 DPI one;
+    // that layout is given in screen pixels, hair being one of them in the dialog's units.
+    readonly property bool large: modern && screenPixels === 1.25
+    readonly property real hair: large ? 1 / screenPixels : 1
+    readonly property string uiFamily: strikes.family || (uiFont.status === FontLoader.Ready ? uiFont.name : "sans-serif")
     readonly property bool win95: !modern && uiFamily === "Chicago95 Windows 95"
     property int sessionIndex: Math.max(0, sessionModel?.lastIndex ?? 0)
     property bool showOptions: false
@@ -49,6 +53,10 @@ Rectangle {
     FontLoader {
         id: uiFont
         source: root.theme.loginFont || "MSW98UI-Regular.otf"
+    }
+    NtDialogFonts {
+        id: strikes
+        active: root.large && String(root.theme.dialogFonts) === "true"
     }
     TextConstants {
         id: textConstants
@@ -81,13 +89,29 @@ Rectangle {
         family: root.uiFamily
     }
 
+    // 120 DPI underlines the access key; the 9x labels carry theirs in the text.
+    component AccessLabel: ClassicAccessLabel {
+        family: root.uiFamily
+        x: dialog.labelX
+        hair: root.hair
+        underlined: root.large
+        underlineDrop: root.hair
+        shortcutEnabled: root.large && dialog.enabled
+    }
+
     component RetroField: ClassicField {
         family: root.uiFamily
+        edge: root.hair
+        lockEntry: root.large
+        textRise: root.large ? root.hair : 0
         onAccepted: root.logIn()
     }
 
     component RetroButton: ClassicButton {
         family: root.uiFamily
+        edge: root.hair
+        width: root.large ? 88 * root.hair : 75
+        height: root.large ? 28 * root.hair : 23
         captionOffset: root.win95 ? -1 : 0
     }
 
@@ -352,33 +376,46 @@ Rectangle {
         // 2000's top edge sits a third of the way down the free space above its expanded size, like the
         // original, and stays there while Options grows the dialog; classic is centred.
         anchors.horizontalCenter: parent.horizontalCenter
-        y: root.modern ? Math.round((parent.height - 256 * root.pixelScale) * 0.33) : Math.round((parent.height - 142 * root.pixelScale) * 0.2633)
+        anchors.alignWhenCentered: !root.large
+        y: root.large ? Math.floor((Math.round(parent.height * root.screenScale) - 295) / 3) / root.screenScale : root.modern ? Math.round((parent.height - 256 * root.pixelScale) * 0.33) : Math.round((parent.height - 142 * root.pixelScale) * 0.2633)
         transformOrigin: root.modern ? Item.Top : Item.Center
-        width: root.modern ? 417 : 459
-        height: root.modern ? 229 + 27 * root.optionRows : 142 + (root.classicOptions ? 30 : 0) + (failure.text ? 20 : 0)
+        width: root.modern ? px(417, 486) : 459
+        height: root.modern ? px(229, 261) + rowPitch * root.optionRows : 142 + (root.classicOptions ? 30 : 0) + (failure.text ? 20 : 0)
         scale: root.pixelScale
         style: "window"
+        edge: root.hair
 
         // One grid for every row: labels at labelX, controls at fieldX, rows rowPitch apart,
         // each label centred on its control. Classic puts OK and Cancel beside the first two rows,
         // 2000 puts four buttons along the bottom under its banner. 2000's numbers are the original's
         // (tests/test_login_reference.py).
-        readonly property int labelX: root.modern ? 12 : 93
-        readonly property int fieldX: root.modern ? 87 : 165
-        readonly property int fieldWidth: root.modern ? 243 : 135
-        readonly property int rowHeight: root.modern ? 20 : 23
-        readonly property int firstRowY: root.modern ? 130 : 68
-        readonly property int rowPitch: root.modern ? 27 : 30
+        // A 2000 measure: the 96 DPI layout's, or the 120 DPI layout's screen pixels.
+        function px(standard, largePixels) {
+            return root.large ? largePixels * root.hair : standard;
+        }
+        readonly property real labelX: root.modern ? px(12, 14.5) : 93
+        readonly property real fieldX: root.modern ? px(87, 101) : 165
+        readonly property real fieldWidth: root.modern ? px(243, 284) : 135
+        readonly property real rowHeight: root.modern ? px(20, 24) : 23
+        readonly property real firstRowY: root.modern ? px(130, 138) : 68
+        readonly property real rowPitch: root.modern ? px(27, 34) : 30
         function rowY(row) {
             return firstRowY + row * rowPitch;
         }
         function besideRow(row) {
             return rowY(row) + (rowHeight - 23) / 2;
         }
-        readonly property int bottomButtonsY: height - 37
+        readonly property real bottomButtonsY: height - px(37, 45)
 
         TitleBar {
             title: String(root.theme.loginTitle || "Log On to %h").replace("%h", root.greeter?.hostName || "this computer")
+            x: 3 * root.hair
+            y: 3 * root.hair
+            width: parent.width - 2 * x
+            height: dialog.px(18, 23)
+            captionInset: root.large ? 1.8 : root.win95 ? 2 : 4
+            highColorScale: root.large ? root.screenPixels : 0
+            gradientSource: root.theme.titleGradient ? Qt.resolvedUrl(root.theme.titleGradient) : ""
         }
 
         Row {
@@ -425,24 +462,39 @@ Rectangle {
 
         // 2000: the product banner under the title bar. Setup draws it (chicago95-shutdown --login-banner,
         // the Shut Down banner's code) with the user's logo and texts, 4 times the original's pixels.
+        ClassicBanner {
+            visible: root.large
+            x: 3 * root.hair
+            y: 27 * root.hair
+            width: parent.width - 2 * x
+            height: 93 * root.hair
+            color: dialog.face
+            source: root.large ? "brand-banner.png" : ""
+            art: Qt.size(411, 93)
+            sourceScale: 4
+            hair: root.hair
+            screenScale: root.screenPixels
+        }
         Image {
-            visible: root.modern
+            visible: root.modern && !root.large
             x: 3
             y: 22
             width: 411
             height: 93
-            source: root.modern ? "brand-banner.png" : ""
+            source: visible ? "brand-banner.png" : ""
             sourceSize.width: 411 * 4
             sourceSize.height: 93 * 4
             smooth: true
             mipmap: true
         }
 
-        RetroLabel {
-            x: dialog.labelX
+        AccessLabel {
             anchors.verticalCenter: userField.verticalCenter
             anchors.verticalCenterOffset: root.win95 ? -2 : 0
             text: root.modern ? "User name:" : "<u>U</u>ser name:"
+            underlineWidth: 8 * root.hair
+            sequence: "Alt+U"
+            onActivated: userField.input.forceActiveFocus()
         }
         RetroField {
             id: userField
@@ -477,11 +529,13 @@ Rectangle {
             Keys.onEscapePressed: userList.visible = false
         }
 
-        RetroLabel {
-            x: dialog.labelX
+        AccessLabel {
             anchors.verticalCenter: passwordField.verticalCenter
             anchors.verticalCenterOffset: root.win95 ? -1 : 0
             text: root.modern ? "Password:" : "<u>P</u>assword:"
+            underlineWidth: 7 * root.hair
+            sequence: "Alt+P"
+            onActivated: passwordField.input.forceActiveFocus()
         }
         RetroField {
             id: passwordField
@@ -552,7 +606,7 @@ Rectangle {
 
         RetroButton {
             id: okButton
-            x: root.modern ? 86 : 371
+            x: root.modern ? dialog.px(86, root.showOptions ? 100 : 194) : 371
             y: root.modern ? dialog.bottomButtonsY : 33
             label: "OK"
             isDefault: true
@@ -561,9 +615,13 @@ Rectangle {
         }
         RetroButton {
             id: cancelButton
-            width: root.modern ? 75 : 74
-            x: root.modern ? 167 : 372
+            width: root.modern ? okButton.width : 74
+            x: root.modern ? dialog.px(167, root.showOptions ? 194 : 289) : 372
             y: root.modern ? dialog.bottomButtonsY : 63
+            // Windows 2000 has nothing to cancel here; the 96 DPI dialog keeps its working button.
+            enabled: !root.large
+            captionXOffset: root.large ? root.hair / 2 : 0
+            disabledShadowX: root.hair
             label: "Cancel"
             KeyNavigation.tab: root.modern ? shutDownButton : sessionCombo.visible ? sessionCombo : userField.input
             onClicked: {
@@ -577,8 +635,9 @@ Rectangle {
         // 2000: Shutdown... offers to shut down or restart; Options hides and shows the session row.
         RetroButton {
             id: shutDownButton
-            visible: root.modern
-            x: 248
+            // Windows 2000 shows Shutdown... with the options; the 96 DPI dialog always has.
+            visible: root.modern && (root.showOptions || !root.large)
+            x: dialog.px(248, 289)
             y: dialog.bottomButtonsY
             label: "Shutdown..."
             KeyNavigation.tab: optionsButton
@@ -587,9 +646,10 @@ Rectangle {
         RetroButton {
             id: optionsButton
             visible: root.modern
-            x: 329
+            x: dialog.px(329, 383)
             y: dialog.bottomButtonsY
             label: root.showOptions ? "Options <<" : "Options >>"
+            accessKeyWidth: root.large ? 10 * root.hair : 0
             KeyNavigation.tab: sessionCombo.visible ? sessionCombo : userField.input
             onClicked: root.showOptions = !root.showOptions
         }

@@ -32,19 +32,12 @@ Rectangle {
     property bool dialogFonts: false
     property url gradientSource
     readonly property bool useStrike: modern && dialogFonts && screenScale === 1.25
-    FontLoader {
-        id: dialogRegular
-        source: root.useStrike ? "Dialog120-Regular.ttf" : ""
+    NtDialogFonts {
+        id: strikes
+        active: root.useStrike
     }
-    FontLoader {
-        source: root.useStrike ? "Dialog120-Bold.ttf" : ""
-    }
-    FontLoader {
-        id: messageFont
-        source: root.useStrike ? "Dialog120-Message.ttf" : ""
-    }
-    readonly property string messageFamily: useStrike && messageFont.status === FontLoader.Ready ? messageFont.name : fontFamily
-    readonly property string fontFamily: useStrike && dialogRegular.status === FontLoader.Ready ? dialogRegular.name : xpClassic ? (Qt.fontFamilies().includes("Tahoma") ? "Tahoma" : "Liberation Sans") : modern ? (Qt.fontFamilies().includes("Chicago95 Windows 2000 Tahoma") ? "Chicago95 Windows 2000 Tahoma" : "Tahoma") : large9x ? "Chicago95 Windows 98 120 DPI" : "Chicago95 Windows 95"
+    readonly property string messageFamily: strikes.messageFamily || fontFamily
+    readonly property string fontFamily: strikes.family || (xpClassic ? (Qt.fontFamilies().includes("Tahoma") ? "Tahoma" : "Liberation Sans") : modern ? (Qt.fontFamilies().includes("Chicago95 Windows 2000 Tahoma") ? "Chicago95 Windows 2000 Tahoma" : "Tahoma") : large9x ? "Chicago95 Windows 98 120 DPI" : "Chicago95 Windows 95")
     readonly property string lockedAccount: userName ? (hostName ? hostName + "\\" + userName + (!xpClassic && fullName ? " (" + fullName + ")" : "") : userName) : "the user who locked it"
 
     signal passwordEntered(string password)
@@ -110,49 +103,17 @@ Rectangle {
             pinned: root.modern ? (message.visible ? "#808080,#c0c0c0" : "#0a246a,#a6caf0") : message.visible ? "#808080" : "#000080"
         }
 
-        Rectangle {
-            id: banner
+        ClassicBanner {
             color: root.xpClassic ? "#5a7edc" : root.faceColor
             visible: root.modern && !!root.bannerSource.toString()
             x: 2.4
             y: 21.6
             width: dialog.width - 4.8
             height: 61.6
-            readonly property real artScale: Math.min(root.pixelScale, height / 77)
-            Image {
-                id: logo
-                x: root.xpClassic ? Math.floor((banner.width - width) * root.screenScale / 2) / root.screenScale : 0
-                width: Math.min(banner.width, 413 * banner.artScale)
-                height: banner.height - 5 * banner.artScale
-                source: root.bannerSource
-                sourceClipRect: Qt.rect(0, 0, 413, 72)
-                smooth: false
-            }
-            Image {
-                visible: !root.xpClassic
-                width: logo.x
-                height: logo.height
-                source: root.bannerSource
-                sourceClipRect: Qt.rect(0, 0, 1, 72)
-                smooth: false
-            }
-            Image {
-                visible: !root.xpClassic
-                x: logo.x + logo.width
-                width: parent.width - x
-                height: logo.height
-                source: root.bannerSource
-                sourceClipRect: Qt.rect(412, 0, 1, 72)
-                smooth: false
-            }
-            Image {
-                y: logo.height
-                width: parent.width
-                height: banner.height - y
-                source: root.bannerSource
-                sourceClipRect: Qt.rect(0, 72, 413, 5)
-                smooth: false
-            }
+            source: root.bannerSource
+            centred: root.xpClassic
+            hair: root.pixelScale
+            screenScale: root.screenScale
         }
 
         ClassicButton {
@@ -219,25 +180,18 @@ Rectangle {
             text: "Only " + root.lockedAccount + " or an administrator can unlock this computer."
         }
 
-        ClassicText {
+        ClassicAccessLabel {
             family: root.fontFamily
             visible: root.modern
             x: promptText.x
             anchors.verticalCenterOffset: root.useStrike ? -0.8 : 0
             anchors.verticalCenter: userField.verticalCenter
             text: "User name:"
-            Rectangle {
-                x: -0.8
-                width: 6.4
-                height: root.pixelScale
-                y: parent.baselineOffset + 0.4
-                color: parent.color
-            }
-            Shortcut {
-                sequence: "Alt+U"
-                enabled: root.modern && dialog.enabled
-                onActivated: userField.input.forceActiveFocus()
-            }
+            hair: root.pixelScale
+            underlineWidth: 6.4
+            sequence: "Alt+U"
+            shortcutEnabled: root.modern && dialog.enabled
+            onActivated: userField.input.forceActiveFocus()
         }
 
         ClassicField {
@@ -256,25 +210,18 @@ Rectangle {
             input.activeFocusOnTab: false
         }
 
-        ClassicText {
+        ClassicAccessLabel {
             family: root.fontFamily
             x: promptText.x
             anchors.verticalCenterOffset: root.useStrike ? 0.8 : 0
             visible: root.modern
             anchors.verticalCenter: passwordField.verticalCenter
             text: "Password:"
-            Rectangle {
-                x: -0.8
-                width: 5.6
-                height: root.pixelScale
-                y: parent.baselineOffset + 0.4
-                color: parent.color
-            }
-            Shortcut {
-                sequence: "Alt+P"
-                enabled: root.modern && dialog.enabled
-                onActivated: root.focusPassword()
-            }
+            hair: root.pixelScale
+            underlineWidth: 5.6
+            sequence: "Alt+P"
+            shortcutEnabled: root.modern && dialog.enabled
+            onActivated: root.focusPassword()
         }
 
         ClassicField {

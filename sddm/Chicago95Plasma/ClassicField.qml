@@ -9,6 +9,7 @@ Bevel {
     property string family: "MS W98 UI"
     property bool lockEntry: false
     property int arrowSpace: 0  // room on the right for a dropdown arrow button
+    property real textRise: 0
     signal accepted
     style: "sunken"
     width: 170
@@ -20,7 +21,7 @@ Bevel {
         anchors.rightMargin: 4 + field.arrowSpace
         readonly property bool largeLock: field.lockEntry && field.family.endsWith("120 DPI")
         anchors.topMargin: largeLock ? -4 : native9x ? -2 : 0
-        anchors.bottomMargin: native9x ? 2 : 0
+        anchors.bottomMargin: native9x ? 2 : field.textRise
         verticalAlignment: TextInput.AlignVCenter
         font.family: field.family
         font.pixelSize: field.family.endsWith("120 DPI") ? 14 : 11
@@ -40,9 +41,9 @@ Bevel {
     }
     Component {
         id: classicCursor
-        Item {
+        BlinkingCaret {
             id: caret
-            property bool lit: true
+            entry: input
             readonly property bool nt: !input.native9x
             width: nt ? field.edge : 1
             height: input.largeLock ? 16 : 13
@@ -54,24 +55,6 @@ Bevel {
                 transformOrigin: Item.TopLeft
                 scale: caret.nt ? field.edge : 1
                 color: "black"
-            }
-            Timer {
-                id: blink
-                interval: Math.max(1, Qt.styleHints.cursorFlashTime / 2)
-                running: input.cursorVisible && Qt.styleHints.cursorFlashTime > 0
-                repeat: true
-                onTriggered: caret.lit = !caret.lit
-            }
-            Connections {
-                target: input
-                function onCursorPositionChanged() {
-                    caret.lit = true;
-                    if (blink.running)
-                        blink.restart();
-                }
-                function onCursorVisibleChanged() {
-                    caret.lit = true;
-                }
             }
         }
     }

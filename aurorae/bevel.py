@@ -172,6 +172,7 @@ CAPTION_120_GLYPHS = {
         "M6 5h2v1h1v1h1v1h1v-1h1v-1h1v-1h2v2h-1v1h-1v1h-1v1h1v1h1v1h1v2"
         "h-2v-1h-1v-1h-1v-1h-1v1h-1v1h-1v1H6v-2h1v-1h1v-1h1V9H8V8H7V7H6z"
     ),
+    "help": "M8 3h5v1h1v1h1v2h-1v1h-1v1h-1v3h-3v-3h1v-1h2v-3h-3v2h-3v-2h1v-1h1zM9 13h3v3h-3z",
 }
 
 

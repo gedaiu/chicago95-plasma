@@ -27,7 +27,7 @@ def greeter(tmp_path_factory):
     art.mkdir()
     shutil.copytree(REPO / "sddm/Chicago95Plasma/fonts", folder / "fonts")
     shutil.copy(src / "background", art)
-    for name in ("AeroLogin", "AeroLockScreen"):
+    for name in ("AeroLogin", "AeroLockScreen", "BlinkingCaret"):
         shutil.copy(REPO / f"sddm/Chicago95Plasma/{name}.qml", folder)
     for artwork in (REPO / "sddm/Chicago95Plasma").glob("Aero*.svg"):
         shutil.copy(artwork, folder)
@@ -275,3 +275,49 @@ def test_lock_password_bounds_match_sp1(qt_app, tmp_path, width, height, referen
     # Fixed top edge excludes prompt text and the blinking caret.
     edge = (left + 8, top - 3, right - 8, top + 1)
     exact_original(native.crop(edge), actual.crop(edge))
+
+
+def ink_box(image, box, darkest):
+    pixels = np.asarray(image.convert("RGB").crop(box), dtype=np.int16)
+    rows, columns = np.nonzero(darkest(pixels))
+    return int(columns.min()), int(rows.min()), int(columns.max()), int(rows.max())
+
+
+def test_sign_in_wordmark_covers_the_windows_7_professional_pixels_of_the_native_screen(qt_app, tmp_path):
+    from login_theme import render_login
+
+    native = Image.open(REPO / "tests/references/themes/win7/sign-in.png")
+    actual = render_login(
+        qt_app,
+        tmp_path,
+        size=(800, 600),
+        user="Reference",
+        users=("Reference",),
+        loginStyle="aero",
+        brandText="Windows 7",
+        edition="Professional",
+        brandLogo="AeroBrandFlag.svg",
+    )
+    footer = (200, 510, 600, 600)
+
+    def white(pixels):
+        return pixels.min(axis=2) > 235
+
+    assert ink_box(actual, footer, white) == ink_box(native, footer, white) == (97, 32, 330, 53)
+
+
+def test_typed_password_draws_the_native_five_pixel_dots_and_one_pixel_caret(qt_app, tmp_path):
+    from visual.render_session_screen import render_aero_entry
+
+    native = Image.open(REPO / "tests/references/themes/win7/sign-in/password-typed.png")
+    actual = render_aero_entry(qt_app, tmp_path, (800, 600), "Reference", "Windows 7", "typed")
+    actual = actual.crop((280, 402, 551, 445))
+
+    def dark(pixels):
+        return pixels.max(axis=2) < 180
+
+    dots, caret = (12, 10, 41, 32), (41, 10, 60, 32)
+    assert (ink_box(actual, dots, dark), ink_box(actual, caret, dark)) == (
+        ink_box(native, dots, dark),
+        ink_box(native, caret, dark),
+    )

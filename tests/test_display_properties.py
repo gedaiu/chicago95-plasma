@@ -514,3 +514,86 @@ def test_windows_98_appearance_preview_matches_guest_window_positions(control_pa
         assert np.array_equal(colour_mask(actual.crop(box), (0, 0, 0)), colour_mask(native.crop(box), (0, 0, 0)))
     for band in ((116, 56, 170, 57), (116, 72, 170, 73), (92, 157, 164, 158), (92, 180, 164, 181)):
         assert actual.crop(band).tobytes() == native.crop(band).tobytes(), band
+
+
+@pytest.fixture
+def win9x_sheet(control_panel, qt_app, tmp_path, monkeypatch, request):
+    look = request.param
+    monkeypatch.setattr(control_panel.chicago95ui, "widget_style", lambda: "classic")
+    settings = tmp_path / "setup.conf"
+    control_panel.write_settings(settings, {**control_panel.LOOK_PRESETS[look], "LOOK": look})
+    actions = control_panel.Actions(current_screen=lambda: None, list_screensavers=lambda: [], wallpapers=lambda: [])
+    panel = control_panel.ControlPanel(settings_path=settings, actions=actions)
+    panel.open_applet("Display")
+    sheet = panel.applet_windows["Display"]
+    page = sheet.page
+    page.tabs.setCurrentIndex(page.tab_names().index("Appearance"))
+    qt_app.processEvents()
+    yield page
+    sheet.close()
+    panel.close()
+
+
+WIN9X_LOOKS = pytest.mark.parametrize("win9x_sheet", ["1995", "1998"], indirect=True)
+
+
+@WIN9X_LOOKS
+def test_windows_9x_display_properties_ok_is_the_default_button(win9x_sheet):
+    assert win9x_sheet.ok_button.isDefault()
+
+
+def black_pixels(widget):
+    image = widget.grab().toImage()
+    return {
+        (x, y)
+        for x in range(image.width())
+        for y in range(image.height())
+        if image.pixelColor(x, y).name() == "#000000"
+    }
+
+
+@WIN9X_LOOKS
+def test_windows_9x_desktop_colour_button_shows_a_swatch_an_etched_divider_and_a_drop_arrow(win9x_sheet, control_panel):
+    tab = win9x_sheet.settings_tabs[win9x_sheet.tabs.currentIndex()]
+    (swatch,) = tab.color_edits["BACKGROUND_COLOR"].swatches
+    image = swatch.grab().toImage()
+    width, height = swatch.width(), swatch.height()
+    arrow = {(width - 9 + inset + step, height // 2 - 1 + inset) for inset in range(3) for step in range(5 - 2 * inset)}
+
+    assert (
+        type(swatch),
+        swatch.size().toTuple(),
+        image.pixelColor(10, height // 2).name(),
+        image.pixelColor(width - 12, height // 2).name(),
+        image.pixelColor(width - 11, height // 2).name(),
+        arrow <= black_pixels(swatch),
+    ) == (control_panel.ClassicColourButton, (44, 21), "#008080", "#808080", "#ffffff", True)
+
+
+@WIN9X_LOOKS
+def test_windows_9x_font_colour_is_a_disabled_colour_button_without_a_swatch(win9x_sheet, control_panel):
+    tab = win9x_sheet.settings_tabs[win9x_sheet.tabs.currentIndex()]
+    button = tab.font_colour
+    image = button.grab().toImage()
+
+    assert (
+        type(button),
+        button.isEnabled(),
+        image.pixelColor(10, button.height() // 2).name(),
+        image.pixelColor(button.width() - 12, button.height() // 2).name(),
+    ) == (control_panel.ClassicColourButton, False, "#c0c0c0", "#808080")
+
+
+@WIN9X_LOOKS
+def test_windows_9x_bold_and_italic_are_two_adjacent_buttons_of_equal_width(win9x_sheet):
+    tab = win9x_sheet.settings_tabs[win9x_sheet.tabs.currentIndex()]
+    bold, italic = tab.font_styles.button_rects(tab.font_styles.rect())
+
+    assert (bold.width(), italic.left() - bold.right(), tab.font_styles.isEnabled()) == (italic.width(), 1, False)
+
+
+@WIN9X_LOOKS
+def test_windows_9x_scheme_list_names_the_guests_own_look_windows_standard(win9x_sheet):
+    tab = win9x_sheet.settings_tabs[win9x_sheet.tabs.currentIndex()]
+
+    assert tab.scheme.currentText() == "Windows Standard"

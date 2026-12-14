@@ -164,3 +164,33 @@ def test_the_120_dpi_caption_is_centred_in_the_23_title_rows_rounding_up(theme_l
     from js_library import call
 
     assert call(theme_library, "captionTopAt120Dpi", text_height) == top
+
+
+# The ? of the 120-DPI guests' help button, black pixels by row inside the 21x19 face
+# (tests/references/themes/win98/run/120dpi-empty.png, columns 411-431 and rows 5-23).
+NATIVE_HELP_MARK_120 = {
+    3: range(8, 13),
+    4: range(7, 14),
+    5: (6, 7, 8, 12, 13, 14),
+    6: (6, 7, 8, 12, 13, 14),
+    7: (12, 13),
+    8: range(10, 13),
+    9: range(9, 12),
+    10: range(9, 12),
+    11: range(9, 12),
+    13: range(9, 12),
+    14: range(9, 12),
+    15: range(9, 12),
+}
+
+
+def test_the_120_dpi_help_button_draws_the_guests_question_mark_on_the_21_by_19_face(theme):
+    button = piece(theme, "active-center", "help-120.svg")
+    mark = {
+        y - 1: tuple(x for x in range(21) if button.pixelColor(x, y).name() == DARK and 1 < x < 19)
+        for y in range(3, 18)
+    }
+
+    assert {y: columns for y, columns in mark.items() if columns} == {
+        y: tuple(columns) for y, columns in NATIVE_HELP_MARK_120.items()
+    }

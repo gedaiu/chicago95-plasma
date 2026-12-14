@@ -300,20 +300,38 @@ class AeroRunButton(AeroDialogButton):
         painter.restore()
 
 
+# XP sizes the 120-DPI Run buttons from 50 by 14 dialog units: 88 by 28 pixels wherever their left edge falls
+# (tests/references/themes/winxp/run/120dpi-typed.png). Qt's whole coordinates reach 87 or 89 at 125%.
+LUNA_RUN_BUTTON_120 = QSize(88, 28)
+LUNA_RUN_BUTTON_ROOM = (71, 22)
+
+
 class LunaRunButton(QPushButton):
-    def paintEvent(self, event):  # noqa: N802
+    """The Run dialog's button on XP's 120-DPI grid: its face is painted in device pixels from its snapped
+    corner, inside a widget one coordinate wider than the face needs."""
+
+    def paintEvent(self, _event):  # noqa: N802
+        painter = QStylePainter(self)
+        option = QStyleOptionButton()
+        self.initStyleOption(option)
+        face = QRect(chicago95ui.begin_device_pixel_paint(painter, self.rect()).topLeft(), LUNA_RUN_BUTTON_120)
+        option.rect = face
         caption = mnemonic_caption(self.text())
-        if caption and self.devicePixelRatioF() == 1.25 and QFontDatabase.hasFamily("Tahoma"):
-            self.paint_native_caption(caption)
-        else:
-            super().paintEvent(event)
-        if not self.hasFocus():
-            return
-        painter = QPainter(self)
-        transform = painter.deviceTransform()
-        inverse, _ = transform.inverted()
-        frame = transform.mapRect(QRectF(self.rect())).toRect().adjusted(3, 3, -2, -3)
-        x, y, right, bottom = frame.getCoords()
+        native_caption = caption and QFontDatabase.hasFamily("Tahoma")
+        if native_caption:
+            option.text = ""
+        painter.setFont(chicago95ui.device_grid_font(self.font(), self.devicePixelRatioF()))
+        painter.drawControl(QStyle.CE_PushButton, option)
+        if native_caption:
+            painter.drawImage(face.topLeft(), self.native_caption(caption, option, face.size()))
+        if self.hasFocus():
+            self.paint_focus_dots(painter, face.adjusted(3, 3, -3, -3))
+        painter.restore()
+
+    def paint_focus_dots(self, painter, frame):
+        # The dots keep the phase of the window's device grid, wherever the button's corner falls on it.
+        origin = painter.deviceTransform().map(QPoint())
+        x, y, right, bottom = frame.translated(origin).getCoords()
         # XP uses the dialog face as an XOR mask for its one-pixel focus dots.
         painter.setCompositionMode(QPainter.RasterOp_SourceXorDestination)
         painter.setPen(QPen(self.palette().window().color(), 0))
@@ -325,19 +343,11 @@ class LunaRunButton(QPushButton):
             for column in (x, right)
             for row in range(y + 1 + (y + 1 + column) % 2, bottom, 2)
         )
-        painter.drawPoints(inverse.map(QPolygonF(dots)))
+        painter.drawPoints(QPolygonF(dots).translated(-origin.x(), -origin.y()))
 
-    def paint_native_caption(self, caption):
-        painter = QStylePainter(self)
-        option = QStyleOptionButton()
-        self.initStyleOption(option)
-        option.text = ""
-        painter.drawControl(QStyle.CE_PushButton, option)
-
+    def native_caption(self, caption, option, size):
         # Shape the mnemonic at its native physical ppem so the underline
         # and the adjacent glyph advances snap to the same pixel grid.
-        scale = self.devicePixelRatioF()
-        size = QSize(round(self.width() * scale), round(self.height() * scale))
         image = QImage(size, QImage.Format_ARGB32_Premultiplied)
         image.fill(Qt.transparent)
         font = self.font()
@@ -359,8 +369,7 @@ class LunaRunButton(QPushButton):
             )
             if show_mnemonic:
                 paint_mnemonic_underline(text, caption, image.rect(), option.palette.buttonText())
-        image.setDevicePixelRatio(scale)
-        painter.drawImage(QPoint(0, 0), image)
+        return image
 
 
 class RunHistoryField(QComboBox):
@@ -513,7 +522,7 @@ class RunBehaviour:
             self.resize_body(*self.layout.body)
         if self.luna_hidpi:
             self.layout = LAYOUTS["luna-hidpi"]
-            self.button_size = (70, 22)
+            self.button_size = LUNA_RUN_BUTTON_ROOM
             self.resize_body(*self.layout.body)
         elif self.layout_scale == 1.25 and self.style in ("2000", "2001"):
             self.layout = self.layout._replace(field_width=256)
@@ -533,12 +542,6 @@ class RunBehaviour:
         font = QFont(self.native_font)
         font.setBold(True)
         return font
-
-    def caption_baseline(self, title):
-        baseline = super().caption_baseline(title)
-        if self.native_font is not None and self.layout_scale == 1.25:
-            baseline -= QPointF(0.8, 0.8)
-        return baseline
 
     def build(self):
         body, layout = self.body, self.layout

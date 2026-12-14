@@ -4,9 +4,9 @@ import sys
 import chicago95apply
 import pytest
 from conftest import REPO, load_script
-from PySide6.QtCore import QSize, Qt
-from PySide6.QtGui import QImage
-from PySide6.QtWidgets import QApplication, QComboBox
+from PySide6.QtCore import QPoint, QSize, Qt
+from PySide6.QtGui import QColor, QImage, QRegion
+from PySide6.QtWidgets import QApplication, QComboBox, QWidget
 
 APPLET_NAMES = [
     "Add New Hardware",
@@ -786,3 +786,25 @@ def test_theme_selector_previews_each_preset_before_apply(window, control_panel,
     assert preview.look == "luna" and not window.ran
     page.discard_changes()
     assert preview.look == baseline["LOOK"]
+
+
+def xp_category_link_frame(link, address):
+    link.show_hover(address)
+    frame = QImage(172, 50, QImage.Format_RGB32)
+    frame.setDevicePixelRatio(1.25)
+    frame.fill(QColor("#6375d6"))
+    link.render(frame, QPoint(), QRegion(), QWidget.RenderFlag(0))
+    return frame
+
+
+def test_xp_category_link_hover_underline_is_one_device_row_at_125_percent(control_panel, qt_app, monkeypatch):
+    monkeypatch.setattr(control_panel.XPCategoryLink, "devicePixelRatioF", lambda _link: 1.25)
+    link = control_panel.XPCategoryLink("Appearance and Themes", luna=True)
+    link.resize(137, 40)
+    idle, hovered = (xp_category_link_frame(link, address) for address in ("", "category"))
+    underlined_rows = [
+        row
+        for row in range(idle.height())
+        if any(idle.pixel(column, row) != hovered.pixel(column, row) for column in range(idle.width()))
+    ]
+    assert len(underlined_rows) == 1

@@ -167,3 +167,35 @@ def test_xp_run_svg_at_120_dpi_matches_the_sp3_guest(qt_app, guest):
     diff = ImageChops.difference(actual.convert("RGB"), native)
     # Exclude the empty top and bottom margins of the native 40-pixel icon.
     assert max(ImageStat.Stat(diff.crop((0, 8, 39, 32))).mean) < 25
+
+
+def test_windows_98_run_help_button_is_the_guests_21_by_19_face_two_pixels_left_of_close_at_120_dpi(tmp_path):
+    import subprocess
+    import sys
+
+    from PIL import Image
+    from reference import REFERENCES, sixteen_colours
+
+    folder = REFERENCES / "themes" / "win98"
+    with Image.open(folder / "run" / "120dpi-empty.png") as capture:
+        native = capture.convert("RGB")
+    output = tmp_path / "run.png"
+    subprocess.run(
+        [
+            sys.executable,
+            str(REPO / "tests/visual/render_properties.py"),
+            str(folder / "manifest.json"),
+            "run-empty",
+            str(output),
+            *(str(length) for length in native.size),
+            "1.25",
+        ],
+        check=True,
+        timeout=60,
+    )
+    with Image.open(output) as rendered:
+        ours = sixteen_colours(rendered)
+    # The help face on columns 411-431 and rows 5-23, with the title's two columns to the close button.
+    button = (411, 5, 434, 24)
+
+    assert ours.crop(button).tobytes() == native.crop(button).tobytes()

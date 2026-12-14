@@ -420,8 +420,11 @@ class AeroMenu(QWidget):
             }
             #programs QPushButton:pressed { background: #a5c9f3; }
             #searchWell { border-top: 1px solid #d9e3f0; background: qlineargradient(
-                x1:0,y1:0,x2:0,y2:1,stop:0 #e8eef7,stop:.04 #edf2f9,stop:.09 #f1f5fb,stop:1 #f1f5fb); }
+                x1:0,y1:0,x2:0,y2:1,stop:0 #e8eef7,stop:.0341 #e8eef7,stop:.0568 #edf2f9,stop:.0795 #f0f4fa,
+                stop:.1023 #f1f5fb,stop:.966 #f1f5fb,stop:.9886 #edf3fa,stop:1 #edf3fa); }
             QLineEdit { background: white; border: 1px solid #adadaf; border-top-color: #3f4040;
+                border-left-color: qlineargradient(x1:0,y1:0,x2:0,y2:1,stop:0 #3f3f3f,stop:.5 #606061,stop:1 #8f8f90);
+                border-right-color: qlineargradient(x1:0,y1:0,x2:0,y2:1,stop:0 #626263,stop:.5 #858686,stop:1 #afafb0);
                 placeholder-text-color: #747474; padding: 0 5px; }
         """)
         self.populate()

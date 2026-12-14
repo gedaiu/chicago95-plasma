@@ -353,7 +353,7 @@ BUTTON_120_NORMAL = (
     (0.49, "#f7f3ef"),
     (0.86, "#f7f3ef"),
     (0.93, "#e7dfd6"),
-    (1, "#d1cec0"),
+    (1, "#d0cec0"),
 )
 BUTTON_120_PRESSED = ((0, "#d3ccc2"), (0.12, "#e7e7de"), (0.2, "#e7e3de"), (0.88, "#e7e3de"), (1, "#f7f3ef"))
 

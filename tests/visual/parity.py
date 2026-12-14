@@ -2164,6 +2164,30 @@ def test_luna_taskbar_label_uses_the_native_white_ink(desktop_scenes):
     assert ink(expected) == ink(actual) == {(255, 255, 255)}
 
 
+def luna_task_button_layout(taskbar):
+    pixels = np.asarray(taskbar).astype(int)
+    frame_rows = np.flatnonzero(pixels[3:32, 200, 1] < 0x40) + 3
+    button_left = 114 + int(np.argmax(pixels[17, 114:, 2] < 0x80))
+    icon_rows, icon_columns = np.nonzero(pixels[:, button_left + 6 : button_left + 30, 0] > 100)
+    label_rows, label_columns = np.nonzero(pixels[:, button_left + 30 : button_left + 150].min(axis=2) > 200)
+    return {
+        "frame rows": (int(frame_rows[0]), int(frame_rows[-1])),
+        "icon": (int(icon_columns.min()) + 6, int(icon_rows.min()), int(icon_rows.max())),
+        "label": (
+            int(label_columns.min()) + 30,
+            int(label_columns.max()) + 30,
+            int(label_rows.min()),
+            int(label_rows.max()),
+        ),
+    }
+
+
+def test_luna_task_button_frame_icon_and_label_sit_on_the_native_120_dpi_pixels(desktop_scenes):
+    expected, actual = populated_taskbar_pair(desktop_scenes, "winxp")
+
+    assert luna_task_button_layout(actual) == luna_task_button_layout(expected)
+
+
 @pytest.mark.parametrize(
     ("left", "top", "size"),
     [

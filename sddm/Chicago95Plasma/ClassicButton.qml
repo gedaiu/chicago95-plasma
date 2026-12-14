@@ -8,6 +8,9 @@ Bevel {
     property alias glyph: captionGlyph.source
     property real captionOffset: 0
     property real captionXOffset: 0
+    property real disabledShadowX: edge / 2
+    // The underline of the caption's first letter, its access key; none at zero.
+    property real accessKeyWidth: 0
     property bool largeGlyph: false
     property real glyphScale: 1
     property bool held: mouse.pressed && mouse.containsMouse
@@ -18,7 +21,7 @@ Bevel {
     activeFocusOnTab: true
     ClassicText {
         visible: button.modern && !button.enabled && !captionGlyph.visible
-        x: caption.x + button.edge / 2
+        x: caption.x + button.disabledShadowX
         y: caption.y + button.edge
         text: caption.text
         family: button.family
@@ -31,6 +34,14 @@ Bevel {
         anchors.centerIn: parent
         anchors.horizontalCenterOffset: button.captionXOffset + (button.held ? 1 : 0)
         anchors.verticalCenterOffset: button.captionOffset + (button.held ? 1 : 0)
+    }
+    Rectangle {
+        visible: button.accessKeyWidth > 0
+        x: caption.x
+        y: caption.y + caption.baselineOffset + button.edge
+        width: button.accessKeyWidth
+        height: button.edge
+        color: caption.color
     }
     Image {
         id: captionGlyph

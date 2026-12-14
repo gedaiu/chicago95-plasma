@@ -11,11 +11,25 @@ the progress bar and the Appearance preview's mock windows.
 """
 
 import importlib.util
+from collections import namedtuple
+from math import ceil, floor
 from pathlib import Path
 
-from chicago95luna import FIELD_BORDER, paint_push_button
-from PySide6.QtCore import QRect, QRectF, QSize, Qt
-from PySide6.QtGui import QColor, QFont, QLinearGradient, QPainter, QPainterPath
+import chicago95lunaplates
+import chicago95ui
+from chicago95luna import FIELD_BORDER, LunaStyle, paint_push_button
+from PySide6.QtCore import QPointF, QRect, QRectF, QSize, Qt, Signal
+from PySide6.QtGui import (
+    QColor,
+    QFont,
+    QFontMetrics,
+    QIcon,
+    QImage,
+    QLinearGradient,
+    QPainter,
+    QPainterPath,
+    QPolygonF,
+)
 from PySide6.QtSvg import QSvgRenderer
 from PySide6.QtWidgets import (
     QHBoxLayout,
@@ -23,6 +37,7 @@ from PySide6.QtWidgets import (
     QStatusBar,
     QStyle,
     QStyleOptionButton,
+    QStyleOptionToolButton,
     QToolButton,
     QWidget,
 )
@@ -77,6 +92,401 @@ class LunaHeaderBand(QWidget):
         painter = QPainter(self)
         painter.fillRect(self.rect(), self.palette().window())
         painter.fillRect(0, 0, self.width(), 1, QColor(BAND_LINE_TOP))
+
+
+ExplorerRows = namedtuple("ExplorerRows", "menu toolbar address height")
+# Device rows (top, height) of Explorer's bands at 120 DPI (tests/references/themes/winxp/control-panel.png).
+LUNA_EXPLORER_ROWS = ExplorerRows((0, 23), (25, 38), (65, 26), 91)
+BAND_SEPARATOR = "#D8D2BD"
+# xpcontrolpanel.png row 30 (the bands' first row) and rows 104 to 110 (their last), left to right.
+REBAR_TOP_STOPS = ("#F3F5F7", "#F2F2F1", "#F1F0E8", "#F0EDDF", "#EEEAD8")
+REBAR_BOTTOM_STOPS = ("#EDEDE5", "#EDEDE2", "#EDE9DA", "#EBE8D3", "#EAE6D0")
+REBAR_SHADOW, REBAR_SHADOW_ROWS = "#CDCABB", 4
+REBAR_SHADOW_OPACITIES = (0.03, 0.125, 0.4, 1)
+LOGO_BOX_DEVICE_WIDTH, LOGO_FLAG_ROWS = 39, 19
+
+
+def across(width, colours):
+    gradient = QLinearGradient(0, 0, width, 0)
+    for index, colour in enumerate(colours):
+        gradient.setColorAt(index / (len(colours) - 1), QColor(colour))
+    return gradient
+
+
+def paint_luna_explorer_bands(painter, width, rows):
+    """The header's faces on the device grid: lighter at the left, and darker down the toolbar and address bands."""
+    menu_top, menu_height = rows.menu
+    rebar_top = rows.toolbar[0]
+    rebar_height = rows.height - rebar_top
+    painter.fillRect(0, menu_top, width, menu_height, across(width, REBAR_TOP_STOPS))
+    painter.fillRect(0, rebar_top, width, rebar_height, across(width, REBAR_TOP_STOPS))
+    lower = QImage(width, rebar_height, QImage.Format_ARGB32_Premultiplied)
+    lower.fill(Qt.transparent)
+    shade = QPainter(lower)
+    shade.fillRect(lower.rect(), across(width, REBAR_BOTTOM_STOPS))
+    fade = QLinearGradient(0, 0, 0, rebar_height - REBAR_SHADOW_ROWS)
+    fade.setColorAt(0, Qt.transparent)
+    fade.setColorAt(1, Qt.black)
+    shade.setCompositionMode(QPainter.CompositionMode_DestinationIn)
+    shade.fillRect(lower.rect(), fade)
+    shade.end()
+    painter.drawImage(0, rebar_top, lower)
+    shadow = QLinearGradient(0, rows.height - REBAR_SHADOW_ROWS, 0, rows.height)
+    for row, opacity in enumerate(REBAR_SHADOW_OPACITIES):
+        colour = QColor(REBAR_SHADOW)
+        colour.setAlphaF(opacity)
+        shadow.setColorAt((row + 0.5) / REBAR_SHADOW_ROWS, colour)
+    painter.fillRect(0, rows.height - REBAR_SHADOW_ROWS, width, REBAR_SHADOW_ROWS, shadow)
+    for top, height in (rows.menu, rows.toolbar):
+        painter.fillRect(0, top + height, width, 1, QColor(BAND_SEPARATOR))
+        painter.fillRect(0, top + height + 1, width, 1, Qt.white)
+    logo_left = width - LOGO_BOX_DEVICE_WIDTH - 1
+    painter.fillRect(logo_left, menu_top, 1, menu_height, QColor(BAND_SEPARATOR))
+    paint_logo_box(painter, QRect(logo_left + 1, menu_top, LOGO_BOX_DEVICE_WIDTH, menu_height))
+    painter.fillRect(logo_left + 1, menu_top + menu_height, 1, 1, Qt.white)
+
+
+def paint_logo_box(painter, box):
+    """The flag on white: 19 device rows tall, a row below the box's top, centred across it."""
+    painter.fillRect(box, QColor(LOGO_BOX_FACE))
+    flag = QSvgRenderer(str(first_existing(FLAG_CANDIDATES)))
+    size = flag.defaultSize()
+    width = LOGO_FLAG_ROWS * size.width() / size.height()
+    painter.save()
+    painter.setRenderHint(QPainter.Antialiasing)
+    flag.render(painter, QRectF(box.center().x() + 0.5 - width / 2, box.top() + 1, width, LOGO_FLAG_ROWS))
+    painter.restore()
+
+
+def device_columns(widget):
+    """The whole device columns a widget covers: a 792-pixel window is 633.6 logical pixels wide at 120 DPI."""
+    return floor(widget.width() * widget.devicePixelRatioF())
+
+
+class XpExplorerHeader(QWidget):
+    """Explorer's header at 120 DPI, where its band rows fall between logical pixels: the bands are painted on the
+    device grid and the menu bar, toolbar and address row are laid over them."""
+
+    def __init__(self, rows, paint_bands, menu_bar, toolbar, address_row):
+        super().__init__()
+        self.rows = rows
+        self.paint_bands = paint_bands
+        self.menu_bar = menu_bar
+        self.bands = dict(zip((rows.menu, rows.toolbar, rows.address), (menu_bar, toolbar, address_row), strict=True))
+        for band in self.bands.values():
+            band.setParent(self)
+        self.setFixedHeight(floor(rows.height / self.devicePixelRatioF() + 0.5))
+
+    def resizeEvent(self, _event):
+        scale = self.devicePixelRatioF()
+        for (top, height), band in self.bands.items():
+            # The menu bar reaches over the separator row under its band: Windows centres its titles above that row.
+            rows = height + (band is self.menu_bar)
+            first = floor(top / scale)
+            band.setGeometry(0, first, self.width(), ceil((top + rows) / scale) - first)
+
+    def paintEvent(self, _event):
+        painter = QPainter(self)
+        chicago95ui.begin_device_pixel_paint(painter, QRectF(self.rect()))
+        self.paint_bands(painter, device_columns(self), self.rows)
+        painter.restore()
+
+
+MENU_BAND_LEFT = 2  # device pixels between the header's left edge and the first menu title's cell
+
+
+class ExplorerMenuBand:
+    """A menu bar style for Explorer's XP menu band at 120 DPI, mixed in before the look's style: the band shows
+    through the bar, and a resting title is Tahoma on the device grid with its mnemonic hidden until Alt, in a
+    cell 8 device pixels wider than its text on each side (chicago95ui.MENU_TITLE_PADDING_120)."""
+
+    FLUSH_METRICS = (QStyle.PM_MenuBarPanelWidth, QStyle.PM_MenuBarItemSpacing, QStyle.PM_MenuBarVMargin)
+
+    def pixelMetric(self, metric, option=None, widget=None):
+        if metric == QStyle.PM_MenuBarHMargin:
+            return MENU_BAND_LEFT
+        if metric in self.FLUSH_METRICS:
+            return 0
+        return super().pixelMetric(metric, option, widget)
+
+    def sizeFromContents(self, contents, option, size, widget=None):
+        grown = super().sizeFromContents(contents, option, size, widget)
+        if contents != QStyle.CT_MenuBarItem or widget is None:
+            return grown
+        scale = chicago95ui.window_scale(widget)
+        left, right = menu_title_cell(widget, option.text)
+        return QSize(round(right / scale) - round(left / scale), widget.height())
+
+    def drawControl(self, element, option, painter, widget=None):
+        if element == QStyle.CE_MenuBarEmptyArea:
+            return
+        if element != QStyle.CE_MenuBarItem or option.state & (QStyle.State_Selected | QStyle.State_Sunken):
+            super().drawControl(element, option, painter, widget)
+            return
+        font = chicago95ui.nt_menu_title_font_120(unkerned(widget.font()))
+        metrics = QFontMetrics(font)
+        left = menu_title_cell(widget, option.text)[0] + chicago95ui.MENU_TITLE_PADDING_120
+        rows = chicago95ui.begin_device_pixel_paint(painter, widget.rect())
+        # The cell's logical rectangle rounds a device column off the title's first or last glyph.
+        painter.setClipping(False)
+        painter.setFont(font)
+        painter.setPen(option.palette.buttonText().color())
+        baseline = (rows.height() - 1 - metrics.height()) // 2 + metrics.ascent()
+        painter.drawText(MENU_BAND_LEFT + left, baseline, chicago95ui.without_mnemonic(option.text))
+        painter.restore()
+
+
+def unkerned(font):
+    """GDI sets Tahoma's glyphs at their own advances."""
+    plain = QFont(font)
+    plain.setKerning(False)
+    return plain
+
+
+def menu_title_cell(bar, title):
+    """(left, right) of a menu title's cell in device pixels from the first cell's left edge."""
+    left = 0
+    for action in bar.actions():
+        width = chicago95ui.menu_title_advance_120("2001", action.text(), unkerned(bar.font()))
+        right = left + width + 2 * chicago95ui.MENU_TITLE_PADDING_120
+        if action.text() == title:
+            return left, right
+        left = right
+    return 0, 0
+
+
+class LunaMenuBandStyle(ExplorerMenuBand, LunaStyle):
+    pass
+
+
+TOOL_ICON_DEVICE_SIZE = 24  # Explorer keeps its 24-pixel toolbar bitmaps at 120 DPI
+TOOL_LABEL_GAP, DROP_ARROW_GAP, SPLIT_ARROW_INSET = 4, 2, 9
+
+
+class LunaToolbarLook:
+    """Explorer's Luna toolbar at 120 DPI in device pixels from the band's top left corner
+    (tests/references/themes/winxp/control-panel.png): each button's (left, right) columns, the separator columns,
+    where a button's icon, label baseline and drop-down arrows (width, top) sit."""
+
+    BUTTONS = {
+        "Back": (4, 89),
+        "Forward": (93, 144),
+        "Up": (144, 178),
+        "Search": (181, 262),
+        "Folders": (262, 347),
+        "Views": (351, 396),
+    }
+    SEPARATORS, ROWS = (179, 348), 38
+    ICON_INSET, ICON_TOP, BASELINE = 5, 7, 24
+    SPLIT_ARROW, DROP_ARROW = (5, 17), (9, 16)
+    DISABLED_INK, DISABLED_ARROW, ARROW_EMBOSSED = "#ACA899", "#CBC9C4", False
+
+    @staticmethod
+    def paint_separator(painter, column, rows):
+        painter.fillRect(column, 0, 1, rows, QColor("#CAC6AF"))
+
+
+def paint_drop_arrow(painter, centre_column, top, width, colour):
+    """A down arrow whose rows narrow by a pixel on each side: width, width - 2, … 1."""
+    reach = (width + 1) / 2
+    centre = centre_column + 0.5
+    painter.setPen(Qt.NoPen)
+    painter.setBrush(QColor(colour))
+    painter.drawPolygon(
+        QPolygonF([QPointF(centre - reach, top), QPointF(centre + reach, top), QPointF(centre, top + reach)])
+    )
+
+
+class XpToolbarButton(QToolButton):
+    """An Explorer toolbar button on the 120 DPI device grid: its bitmap unscaled, its label in hinted Tahoma, a
+    disabled label embossed, and its drop-down arrow."""
+
+    def __init__(self, look):
+        super().__init__()
+        self.look = look
+        self.setAutoRaise(True)
+        self.setAttribute(Qt.WA_Hover)
+
+    def paintEvent(self, _event):
+        painter = QPainter(self)
+        option = QStyleOptionToolButton()
+        self.initStyleOption(option)
+        enabled = self.isEnabled()
+        if enabled and (self.underMouse() or self.isDown()):
+            self.style().drawPrimitive(QStyle.PE_PanelButtonTool, option, painter, self)
+        look = self.look
+        left, right = look.BUTTONS[self.text()]
+        chicago95ui.begin_device_pixel_paint(painter, QRectF(self.parentWidget().rect().translated(-self.pos())))
+        icon_left = left + look.ICON_INSET
+        side = TOOL_ICON_DEVICE_SIZE
+        mode = QIcon.Normal if enabled else QIcon.Disabled
+        painter.drawPixmap(icon_left, look.ICON_TOP, self.icon().pixmap(QSize(side, side), 1.0, mode))
+        ink = self.palette().buttonText().color() if enabled else QColor(look.DISABLED_INK)
+        if self.toolButtonStyle() == Qt.ToolButtonTextBesideIcon:
+            painter.setFont(chicago95ui.nt_menu_title_font_120(unkerned(self.font())))
+            self.paint_embossed(painter, enabled, ink, self.paint_label, icon_left + side + TOOL_LABEL_GAP)
+        split = self.popupMode() == QToolButton.MenuButtonPopup
+        if split or self.popupMode() == QToolButton.InstantPopup:
+            width, top = look.SPLIT_ARROW if split else look.DROP_ARROW
+            centre = right - SPLIT_ARROW_INSET if split else icon_left + side + DROP_ARROW_GAP + width // 2
+            arrow_ink = ink if enabled else QColor(look.DISABLED_ARROW)
+            flat = enabled or not look.ARROW_EMBOSSED
+            self.paint_embossed(painter, flat, arrow_ink, self.paint_arrow, centre, top, width)
+        painter.restore()
+
+    @staticmethod
+    def paint_embossed(painter, flat, ink, paint, *where):
+        if not flat:
+            painter.save()
+            painter.translate(1, 1)
+            paint(painter, QColor("#FFFFFF"), *where)
+            painter.restore()
+        paint(painter, ink, *where)
+
+    def paint_label(self, painter, colour, left):
+        painter.setPen(colour)
+        painter.drawText(left, self.look.BASELINE, self.text())
+
+    @staticmethod
+    def paint_arrow(painter, colour, centre, top, width):
+        paint_drop_arrow(painter, centre, top, width, colour)
+
+
+class XpToolbar(QWidget):
+    """Explorer's toolbar band at 120 DPI: its buttons at the look's device columns, between its separators."""
+
+    def __init__(self, look):
+        super().__init__()
+        self.look = look
+        self.buttons = []
+
+    def add_button(self):
+        button = XpToolbarButton(self.look)
+        button.setParent(self)
+        self.buttons.append(button)
+        return button
+
+    def resizeEvent(self, _event):
+        scale = self.devicePixelRatioF()
+        for button in self.buttons:
+            left, right = self.look.BUTTONS[button.text()]
+            first = floor(left / scale)
+            button.setGeometry(first, 0, ceil(right / scale) - first, self.height())
+
+    def paintEvent(self, _event):
+        painter = QPainter(self)
+        chicago95ui.begin_device_pixel_paint(painter, QRectF(self.rect()))
+        for column in self.look.SEPARATORS:
+            self.look.paint_separator(painter, column, self.look.ROWS)
+        painter.restore()
+
+
+class LunaAddressLook:
+    """Explorer's Luna address band at 120 DPI in device pixels (tests/references/themes/winxp/control-panel.png);
+    a negative column counts from the band's right edge. BOX is the field's (left, right), DROP its drop-down
+    button's (left, top, width, height)."""
+
+    LABEL_INK = "#7F7C73"
+    BOX, DROP = (58, -57), (-78, 2, 19, 22)
+    GO_ICON_LEFT, GO_LABEL_LEFT = -52, -28
+
+    @staticmethod
+    def paint_box(painter, box):
+        painter.fillRect(box, QColor(FIELD_BORDER))
+        painter.fillRect(box.adjusted(1, 1, -1, -1), Qt.white)
+
+    @staticmethod
+    def paint_drop_button(painter, button):
+        QSvgRenderer(chicago95lunaplates.combo_120_svg("rest").encode()).render(painter, QRectF(button))
+
+
+ADDRESS_LABEL_LEFT, ADDRESS_LABEL_BASELINE = 6, 18
+ADDRESS_ICON = QRectF(62, 5.5, 16, 14.5)
+CRUMB_LEFT, CRUMB_BASELINE, CRUMB_SEPARATOR = 81, 19, " > "
+GO_ICON_TOP, GO_ICON_SIZE, GO_LABEL_BASELINE = 3, 20, 18
+
+
+class XpAddressBand(QWidget):
+    """Explorer's address band at 120 DPI on the device grid: the Address label, the field with the place's icon
+    and its path (each part goes there when clicked), the drop-down button that lists the pages, and Go."""
+
+    navigate = Signal(tuple)
+    go = Signal()
+
+    def __init__(self, look, icon, go_icon, pages_menu):
+        super().__init__()
+        self.look = look
+        self.icon = QSvgRenderer(str(icon))
+        self.go_icon = QSvgRenderer(str(go_icon))
+        self.pages_menu = pages_menu
+        self.page = ()
+        self.setAccessibleName("Address")
+
+    def show_page(self, page):
+        self.page = tuple(page)
+        self.update()
+
+    def crumbs(self):
+        return list(self.page)
+
+    def text_font(self):
+        return chicago95ui.nt_menu_title_font_120(unkerned(self.font()))
+
+    def column(self, position):
+        return position if position >= 0 else device_columns(self) + position
+
+    def crumb_cells(self):
+        """(left, right, page) of each part of the path, in device columns."""
+        metrics = QFontMetrics(self.text_font())
+        cells, left = [], CRUMB_LEFT
+        for depth, part in enumerate(self.page, start=1):
+            right = left + metrics.horizontalAdvance(part)
+            cells.append((left, right, self.page[:depth]))
+            left = right + metrics.horizontalAdvance(CRUMB_SEPARATOR)
+        return cells
+
+    def drop_button(self):
+        left, top, width, height = self.look.DROP
+        return QRect(self.column(left), top, width, height)
+
+    def mousePressEvent(self, event):
+        column = event.position().x() * self.devicePixelRatioF()
+        if self.drop_button().left() <= column <= self.drop_button().right():
+            box_left = self.look.BOX[0] / self.devicePixelRatioF()
+            self.pages_menu.exec(self.mapToGlobal(QPointF(box_left, self.height()).toPoint()))
+            return
+        if column >= self.column(self.look.GO_ICON_LEFT):
+            self.go.emit()
+            return
+        for left, right, page in self.crumb_cells():
+            if left <= column < right:
+                self.navigate.emit(page)
+
+    def paintEvent(self, _event):
+        painter = QPainter(self)
+        rows = chicago95ui.begin_device_pixel_paint(painter, QRectF(self.rect())).height()
+        look = self.look
+        painter.setFont(self.text_font())
+        painter.setPen(QColor(look.LABEL_INK))
+        painter.drawText(ADDRESS_LABEL_LEFT, ADDRESS_LABEL_BASELINE, "Address")
+        left, right = (self.column(edge) for edge in look.BOX)
+        look.paint_box(painter, QRect(left, 0, right - left, rows))
+        painter.setRenderHint(QPainter.Antialiasing)
+        self.icon.render(painter, ADDRESS_ICON)
+        painter.setRenderHint(QPainter.Antialiasing, False)
+        painter.setPen(self.palette().text().color())
+        for (cell_left, cell_right, _page), last in zip(
+            self.crumb_cells(), [False] * (len(self.page) - 1) + [True], strict=True
+        ):
+            painter.drawText(cell_left, CRUMB_BASELINE, self.page[len(_page) - 1])
+            if not last:
+                painter.drawText(cell_right, CRUMB_BASELINE, CRUMB_SEPARATOR)
+        look.paint_drop_button(painter, self.drop_button())
+        go_left = self.column(look.GO_ICON_LEFT)
+        self.go_icon.render(painter, QRectF(go_left, GO_ICON_TOP, GO_ICON_SIZE, GO_ICON_SIZE))
+        painter.setPen(self.palette().buttonText().color())
+        painter.drawText(self.column(look.GO_LABEL_LEFT), GO_LABEL_BASELINE, "Go")
+        painter.restore()
 
 
 class LunaToolbarButton(QToolButton):

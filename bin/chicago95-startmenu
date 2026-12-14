@@ -412,11 +412,11 @@ class RetroMenuStyle(chicago95ui.ClassicStyle):
             y = option.rect.top() + style_of(widget).get("separator_offset", 2)
             if self.look == "1998" and widget.devicePixelRatioF() == 1:
                 y += 1
-            if self.look == "2001" and widget.devicePixelRatioF() == 1:
+            if self.look in ("2000", "2001") and widget.devicePixelRatioF() == 1:
                 left += 2
                 right -= 2
-                if option.font.pointSize() != COMPACT_SEPARATOR_POINT_SIZE:
-                    y += 1
+                compact = option.font.pointSize() == COMPACT_SEPARATOR_POINT_SIZE
+                y = option.rect.top() + (3 if compact else 4)
             painter.fillRect(left, y, right - left, 1, option.palette.color(QPalette.Mid))
             painter.fillRect(left, y + 1, right - left, 1, option.palette.color(QPalette.Light))
             return
@@ -485,8 +485,9 @@ class RetroMenuStyle(chicago95ui.ClassicStyle):
             left, top = widget.width() - round(13 * UI_SCALE), option.rect.center().y() - round(5 * UI_SCALE)
             if self.native_font:
                 top += round(2 * UI_SCALE)
-            if self.look == "2001" and widget.devicePixelRatioF() == 1:
+            if self.look in ("2000", "2001") and widget.devicePixelRatioF() == 1:
                 left += 1
+            if self.look == "2001" and widget.devicePixelRatioF() == 1:
                 top += 1
             unit = max(1, round(UI_SCALE))
             for column in range(4):
