@@ -7446,20 +7446,32 @@ class ControlPanel(QMainWindow):
         )
         self.address_bar.navigate.connect(self.navigate)
         address_row, go = self.address_row_with_go()
+        address_row.layout().setSpacing(2)
         self.address_bar.crumb_layout.setContentsMargins(0, 0, 2, 0)
         self.address_bar.setFont(luna_chrome.explorer_font(self.address_bar))
         self.address_bar.layout().setContentsMargins(6, 0, 0, 0)
         self.address_bar.layout().setSpacing(0)
-        self.address_bar.layout().itemAt(0).widget().setFixedWidth(43)
+        caption = self.address_bar.layout().itemAt(0).widget()
+        caption.setFixedWidth(43)
+        caption.setContentsMargins(0, 0, 0, 2)
         self.address_bar.box.setObjectName("lunaAddressField")
         self.address_bar.box.setStyleSheet(
             "QFrame#lunaAddressField { border: 1px solid #7f9db9; background: white; }"
             "QToolButton { padding: 0; border: 0; }"
         )
         self.address_bar.box.layout().setContentsMargins(0, 0, 1, 0)
-        go.setIcon(QIcon(str(control_panel_asset("xp-go.svg"))))
-        go.setIconSize(QSize(20, 20))
-        go.setFixedSize(53, 22)
+        go.setFixedSize(55, 22)
+        go.setAccessibleName(go.text())
+        go_caption = QLabel(go.text())
+        go.setText("")
+        icon = QLabel()
+        icon.setPixmap(QIcon(str(control_panel_asset("xp-go.svg"))).pixmap(20, 20))
+        contents = QHBoxLayout(go)
+        contents.setContentsMargins(3, 0, 0, 0)
+        contents.setSpacing(3)
+        contents.addWidget(icon)
+        contents.addWidget(go_caption)
+        contents.addStretch()
         self.header = luna_chrome.XpExplorerHeader(
             luna_chrome.LUNA_EXPLORER_ROWS_96,
             luna_chrome.paint_luna_explorer_bands,

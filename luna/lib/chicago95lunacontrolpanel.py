@@ -158,19 +158,24 @@ def paint_luna_explorer_bands(painter, width, rows):
         painter.fillRect(0, top + height + 1, width, 1, Qt.white)
     logo_left = width - LOGO_BOX_DEVICE_WIDTH - 1
     painter.fillRect(logo_left, menu_top, 1, menu_height, QColor(BAND_SEPARATOR))
-    paint_logo_box(painter, QRect(logo_left + 1, menu_top, LOGO_BOX_DEVICE_WIDTH, menu_height))
+    flag_width = 20 if rows == LUNA_EXPLORER_ROWS_96 else None
+    paint_logo_box(painter, QRect(logo_left + 1, menu_top, LOGO_BOX_DEVICE_WIDTH, menu_height), flag_width)
     painter.fillRect(logo_left + 1, menu_top + menu_height, 1, 1, Qt.white)
 
 
-def paint_logo_box(painter, box):
+def paint_logo_box(painter, box, flag_width=None):
     """The flag on white: 19 device rows tall, a row below the box's top, centred across it."""
     painter.fillRect(box, QColor(LOGO_BOX_FACE))
     flag = QSvgRenderer(str(first_existing(FLAG_CANDIDATES)))
     size = flag.defaultSize()
-    width = LOGO_FLAG_ROWS * size.width() / size.height()
+    width = flag_width or LOGO_FLAG_ROWS * size.width() / size.height()
+    left = box.center().x() + 0.5 - width / 2
     painter.save()
+    if flag_width is not None:
+        left = box.left() + (box.width() - flag_width + 1) // 2
+        painter.setClipRect(QRect(left, box.top() + 1, flag_width, LOGO_FLAG_ROWS), Qt.IntersectClip)
     painter.setRenderHint(QPainter.Antialiasing)
-    flag.render(painter, QRectF(box.center().x() + 0.5 - width / 2, box.top() + 1, width, LOGO_FLAG_ROWS))
+    flag.render(painter, QRectF(left, box.top() + 1, width, LOGO_FLAG_ROWS))
     painter.restore()
 
 

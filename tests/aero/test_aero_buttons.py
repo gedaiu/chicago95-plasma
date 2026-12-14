@@ -550,3 +550,21 @@ def test_row_17_highlight_ends_in_the_dark_inner_line(qt_app, kind, column, rgb)
     recorded, drawn = restored_face(kind, SETTLED_HOVER, "hover-center")
     assert tuple(recorded[17, column]) == rgb
     assert abs(drawn[17, column] - recorded[17, column]).max() <= 6
+
+
+@pytest.mark.parametrize(("frame", "element"), [(0, "active-center"), (SETTLED_HOVER, "hover-center")])
+def test_close_cross_uses_the_maximize_silver_ramp_from_white_to_218(qt_app, frame, element):
+    recorded, drawn = restored_face("close", frame, element)
+    rows = range(5, 13)
+    columns = [21, 22, 23, 24, 24, 23, 22, 21]
+    silver = [[level] * 3 for level in (255, 255, 255, 240, 232, 227, 222, 218)]
+    assert recorded[rows, columns].tolist() == silver
+    assert drawn[rows, columns].tolist() == silver
+
+
+def test_close_cross_has_slate_end_caps_at_columns_19_and_29(qt_app):
+    recorded, drawn = restored_face("close", 0, "active-center")
+    ends = ([5, 5, 12, 12], [19, 29, 19, 29])
+    slate = [[83, 86, 102]] * 4
+    assert recorded[ends].tolist() == slate
+    assert drawn[ends].tolist() == slate

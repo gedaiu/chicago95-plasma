@@ -1,6 +1,7 @@
 """Exercise Setup's GTK migration and the resulting client-side caption in both toolkits."""
 
 import json
+import re
 import shutil
 from pathlib import Path
 from shlex import quote
@@ -583,6 +584,52 @@ def test_boxes_guest_titlebar_uses_vector_faces_and_fades(aero_gtk_home, tmp_pat
         assert ((progress > 0.1) & (progress < 0.9)).any()
         duration = timestamps[np.flatnonzero(progress >= 0.9)[0]] - timestamps[np.flatnonzero(progress >= 0.1)[0]]
         assert min(native) - 25 <= duration <= max(native) + 25, (duration, native)
+
+
+@pytest.fixture(scope="module")
+def caption_stylesheets_96(tmp_path_factory):
+    home = tmp_path_factory.mktemp("caption-96")
+    run_bash_with_steps(home, 'SETUP_DECORATION=aero; SETUP_DPI=96; write_gtk_titlebar_css "" "" ""')
+    return {version: (home / f".config/gtk-{version}/gtk.css").read_text() for version in ("3.0", "4.0")}
+
+
+@pytest.mark.parametrize("version", ["3.0", "4.0"])
+@pytest.mark.parametrize(("kind", "width"), [("minimize", 29), ("maximize", 27), ("restore", 27)])
+@pytest.mark.parametrize("state", ["active", "hover"])
+def test_gtk_caption_face_at_96_dpi_renders_the_aurorae_state(
+    qt_app, caption_stylesheets_96, version, kind, width, state
+):
+    from urllib.parse import unquote, urlsplit
+
+    from test_aero_imported_art import render
+
+    window = "window.maximized " if kind == "restore" else ""
+    button = "maximize" if kind == "restore" else kind
+    node = "button.titlebutton" if version == "3.0" else "windowcontrols button"
+    pseudo = ":hover" if state == "hover" else ""
+    selector = f"{window}headerbar {node}.{button}{pseudo}"
+    rules = re.findall(r"([^{}]+)\{([^{}]*)\}", caption_stylesheets_96[version])
+    body = next(body for selectors, body in rules if selector in (s.strip() for s in selectors.split(",")))
+    asset = re.search(r'background-image: -gtk-scaled\(url\("([^"]+)"\)', body).group(1)
+    actual = render(Path(unquote(urlsplit(asset).path)).read_bytes(), (width, 20))
+    sheet = (REPO / f"aero/aurorae/theme/{kind}.svg").read_bytes()
+    np.testing.assert_array_equal(actual, render(sheet, (width, 20), f"{state}-center"))
+
+
+@pytest.mark.parametrize("version", ["3.0", "4.0"])
+@pytest.mark.parametrize(("maximized", "glass"), [(False, (103, 138, 174)), (True, (98, 128, 159))])
+def test_gtk_caption_glass_at_96_dpi_matches_the_recorded_median(caption_stylesheets_96, version, maximized, glass):
+    # Frame zero of motion/caption-*.png: row 22 under restored faces, row 19 under Restore.
+    headers = re.findall(
+        r"(window[^{}]*headerbar\.titlebar:not\(:backdrop\)) \{([^{}]+)\}", caption_stylesheets_96[version]
+    )
+    body = next(body for selector, body in reversed(headers) if ("window.maximized" in selector) == maximized)
+    tint = re.search(r"background: rgba\(([^)]+)\)", body)
+    assert tint, body
+    red, green, blue, alpha = map(float, tint.group(1).split(","))
+    desktop = np.array([110, 147, 186])
+    blended = np.rint(desktop + (np.array([red, green, blue]) - desktop) * alpha).astype(int)
+    np.testing.assert_array_equal(blended, glass)
 
 
 @pytest.mark.parametrize(("subdirectory", "widths"), [("gtk3", (29, 27, 49, 27)), ("", (29, 27, 49, 27))])

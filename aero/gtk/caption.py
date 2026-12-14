@@ -52,6 +52,8 @@ DEVICE_FRAME = (2 * DEVICE_BORDER + 1, DEVICE_CAPTION + 1 + DEVICE_BORDER)
 # Flat DWM glass over the black VM backdrop measures (9,15,20) and
 # (3,6,8). Use translucent Sky tints so the desktop still contributes.
 GLASS_TINT = {"active": ("#73C0FF", 20), "inactive": ("#60C0FF", 8)}
+# Row 19 below Restore in the 96-DPI motion recording is #62809F over the equivalent #6E93BA desktop.
+MAXIMIZED_GLASS_96 = ("#5D7894", palette.MAXIMIZED_GLASS["active"][1])
 FRAME_OVERHANG = ("var(--frame-overhang-x, 0px)", "var(--frame-overhang-y, 0px)")
 # The inactive button group in device pixels at 144 DPI, measured on the widget gallery: three lines around the
 # group from the outside in, turning about a centre five pixels inside each lower corner, below one light row.
@@ -391,6 +393,12 @@ def caption_position(align, offset, dpi):
     return position
 
 
+def glass_background(glass):
+    colour, alpha = glass
+    red, green, blue = bytes.fromhex(colour[1:])
+    return f"rgba({red},{green},{blue},{alpha / 255:.6f})"
+
+
 def caption_css(directory, gtk4, dpi=96):
     device_frame = gtk4 and dpi == NATIVE_CAPTION_DPI
     rules = [
@@ -538,20 +546,31 @@ window.maximized:not(.nautilus-window) headerbar button.titlebutton.maximize {{
             )
         )
     else:
+        glass_windows = [window]
+        if dpi == 96:
+            maximized = "window.maximized.csd:not(.solid-csd):not(.nautilus-window)"
+            glass_windows.append(f"{maximized}:not(:backdrop)")
+            rules.append(
+                rule(
+                    f"{maximized} > headerbar.titlebar:not(:backdrop)", background=glass_background(MAXIMIZED_GLASS_96)
+                )
+            )
         rules.append(
-            rule(window, background_color="transparent", background_image=f"linear-gradient(to bottom, {clear_band})")
+            rule(
+                ", ".join(glass_windows),
+                background_color="transparent",
+                background_image=f"linear-gradient(to bottom, {clear_band})",
+            )
         )
         pixel = css_pixels(1, dpi)
         for state, pseudo in (("active", ":not(:backdrop)"), ("inactive", ":backdrop")):
-            colour, alpha = GLASS_TINT[state]
+            glass = palette.GLASS[state] if dpi == 96 and state == "active" else GLASS_TINT[state]
             outer, highlight = (palette.FRAME_LINES[layer][state] for layer in ("outer", "highlight"))
             rim = ", ".join(
                 f"inset 0 {depth * pixel:.6f}px alpha({ink}, {alpha / 255:.6f})"
                 for depth, (ink, alpha) in enumerate((outer, highlight), 1)
             )
-            red, green, blue = bytes.fromhex(colour[1:])
-            tint = f"rgba({red},{green},{blue},{alpha / 255:.6f})"
-            rules.append(rule(f"{header}{pseudo}", background=tint, box_shadow=rim))
+            rules.append(rule(f"{header}{pseudo}", background=glass_background(glass), box_shadow=rim))
     rules.append(rule(header, padding_left="0") if gtk4 else rule(header, padding="0"))
     rules.append(
         rule(

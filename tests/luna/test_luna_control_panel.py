@@ -1,5 +1,6 @@
 import pytest
 from conftest import load_script
+from PIL import ImageChops
 from PySide6.QtWidgets import QProgressBar, QTabWidget
 
 from .luna_tools_support import CLASSIC_BEVEL_COLOURS, grab_picture, hex_rgb, reference, save_preview
@@ -99,6 +100,11 @@ def test_toolbar_dividers_at_164_and_316_and_logo_box_at_761(xp_window):
     assert [image.getpixel((x, 0)) for x in range(760, 800)] == [native.getpixel((x, 26)) for x in range(760, 800)]
 
 
+def test_menu_flag_covers_columns_771_to_790_and_rows_1_to_19(xp_window):
+    box = grab_picture(xp_window).crop((761, 0, 800, 22))
+    assert ImageChops.invert(box).getbbox() == (10, 1, 30, 20)
+
+
 def test_search_and_folders_captions_start_at_199_and_271_on_row_64(xp_window):
     image = grab_picture(xp_window)
     starts = []
@@ -109,11 +115,36 @@ def test_search_and_folders_captions_start_at_199_and_271_on_row_64(xp_window):
     assert starts == [(199, 64), (271, 64)]
 
 
+def test_address_caption_occupies_header_rows_70_to_78(xp_window):
+    image = grab_picture(xp_window)
+    rows = [y for y in range(64, 86) for x in range(49) if max(image.getpixel((x, y))) < 150]
+    assert (min(rows), max(rows)) == (70, 78)
+
+
 def test_control_panel_crumb_starts_at_72_and_dropdown_plate_at_726(xp_window):
     image = grab_picture(xp_window)
     crumb = [x for x in range(69, 150) for y in range(69, 81) if image.getpixel((x, y)) == (0, 0, 0)]
     plate = [x for x in range(718, 742) if image.getpixel((x, 74))[2] - image.getpixel((x, 74))[0] > 50]
     assert (min(crumb), min(plate, default=None), max(plate, default=None)) == (72, 726, 740)
+
+
+def test_go_icon_occupies_columns_749_to_766(xp_window):
+    image = grab_picture(xp_window)
+    columns = [
+        x
+        for x in range(743, 777)
+        for y in range(64, 86)
+        for red, green, blue in [image.getpixel((x, y))]
+        if green - max(red, blue) > 35
+    ]
+    assert (min(columns), max(columns)) == (749, 766)
+
+
+def test_go_text_starts_at_column_772_and_occupies_header_rows_71_to_78(xp_window):
+    image = grab_picture(xp_window)
+    ink = [(x, y) for x in range(768, 800) for y in range(64, 86) if max(image.getpixel((x, y))) < 150]
+    columns, rows = zip(*ink, strict=True)
+    assert (min(columns), sorted(set(rows))) == (772, list(range(71, 79)))
 
 
 def test_row_111_has_the_cdcabb_shadow_around_the_694_pixel_address_field(xp_window):

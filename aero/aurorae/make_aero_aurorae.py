@@ -208,14 +208,18 @@ def stacked_frames(cut):
 # Minimize, 150 on Maximize and Restore): a chamfer that leaves that share of the pixel covered.
 MINIMIZE_CORNER_CUT = 0.735
 FRAME_CORNER_CUT = 0.907
+CLOSE_BODY_96 = "M2 3H4.5L6.5 5l2-2H11v.5L7.5 7l3.5 3.5v.5H8.5l-2-2-2 2H2v-.5L5.5 7 2 3.5Z"
 CAPTION_OUTLINES_96 = {
+    "close": "M2 2H5l1.5 1.5L8 2h3l1 1v1L9 7l3 3v1l-1 1H8l-1.5-1.5L5 12H2l-1-1v-1l3-3-3-3V3Z",
     "minimize": chamfered(1, 7, 12, 5, MINIMIZE_CORNER_CUT),
     "maximize": chamfered(3, 2, 12, 10, FRAME_CORNER_CUT) + rect(7, 6, 4, 2),
     "restore": stacked_frames(FRAME_CORNER_CUT) + rect(5, 7, 2, 2),
 }
+SILVER_INK_96 = (3, (255, 255, 255, 240, 232, 227, 222, 218))
 CAPTION_INK_96 = {
+    "close": SILVER_INK_96,
     "minimize": (8, (255, 238, 228)),
-    "maximize": (3, (255, 255, 255, 240, 232, 227, 222, 218)),
+    "maximize": SILVER_INK_96,
     "restore": (2, (255, 255, 255, 255, 243, 234, 229, 225, 221, 217)),
 }
 
@@ -233,8 +237,8 @@ def glyph_markup(kind, colours, prefix="g", origin=(0, 0), *, optical=False):
             for row, shade in enumerate(shades, first)
         )
         start = 0
-        if kind in CAPTION_OUTLINES_96:
-            layers = [("outline", CAPTION_OUTLINES_96[kind]), *layers[1:]]
+        body = [("body", CLOSE_BODY_96)] if kind == "close" else layers[1:]
+        layers = [("outline", CAPTION_OUTLINES_96[kind]), *body]
     else:
         start = y0
         knots = f'<stop offset="0" {paint(*colours["top"])}/><stop offset="1" {paint(*colours["bottom"])}/>'

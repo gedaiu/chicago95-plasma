@@ -189,12 +189,12 @@ def test_device_frame_pieces_follow_the_client_kwin_rounds_up_to_578_pixels_for_
     assert (pieces["right"]["left"], pieces["bottom"]["top"]) == (589, 439)
 
 
-def frame_piece_pixels(qt_app, element, backdrop):
+def frame_piece_pixels(qt_app, element, backdrop, artwork="decoration-native.svg"):
     from PySide6.QtCore import QRectF
     from PySide6.QtGui import QColor, QImage, QPainter
     from PySide6.QtSvg import QSvgRenderer
 
-    renderer = QSvgRenderer(str(THEME / "decoration-native.svg"))
+    renderer = QSvgRenderer(str(THEME / artwork))
     bounds = renderer.boundsOnElement(element)
     image = QImage(round(bounds.width()), round(bounds.height()), QImage.Format_RGB32)
     image.fill(QColor(backdrop))
@@ -202,6 +202,12 @@ def frame_piece_pixels(qt_app, element, backdrop):
     renderer.render(painter, element, QRectF(0, 0, image.width(), image.height()))
     painter.end()
     return image
+
+
+def test_96_dpi_maximized_glass_matches_the_recorded_restore_row(qt_app):
+    glass = frame_piece_pixels(qt_app, "decoration-maximized-center", "#6E93BA", "decoration.svg")
+    # Frame zero of win7/motion/caption-restore.png has 27 columns of exposed glass at row 19.
+    assert glass.pixelColor(0, 19).getRgb()[:3] == (98, 128, 159)
 
 
 # The active glass and its lines over the VM's black backdrop, in tests/references/themes/win7/widget-gallery.
