@@ -203,7 +203,8 @@ spectacle -b -n -f -o "$PWD/$VIEW.png"
     assert abs((y.min() + y.max()) / 2 - 21 * scale) <= 2 * scale
     right_gap = image.width - (round(930 * scale) + x.max() + 1)
     assert 6 * scale <= right_gap <= 10 * scale
-    assert 44 * scale <= np.ptp(x) <= 50 * scale
+    # The 44 red columns of BUTTONACTIVECLOSE at 96 DPI: the first and last are 43 apart.
+    assert 44 * scale - 1 <= np.ptp(x) <= 50 * scale
     from caption_cluster import compare_cluster
 
     region = image.crop((round(850 * scale), 0, image.width, round(50 * scale)))
@@ -539,8 +540,9 @@ def test_boxes_guest_titlebar_uses_vector_faces_and_fades(aero_gtk_home, tmp_pat
     assert normal.height <= 40 * density
     assert boxes["back"][2] <= 32
     x, y, w, h = boxes["close"]
-    assert (boxes["minimize"][2], boxes["maximize"][2], w) == (30, 27, 50)
-    assert boxes["minimize"][0] + 30 == boxes["maximize"][0]
+    # The atlas cells DWM draws at 96 DPI abut: win7dragedge.png's outline at 412 and seams at 441 and 468.
+    assert (boxes["minimize"][2], boxes["maximize"][2], w) == (29, 27, 49)
+    assert boxes["minimize"][0] + 29 == boxes["maximize"][0]
     assert boxes["maximize"][0] + 27 == x
     assert y <= 4
     crop = tuple(v * density for v in (x, y, x + w, y + h))
@@ -583,7 +585,7 @@ def test_boxes_guest_titlebar_uses_vector_faces_and_fades(aero_gtk_home, tmp_pat
         assert min(native) - 25 <= duration <= max(native) + 25, (duration, native)
 
 
-@pytest.mark.parametrize(("subdirectory", "widths"), [("gtk3", (30, 27, 50, 27)), ("", (30, 26, 50, 40 / 1.5))])
+@pytest.mark.parametrize(("subdirectory", "widths"), [("gtk3", (29, 27, 49, 27)), ("", (29, 27, 49, 27))])
 def test_caption_svg_is_rasterized_at_the_button_size(aero_gtk_home, subdirectory, widths):
     import xml.etree.ElementTree as ET
 

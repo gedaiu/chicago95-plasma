@@ -82,10 +82,10 @@ def test_layout_is_the_measured_windows_7_frame():
         "TitleHeight": 29,
         "TitleEdgeRight": 6,
         "ButtonHeight": 20,
-        "ButtonWidthMinimize": 30,
+        "ButtonWidthMinimize": 29,
         "ButtonWidthMaximizeRestore": 27,
-        "ButtonWidthClose": 50,
-        "ButtonSpacing": -1,
+        "ButtonWidthClose": 49,
+        "ButtonSpacing": 0,
     }
 
 
@@ -120,6 +120,19 @@ def test_kwin_restored_frame_takes_whole_logical_borders_around_the_vm_margins_a
     assert frame["borderLeftMaximized"] == 0
     assert call(theme_library, "metrics", 0, 1, 1.5)["borderLeft"] == 0
     assert call(theme_library, "metrics", 3, 1, 1)["borderLeft"] == 6
+
+
+@pytest.mark.parametrize(
+    ("scale", "device_pixels"),
+    [(1, (29, 27, 49)), (1.5, (45, 40, 75))],
+    ids=["96-dpi-atlas-cells", "144-dpi-guest-cells"],
+)
+def test_kwin_caption_cells_abut_at_the_native_device_widths(theme_library, scale, device_pixels):
+    from js_library import call
+
+    frame = call(theme_library, "metrics", 3, 1, scale)
+    widths = [frame["buttonWidth" + kind] * scale for kind in ("Minimize", "MaximizeRestore", "Close")]
+    assert (frame["buttonSpacing"], widths) == (0, [pytest.approx(pixels) for pixels in device_pixels])
 
 
 def test_kwin_caption_row_starts_one_device_pixel_down_at_the_client_edge_at_144_dpi(theme_library):

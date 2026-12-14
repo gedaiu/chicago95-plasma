@@ -2,6 +2,7 @@ import json
 
 import parity
 import pytest
+from PIL import Image
 
 
 def test_only_scale_one_is_a_standard_dpi_reference():
@@ -47,36 +48,54 @@ def test_caption_and_radio_select_their_own_reference_scale():
 
 
 @pytest.mark.parametrize(
-    ("key", "expected"),
+    "key",
     [
-        ("caption_scale", []),
-        ("caption_cluster_scale", ["win95"]),
-        ("radio_scale", ["win95"]),
-        ("properties_scale", []),
-        ("control_panel_hover_scale", ["win7"]),
-        ("display_resolution_picker.scale", ["win7"]),
-        ("shutdown_scale", ["win2k", "win7", "win98"]),
-        ("shutdown_combo_states.scale", ["win7"]),
-        ("shutdown_radio_states.scale", []),
-        ("start_menu_interaction.scale", ["win7"]),
-        ("desktop_samples.scale", ["win7"]),
-        ("desktop_menu_96dpi.scale", ["win95"]),
-        ("start_button.scale", ["win95"]),
-        ("taskbar_truecolor.scale", ["win95"]),
-        ("device_manager_scale", ["win7", "win95", "win98", "winxp", "winxp-classic"]),
-        ("device_manager_actions_scale", []),
-        ("device_manager_console_states.scale", ["win7"]),
-        ("file_manager_scale", ["win7"]),
-        ("run_states.scale", []),
+        "caption_scale",
+        "caption_cluster_scale",
+        "radio_scale",
+        "properties_scale",
+        "control_panel_hover_scale",
+        "display_resolution_picker.scale",
+        "shutdown_scale",
+        "shutdown_combo_states.scale",
+        "shutdown_radio_states.scale",
+        "start_menu_interaction.scale",
+        "desktop_samples.scale",
+        "desktop_menu_96dpi.scale",
+        "start_button.scale",
+        "taskbar_truecolor.scale",
+        "device_manager_scale",
+        "device_manager_actions_scale",
+        "device_manager_console_states.scale",
+        "file_manager_scale",
+        "run_states.scale",
+        "motion.caption_scale",
     ],
 )
-def test_feature_cases_include_only_themes_with_a_scale_one_capture(key, expected):
-    assert sorted(parity.feature_themes(key)) == expected
+def test_feature_cases_include_only_themes_with_a_scale_one_capture(key):
+    path = key.split(".")
+    expected = []
+    for theme, metadata in parity.THEME_METADATA.items():
+        value = metadata
+        for field in path:
+            value = value.get(field, {})
+        if value == 1:
+            expected.append(theme)
+    assert parity.feature_themes(key) == expected
 
 
-def test_shutdown_buttons_inherit_the_chooser_scale_and_run_dialogs_default_to_one():
-    assert sorted(parity.feature_themes("shutdown_button_scale", fallback="shutdown_scale")) == ["win7", "win95"]
-    assert sorted(parity.feature_themes("run_scale", default=1)) == ["win2k", "win95", "win98", "winxp", "winxp-classic"]
+def test_shutdown_buttons_inherit_the_chooser_scale_and_run_dialogs_default_to_one(monkeypatch):
+    metadata = {
+        "alternate": {"shutdown_button_scale": 1, "shutdown_scale": 1.25, "run_scale": 1.5},
+        "inherited": {"shutdown_scale": 1},
+        "large": {"shutdown_scale": 1.25},
+    }
+    monkeypatch.setattr(parity, "THEME_METADATA", metadata)
+    assert parity.feature_themes("shutdown_button_scale", metadata, fallback="shutdown_scale") == [
+        "alternate",
+        "inherited",
+    ]
+    assert parity.feature_themes("run_scale", metadata, default=1) == ["inherited", "large"]
 
 
 def test_lock_screen_cases_select_the_96_dpi_resolution_even_after_a_120_dpi_capture():
@@ -97,7 +116,21 @@ def test_shutdown_chooser_prefers_the_standard_primary_then_the_named_96_dpi_cap
 
 
 def test_sixteen_colour_cases_keep_the_standard_run_dialog_and_exclude_large_state_and_properties_captures():
-    assert parity.STANDARD_SIXTEEN_COLOUR_CAPTURES == [("win95", "run.png"), ("win98", "run.png")]
+    captures = [
+        (theme, name, metadata)
+        for theme, metadata in parity.THEME_METADATA.items()
+        for name in metadata.get("sixteen_colour_captures", ())
+    ]
+    expected = []
+    for theme, name, metadata in captures:
+        scale = metadata["properties_scale"]
+        if name == "run.png":
+            scale = metadata.get("run_scale", 1)
+        if name.startswith("run/"):
+            scale = int(name.split("/")[1].split("dpi-")[0]) / 96
+        if scale == 1:
+            expected.append((theme, name))
+    assert parity.STANDARD_SIXTEEN_COLOUR_CAPTURES == expected
 
 
 def test_lock_screen_compositor_uses_the_first_standard_resolution_per_theme():
@@ -112,3 +145,141 @@ def test_title_strip_cases_check_native_dpi_even_when_the_renderer_supports_scal
         "large": {"native_scale": 1.5, "render_scales": [1]},
     }
     assert parity.title_strip_cases(specs) == [("recaptured", 1)]
+
+
+def test_scale_one_caption_alternates_supply_only_the_buttons_and_states_they_captured():
+    classic = {"caption_scale": 1.25, "look": "1995", "caption_cluster_scale": 1}
+    aero = {"caption_scale": 1.5, "look": "aero", "motion": {"caption": {"close": 50, "restore": 27}}}
+    assert [parity.caption_source(classic, state, 0) for state in ("rest", "hover")] == ["caption/cluster.png", None]
+    assert [parity.caption_source(aero, state, 2) for state in ("rest", "hover", "disabled")] == [
+        "motion/caption-close.png",
+        "motion/caption-close.png",
+        None,
+    ]
+    assert [
+        (theme, state, index)
+        for theme, renderer, state, index in parity.caption_cases({"95": classic, "7": aero})
+        if renderer == "svg"
+    ] == [
+        ("95", "rest", 0),
+        ("95", "rest", 1),
+        ("95", "rest", 2),
+        ("7", "rest", 2),
+        ("7", "hover", 2),
+        ("7", "restore", 1),
+    ]
+
+
+def test_caption_alternates_crop_16_by_14_classic_buttons_and_the_19_row_aero_restore():
+    for theme, state, index, filename, box in [
+        ("win95", "rest", 2, "caption/cluster.png", (39, 0, 55, 14)),
+        ("win7", "restore", 1, "motion/caption-restore.png", (0, 0, 27, 19)),
+        # The 50th recorded column is the glass right of Close's light outline.
+        ("win7", "hover", 2, "motion/caption-close.png", (250, 127, 299, 147)),
+    ]:
+        face, _ = parity.native_caption_face(theme, state, index, filename)
+        with Image.open(parity.THEMES[theme][0] / filename) as reference:
+            assert face == reference.convert("RGB").crop(box)
+
+
+def aero_recording(button):
+    with Image.open(parity.THEMES["win7"][0] / f"motion/caption-{button}.png") as sheet:
+        return sheet.convert("RGB")
+
+
+def test_aero_recordings_hold_minimize_after_its_outline_and_maximize_from_its_seam():
+    minimize, maximize = aero_recording("minimize"), aero_recording("maximize")
+    faces = {
+        (state, index): parity.native_caption_face("win7", state, index, f"motion/caption-{button}.png")[0]
+        for state, index, button in (("rest", 0, "minimize"), ("rest", 1, "maximize"), ("hover", 1, "maximize"))
+    }
+    seam_then_face = Image.new("RGB", (27, 20))
+    seam_then_face.paste(minimize.crop((28, 2, 29, 22)), (0, 0))
+    seam_then_face.paste(maximize.crop((0, 2, 26, 22)), (1, 0))
+    assert faces == {
+        ("rest", 0): minimize.crop((0, 2, 28, 22)),
+        ("rest", 1): seam_then_face,
+        ("hover", 1): maximize.crop((135, 127, 161, 147)),
+    }
+    assert [
+        parity.aero_recorded_columns(button, state)
+        for button, state in (
+            ("minimize", "rest"),
+            ("maximize", "rest"),
+            ("maximize", "hover"),
+            ("close", "hover"),
+            ("restore", "restore"),
+        )
+    ] == [(1, 29), (0, 27), (1, 27), (0, 49), (0, 27)]
+
+
+@pytest.mark.parametrize("state", ("rest", "hover"))
+def test_aero_recorded_glass_repeats_the_resting_row_below_each_face_column(state):
+    _, glass = parity.native_caption_face("win7", state, 2, "motion/caption-close.png")
+    below = aero_recording("close").crop((0, 22, 49, 23))
+    assert glass == below.resize((49, 20), Image.Resampling.NEAREST)
+
+
+def test_aero_recorded_maximized_glass_is_the_row_between_restore_and_the_client_line():
+    face, glass = parity.native_caption_face("win7", "restore", 1, "motion/caption-restore.png")
+    assert glass == aero_recording("restore").crop((0, 19, 27, 20)).resize(face.size, Image.Resampling.NEAREST)
+
+
+def test_aero_caption_desktop_tints_to_the_median_recorded_glass_within_one_level():
+    import importlib.util
+
+    import numpy as np
+
+    spec = importlib.util.spec_from_file_location("aero_palette", parity.REPO / "aero/palette.py")
+    palette = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(palette)
+    colour, alpha = palette.GLASS["active"]
+    desktop = np.array(list(bytes.fromhex(parity.AERO_CAPTION_BACKGROUND[1:])))
+    tint = np.array(list(bytes.fromhex(colour[1:])))
+    ours = desktop + (tint - desktop) * alpha / 255
+    recorded = np.concatenate(
+        [
+            np.asarray(parity.native_caption_face("win7", "rest", index, f"motion/caption-{button}.png")[1])[0]
+            for index, button in enumerate(parity.BUTTONS)
+        ]
+    )
+    assert np.abs(ours - np.median(recorded, axis=0)).max() <= 1
+
+
+def test_scale_one_state_sheet_places_classic_close_after_two_16_pixel_faces():
+    sheet = Image.new("RGB", (49, 84))
+    sheet.paste("red", (33, 14, 49, 28))
+    face, _ = parity.face_region(sheet, "1995", "hover", 2)
+    assert face == Image.new("RGB", (16, 14), "red")
+
+
+def test_standard_caption_svg_uses_the_normal_size_asset_and_clips_the_classic_close_gap(qt_app, tmp_path):
+    (tmp_path / "close.svg").write_text(
+        '<svg xmlns="http://www.w3.org/2000/svg" width="18" height="16"><g id="active-center">'
+        '<rect width="18" height="16" fill="blue"/><rect x="2" y="1" width="16" height="14" fill="red"/></g></svg>'
+    )
+    actual = parity.caption_pixels(tmp_path, "close", "rest", "1995", Image.new("RGB", (16, 14)))
+    assert actual == Image.new("RGB", (16, 14), "red")
+
+
+def test_luna_uses_the_96_dpi_close_art_even_with_a_120_dpi_caption_sheet(qt_app, tmp_path_factory):
+    themes = parity.svg_themes.__wrapped__(qt_app, tmp_path_factory)
+    assert (themes["luna"] / "close.svg").read_bytes() == (parity.REPO / "luna/aurorae/theme/close.svg").read_bytes()
+
+
+def test_win95_caption_render_keeps_dfdfdf_for_the_true_colour_cluster_and_shows_c0c0c0_on_the_16_colour_sheet():
+    light = Image.new("RGB", (1, 1), (223, 223, 223))
+    shown = [
+        parity.on_capture_display("win95", capture, light).getpixel((0, 0))
+        for capture in ("caption/cluster.png", "caption-states.png")
+    ]
+    assert shown == [(223, 223, 223), (192, 192, 192)]
+
+
+def test_classic_caption_svg_keeps_its_dfdfdf_light_until_the_capture_display_is_applied(qt_app, tmp_path):
+    (tmp_path / "minimize.svg").write_text(
+        '<svg xmlns="http://www.w3.org/2000/svg" width="16" height="16"><g id="active-center">'
+        '<rect width="16" height="16" fill="#DFDFDF"/></g></svg>'
+    )
+    actual = parity.caption_pixels(tmp_path, "minimize", "rest", "1995", Image.new("RGB", (16, 14)))
+    assert actual == Image.new("RGB", (16, 14), (223, 223, 223))

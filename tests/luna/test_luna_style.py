@@ -180,13 +180,14 @@ def test_push_button_has_blue_border_white_top_and_soft_corner(qt_app, style):
 
 
 def test_push_button_halo_follows_the_rounded_corner_instead_of_squaring_it(style):
+    # The halo above a button is #E0DCC9 at 244,422 of xpdisplayprop-1x.png, the one beside it #E1DDCA at 239,426.
     image = paint_button_option(style, QStyle.State_None)
 
     assert [hex_at(image, x, y) for x, y in ((0, 0), (1, 0), (0, 1), (5, 0), (0, 11))] == [
         WINDOW_FACE,
         WINDOW_FACE,
         WINDOW_FACE,
-        "#E1DDCA",
+        "#E0DCC9",
         "#E1DDCA",
     ]
 
@@ -199,7 +200,7 @@ def test_push_button_halo_at_one_and_a_half_scale_leaves_the_corner_to_the_windo
         WINDOW_FACE,
         WINDOW_FACE,
         WINDOW_FACE,
-        "#E1DDCA",
+        "#E0DCC9",
     ]
 
 
@@ -335,7 +336,7 @@ def default_button_at_scale(style, scale):
 def test_default_push_button_at_one_and_a_half_scale_has_a_one_pixel_border_over_a_three_pixel_ring(style):
     image = default_button_at_scale(style, 1.5)
 
-    assert [hex_at(image, 57, y) for y in range(0, 5)] == ["#E1DDCA", "#003C74", "#CEE7FF", "#CEE7FF", "#BCD4F6"]
+    assert [hex_at(image, 57, y) for y in range(0, 5)] == ["#E0DCC9", "#003C74", "#CEE7FF", "#CEE7FF", "#BCD4F6"]
 
 
 def test_default_push_button_at_one_and_a_half_scale_ends_in_a_one_pixel_border_under_the_ring(style):
@@ -348,8 +349,8 @@ def test_default_push_button_at_double_scale_has_a_two_pixel_border_and_a_four_r
     image = default_button_at_scale(style, 2)
 
     assert [hex_at(image, 76, y) for y in range(0, 8)] == [
-        "#E1DDCA",
-        "#E1DDCA",
+        "#E0DCC9",
+        "#E0DCC9",
         "#003C74",
         "#003C74",
         "#CEE7FF",

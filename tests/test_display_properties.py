@@ -4,7 +4,7 @@ the tech2u Display Properties pictures): a fixed property sheet titled "Display 
 
 import pytest
 from conftest import load_script
-from PySide6.QtCore import Qt
+from PySide6.QtCore import QCoreApplication, QEvent, Qt
 
 
 @pytest.fixture(scope="module")
@@ -597,3 +597,50 @@ def test_windows_9x_scheme_list_names_the_guests_own_look_windows_standard(win9x
     tab = win9x_sheet.settings_tabs[win9x_sheet.tabs.currentIndex()]
 
     assert tab.scheme.currentText() == "Windows Standard"
+
+
+@pytest.fixture(scope="module")
+def resolution_flyout(control_panel, qt_app):
+    from reference import qimage_to_pil
+
+    monkeypatch = pytest.MonkeyPatch()
+    monkeypatch.setattr(control_panel.chicago95ui, "widget_style", lambda: "aero")
+    picker = control_panel.ResolutionPicker()
+    picker.addItems(
+        [f"{width} × {height}" for width, height in ((1920, 1080), (1680, 1050), (1600, 900), (1440, 900))]
+        + [f"{width} × {height}" for width, height in ((1400, 1050), (1280, 1024), (1280, 960), (1280, 800))]
+        + [f"{width} × {height}" for width, height in ((1280, 768), (1280, 720), (1152, 864), (1024, 768), (800, 600))]
+    )
+    picker.setCurrentIndex(12)
+    picker.show()
+    picker.showPopup()
+    qt_app.processEvents()
+    yield qimage_to_pil(picker.popup.grab().toImage())
+    picker.hidePopup()
+    # The flyout deletes itself on close; let that happen while its picker is alive.
+    QCoreApplication.sendPostedEvents(None, QEvent.DeferredDelete)
+    picker.close()
+    monkeypatch.undo()
+
+
+def test_aero_resolution_flyout_focus_ring_alternates_0f0f0f_and_f0f0f0_pixels_under_the_ticks_like_the_guest(
+    resolution_flyout,
+):
+    from conftest import REPO
+    from PIL import Image
+
+    with Image.open(REPO / "tests/references/themes/win7/display-properties/resolution-picker.png") as sheet:
+        native = sheet.convert("RGB")
+    assert native.getpixel((13, 29)) == (240, 240, 240) and native.getpixel((14, 29)) == (15, 15, 15)
+    for edge in ((13, 29, 44, 30), (13, 29, 14, 283), (13, 282, 44, 283), (43, 29, 44, 283)):
+        assert resolution_flyout.crop(edge).tobytes() == native.crop(edge).tobytes(), edge
+
+
+def test_aero_resolution_flyout_labels_keep_the_guests_one_18_pixel_step_between_1280x960_and_1280x800(
+    resolution_flyout,
+):
+    labels = resolution_flyout.crop((52, 30, 115, 282)).convert("L")
+    inked = [any(labels.getpixel((x, y)) < 128 for x in range(labels.width)) for y in range(labels.height)]
+    bottoms = [y for y in range(labels.height - 1) if inked[y] and not inked[y + 1]]
+    # The guest's label bottoms: 46, 65, 84, 103, 122, 141, 160, 178, 197, 216, 235, 254, 273.
+    assert [lower - upper for upper, lower in zip(bottoms, bottoms[1:], strict=False)] == [19] * 6 + [18] + [19] * 5

@@ -30,7 +30,7 @@ from functools import lru_cache
 from pathlib import Path
 from xml.etree import ElementTree
 
-from chicago95luna import LunaStyle, luna_font, luna_palette
+from chicago95luna import LunaStyle, luna_font, luna_palette, paint_push_button
 from PySide6.QtCore import QPointF, QRect, QRectF, QSizeF, Qt
 from PySide6.QtGui import (
     QColor,
@@ -41,11 +41,12 @@ from PySide6.QtGui import (
     QLinearGradient,
     QPainter,
     QPainterPath,
+    QPalette,
     QPen,
     QRadialGradient,
 )
 from PySide6.QtSvg import QSvgRenderer
-from PySide6.QtWidgets import QAbstractButton, QApplication, QDialog, QPushButton, QStyle
+from PySide6.QtWidgets import QAbstractButton, QApplication, QDialog, QPushButton, QStyle, QStyleOptionButton
 
 DIALOG_SIZE = (314, 200)
 BORDER = "#000000"
@@ -65,6 +66,11 @@ FLAG_ORIGIN = (270, 7)
 ICON_SIZE = 32
 ICON_TOP = 81
 LABEL_BASELINE = 130
+POWER_LABEL_BASELINE = 131
+# Setup's 96 DPI strike of XP's MS Sans Serif: the chooser's Cancel is set in MS Shell Dlg, not Tahoma.
+SHELL_DIALOG_STRIKE = "Chicago95 Windows XP MS Sans Serif"
+# The stock button's outer ring over the blue band (tests/references/xpshutdowndialog.png, x=243..302 y=168..187).
+POWER_CANCEL_HALO = {"top": "#133D92", "left": "#113C94", "right": "#375FAF", "bottom": "#9DB1D8"}
 CANCEL_RECT = QRect(243, 168, 60, 20)
 LARGE_POWER_SIZE = (334, 197)
 LARGE_POWER_ICON_RECTS = (QRect(58, 79, 35, 32), QRect(149, 79, 35, 32), QRect(240, 79, 35, 32))
@@ -187,10 +193,28 @@ def title_font(pixel_size):
     return font
 
 
+def franklin_title_font():
+    """The guest's 14 point Franklin Gothic Medium, or Setup's Libre Franklin: wider and lighter, so set
+    semibold at 93% to span the native x=13..162."""
+    font = title_font(19)
+    if QFontDatabase.hasFamily("Franklin Gothic Medium"):
+        font.setFamilies(["Franklin Gothic Medium"])
+        return font
+    if not QFontDatabase.hasFamily("Libre Franklin"):
+        return None
+    font.setFamilies(["Libre Franklin"])
+    font.setWeight(QFont.DemiBold)
+    font.setStretch(93)
+    return font
+
+
 def paint_title(painter, title, large_power, power_chooser=False):
     font = title_font(18 if large_power else TITLE_PIXEL_SIZE)
     x, y = (12 if large_power else TITLE_ORIGIN[0]), TITLE_ORIGIN[1]
-    if (
+    franklin = franklin_title_font() if power_chooser and not large_power else None
+    if franklin is not None:
+        font, y = franklin, y + 1
+    elif (
         power_chooser
         and not large_power
         and not QFontDatabase.hasFamily("Trebuchet MS")
@@ -270,6 +294,24 @@ def paint_cancel(painter, option):
         painter.setPen(QPen(QColor("#F3BB51"), 1.5))
         painter.drawRoundedRect(rect.adjusted(1.25, 1.25, -1.25, -1.25), 1.5, 1.5)
     painter.restore()
+
+
+def paint_power_cancel(painter, option):
+    """The stock button; its default ring shows only once the keyboard reaches it, as in the guest."""
+    face = QStyleOptionButton(option)
+    if not option.state & QStyle.State_HasFocus:
+        face.features &= ~QStyleOptionButton.DefaultButton
+    paint_push_button(painter, face, POWER_CANCEL_HALO)
+
+
+def paint_power_cancel_label(painter, option):
+    """MS Shell Dlg on the native rows: the glyphs end on the fourteenth of the button's twenty."""
+    metrics = QFontMetrics(painter.font())
+    left = option.rect.left() + (option.rect.width() - metrics.horizontalAdvance(option.text)) // 2
+    pushed = int(bool(option.state & QStyle.State_Sunken))
+    enabled = QPalette.Normal if option.state & QStyle.State_Enabled else QPalette.Disabled
+    painter.setPen(option.palette.color(enabled, QPalette.ButtonText))
+    painter.drawText(left + pushed, option.rect.top() + 13 + pushed, option.text)
 
 
 def paint_large_power_cancel(painter, option):
@@ -423,16 +465,21 @@ def power_font():
     return font
 
 
-def label_font(power):
+def label_font(power, gdi_metrics=False):
     font = power_font() if power else luna_font()
     font.setBold(True)
+    if gdi_metrics:
+        font.setStyleStrategy(QFont.NoAntialias)
+        font.setKerning(False)
+        font.setHintingPreference(QFont.PreferFullHinting)
     return font
 
 
-def paint_label(painter, spec, centre, baseline, enabled=True):
-    font = label_font(spec.command in POWER_BUTTON_COLOURS)
+def paint_label(painter, spec, centre, baseline, enabled=True, *, gdi_metrics=False):
+    font = label_font(spec.command in POWER_BUTTON_COLOURS, gdi_metrics)
     metrics = QFontMetrics(font)
-    left = (2 * centre - metrics.horizontalAdvance(spec.label)) // 2
+    advance = metrics.horizontalAdvance(spec.label)
+    left = centre - advance // 2 if gdi_metrics else (2 * centre - advance) // 2
     painter.setFont(font)
     colour = WHITE if enabled else QColor(160, 160, 160)
     painter.setPen(colour)
@@ -441,7 +488,7 @@ def paint_label(painter, spec, centre, baseline, enabled=True):
         return
     index = spec.label.upper().index(spec.mnemonic)
     start = left + metrics.horizontalAdvance(spec.label[:index])
-    painter.fillRect(start, baseline + 1, metrics.horizontalAdvance(spec.mnemonic), 1, colour)
+    painter.fillRect(start, baseline + 1, metrics.horizontalAdvance(spec.label[index]), 1, colour)
 
 
 class IconButton(QAbstractButton):
@@ -487,9 +534,14 @@ class LunaDialog(QDialog):
             artwork = Path(__file__).with_name("images") / "xp-luna-power-panel.svg"
             self.power_panel = QSvgRenderer(str(artwork))
         self.luna_style = LunaStyle()
-        button_painter = paint_large_power_cancel if self.large_power else paint_cancel
+        standard_power = self.IS_POWER_CHOOSER and not self.large_power
+        button_painter = (
+            paint_large_power_cancel if self.large_power else paint_power_cancel if standard_power else paint_cancel
+        )
         self.luna_style.primitive_painters[QStyle.PE_PanelButtonCommand] = button_painter
         self.luna_style.control_painters[QStyle.CE_PushButtonBevel] = button_painter
+        if standard_power:
+            self.luna_style.control_painters[QStyle.CE_PushButtonLabel] = paint_power_cancel_label
         self.setWindowTitle(self.title)
         self.setFixedSize(*(LARGE_POWER_SIZE if self.large_power else DIALOG_SIZE))
         self.setPalette(luna_palette())
@@ -516,8 +568,10 @@ class LunaDialog(QDialog):
         button.setStyle(self.luna_style)
         if self.IS_POWER_CHOOSER:
             font = power_font()
-            if self.large_power:
-                font.setStyleStrategy(QFont.NoAntialias)
+            font.setStyleStrategy(QFont.NoAntialias)
+            if not self.large_power:
+                font.setFamilies([SHELL_DIALOG_STRIKE, *font.families()])
+                font.setKerning(False)
             button.setFont(font)
         button.setAutoDefault(self.IS_POWER_CHOOSER)
         button.setToolTip("Closes this dialog without changing your session.")
@@ -553,7 +607,9 @@ class LunaDialog(QDialog):
         for spec in self.SPECS:
             button = self.buttons[spec.command]
             centre = button.x() + button.width() // 2
-            paint_label(painter, spec, centre, 128 if self.large_power else LABEL_BASELINE, button.isEnabled())
+            standard_power = self.IS_POWER_CHOOSER and not self.large_power
+            baseline = 128 if self.large_power else POWER_LABEL_BASELINE if standard_power else LABEL_BASELINE
+            paint_label(painter, spec, centre, baseline, button.isEnabled(), gdi_metrics=standard_power)
 
 
 class TurnOffDialog(LunaDialog):

@@ -489,3 +489,23 @@ def test_windows_2000_help_explains_the_current_selection_without_running_it(shu
     dialog.buttons["help"].click()
     assert descriptions == ["Ends your session, shuts down Windows, and starts Windows again."]
     assert dialog.choice is None and dialog.isVisible()
+
+
+def test_1998_buttons_at_96_dpi_share_23_frame_rows_and_the_default_ends_on_two_black_rows(shutdown, qt_app):
+    dialog = shutdown.ShutDownDialog({"style": "1998"}, include_optional_radio=False)
+    dialog.show()
+    qt_app.processEvents()
+    image = dialog.grab().toImage()
+    face = dialog.palette().button().color()
+    black = dialog.palette().windowText().color()
+    frames = []
+    for button in dialog.buttons.values():
+        origin = button.mapTo(dialog, button.rect().topLeft())
+        x = origin.x() + 8
+        painted = [y for y in range(button.height()) if image.pixelColor(x, origin.y() + y) != face]
+        frames.append((painted[0], painted[-1]))
+    confirm = dialog.buttons["confirm"]
+    bottom = confirm.mapTo(dialog, confirm.rect().topLeft()) + shutdown.QPoint(8, 21)
+    default_shadow = [image.pixelColor(bottom.x(), bottom.y() + row) == black for row in (0, 1)]
+    dialog.close()
+    assert (frames, default_shadow) == ([(0, 22)] * 3, [True, True])

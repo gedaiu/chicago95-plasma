@@ -9,6 +9,7 @@ the lines DWM's atlas draws (aero/palette.py). The caption buttons are vector fa
 """
 
 import importlib.util
+import math
 import re
 from functools import partial
 from pathlib import Path
@@ -186,12 +187,31 @@ GLYPH_SHAPES = {
 CLOSE_OUTLINE_WIDTH = 2
 
 
-# At 96 DPI the native outlines chamfer the corners at the ends of the
-# straight strokes. The white ink and its adjoining steps share one grid.
+def chamfered(x, y, width, height, cut):
+    right, bottom = x + width, y + height
+    return (
+        f"M{x + cut:g} {y}H{right - cut:g}L{right} {y + cut:g}V{bottom - cut:g}L{right - cut:g} {bottom}"
+        f"H{x + cut:g}L{x} {bottom - cut:g}V{y + cut:g}Z"
+    )
+
+
+def stacked_frames(cut):
+    """Restore's two overlapping frames as one outline: the back one from (3, 1), the front one from (1, 3)."""
+    near, far = 1 + cut, 13 - cut
+    return (
+        f"M{3 + cut:g} 1H{far:g}L13 {near:g}V{11 - cut:g}L{far:g} 11H11V{far:g}L{11 - cut:g} 13"
+        f"H{near:g}L1 {far:g}V{3 + cut:g}L{near:g} 3H3V{near:g}Z"
+    )
+
+
+# At 96 DPI the native outlines keep part of each corner pixel (BUTTON<KIND>GLYPH96 alpha 189 and 183 of 255 on
+# Minimize, 150 on Maximize and Restore): a chamfer that leaves that share of the pixel covered.
+MINIMIZE_CORNER_CUT = 0.735
+FRAME_CORNER_CUT = 0.907
 CAPTION_OUTLINES_96 = {
-    "minimize": "M2 7H12V8H13V11H12V12H2V11H1V8H2Z",
-    "maximize": "M4 2H14V3H15V11H14V12H4V11H3V3H4Z" + rect(7, 6, 4, 2),
-    "restore": "M4 1H12V2H13V10H12V11H11V12H10V13H2V12H1V4H2V3H3V2H4Z" + rect(5, 7, 2, 2),
+    "minimize": chamfered(1, 7, 12, 5, MINIMIZE_CORNER_CUT),
+    "maximize": chamfered(3, 2, 12, 10, FRAME_CORNER_CUT) + rect(7, 6, 4, 2),
+    "restore": stacked_frames(FRAME_CORNER_CUT) + rect(5, 7, 2, 2),
 }
 CAPTION_INK_96 = {
     "minimize": (8, (255, 238, 228)),
@@ -457,16 +477,107 @@ BUTTON_FACES = {"minimize": "caption-end", "maximize": "caption", "restore": "ca
 
 
 def button_face(face):
-    # The atlas duplicates its top and bottom highlights for stretching. At
-    # 96 DPI DWM paints each highlight once, preserving the dark lower edge.
+    # The atlas surrounds each cell with a copy of its outer pixels for
+    # stretching. DWM paints the cell without that ring.
     return {
         **face,
-        "size": (face["size"][0], face["size"][1] - 2),
+        "size": (face["size"][0] - 2, face["size"][1] - 2),
         "rows": face["rows"][1:-1],
-        "left": [column[1:-1] for column in face["left"]],
-        "right": [column[1:-1] for column in face["right"]],
+        "left": [column[1:-1] for column in face["left"][1:]],
+        "right": [column[1:-1] for column in face["right"][:-1]],
         "bands": [{**band, "rows": (band["rows"][0] - 1, band["rows"][1] - 1)} for band in face["bands"]],
     }
+
+
+# The outline, rim and inner highlight turn about one centre at the rounded
+# ends of the 96-DPI group: columns in from the end, and the row it sits on.
+CAPTION_TURN = (5, 15)
+CAPTION_GLOSS_ROWS = (1, 9, 17, 18)
+
+
+def turned_line_gradient(gradient_id, column, foot):
+    """A side line's own column down to its turn, then the colour of the row it joins."""
+    _, row = CAPTION_TURN
+    return vertical_gradient(gradient_id, [*column[:row], *[foot] * (len(column) - row)], height=len(column))
+
+
+def zone_tint(face, edge_column, top, bottom):
+    """The side tint between two rows: the colour and the opacity per column that turn the centre column into the
+    first one inside the lines, spread as the fitted shading of those rows."""
+    profiles = [band["shade"] for band in face["bands"] if top <= band["rows"][0] and band["rows"][1] <= bottom]
+    shade = [sum(column) / len(profiles) for column in zip(*profiles, strict=True)]
+
+    def mean_colour(column):
+        colours = [bytes.fromhex(colour[1:]) for colour, _ in column[top:bottom]]
+        return [sum(channel) / len(colours) for channel in zip(*colours, strict=True)]
+
+    centre, edge = mean_colour(face["rows"]), mean_colour(edge_column)
+    if not shade[0] or centre == edge:
+        return None
+    # The least opacity that reaches the edge colour with every channel of the tint in range.
+    strength = max((e - c) / (255 - c) if e > c else (c - e) / c for c, e in zip(centre, edge, strict=True) if c != e)
+    tint = [round(c + (e - c) / strength) for c, e in zip(centre, edge, strict=True)]
+    return "#{:02X}{:02X}{:02X}".format(*tint), [strength * value / shade[0] for value in shade]
+
+
+def caption_cell(kind, face, width, prefix):
+    """A 96-DPI cell as DWM draws it: straight seams where cells join, three lines turning at the group's ends."""
+    height = palette.BUTTON_HEIGHT
+    rows = face["rows"]
+    lines = len(face["left"])
+    centre, turn = CAPTION_TURN
+    inner = centre - lines
+    definitions = [vertical_gradient(f"{prefix}Gloss", rows, height=height)]
+    shapes = []
+
+    def column(name, x, profile):
+        definitions.append(vertical_gradient(f"{prefix}{name}", profile, height=height))
+        shapes.append(f'<path d="{rect(x, 0, 1, height)}" fill="url(#{prefix}{name})"/>')
+
+    def turned(name, depth, profile, foot, end, direction):
+        # A filled band keeps the element's bounds on the cell: a stroke's would reach half a pixel above it.
+        outer, radius = end + direction * depth, centre - depth
+        sweep = int(direction < 0)
+        definitions.append(turned_line_gradient(f"{prefix}{name}", profile, foot))
+        shapes.append(
+            f'<path d="M{outer} 0V{turn}a{radius} {radius} 0 0 {sweep} {direction * radius} {radius}v-1'
+            f'a{radius - 1} {radius - 1} 0 0 {1 - sweep} {-direction * (radius - 1)} {1 - radius}V0Z" '
+            f'fill="url(#{prefix}{name})"/>'
+        )
+
+    feet = rows[-1], rows[-2], rows[-3]
+    if kind == "minimize":
+        body = f"M{lines} 0V{turn}a{inner} {inner} 0 0 0 {inner} {inner}V{height}"
+        for index, (profile, foot) in enumerate(zip(face["left"], feet, strict=True)):
+            turned(f"Left{index}", index, profile, foot, 0, 1)
+    else:
+        body = f"M{lines - 1} 0V{height}"
+        for index, profile in enumerate(face["left"][:-1]):
+            column(f"Left{index}", index, profile)
+    if kind == "close":
+        body += f"H{width - centre}V{turn + inner}a{inner} {inner} 0 0 0 {inner} -{inner}V0Z"
+        for index, (profile, foot) in enumerate(zip(reversed(face["right"]), feet, strict=True)):
+            turned(f"Right{index}", index, profile, foot, width, -1)
+    else:
+        body += f"H{width - 1}V0Z"
+        column("Right", width - 1, face["right"][-1])
+    shapes.insert(0, f'<path d="{body}" fill="url(#{prefix}Gloss)"/>')
+    left = lines - (kind != "minimize")
+    right = width - lines if kind == "close" else width - 1
+    inside_lines = face["left"][-1] if kind == "close" else face["right"][0]
+    for zone, (top, bottom) in enumerate(zip(CAPTION_GLOSS_ROWS, CAPTION_GLOSS_ROWS[1:], strict=False)):
+        tint = zone_tint(face, inside_lines, top, bottom)
+        if not tint:
+            continue
+        colour, opacities = tint
+        ramp = gradient_stops(
+            opacities, lambda value, colour=colour: f'stop-color="{colour}" stop-opacity="{number(value)}"'
+        )
+        definitions.append(
+            f'<linearGradient id="{prefix}Sides{zone}" x1="0" y1="0" x2="1" y2="0">{ramp}</linearGradient>'
+        )
+        shapes.append(f'<path d="{rect(left, top, right - left, bottom - top)}" fill="url(#{prefix}Sides{zone})"/>')
+    return "".join(definitions), "".join(shapes)
 
 
 # Optical masters in the guest's 144-DPI button coordinates. The high-DPI
@@ -539,7 +650,7 @@ def large_caption_glyph(kind, colours, prefix, x0, pixel_density=None, *, crisp=
     # the 27-unit SVG canvas. Keep its square-shouldered glyphs on the device grid.
     transform = f"scale({scale})"
     if kind in ("maximize", "restore") and pixel_density is None:
-        transform = f"scale({palette.BUTTON_WIDTHS['maximize'] / 40:g} {scale})"
+        transform = f"scale({palette.LARGE_BUTTON_WIDTHS['maximize'] / 40:g} {scale})"
     outline, alpha = colours["outline"]
     rendering = ' shape-rendering="crispEdges"' if crisp else ""
     edges = rendering if kind in ("minimize", "maximize") else ""
@@ -1152,10 +1263,6 @@ def caption_surface(
     bottom, right = height - half, width - half
     face_kind = "maximize" if kind == "restore" else kind
     joined = LARGE_ACTIVE_JOINED_EDGES.get(face_kind, {}) if optical_face else {}
-    if resting and not large and kind == "maximize":
-        # The neighbouring Minimize button owns the dark seam. Maximize
-        # starts with one translucent light pixel at both densities.
-        joined = {"left": LARGE_ACTIVE_JOINED_EDGES["maximize"]["left"]}
     edge = caption_rim(
         stroke + half if active_large_close else half,
         half,
@@ -1191,7 +1298,7 @@ def caption_surface(
         elif disabled_close:
             strength, shade_colour, inner_stop, outer_stop = 0.105, ' stop-color="#53595b"', ".19", ".81"
         else:
-            side_samples = [band["shade"][2] for band in face["bands"] if len(band["shade"]) > 2]
+            side_samples = [band["shade"][1] for band in face["bands"] if len(band["shade"]) > 1]
             strength = sum(side_samples) / len(side_samples) if side_samples else 0
             shade_colour, inner_stop, outer_stop = "", ".4", ".6"
         definitions += (
@@ -1214,7 +1321,7 @@ def caption_surface(
         rim = f"{prefix}Rim"
         definitions += caption_gradient(rim, ((0, "#FDFDFD", 201), (28, "#FDFDFD", 201), optical_face[-1]), height)
         rim_paint = f'stroke="url(#{rim})"'
-    left_column = face["left"][-1 if kind == "minimize" else 0]
+    left_column = face["left"][1 if kind == "minimize" else 0]
     left_seam = f"{prefix}Left"
     bevels = []
     if disabled_close:
@@ -1320,12 +1427,13 @@ def button_state(
     crisp_glyph=False,
 ):
     face_name = BUTTON_FACES[kind]
-    original_width = palette.BUTTON_WIDTHS["maximize" if kind == "restore" else kind]
+    original_width = button_width(kind, large)
     width = original_width if cell_width is None else cell_width
     height = palette.BUTTON_HEIGHT
     glyph_width, glyph_height = GLYPH_SHAPES[kind][0]
     left, right, top, bottom = palette.BUTTON_CONTENT[face_name]
-    glyph_x = round((width - glyph_width + left - right) / 2)
+    # DWM centres the glyph in the content box and rounds a half pixel towards Close.
+    glyph_x = math.floor((width - glyph_width + left - right) / 2 + 0.5)
     glyph_y = round((height - glyph_height + top - bottom) / 2)
     face = button_face(stops.FACES[face_name][window][look])
     resting = (window, look) == ("active", "normal")
@@ -1341,17 +1449,20 @@ def button_state(
     if disabled_close:
         optical_face = LARGE_DISABLED_CLOSE_FACE
     interaction = look if large and window == "active" and look in ("hot", "pressed") and kind != "restore" else None
-    face_definitions, face_shapes = caption_surface(
-        kind,
-        face,
-        width,
-        f"f{prefix}",
-        large,
-        optical_face=optical_face,
-        resting=resting,
-        disabled_close=disabled_close,
-        interaction=interaction,
-    )
+    if large:
+        face_definitions, face_shapes = caption_surface(
+            kind,
+            face,
+            width,
+            f"f{prefix}",
+            large,
+            optical_face=optical_face,
+            resting=resting,
+            disabled_close=disabled_close,
+            interaction=interaction,
+        )
+    else:
+        face_definitions, face_shapes = caption_cell(kind, face, width, f"f{prefix}")
     face_shapes = f'<g transform="translate({x0} 0)">{face_shapes}</g>'
     if disabled_close:
         ink = large_disabled_close_glyph(x0 + (width - original_width) / 2, crisp=crisp_glyph)
@@ -1395,7 +1506,7 @@ def extra_caption_svg(kind):
     definitions, groups = [], []
     for i, (state, (window, look)) in enumerate(AURORAE_STATES.items()):
         face = button_face(stops.FACES["caption"][window][look])
-        defs, background = caption_surface("extra", face, width, f"f{i}", False)
+        defs, background = caption_cell("extra", face, width, f"f{i}")
         definitions.append(defs)
         colours = stops.GLYPHS["maximize"][look]
         colour, alpha = colours["top"]
@@ -1408,8 +1519,13 @@ def extra_caption_svg(kind):
     return sprite_sheet(len(groups) * (width + GAP), palette.BUTTON_HEIGHT, definitions, groups)
 
 
+def button_width(kind, large):
+    widths = palette.LARGE_BUTTON_WIDTHS if large else palette.BUTTON_WIDTHS
+    return widths["maximize" if kind == "restore" else kind]
+
+
 def button_svg(kind, large=False):
-    width = palette.BUTTON_WIDTHS["maximize" if kind == "restore" else kind]
+    width = button_width(kind, large)
     height = palette.BUTTON_HEIGHT
     definitions, groups = [], []
     for index, (state, (window, look)) in enumerate(AURORAE_STATES.items()):
@@ -1446,7 +1562,7 @@ ButtonWidthMenu=16
 ButtonWidthMinimize={minimize}
 ButtonWidthMaximizeRestore={maximize}
 ButtonWidthClose={close}
-ButtonSpacing=-1
+ButtonSpacing=0
 ButtonMarginTop=0
 ExplicitButtonSpacer=4
 BorderLeft={side}

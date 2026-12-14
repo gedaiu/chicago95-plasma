@@ -48,7 +48,7 @@
   "device_manager_scale": 1,
   "device_manager_actions_scale": 1.25,
   "properties_scale": 1.25,
-  "sixteen_colour_captures": ["run.png", "run/120dpi-empty.png", "run/120dpi-typed.png", "display-properties.png"],
+  "sixteen_colour_captures": ["caption-states.png", "run.png", "run/120dpi-empty.png", "run/120dpi-typed.png", "display-properties.png", "shutdown.png"],
   "run_states": {
     "scale": 1.25,
     "flat_title": true,

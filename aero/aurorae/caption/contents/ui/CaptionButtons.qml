@@ -37,9 +37,6 @@ Item {
                     // A maximized Aero frame loses the top device row of the
                     // button face at the screen edge. Keep the hit target full size.
                     y: decoration.client.maximized ? -1 / group.outputScale : 0
-                    // At 96 DPI Restore sits one pixel farther into the join
-                    // than the restored Maximize face.
-                    x: button.restoreButton && group.outputScale === 1 ? 1 : 0
                     width: button.width
                     height: button.height
                     outputScale: group.outputScale

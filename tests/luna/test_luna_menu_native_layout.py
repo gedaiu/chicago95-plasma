@@ -1,0 +1,241 @@
+"""The Luna Start menu's 96-DPI layout against the two native captures it shares its programs with.
+
+xpdesktop.png (XP RTM, box (0,93)-(380,570)) and themes/winxp/start-menu.png (XP SP3) agree pixel for pixel on every
+measurement below; the RTM capture is used where the SP3 one underlines its mnemonics.
+"""
+
+import importlib.util
+import sys
+
+import numpy as np
+import pytest
+from conftest import REPO
+from PySide6.QtCore import QEvent
+from PySide6.QtGui import QColor, QIcon, QPixmap
+from PySide6.QtWidgets import QApplication
+from reference import qimage_to_pil, screenshot
+
+sys.path.insert(0, str(REPO / "luna/lib"))
+spec = importlib.util.spec_from_file_location("chicago95lunamenu", REPO / "luna/lib/chicago95lunamenu.py")
+lunamenu = importlib.util.module_from_spec(spec)
+spec.loader.exec_module(lunamenu)
+
+RTM_BOX = (0, 93, 380, 570)
+RTM_PROGRAMS = [
+    ("Internet Explorer", ["WebBrowser"]),
+    ("Outlook Express", ["Email"]),
+    ("MSN Explorer", []),
+    ("Windows Media Player", []),
+    ("Windows Movie Maker", []),
+    ("Tour Windows XP", []),
+    ("Files and Settings Transfer Wizard", []),
+]
+WHITE = (255, 255, 255)
+HEADER_BLUE_AT_ROW_32 = (29, 111, 214)
+
+
+def blank_icon(_item):
+    pixmap = QPixmap(32, 32)
+    pixmap.fill(QColor(0, 0, 0, 0))
+    return QIcon(pixmap)
+
+
+@pytest.fixture(autouse=True)
+def menus_deleted(qt_app):
+    """A menu left for the collector crashed Qt when a later test changed the application style."""
+    yield
+    for widget in QApplication.topLevelWidgets():
+        widget.close()
+        widget.deleteLater()
+    QApplication.sendPostedEvents(None, QEvent.DeferredDelete)
+
+
+@pytest.fixture(scope="module")
+def rtm():
+    return np.asarray(screenshot("xpdesktop").crop(RTM_BOX))
+
+
+@pytest.fixture(scope="module")
+def sp3():
+    return np.asarray(screenshot("xp-sp3-start-menu"))
+
+
+@pytest.fixture
+def ours(qt_app):
+    apps = [
+        {"name": name, "icon": name, "categories": categories, "path": f"/apps/{index}.desktop"}
+        for index, (name, categories) in enumerate(RTM_PROGRAMS)
+    ]
+    menu = lunamenu.LunaMenu(apps, [], lambda _item: None, blank_icon, None, None, user_name="Nathan")
+    return np.asarray(qimage_to_pil(menu.grab().toImage()).convert("RGB"))
+
+
+def differing(ours, native, box):
+    left, top, right, bottom = box
+    return int((ours[top:bottom, left:right] != native[top:bottom, left:right]).any(axis=2).sum())
+
+
+def ink_columns(image, box, is_ink):
+    left, top, right, bottom = box
+    columns = np.flatnonzero(is_ink(image[top:bottom, left:right].astype(int)).any(axis=0))
+    return (left + int(columns[0]), left + int(columns[-1]))
+
+
+def warm(pixels):
+    return (pixels[..., 0] > 150) & (pixels[..., 2] < 150)
+
+
+def not_white(pixels):
+    return (pixels != 255).any(axis=2)
+
+
+def test_pinned_titles_and_subtitles_equal_the_rtm_capture_pixel_for_pixel(ours, rtm):
+    assert differing(ours, rtm, (46, 66, 190, 154)) == 0
+
+
+def test_most_used_titles_sit_on_baseline_row_181_plus_40_and_wrap_to_two_lines_like_the_rtm_capture(ours, rtm):
+    assert differing(ours, rtm, (46, 158, 190, 399)) == 0
+
+
+def test_all_programs_title_inks_rows_414_to_424_like_the_rtm_capture(ours, rtm):
+    assert differing(ours, rtm, (46, 404, 120, 434)) == 0
+
+
+def test_all_programs_arrow_spans_columns_129_to_144_as_in_both_captures(ours, rtm, sp3):
+    box = (120, 404, 189, 434)
+    assert [ink_columns(image, box, not_white) for image in (ours, rtm, sp3)] == [(129, 144)] * 3
+
+
+@pytest.mark.parametrize("rows", [(66, 235), (237, 307), (309, 436)], ids=["bold rows", "settings rows", "help rows"])
+def test_right_column_titles_and_submenu_arrow_equal_the_rtm_capture_pixel_for_pixel(ours, rtm, rows):
+    top, bottom = rows
+    assert differing(ours, rtm, (226, top, 372, bottom)) == 0
+
+
+def test_right_separator_rows_235_236_307_308_follow_the_rtm_bitmap_within_2_levels(ours, rtm):
+    rows = [235, 236, 307, 308]
+    assert int(np.abs(ours[rows, 191:372].astype(int) - rtm[rows, 191:372].astype(int)).max()) <= 2
+
+
+def test_footer_titles_are_plain_white_ink_at_the_rtm_captures_pixels(ours, rtm):
+    boxes = (200, 447, 250, 464), (276, 447, 372, 464)
+
+    def white(image):
+        return [(image[top:bottom, left:right] == 255).all(axis=2) for left, top, right, bottom in boxes]
+
+    assert all((mine == native).all() for mine, native in zip(white(ours), white(rtm), strict=True))
+
+
+def test_footer_titles_cast_no_shadow_darker_than_the_footer_gradient(ours, rtm):
+    darkest = [int(image[447:464, 200:372].astype(int).sum(axis=2).min()) for image in (ours, rtm)]
+    assert darkest[0] >= darkest[1]
+
+
+def test_footer_icons_start_at_columns_176_and_251_as_in_both_captures(qt_app, rtm, sp3):
+    def red_icon(_item):
+        pixmap = QPixmap(24, 24)
+        pixmap.fill(QColor("#FF0000"))
+        return QIcon(pixmap)
+
+    menu = lunamenu.LunaMenu([], [], lambda _item: None, red_icon, None, None, user_name="Nathan")
+    footer = [row.rect.left() for row in menu.rows if row.look is lunamenu.FOOTER_LOOK]
+    native = [
+        [ink_columns(image, box, warm)[0] - 1 for box in ((170, 444, 210, 468), (245, 444, 280, 468))]
+        for image in (rtm, sp3)
+    ]
+    assert [footer, *native] == [[176, 251]] * 3
+
+
+def test_left_separator_rows_155_and_400_follow_the_sp3_bitmap_within_2_levels(ours, sp3):
+    rows = [155, 156, 400, 401]
+    assert int(np.abs(ours[rows, 2:190].astype(int) - sp3[rows, 2:190].astype(int)).max()) <= 2
+
+
+def test_avatar_frame_casts_the_captures_shadow_to_its_right_and_below(ours, sp3):
+    points = [(59, 32), (60, 32), (61, 32), (62, 32), (30, 58), (30, 59), (30, 60), (30, 61)]
+    worst = max(int(np.abs(ours[y, x].astype(int) - sp3[y, x].astype(int)).max()) for x, y in points)
+    assert worst <= 6
+
+
+def test_header_gradient_stays_within_1_level_of_the_capture_below_its_bevel_at_column_200(ours, sp3):
+    assert int(np.abs(ours[3:63, 200].astype(int) - sp3[3:63, 200].astype(int)).max()) <= 1
+
+
+def test_footer_gradient_stays_within_3_levels_of_the_capture_whose_row_441_bumps_3_above_its_neighbours(ours, sp3):
+    assert int(np.abs(ours[437:477, 100].astype(int) - sp3[437:477, 100].astype(int)).max()) <= 3
+
+
+def test_orange_rule_rows_keep_the_frame_lines_1854c2_90a3d9_396fc2_and_2657b8_at_columns_0_1_378_379(ours, sp3):
+    columns = [0, 1, 378, 379]
+    assert int(np.abs(ours[64:66][:, columns].astype(int) - sp3[64:66][:, columns].astype(int)).max()) <= 1
+
+
+def test_right_column_fade_is_c5daf4_b8d0ee_a6c2e6_on_columns_375_to_377_like_the_capture(ours, sp3):
+    assert (
+        ours[200, 375:378].tolist() == sp3[200, 375:378].tolist() == [[197, 218, 244], [184, 208, 238], [166, 194, 230]]
+    )
+
+
+def test_header_right_shade_reaches_column_378_within_9_levels_of_the_capture(ours, sp3):
+    assert int(np.abs(ours[5:63, 378].astype(int) - sp3[5:63, 378].astype(int)).max()) <= 9
+
+
+@pytest.mark.parametrize("column", [1, 378, 379])
+def test_footer_side_lines_darken_downwards_within_8_levels_of_the_capture(ours, sp3, column):
+    assert int(np.abs(ours[437:477, column].astype(int) - sp3[437:477, column].astype(int)).max()) <= 8
+
+
+def bright_box(image):
+    rows, columns = np.nonzero((image[14:50, 62:160] > 240).all(axis=2))
+    return (62 + int(columns.min()), 14 + int(rows.min()), 62 + int(columns.max()), 14 + int(rows.max()))
+
+
+def test_user_name_is_smoothed_in_grey_levels_without_a_red_fringe_on_the_blue_header(ours, rtm):
+    def redder_than_blue(image):
+        name = image[14:50, 62:160].astype(int)
+        return int((name[..., 0] > name[..., 2]).sum())
+
+    assert [redder_than_blue(ours), redder_than_blue(rtm)] == [0, 0]
+
+
+def test_user_name_nathan_inks_columns_68_to_122_and_rows_24_to_36_within_a_pixel(ours, rtm):
+    mine, native = bright_box(ours), bright_box(rtm)
+    assert native == (68, 24, 122, 36) and max(abs(a - b) for a, b in zip(mine, native, strict=True)) <= 1
+
+
+def test_orange_rule_row_64_leaves_at_most_10_pixels_more_than_2_levels_off_the_capture(ours, sp3):
+    off = np.abs(ours[64, 2:378].astype(int) - sp3[64, 2:378].astype(int)).max(axis=1)
+    assert int((off > 2).sum()) <= 10
+
+
+def test_right_column_fade_is_cfe2f8_on_column_374_like_the_capture(ours, sp3):
+    assert ours[200, 374].tolist() == sp3[200, 374].tolist() == [207, 226, 248]
+
+
+def test_footer_top_line_is_1865cd_under_the_programs_2773d3_under_the_divider_and_1b69ce_under_the_places(ours, sp3):
+    columns = [100, 190, 191, 300, 356]
+    expected = [[24, 101, 205], [39, 115, 211], [27, 105, 206], [27, 105, 206], [27, 105, 206]]
+    assert ours[436, columns].tolist() == sp3[436, columns].tolist() == expected
+
+
+def test_left_frame_line_turns_738bd0_beside_all_programs_on_rows_407_to_435_like_the_capture(ours, sp3):
+    assert ours[400:437, 1].tolist() == sp3[400:437, 1].tolist()
+
+
+def test_left_separators_second_row_is_fefefe_over_columns_18_to_177_like_the_sp3_capture(ours, sp3):
+    assert [ours[row, 2:190].tolist() for row in (156, 401)] == [sp3[row, 2:190].tolist() for row in (156, 401)]
+
+
+def test_a_dropped_menu_is_freed_at_once_so_its_icons_never_wait_for_the_collector(qt_app):
+    """Rows that held the menu in a cycle left their icons to the collector, which freed a Python icon engine
+    before its QIcon and crashed Qt at the next style change."""
+    import gc
+    import weakref
+
+    gc.disable()
+    menu = lunamenu.LunaMenu([], [], lambda _item: None, blank_icon, None, None, user_name="Nathan")
+    alive = weakref.ref(menu)
+    del menu
+    gc.enable()
+
+    assert alive() is None

@@ -886,6 +886,11 @@ def desktop_link_contents(setup, source, images):
     return contents
 
 
+def folder_view_icon_size(style):
+    """Folder View's size step: 48 pixels for Windows 7's Medium icons, the earlier desktops' 32 otherwise."""
+    return 2 if style == "aero" else 1
+
+
 DESKTOP_SCRIPT = """desktops().forEach(desktop => {
     if (desktop.type !== "org.kde.plasma.folder") { print("desktop " + desktop.id + " is " + desktop.type + ", not a Folder View: no desktop icons"); return; }
     desktop.currentConfigGroup = ["General"];
@@ -1035,6 +1040,8 @@ def install_desktop_folder_view(setup):
             "const iconHeight = iconSize +": f"if ({classic} && isRootView) return 75;\n                        const iconHeight = iconSize +",
             "const iconWidth = iconSize +": "if (root.isContainment && isRootView && (Plasmoid.configuration.chicago95Win2000Icons"
             " || Plasmoid.configuration.chicago95XpClassicIcons)) return 60;\n"
+            "                        if (root.isContainment && isRootView"
+            ' && Plasmoid.configuration.chicago95MenuStyle === "aero") return 75;\n'
             "                        const iconWidth = iconSize +",
             "currentIndex: -1": arrange_shortcuts + "currentIndex: -1",
             "onListingCompleted: {": "onListingCompleted: {\n                Qt.callLater(gridView.placeChicago95Shortcuts);",
@@ -1045,14 +1052,16 @@ def install_desktop_folder_view(setup):
             f"    readonly property bool classicIcons: isOnRootView && {classic}\n"
             f"    readonly property bool nativeIconSize: isOnRootView && ({native_size})\n"
             "    readonly property bool ntIcons: classicIcons && (Plasmoid.configuration.chicago95Win2000Icons"
-            " || Plasmoid.configuration.chicago95XpClassicIcons)",
+            " || Plasmoid.configuration.chicago95XpClassicIcons)\n"
+            "    readonly property bool aeroIcons: isOnRootView && Plasmoid.isContainment"
+            ' && Plasmoid.configuration.chicago95MenuStyle === "aero"',
             "renderShadow: main.isOnRootView && !renaming": "renderShadow: main.isOnRootView && !renaming && !main.classicIcons",
             "x: root.useListViewMode ? 0 : Kirigami.Units.smallSpacing": "x: root.useListViewMode ? 0 : Kirigami.Units.smallSpacing"
             " + (main.classicIcons ? (main.ntIcons ? -1 : Plasmoid.configuration.chicago95IconScale === 1"
             " ? -3 : Plasmoid.configuration.chicago95Win98Icons ? 2 : 1)"
-            " / Plasmoid.configuration.chicago95IconScale : 0)",
+            " / Plasmoid.configuration.chicago95IconScale : main.aeroIcons ? 1 : 0)",
             "y: root.useListViewMode ? 0 : Kirigami.Units.smallSpacing": "y: root.useListViewMode ? 0 : main.classicIcons ? 1 / Plasmoid.configuration.chicago95IconScale"
-            " : Kirigami.Units.smallSpacing",
+            " : Kirigami.Units.smallSpacing - (main.aeroIcons ? 1 : 0)",
             "topMargin: Kirigami.Units.smallSpacing\n                        leftMargin:": "topMargin: main.classicIcons ? 1 / Plasmoid.configuration.chicago95IconScale"
             " : Kirigami.Units.smallSpacing\n                        leftMargin:",
             "height: main.GridView.view.iconSize": "height: main.GridView.view.iconSize\n"
@@ -1060,7 +1069,8 @@ def install_desktop_folder_view(setup):
             "label.width: label.parent.width - Kirigami.Units.smallSpacing": "label.width: main.ntIcons ? 58 : label.useClassicDesktopFont ? Math.max(84, label.parent.width)\n"
             "                                    : label.parent.width + (main.classicIcons ? 4 : -Kirigami.Units.smallSpacing)",
             "label.anchors.topMargin: Kirigami.Units.smallSpacing": "label.anchors.topMargin: Kirigami.Units.smallSpacing - (label.useClassicDesktopFont\n"
-            "                                    ? 1 / label.Plasmoid.configuration.chicago95IconScale : 0)",
+            "                                    ? 1 / label.Plasmoid.configuration.chicago95IconScale"
+            " : main.aeroIcons ? 2 : 0)",
             "font.italic: main.isLink": """readonly property bool useClassicDesktopFont: main.classicIcons && main.classicDesktopFont !== ""
                     // Keep the centered glyph advances from rounding down at 125% scale.
                     leftPadding: useClassicDesktopFont && Plasmoid.configuration.chicago95IconScale === 1.25 ? 0.125 : 0
@@ -1170,7 +1180,7 @@ def desktop_icons(setup):
         setup.status("Plasma is not running; the desktop's icon layout is unchanged")
         return
     native_font = choices.unset_or("FONT", "MS W98 UI") == "MS W98 UI" and choices["FONT_SCOPE"] == "everywhere"
-    script = DESKTOP_SCRIPT.replace(
+    script = DESKTOP_SCRIPT.replace('"iconSize", 1', f'"iconSize", {folder_view_icon_size(style)}').replace(
         "    desktop.reloadConfig();",
         f'    desktop.writeConfig("chicago95Win95Icons", {json.dumps(themed_icons and style == "1995")});\n'
         f'    desktop.writeConfig("chicago95Win98Icons", {json.dumps(themed_icons and style == "1998")});\n'

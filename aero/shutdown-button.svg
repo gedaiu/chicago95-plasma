@@ -29,10 +29,10 @@
       <stop offset="1" stop-color="#a5d8f5"/>
     </linearGradient>
     <linearGradient id="heldFace" x2="0" y2="1">
-      <stop stop-color="#edf6fd"/>
-      <stop offset=".53" stop-color="#c5e5f6"/>
+      <stop stop-color="#ecf7fd"/>
+      <stop offset=".53" stop-color="#c2e4f6"/>
       <stop offset=".53" stop-color="#9bd3f0"/>
-      <stop offset="1" stop-color="#70b8de"/>
+      <stop offset="1" stop-color="#68b3db"/>
     </linearGradient>
     <!-- Run's idle and default faces at the native 144 DPI dimensions. -->
     <linearGradient id="runPaper" x2="0" y2="1">

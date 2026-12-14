@@ -48,6 +48,17 @@
     "xp-sp3-device-manager-bands.png": "device-manager.png",
     "xp-sp3-start-menu.png": "start-menu.png"
   },
+  "start_menu_user": "ref",
+  "start_menu_portrait": "lock-screen/chess.png",
+  "start_menu_programs": [
+    "Internet Explorer",
+    "Outlook Express",
+    "MSN",
+    "Windows Media Player",
+    "Windows Messenger",
+    "Tour Windows XP",
+    "Files and Settings Transfer Wizard"
+  ],
   "taskbar_x": 398,
   "taskbar_band_screen": [800, 600],
   "start_button": {"scale": 1.25, "screen": [1280, 1024], "bounds": [0, 990, 113, 1024], "rgb565": true},

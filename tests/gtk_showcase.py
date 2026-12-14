@@ -33,7 +33,7 @@ NATIVE_CAPTION = AERO_CAPTION_CROPS or CLASSIC_CAPTION_CROPS or LUNA_CAPTION_CRO
 REALLY_MAXIMIZED = AERO_CAPTION_CROPS if V4 else CLASSIC_CAPTION_CROPS
 if AERO_CAPTION_CROPS:
     sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
-    from aero.gtk.caption import FACE_HEIGHT, GTK4_CAPTION_TOP, MAXIMIZED_CAPTION_TOP, caption_widths
+    from aero.gtk.caption import FACE_HEIGHT, caption_widths, gtk4_caption_top, maximized_caption_top
 elif CLASSIC_CAPTION_CROPS:
     sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
     from lib.gtk_header import CAPTION_H, CAPTION_H_120, CAPTION_W, DEVICE_FACE_TOP_120, gtk3_caption_cells_120
@@ -527,7 +527,7 @@ def gtk_caption_regions(header, root, label, scale, origin):
                 height -= margin.top + margin.bottom
             if AERO_CAPTION_CROPS:
                 face_kind = "restore" if label == "caption restore" and kind == "maximize" else kind
-                image_width, image_height = caption_widths(V4, round(96 * scale))[face_kind], FACE_HEIGHT
+                image_width, image_height = caption_widths(round(96 * scale))[face_kind], FACE_HEIGHT
             elif LUNA_CAPTION_CROPS:
                 image_width = image_height = LUNA_CAPTION_PIXELS_120 / scale if scale == 1.25 else LUNA_CAPTION_SIZE
             else:
@@ -547,9 +547,9 @@ def gtk_caption_regions(header, root, label, scale, origin):
             if V4 and top_left:
                 vertical_inset = DEVICE_FACE_TOP_120 / scale
             if V4 and AERO_CAPTION_CROPS:
-                vertical_inset = GTK4_CAPTION_TOP
+                vertical_inset = gtk4_caption_top(round(96 * scale))
             if AERO_CAPTION_CROPS and label == "caption restore":
-                vertical_inset = MAXIMIZED_CAPTION_TOP
+                vertical_inset = maximized_caption_top(round(96 * scale))
             top = (y + vertical_inset) * scale
             # Compare at the size of the painted face, sampling the pixels
             # whose centers lie inside it. Partial coverage and KWin's

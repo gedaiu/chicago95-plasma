@@ -56,9 +56,55 @@ def test_luna_run_buttons_have_the_xp_border_columns(run_picture, xp_run):
     assert columns_with(run_picture, "#003C74", row + 12) == columns_with(xp_run, "#003C74", row + 12)
 
 
+def test_luna_run_cancel_border_is_solid_on_columns_178_to_244_and_rows_118_to_132_between_its_corners_like_xp(
+    run_picture, xp_run
+):
+    def solid_border(picture):
+        rows = [y for y in range(113, 138) if picture.getpixel((175, y)) == hex_rgb("#003C74")]
+        return columns_with(picture, "#003C74", 115, 173, 250), rows
+
+    assert solid_border(run_picture) == solid_border(xp_run) == (list(range(178, 245)), list(range(118, 133)))
+
+
+def test_luna_run_cancel_halo_is_e0dcc9_above_its_left_half_like_xp(run_picture, xp_run):
+    above = [(x, 114) for x in range(178, 211)]
+    assert (
+        {run_picture.getpixel(point) for point in above}
+        == {xp_run.getpixel(point) for point in above}
+        == {hex_rgb("#E0DCC9")}
+    )
+
+
 def test_luna_run_combo_has_the_xp_field_border_columns(run_picture, xp_run):
     row = FIELD_ROW - CLIENT_ORIGIN[1]
     assert columns_with(run_picture, "#7F9DB9", row - 5) == columns_with(xp_run, "#7F9DB9", row - 5)
+
+
+def test_luna_run_combo_chevron_has_two_tips_on_row_68_and_its_point_on_row_73_like_xp(run_picture, xp_run):
+    ink = hex_rgb("#4D6185")
+    button = [(x, y) for y in range(62, 79) for x in range(312, 327)]
+    inked = [point for point in button if run_picture.getpixel(point) == ink]
+
+    assert inked == [point for point in button if xp_run.getpixel(point) == ink]
+    assert (inked[:2], inked[-1]) == ([(316, 68), (322, 68)], (319, 73))
+
+
+def test_luna_run_drop_button_fills_xp_15_by_17_cell_from_e1eafe_at_its_top_left_to_aec8f7_at_its_bottom_right(
+    run_picture, xp_run
+):
+    cell = [(x, y) for y in range(62, 79) for x in range(312, 327)]
+    # The face's four corners, then the middles of the edge's four sides.
+    samples = [(313, 63), (325, 63), (313, 77), (325, 77), (319, 62), (312, 70), (326, 70), (319, 78)]
+    furthest = max(
+        abs(ours - native)
+        for point in samples
+        for ours, native in zip(run_picture.getpixel(point), xp_run.getpixel(point), strict=True)
+    )
+
+    assert [xp_run.getpixel(point) for point in samples[:4]] == [
+        hex_rgb(colour) for colour in ("#E1EAFE", "#BCCEFA", "#B7CBF9", "#AEC8F7")
+    ]
+    assert ([point for point in cell if run_picture.getpixel(point) == (255, 255, 255)], furthest <= 6) == ([], True)
 
 
 def test_luna_run_dialog_matches_xprun_outside_text_and_icon(run_picture, xp_run):

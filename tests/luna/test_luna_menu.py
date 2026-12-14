@@ -590,6 +590,16 @@ def test_a_recent_folder_is_listed_by_its_own_name(qt_app):
     assert [action.text() for action in recent.actions()] == ["Pictures", "a.txt"]
 
 
+def test_my_documents_label_is_unsmoothed_0a246a_ink_on_d3e5fa_like_both_guests_at_96_dpi(grab):
+    label = (226, 78, 310, 92)
+
+    def colours(image):
+        return {colour for _count, colour in image.convert("RGB").crop(label).getcolors()}
+
+    guests = [screenshot("xp-sp3-start-menu"), screenshot("xpdesktop").crop(REFERENCE_BOX)]
+    assert [colours(image) for image in (grab[0], *guests)] == [{(10, 36, 106), (211, 229, 250)}] * 3
+
+
 def test_start_menu_chrome_against_installed_sp3_guest(grab):
     import numpy as np
 

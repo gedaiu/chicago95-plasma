@@ -30,10 +30,13 @@ MAXIMIZED_GLASS = {"active": ("#08274E", 182), "inactive": GLASS["inactive"]}
 BORDER = 8  # sides and bottom: outer, highlight, 4 glass, client light, client dark
 TITLE_HEIGHT = 30  # outer, highlight, 26 glass, client light, client dark
 TOP_RADIUS, BOTTOM_RADIUS = 6, 5
-# The caption buttons, right to left from 6 pixels inside the outer edge, directly under the outer line; neighbours
-# share their border pixel (Notepad's at x 412..441..467..516, rows 220..239 including the lower highlight).
+# The caption buttons, right to left from 6 pixels inside the outer edge, directly under the outer line. DWM draws
+# each atlas cell without its duplicated outer ring and the cells abut: Notepad's light outline is column 412, the
+# dark seams that start Maximize and Close are 441 and 468, the last light column is 516, on rows 220..239.
 BUTTON_HEIGHT = 20
-BUTTON_WIDTHS = {"minimize": 30, "maximize": 27, "close": 50}
+BUTTON_WIDTHS = {"minimize": 29, "maximize": 27, "close": 49}
+# The 144-DPI guest's 45, 40.5 and 75 device pixels as the 96-DPI units of the optical masters.
+LARGE_BUTTON_WIDTHS = {"minimize": 30, "maximize": 27, "close": 50}
 BUTTON_RIGHT_INSET = 6
 # Where a caption button's glyph is centred: its face's content margins (left, right, top, bottom) in the atlas.
 BUTTON_CONTENT = {"caption-end": (3, 1, 2, 4), "caption": (2, 3, 2, 4), "close": (1, 2, 2, 4)}

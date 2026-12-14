@@ -51,6 +51,9 @@ from PySide6.QtWidgets import (
     QWidget,
 )
 
+# The magnifying glass's 16-pixel box starts this far inside the search field's right edge.
+LENS_INSET = 21
+
 
 @functools.cache
 def blur_behind_function():
@@ -289,11 +292,21 @@ class AeroMenu(QWidget):
         self.search.setPlaceholderText("Search programs and files")
         lens = QPixmap()
         lens.loadFromData(b"""<svg xmlns="http://www.w3.org/2000/svg" width="16" height="16">
-            <path d="M7 9l-4 4" stroke="#345677" stroke-width="2.5"/>
-            <circle cx="10" cy="6" r="3.6" fill="white" stroke="#3387bc" stroke-width="2"/>
+            <linearGradient id="glass" gradientUnits="userSpaceOnUse" x2="0" y1="3.5" y2="13.5">
+                <stop stop-color="#36a7d4"/><stop offset=".1" stop-color="#3994cd"/>
+                <stop offset=".7" stop-color="#3865ab"/><stop offset="1" stop-color="#223a68"/>
+            </linearGradient>
+            <path d="M7 9.7L3.1 14.1" stroke="url(#glass)" stroke-width="2"/>
+            <circle cx="10" cy="7" r="3.5" fill="none" stroke="url(#glass)" stroke-width="2"/>
         </svg>""")
-        self.search.addAction(QIcon(lens), QLineEdit.TrailingPosition)
         self.search.setFixedHeight(22)
+        self.search.setTextMargins(0, 0, LENS_INSET, 0)
+        glass = QLabel()
+        glass.setPixmap(lens)
+        glass.setAttribute(Qt.WA_TransparentForMouseEvents)
+        glass_corner = QHBoxLayout(self.search)
+        glass_corner.setContentsMargins(0, 3, LENS_INSET - lens.width(), 3)
+        glass_corner.addWidget(glass, 0, Qt.AlignRight)
 
         def search_font(text):
             font = self.search.font()
@@ -306,9 +319,14 @@ class AeroMenu(QWidget):
         self.search.returnPressed.connect(self.open_first)
         well = QFrame()
         well.setObjectName("searchWell")
+        halo = QFrame()
+        halo.setObjectName("searchHalo")
+        halo_edge = QHBoxLayout(halo)
+        halo_edge.setContentsMargins(0, 0, 0, 0)
+        halo_edge.addWidget(self.search)
         search_row = QHBoxLayout(well)
-        search_row.setContentsMargins(12, 10, 16, 11)
-        search_row.addWidget(self.search)
+        search_row.setContentsMargins(11, 9, 15, 10)
+        search_row.addWidget(halo)
         programs.addWidget(well)
         links = QVBoxLayout()
         links.setSpacing(1)
@@ -425,7 +443,9 @@ class AeroMenu(QWidget):
             QLineEdit { background: white; border: 1px solid #adadaf; border-top-color: #3f4040;
                 border-left-color: qlineargradient(x1:0,y1:0,x2:0,y2:1,stop:0 #3f3f3f,stop:.5 #606061,stop:1 #8f8f90);
                 border-right-color: qlineargradient(x1:0,y1:0,x2:0,y2:1,stop:0 #626263,stop:.5 #858686,stop:1 #afafb0);
-                placeholder-text-color: #747474; padding: 0 5px; }
+                placeholder-text-color: #747474; padding: 0 5px 2px 6px; }
+            #searchHalo { border: 1px solid #f8fafd; border-radius: 2px; border-top-color: #f7f9fd;
+                border-left-color: #fafcfe; border-bottom-color: #f9fafd; }
         """)
         self.populate()
         self.search.setFocus()

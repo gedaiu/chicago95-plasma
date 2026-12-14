@@ -4006,7 +4006,9 @@ class AeroCategoryCard(QFrame):
         scale = painter.deviceTransform().m11()
         pixels = round(width * scale)
         width = (pixels + pixels % 2) / scale
-        box = QRectF(heading.x() - 2.5, heading.y() - 2.5, width, heading.height() + 1)
+        # On the 96-DPI guest the rectangle starts one row above the heading's text cell and ends on its last row.
+        rise, growth = (0.5, 0) if scale == 1 else (2.5, 1)
+        box = QRectF(heading.x() - 2.5, heading.y() - rise, width, heading.height() + growth)
         painter.drawRect(box)
 
     def paint_highlight(self, painter):
@@ -4459,8 +4461,6 @@ class PropertiesPage(QWidget):
                 button.setFixedSize(80, 22)
             elif self.luna_display:
                 button.setFixedSize(79, 21)
-            elif aero_taskbar:
-                button.setFixedSize(73, 21)
             buttons.addWidget(button)
         if guest_grid:
             # The 120-DPI guests' OK spans columns 204-303 and their page ends on row 473 (display-properties.png).
@@ -4469,12 +4469,17 @@ class PropertiesPage(QWidget):
             buttons.insertSpacing(4, 6)
             layout.setSpacing(7)
         margins = (6, 6, 6, 7) if self.classic_display or self.luna_display else SHEET_MARGINS
-        if aero_taskbar:
-            margins = (6, 6, 7, 9)
-            buttons.setSpacing(8)
         layout.setContentsMargins(*margins)
-        layout.addWidget(self.tabs, 1)
+        page_column = QHBoxLayout()
+        page_column.addWidget(self.tabs)
+        layout.addLayout(page_column, 1)
         layout.addLayout(buttons)
+        if aero_taskbar:
+            # The guest's page ends two columns and seven rows before its buttons' last column and first row.
+            layout.setContentsMargins(6, 7, 6, 8)
+            layout.setSpacing(6)
+            buttons.setSpacing(6)
+            page_column.setContentsMargins(0, 0, 1, 0)
 
     def tab_names(self):
         return [self.tabs.tabText(index) for index in range(self.tabs.count())]
@@ -4587,11 +4592,12 @@ class PropertySheetWindow(QDialog):
         elif page.title == "Taskbar" and chicago95ui.widget_style() == "aero":
             self.setWindowTitle("Taskbar and Start Menu Properties")
             page.tabs.tabBar().setStyleSheet(
-                "QTabBar::tab { padding: 2px 6px; border: 1px solid #9197a2; color: #151515;"
-                " background: qlineargradient(x1:0,y1:0,x2:0,y2:1, stop:0 #fafafa, stop:.49 #ededed,"
-                " stop:.5 #e4e4e4, stop:1 #d4d4d4); margin-top: 2px; }"
-                "QTabBar::tab:selected { margin-top: 0; padding-bottom: 4px; background: white;"
-                " border-bottom-color: white; }"
+                "QTabBar::tab { padding: 1px 5px; border: 1px solid #898c95; border-bottom: 0; color: #151515;"
+                " background: qlineargradient(x1:0,y1:0,x2:0,y2:1, stop:0 #fcfcfc, stop:.11 #fcfcfc,"
+                " stop:.112 #f2f2f2, stop:.528 #ebebeb, stop:.529 #dddddd, stop:1 #cecece); margin-top: 2px; }"
+                "QTabBar::tab:first { margin-left: 2px; }"
+                "QTabBar::tab:selected { margin: 0 -2px; padding: 1px 7px 3px; background: white; }"
+                "QTabBar::tab:first:selected { margin-left: 0; }"
                 "QTabBar::tab:!selected:hover { background: #e4f2fc; }"
             )
             page.tabs.setTabText(0, "Taskbar")
@@ -6508,7 +6514,9 @@ def add_wallpaper(wallpapers, label, path):
 class ResolutionSlider(QSlider):
     dismissed = Signal()
 
-    def paintEvent(self, event):
+    TICK = "#d5dfe5"
+
+    def tick_rows(self):
         option = QStyleOptionSlider()
         self.initStyleOption(option)
         option.sliderPosition = self.minimum()
@@ -6516,13 +6524,20 @@ class ResolutionSlider(QSlider):
         option.sliderPosition = self.maximum()
         high = self.style().subControlRect(QStyle.CC_Slider, option, QStyle.SC_SliderHandle, self)
         y1, y2 = high.center().y(), low.center().y()
+        span = self.maximum() - self.minimum()
+        return [y1 + round((y2 - y1) * position / max(1, span)) for position in range(span + 1)]
+
+    def paintEvent(self, event):
+        ticks = self.tick_rows()
+        y1, y2 = ticks[0], ticks[-1]
         with QPainter(self) as painter:
-            painter.setPen(QColor("#d5dfe5"))
-            span = self.maximum() - self.minimum()
-            for position in range(span + 1):
-                y = y1 + round((y2 - y1) * position / max(1, span))
+            painter.setPen(QColor(self.TICK))
+            for y in ticks:
                 painter.drawLine(11, y, 28, y)
             control_panel_picture("aero-resolution-track.svg").render(painter, QRectF(7, y1, 18, y2 - y1 + 1))
+            # The guest's rail starts with a three-pixel cap and stops two rows above the lowest tick.
+            painter.fillRect(7, y1, 1, y2 - y1 - 1, QColor("#a0a0a0"))
+            painter.fillRect(8, y1, 2, 1, QColor("#a0a0a0"))
         super().paintEvent(event)
 
     def keyPressEvent(self, event):
@@ -6535,6 +6550,32 @@ class ResolutionSlider(QSlider):
         super().keyPressEvent(event)
 
 
+class FocusRing(QFrame):
+    """The focus rectangle Windows 7 draws around the resolution scale: every other pixel dark. The scale's ticks
+    run across its right edge."""
+
+    def __init__(self):
+        super().__init__()
+        self.slider = None
+
+    def paintEvent(self, event):
+        width, height = self.width(), self.height()
+        edges = (
+            QRect(0, 0, width, 1),
+            QRect(0, height - 1, width, 1),
+            QRect(0, 1, 1, height - 2),
+            QRect(width - 1, 1, 1, height - 2),
+        )
+        with QPainter(self) as painter:
+            for edge in edges:
+                painter.fillRect(edge, QColor("#f0f0f0"))
+                painter.fillRect(edge, QBrush(QColor("#0f0f0f"), Qt.Dense4Pattern))
+            for y in self.slider.tick_rows():
+                painter.fillRect(
+                    self.slider.geometry().right() + 1, self.slider.y() + y, width, 1, QColor(self.slider.TICK)
+                )
+
+
 class ResolutionPicker(QComboBox):
     """The Windows 7 resolution field uses a vertical scale in its dropdown."""
 
@@ -6545,6 +6586,13 @@ class ResolutionPicker(QComboBox):
         super().__init__()
         self.popup = None
         self.currentIndexChanged.connect(self.sync_slider)
+
+    @classmethod
+    def tick_offsets(cls, count):
+        """Where each mode's tick sits below the first: the thumb travels one pixel less than whole rows, so one
+        row in the middle of the guest's thirteen is 18 pixels."""
+        travel = (count - 1) * cls.ROW_HEIGHT - 1
+        return [round(travel * index / max(1, count - 1)) for index in range(count)]
 
     def showPopup(self):
         if self.count() == 0 or self.popup is not None:
@@ -6563,22 +6611,20 @@ class ResolutionPicker(QComboBox):
 
         scale = QWidget()
         layout = QVBoxLayout(scale)
-        layout.setContentsMargins(12, 8, 9, 8)
+        layout.setContentsMargins(12, 7, 9, 8)
         layout.setSpacing(0)
         high = QLabel("High")
         high.setIndent(8)
-        high.setFixedHeight(20)
+        high.setFixedHeight(21)
         layout.addWidget(high)
 
         row = QHBoxLayout()
         row.setSpacing(3)
-        track = QFrame()
-        track.setObjectName("resolutionTrack")
-        track.setStyleSheet("#resolutionTrack { border: 1px dotted #606060; }")
+        track = FocusRing()
         track.setFixedSize(31, self.count() * self.ROW_HEIGHT + 7)
         track_layout = QHBoxLayout(track)
         track_layout.setContentsMargins(0, 0, 0, 0)
-        self.slider = ResolutionSlider(Qt.Vertical, track)
+        self.slider = track.slider = ResolutionSlider(Qt.Vertical, track)
         self.slider.setAccessibleName("Resolution")
         self.slider.setRange(0, self.count() - 1)
         self.slider.setPageStep(1)
@@ -6594,17 +6640,17 @@ class ResolutionPicker(QComboBox):
         track_layout.addWidget(self.slider, 0, Qt.AlignVCenter)
         row.addWidget(track)
 
-        modes = QVBoxLayout()
-        modes.setContentsMargins(0, 3, 0, 3)
-        modes.setSpacing(0)
+        modes = QWidget()
+        ticks = self.tick_offsets(self.count())
+        modes.setFixedHeight(4 + ticks[-1] + self.ROW_HEIGHT + 3)
         for index in range(self.count()):
-            label = QToolButton()
+            label = QToolButton(modes)
             label.setText(self.itemText(index))
             label.setFocusPolicy(Qt.NoFocus)
             label.setFixedHeight(self.ROW_HEIGHT)
+            label.move(0, 4 + ticks[index])
             label.clicked.connect(lambda _checked=False, i=index: self.setCurrentIndex(i))
-            modes.addWidget(label, 0, Qt.AlignLeft)
-        row.addLayout(modes, 1)
+        row.addWidget(modes, 1)
         layout.addLayout(row)
         low = QLabel("Low")
         low.setIndent(8)
@@ -7544,7 +7590,8 @@ class ControlPanel(QMainWindow):
                 card.setMinimumHeight(AERO_CATEGORY_HEIGHTS[index])
                 row = QHBoxLayout(card)
                 clock = category == "Clock, Language, and Region"
-                row.setContentsMargins(2 if offset == 0 else 0, 2, 2, 0 if clock else 2)
+                heading_rise = 2 if chicago95ui.window_scale(widget) == 1 else 0
+                row.setContentsMargins(2 if offset == 0 else 0, 2 - heading_rise, 2, 0 if clock else 2)
                 row.setSpacing(10 if offset == 0 else 11)
                 picture = QToolButton()
                 picture.setAccessibleName(category)
@@ -7553,16 +7600,21 @@ class ControlPanel(QMainWindow):
                 picture.setStyleSheet("background: transparent; border: none; padding: 0")
                 picture.setCursor(Qt.PointingHandCursor)
                 picture.setFocusPolicy(Qt.NoFocus)
-                row.addWidget(picture, 0, Qt.AlignTop)
+                picture_box = QVBoxLayout()
+                picture_box.setContentsMargins(0, heading_rise, 0, 0)
+                picture_box.addWidget(picture)
+                row.addLayout(picture_box)
+                row.setAlignment(picture_box, Qt.AlignTop)
                 tasks = QVBoxLayout()
                 tasks.setSpacing(0 if clock else 1)
                 row.addLayout(tasks, 1)
                 row.setAlignment(tasks, Qt.AlignTop)
                 heading = AeroCategoryHeading(category)
-                if chicago95ui.window_scale(widget) == 1:
-                    # Match the native heading baseline on the 96-DPI device grid.
-                    heading.setStyleSheet("padding-bottom: 3px;")
                 tasks.addWidget(heading)
+                if heading_rise:
+                    # On the 96-DPI guest the heading's text cell starts one row below the card's top and the
+                    # first task follows it directly.
+                    tasks.addSpacing(-tasks.spacing())
                 heading.clicked.connect(lambda _, title=category: self.navigate(HOME_PAGE + (title,)))
                 picture.clicked.connect(heading.click)
                 for text, applet, tab in links:

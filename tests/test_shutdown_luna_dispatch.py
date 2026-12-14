@@ -213,3 +213,25 @@ def test_aero_shutdown_chooser_offers_sleep_only_when_available(shutdown, asked_
     assert (combo.findData(shutdown.STAND_BY) >= 0) is sleep_supported
     assert combo.findData(shutdown.HIBERNATE) == -1
     assert combo.currentData() == shutdown.SHUT_DOWN
+
+
+def test_aero_shutdown_selector_face_has_the_21_rows_of_an_idle_dialog_button(shutdown, asked_dialogs, qt_app):
+    from PySide6.QtCore import QPoint
+    from PySide6.QtGui import QCursor
+    from PySide6.QtWidgets import QComboBox
+
+    dialogs = asked_dialogs("aero")
+    assert shutdown.turn_off_choice() is None
+    dialog = dialogs[0]
+    # A pointer an earlier test left over the selector would light its hover face.
+    QCursor.setPos(dialog.geometry().bottomRight() + QPoint(40, 40))
+    dialog.show()
+    qt_app.processEvents()
+    image = dialog.grab().toImage()
+    combo, cancel = dialog.findChild(QComboBox), dialog.buttons["cancel"]
+
+    def rows(widget, x):
+        return [image.pixelColor(widget.x() + x, widget.y() + y).name() for y in range(21)]
+
+    # Clear of both captions and of the selector's focus dots, which stop 20 pixels before its right edge.
+    assert rows(combo, combo.width() - 18) == rows(cancel, 6)

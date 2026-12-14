@@ -9,6 +9,7 @@ layout(std140, binding = 0) uniform Params {
     vec2 pixels;
     float strength;
     vec4 falloff;
+    float tail;
 };
 
 // The share of the shadow that the pixel whose centre lies this far inside an edge receives.
@@ -18,7 +19,8 @@ float share(float depth)
     float reached = mix(falloff.x, falloff.y, clamp(pixel, 0.0, 1.0));
     reached = mix(reached, falloff.z, clamp(pixel - 1.0, 0.0, 1.0));
     reached = mix(reached, falloff.w, clamp(pixel - 2.0, 0.0, 1.0));
-    return mix(reached, 1.0, clamp(pixel - 3.0, 0.0, 1.0));
+    reached = mix(reached, tail, clamp(pixel - 3.0, 0.0, 1.0));
+    return mix(reached, 1.0, clamp(pixel - 4.0, 0.0, 1.0));
 }
 
 void main()

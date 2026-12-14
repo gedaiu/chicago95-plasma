@@ -370,15 +370,50 @@ def test_cancel_rounded_corners_leave_blue_background(request, dialog_name, stat
             assert image.pixelColor(x, y).name() == "#003399"
 
 
-@pytest.mark.parametrize("dialog_name", ["turn_off", "log_off"])
+def white_ink(image, box):
+    return [[min(image.getpixel((x, y))) > 200 for x in range(box[0], box[2])] for y in range(box[1], box[3])]
+
+
+def black_ink(image, box):
+    return [[max(image.getpixel((x, y))) < 90 for x in range(box[0], box[2])] for y in range(box[1], box[3])]
+
+
+needs_xp_dialog_fonts = pytest.mark.skipif(
+    not Path("~/.local/share/fonts/Chicago95/WindowsXP/ClassicMenu-96.ttf").expanduser().is_file()
+    or not Path("~/.local/share/fonts/Chicago95/WindowsXP/tahomabd.ttf").expanduser().is_file(),
+    reason="Setup's Windows XP fonts are not installed",
+)
+
+
+@needs_xp_dialog_fonts
+@pytest.mark.parametrize(
+    ("ink", "box"),
+    [(white_ink, (40, 119, 270, 136)), (black_ink, (250, 171, 297, 185))],
+    ids=["bold Tahoma labels", "MS Sans Serif Cancel"],
+)
+def test_turn_off_lettering_at_96_dpi_matches_the_guest_capture_pixel_for_pixel(qt_app, ink, box):
+    assert ink(drawn(qt_app, "turn off"), box) == ink(reference("themes/winxp/shutdown-96dpi.png"), box)
+
+
+@pytest.mark.parametrize("edge", ["top", "left", "right", "bottom"])
+def test_turn_off_cancel_wears_the_stock_buttons_outer_ring_from_the_guest_capture(qt_app, edge):
+    # The 24-bit capture rules the button's 60x20 box, x=243..302 y=168..187, with one ring colour per edge.
+    x, y = {"top": (272, 168), "left": (243, 177), "right": (302, 177), "bottom": (272, 187)}[edge]
+    assert drawn(qt_app, "turn off").getpixel((x, y)) == reference("xpshutdowndialog.png").getpixel((x, y))
+
+
+def test_turn_off_cancel_without_keyboard_focus_has_the_guests_white_top_row_instead_of_the_default_ring(turn_off):
+    turn_off.buttons["stand_by"].setFocus()
+    assert qimage_to_pil(turn_off.grab().toImage()).getpixel((272, 170)) == (255, 255, 255)
+
+
 @pytest.mark.parametrize("state", ["normal", "hover", "pressed", "disabled"])
-def test_cancel_has_no_line_below_button(request, dialog_name, state):
-    dialog = request.getfixturevalue(dialog_name)
-    button = dialog.cancel_button
+def test_log_off_cancel_has_no_line_below_button(log_off, state):
+    button = log_off.cancel_button
     button.setEnabled(state != "disabled")
     button.setAttribute(Qt.WA_UnderMouse, state == "hover")
     button.setDown(state == "pressed")
-    image = dialog.grab().toImage()
+    image = log_off.grab().toImage()
     rect = button.geometry()
     assert all(image.pixelColor(x, rect.bottom()).name() == "#003399" for x in range(rect.left(), rect.right() + 1))
 

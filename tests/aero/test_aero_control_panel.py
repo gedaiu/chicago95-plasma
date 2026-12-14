@@ -150,6 +150,40 @@ def test_aero_search_navigation_and_taskbar_sheet(qt_app, tmp_path, monkeypatch)
         window.close()
 
 
+def test_aero_taskbar_sheet_chrome_sits_on_the_guests_rows_and_columns(qt_app, tmp_path, monkeypatch):
+    panel = load_script("chicago95-control-panel")
+    monkeypatch.setattr(panel.chicago95ui, "widget_style", lambda: "aero")
+    window = panel.ControlPanel(settings_path=tmp_path / "setup.conf")
+    window.show()
+    try:
+        window.open_applet("Taskbar")
+        sheet = window.applet_windows["Taskbar"]
+        qt_app.processEvents()
+        page = sheet.page
+        bar = page.tabs.tabBar()
+        # win7-sp1-aero-taskbar-properties: the selected tab's border starts at row 7 and column 6, the other tabs'
+        # at row 9, the page's border runs from row 27 to row 385 and column 389 with one white pixel after it,
+        # and the buttons' borders span rows 394 to 414 at columns 156 to 228, 237 to 309 and 318 to 390, one
+        # pixel inside each 75 by 23 control.
+        origin = bar.mapTo(sheet, bar.rect().topLeft())
+        corner = page.tabs.mapTo(sheet, page.tabs.rect().bottomRight())
+        assert {
+            "selected tab": bar.tabRect(0).translated(origin).getCoords()[:2],
+            "tab strip rows": (origin.y(), origin.y() + bar.height() - 1),
+            "page corner": (corner.x(), corner.y()),
+            "buttons": [
+                button.geometry().getRect() for button in (page.ok_button, page.cancel_button, page.apply_button)
+            ],
+        } == {
+            "selected tab": (6, 7),
+            "tab strip rows": (7, 26),
+            "page corner": (390, 386),
+            "buttons": [(155, 393, 75, 23), (236, 393, 75, 23), (317, 393, 75, 23)],
+        }
+    finally:
+        window.close()
+
+
 @pytest.mark.parametrize("widget_style", ["classic", "aero"])
 def test_icon_only_taskbar_hides_sizing_rows(qt_app, monkeypatch, widget_style):
     panel = load_script("chicago95-control-panel")
@@ -335,6 +369,31 @@ def test_category_hover_fill_matches_clean_sp1(qt_app, monkeypatch, tmp_path):
         idle = window.grab().toImage()
         point = card.mapTo(window, QPoint(card.width() - 8, card.height() // 2))
         assert idle.pixelColor(point).name() == "#ffffff"
+    finally:
+        window.close()
+
+
+def test_category_heading_is_its_text_cell_one_row_below_the_card_top_with_the_first_task_right_under_it_at_96_dpi(
+    qt_app, monkeypatch, tmp_path
+):
+    from PySide6.QtWidgets import QFrame, QPushButton
+
+    panel = load_script("chicago95-control-panel")
+    monkeypatch.setattr(panel.chicago95ui, "widget_style", lambda: "aero")
+    window = panel.ControlPanel(settings_path=tmp_path / "setup.conf")
+    window.show()
+    qt_app.processEvents()
+    try:
+        card = window.category_view.findChild(QFrame, "categoryCard")
+        heading, first_task = card.findChildren(QPushButton)[:2]
+        # win7-sp1-category-hover: the heading's capitals span rows 6 to 16 below the card's outline row, so its
+        # 20-row Segoe UI cell is rows 1 to 20, and the first task's ink starts at row 25, four rows into a button
+        # at row 21.
+        assert (
+            heading.y(),
+            heading.height() - heading.fontMetrics().height(),
+            first_task.y() - heading.geometry().bottom() - 1,
+        ) == (1, 0, 0)
     finally:
         window.close()
 

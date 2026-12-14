@@ -20,6 +20,8 @@ from PIL import Image  # noqa: E402
 REPO = Path(__file__).resolve().parents[2]
 OUTPUT = REPO / "aero/aurorae/stops.py"
 EDGE = 3
+# The duplicated outer column of a caption cell, then its three lines: the outline, the rim and the inner highlight.
+CAPTION_EDGE = 4
 FACES = {
     "caption-end": ("BUTTONACTIVECAPTIONEND", "BUTTONINACTIVECAPTIONEND"),
     "caption": ("BUTTONACTIVECAPTION", "BUTTONINACTIVECAPTION"),
@@ -281,7 +283,10 @@ def fit_state(image, glass=GLASS, edge=EDGE):
 def fitted_faces():
     return {
         face: {
-            window: {state: fit_state(state_image(parts[index], number)) for number, state in enumerate(STATES)}
+            window: {
+                state: fit_state(state_image(parts[index], number), edge=CAPTION_EDGE)
+                for number, state in enumerate(STATES)
+            }
             for index, window in enumerate(("active", "inactive"))
         }
         for face, parts in FACES.items()
@@ -303,7 +308,7 @@ if __name__ == "__main__":
     text = (
         '"""Aero caption button faces fitted to aero.msstyles by tests/aero/fit_aero_stops.py; '
         'do not edit by hand."""\n\n'
-        f"EDGE = {EDGE}\n"
+        f"EDGE = {CAPTION_EDGE}\n"
         f"GLYPHS = {pprint.pformat(fitted_glyphs(), width=120, compact=True)}\n"
         f"FACES = {pprint.pformat(fitted_faces(), width=120, compact=True)}\n"
     )

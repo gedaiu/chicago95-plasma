@@ -17,7 +17,7 @@ from reference import grab_client, screenshot
 from screencast_stubs import write_stubs
 
 
-def render(out, scale, *, run_only=False):
+def render(out, scale, *, run_only=False, start_only=False):
     import chicago95ui
     from check_capture_scale import configure_offscreen_scale, verify_offscreen_scale
     from chicago95aeromenu import AeroMenu
@@ -40,9 +40,9 @@ def render(out, scale, *, run_only=False):
     os.environ["FONTCONFIG_FILE"] = str(config / "fonts.conf")
     app = QApplication([])
     verify_offscreen_scale(app, scale)
-    if run_only:
+    if run_only or start_only:
         data_home = Path(os.environ.get("XDG_DATA_HOME") or (Path.home() / ".local/share"))
-        for name in ("segoeui.ttf", "segoeuib.ttf"):
+        for name in ("segoeui.ttf", "segoeuib.ttf", "segoeuii.ttf"):
             path = data_home / "fonts/Chicago95/Windows7" / name
             if path.is_file():
                 assert QFontDatabase.addApplicationFont(str(path)) >= 0
@@ -76,6 +76,35 @@ def render(out, scale, *, run_only=False):
             picture = widget.grab()
         assert picture.devicePixelRatio() == scale
         assert picture.save(str(out / f"{name}.png"))
+
+    def start_menu():
+        apps = [{"name": f"Application {i:02d} with a long program name", "icon": "file-manager"} for i in range(32)]
+        for entry in apps[24:]:
+            entry["categories"] = ["Accessories"]
+        keys = (
+            "home my_documents my_pictures my_music games my_computer control_panel printers defaults help "
+            "shut_down switch_user log_off lock restart sleep hibernate"
+        )
+        menu = AeroMenu(
+            apps,
+            lambda _: None,
+            QIcon.fromTheme,
+            dict.fromkeys(keys.split(), ["dummy"]),
+            "Demo",
+            REPO / "aero/icons/file-manager.svg",
+            folder_for=lambda app: app["categories"][0],
+        )
+        if start_only:
+            # The guest's capture caught the search caret in the hidden half of its blink.
+            menu.show()
+            app.setCursorFlashTime(2000)
+            QTest.qWait(1500)
+        capture(menu, "start")
+        return menu
+
+    if start_only:
+        start_menu().close()
+        return
 
     run = load_script("chicago95-run").RunDialog({"osName": "Windows"}, applications=[], path_dirs=[], history=[])
     run.show()
@@ -127,23 +156,7 @@ def render(out, scale, *, run_only=False):
         capture(dialog, f"system-{name}")
     dialog.close()
 
-    apps = [{"name": f"Application {i:02d} with a long program name", "icon": "file-manager"} for i in range(32)]
-    for entry in apps[24:]:
-        entry["categories"] = ["Accessories"]
-    keys = (
-        "home my_documents my_pictures my_music games my_computer control_panel printers defaults help "
-        "shut_down switch_user log_off lock restart sleep hibernate"
-    )
-    menu = AeroMenu(
-        apps,
-        lambda _: None,
-        QIcon.fromTheme,
-        dict.fromkeys(keys.split(), ["dummy"]),
-        "Demo",
-        REPO / "aero/icons/file-manager.svg",
-        folder_for=lambda app: app["categories"][0],
-    )
-    capture(menu, "start")
+    menu = start_menu()
     menu.toggle_programs()
     capture(menu, "programs")
     menu.search.setText("Application 12")
@@ -181,4 +194,9 @@ def render(out, scale, *, run_only=False):
 
 
 if __name__ == "__main__":
-    render(Path(sys.argv[1]), float(sys.argv[2]), run_only="--only-run" in sys.argv[3:])
+    render(
+        Path(sys.argv[1]),
+        float(sys.argv[2]),
+        run_only="--only-run" in sys.argv[3:],
+        start_only="--only-start" in sys.argv[3:],
+    )

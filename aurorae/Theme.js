@@ -19,9 +19,15 @@ const BUTTON_SIZE_FACTORS = { 0: 0.8, 1: 1, 2: 1.2, 3: 1.4, 4: 1.6, 5: 1.8, 6: 2
 const NORMAL_BUTTONS = 1;
 const AERO_144_DPI_SCALE = 1.5;
 // Device pixels of the Aero frame in the 144 DPI guest: the buttons end nine pixels inside its right edge.
-const AERO_144_PIXELS = { border: 11, top: 44, maximizeRestoreWidth: 40, titleEdgeTop: 1, titleEdgeRight: 9 };
-// Half a logical pixel of overlap aligns all three glyphs on the 96 DPI grid.
-const AERO_96_BUTTON_SPACING = -0.5;
+const AERO_144_PIXELS = {
+  border: 11,
+  top: 44,
+  minimizeWidth: 45,
+  maximizeRestoreWidth: 40,
+  closeWidth: 75,
+  titleEdgeTop: 1,
+  titleEdgeRight: 9,
+};
 
 // Device pixels of the classic frame at 120 DPI: the artwork in decoration-120.svg and the caption buttons.
 const CLASSIC_120_PIXELS = {
@@ -178,11 +184,15 @@ function aeroTitleEdgeRightAt144Dpi(frameWidth, clientWidth) {
 }
 
 function aeroButtons(aeroScale) {
-  if (aeroScale >= AERO_144_DPI_SCALE) {
-    return { buttonSpacing: 0, buttonWidthMaximizeRestore: AERO_144_PIXELS.maximizeRestoreWidth / AERO_144_DPI_SCALE };
-  }
+  if (aeroScale < AERO_144_DPI_SCALE) return {};
 
-  return aeroScale > 0 ? { buttonSpacing: AERO_96_BUTTON_SPACING } : {};
+  const { minimizeWidth, maximizeRestoreWidth, closeWidth } = AERO_144_PIXELS;
+
+  return {
+    buttonWidthMinimize: minimizeWidth / AERO_144_DPI_SCALE,
+    buttonWidthMaximizeRestore: maximizeRestoreWidth / AERO_144_DPI_SCALE,
+    buttonWidthClose: closeWidth / AERO_144_DPI_SCALE,
+  };
 }
 
 // Only the normal Aero frame takes the guest's eleven-pixel border: seven logical pixels left, eight right and below.

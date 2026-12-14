@@ -634,6 +634,12 @@ class RunBehaviour:
         elif native_96dpi and self.style == "1995":
             # The original edit control starts its insertion caret next to the inner bevel.
             self.field.lineEdit().setTextMargins(-1, 1, 0, -1)
+        elif self.layout_scale == 1 and self.style in ("2000", "2001"):
+            # The NT edit control starts its insertion caret five pixels inside the field's bevel, one row up.
+            self.field.lineEdit().setTextMargins(1, -1, 0, 1)
+        elif self.layout_scale == 1 and self.style == "luna":
+            # Luna's edit control starts its insertion caret five pixels inside the field's border, one row up.
+            self.field.lineEdit().setTextMargins(2, -1, 0, 1)
         if self.style in ("1995", "1998"):
             # The editable Run field and its menu button use the face colour for these bevels.
             palette = self.field.palette()

@@ -9,26 +9,34 @@ inside that box (xpstartmenu.png is a 282px downscale and is not used for pixels
   divider           x=190, #95BDEE, rows 66..435 (palette.py's x=198 and #B5BDCC are a text pixel, not the divider)
   right column      #D3E5FA, x 191..377, with a fade to #A6C2E6 at its right edge (RIGHT_FADE_STOPS)
   outer edges       x=0 and x=379 #1854C2; the left highlight and the right shade are gradients (LEFT_HIGHLIGHT_STOPS,
-                    RIGHT_SHADE_STOPS); x=1 #91A4DA and x=378 #2B6DD1 beside the body
-  footer            row 436 #1865CD, rows 437..476 a vertical gradient (FOOTER_STOPS) with side shading
+                    RIGHT_SHADE_STOPS); x=1 #91A4DA and x=378 #2B6DD1 beside the body, #396FC2 and x=379 #2657B8
+                    beside the rule, and vertical gradients beside the footer (FOOTER_*_LINE_STOPS)
+  footer            row 436 #1865CD under the programs, #2773D3 under the divider, #1B69CE under the places;
+                    rows 437..476 a vertical gradient (FOOTER_STOPS) with side shading
                     (FOOTER_LEFT_SHADE_STOPS, FOOTER_RIGHT_SHADE_STOPS)
   corners           top corners are circular arcs of CORNER_RADIUS; bottom square
   avatar            frame 52x52 at (7,6), 2px #CCD6EB; picture 48x48 at (9,8)
-  user name         bold, ink x 68..122, rows 24..36
+  user name         14 point Franklin Gothic Medium smoothed in grey levels, ink x 68..122, rows 24..36
   pinned rows       32px icon at x=10, tops 70 and 110 (pitch 40), icon 4px below the row top, text x=46,
                     title baseline 18px and subtitle baseline 31px below the row top
   separators        left rows 155 and 400, a horizontal fade white, #D3D3C8, white over x 15..185
-  most used rows    32px icons, tops 159 + 40 * n (pitch 40), six slots, single-line baseline 22px below the top
-  All Programs      row 402..435, text x=46, green arrow 16x24 at (129,407)
+  most used rows    32px icons, tops 159 + 40 * n (pitch 40), six slots, single-line baseline 23px below the top;
+                    a title wider than its row wraps to two lines, baselines 17px and 30px below the top
+  All Programs      row 402..435, text x=46 on baseline 21px below the top, green arrow 16x24 at (129,407), 11px
+                    after the title's advance
   right rows        24px icon at x=198, text x=226, pitch 32, tops 70, 102, 134, 166, 198 (bold #0A246A),
                     238, 270 (regular), 310, 342, 374 (regular); baseline 20px below the top
-  right separators  rows 235 (#81B6FF fading to the column over x 219..352) and 236 (#EDEDED), and 307 and 308
-  submenu arrow     4x7 triangle ending at x=368, rows 114..121 in My Recent Documents
+  right separators  rows 235 (#81B6FF at the centre, x 219..352) and 236 (#EDEDED), and 307 and 308
+  submenu arrow     4x7 triangle over x 365..368, rows 114..120 in My Recent Documents
   footer buttons    24px icons at y=444; Log Off icon x=176 and text x=204, Turn Off Computer icon x=251 and
-                    text x=279, right edge 368, 12px between the buttons, text baseline 15px below the icon top
+                    text x=279, its advance ending before x=370, 11px between a title's advance and the next icon,
+                    plain white text on a baseline 16px below the icon top
+  text              Tahoma 11px unsmoothed and unkerned, as GDI sets it: #373738 on the left, #0A246A on the right
+  avatar shadow     black, 23%, 17%, 8.5% and 3% on the four pixels right of and below the frame, from 6px in
 
 Fitted gradients, to the luna.msstyles bitmaps (tests/luna/luna_sprites.py; positions are pixels in the box, colours
-"#RRGGBB" or "#AARRGGBB"), each reduced to the fewest linear stops that stay within 5 per channel:
+"#RRGGBB" or "#AARRGGBB"), each reduced to the fewest linear stops that stay within 5 per channel; the header's
+and the footer's centre columns are instead within 1 and 3 of themes/winxp/start-menu.png, whose footer is dithered:
 
   HEADER_STOPS            StartPanel.UserPane (StartUserPanel.bmp) centre columns, bitmap rows 1..62 as box rows 0..61
   LEFT_SHADE_STOPS, LEFT_HIGHLIGHT_STOPS, RIGHT_SHADE_STOPS
@@ -36,7 +44,7 @@ Fitted gradients, to the luna.msstyles bitmaps (tests/luna/luna_sprites.py; posi
                           gradient (a dark overlay, plus a light one on the left), fitted by random-perturbation hill
                           climbing for the fewest pixels more than 12 off
   RULE_STOPS              StartPanel.ProgList and StartPanel.PlacesList row 1 (x 2..189 and 190..), the bitmaps
-                          stretched to their column
+                          stretched to their column, within 1.5 of the capture's row 64
   FOOTER_STOPS            StartPanel.Logoff (StartPanelLogoffBackground.bmp) centre columns, bitmap rows 0..38 as box
                           rows 437..475
   FOOTER_LEFT_SHADE_STOPS, FOOTER_RIGHT_SHADE_STOPS
@@ -51,13 +59,16 @@ import importlib.util
 import json
 import math
 import os
+import weakref
 from dataclasses import dataclass
 from pathlib import Path
 
-from PySide6.QtCore import QPoint, QPointF, QRect, QSize, Qt, QTimer
+import chicago95ui
+from PySide6.QtCore import QPoint, QPointF, QRect, QRectF, QSize, Qt, QTimer
 from PySide6.QtGui import (
     QColor,
     QFont,
+    QFontDatabase,
     QFontMetrics,
     QFontMetricsF,
     QIcon,
@@ -67,7 +78,7 @@ from PySide6.QtGui import (
     QPainterPath,
     QPen,
     QPixmap,
-    QPolygon,
+    QPolygonF,
     QRadialGradient,
 )
 from PySide6.QtWidgets import QWidget
@@ -102,43 +113,92 @@ MOST_USED_TOP = 159
 LEFT_SEPARATOR_ROWS = (155, 400)
 ALL_PROGRAMS_RECT = QRect(2, 402, 188, 34)
 ALL_PROGRAMS_POPUP_X = 130
+ALL_PROGRAMS_ARROW_GAP = 11
 SUBMENU_HOVER_MS = 800  # measured on XP SP3 for All Programs and My Recent Documents
 RIGHT_ROW_TOPS = [70, 102, 134, 166, 198, 238, 270, 310, 342, 374]
 RIGHT_BOLD_ROWS = 5
 RIGHT_SEPARATOR_ROWS = (235, 307)
 FOOTER_ICON_TOP = 444
-FOOTER_RIGHT_EDGE = 368
-FOOTER_BUTTON_GAP = 8
+FOOTER_TEXT_END = 370
+FOOTER_BUTTON_GAP = 11
 TEXT_MARGIN = 4
+WRAPPED_BASELINES = (17, 30)
 
 OUTER_EDGE = QColor("#1854C2")
 FOOTER_LINE = QColor("#1865CD")
+FOOTER_LINE_DIVIDER = QColor("#2773D3")
+FOOTER_LINE_PLACES_STOPS = [(191, "#1B69CE"), (373, "#1B69CE"), (377, "#1865C9")]
 HOVER_FILL = QColor("#316AC5")
-LEFT_TEXT = QColor("#1E1E1E")
+LEFT_TEXT = QColor("#373738")
 SUBTITLE_TEXT = QColor("#808080")
 RIGHT_TEXT = QColor("#0A246A")
 WHITE = QColor("#FFFFFF")
 HEADER_STOPS = [
-    (0, "#65A1E5"),
-    (1, "#71A8E6"),
-    (2, "#3A7FD7"),
-    (3, "#1969D0"),
-    (8, "#0E60CA"),
-    (28, "#1A6BD1"),
-    (62, "#4792EB"),
+    (0, "#66A2E7"),
+    (1, "#74ABE8"),
+    (2, "#3980D9"),
+    (3, "#1A69D2"),
+    (4, "#1666CE"),
+    (8, "#0E60CB"),
+    (11, "#0C5FCB"),
+    (18, "#1063CD"),
+    (28, "#1A6CD2"),
+    (39, "#2577DC"),
+    (49, "#3383E5"),
+    (57, "#408CE8"),
+    (61, "#4792EC"),
+    (62, "#4792EC"),
 ]
 HEADER_BOTTOM_LINE = QColor("#1B6BD1")
 RULE_STOPS = [
-    (4, "#FFFFFF"),
-    (43, "#FFFAF6"),
-    (118, "#FF9B3C"),
-    (141, "#FF8819"),
-    (198, "#FB8F2B"),
-    (349, "#D7D6D9"),
-    (375, "#CBD3DF"),
+    (2, "#FFFFFF"),
+    (36, "#FFFFFF"),
+    (49, "#FFF5EC"),
+    (65, "#FFE2C8"),
+    (108, "#FFA652"),
+    (123, "#FF9530"),
+    (138, "#FF8A1B"),
+    (150, "#FF8716"),
+    (174, "#FF8A1B"),
+    (189, "#FF8F25"),
+    (190, "#F88A24"),
+    (191, "#FC8D25"),
+    (215, "#F89539"),
+    (251, "#F1A661"),
+    (327, "#DECEC3"),
+    (347, "#D9D7D8"),
+    (362, "#CFD5DF"),
+    (373, "#CED5DF"),
+    (374, "#CBD3DF"),
+    (375, "#C4CEDC"),
+    (376, "#B9C6D8"),
+    (377, "#ABBAD3"),
 ]
-FOOTER_STOPS = [(FOOTER_TOP + 1, "#438AE3"), (FOOTER_TOP + 32, "#1366D4"), (FOOTER_TOP + 39, "#0C56C0")]
-RIGHT_FADE_STOPS = [(372, "#D3E5FA"), (373, "#D2E4FA"), (375, "#C5DAF4"), (377, "#A6C2E6")]
+RULE_RIGHT_LINE = QColor("#396FC2")
+RULE_RIGHT_EDGE = QColor("#2657B8")
+FOOTER_STOPS = [
+    (FOOTER_TOP + 1 + row, colour)
+    for row, colour in (
+        (0, "#438BE3"),
+        (7, "#3E89E3"),
+        (15, "#307FE3"),
+        (17, "#2A7BE2"),
+        (21, "#2274DE"),
+        (25, "#1B6FDC"),
+        (32, "#1367D5"),
+        (36, "#1062CF"),
+        (37, "#0F60CC"),
+        (39, "#0C56C0"),
+    )
+]
+RIGHT_FADE_STOPS = [
+    (372, "#D3E5FA"),
+    (373, "#D2E4FA"),
+    (374, "#CFE2F8"),
+    (375, "#C5DAF4"),
+    (376, "#B8D0EE"),
+    (377, "#A6C2E6"),
+]
 LEFT_HIGHLIGHT_STOPS = [
     (1, "#61F7CED9"),
     (2, "#54F7CED9"),
@@ -162,7 +222,8 @@ RIGHT_SHADE_STOPS = [
     (364, "#14000036"),
     (368, "#19000036"),
     (372, "#1A000036"),
-    (378, "#23000036"),
+    (377, "#2B000036"),
+    (378, "#37000036"),
 ]
 FOOTER_LEFT_SHADE_STOPS = [
     (2, "#2F1140C6"),
@@ -182,18 +243,69 @@ FOOTER_RIGHT_SHADE_STOPS = [
 ]
 CORNER_RADIUS = 6
 BODY_LEFT_LINE = QColor("#91A4DA")
+ALL_PROGRAMS_LEFT_LINE = (QRect(1, 407, 1, 29), QColor("#738BD0"))
 BODY_RIGHT_LINE = QColor("#2B6DD1")
-FOOTER_LEFT_LINE = QColor("#3D5EBB")
+FOOTER_LEFT_LINE_STOPS = [
+    (FOOTER_TOP, "#506CC4"),
+    (FOOTER_TOP + 1, "#4D69C2"),
+    (FOOTER_TOP + 21, "#3956B8"),
+    (FOOTER_TOP + 35, "#324EB4"),
+    (HEIGHT - 1, "#1D3AAB"),
+]
 FOOTER_LEFT_GLOW = QColor("#B03D5EBB")
-FOOTER_RIGHT_LINE = QColor("#1D5BC0")
+FOOTER_RIGHT_LINE_STOPS = [
+    (FOOTER_TOP, "#1763C8"),
+    (FOOTER_TOP + 1, "#2E69BF"),
+    (FOOTER_TOP + 10, "#2E69BF"),
+    (FOOTER_TOP + 19, "#1B60BF"),
+    (HEIGHT - 1, "#0B4CAA"),
+]
+FOOTER_RIGHT_EDGE_STOPS = [(FOOTER_TOP, "#1854C2"), (FOOTER_TOP + 1, "#205EC9"), (HEIGHT - 1, "#1654C1")]
 DIVIDER_COLOUR = QColor("#95BDEE")
 LEFT_SEPARATOR_COLOUR = QColor("#D3D3C8")
+LEFT_SEPARATOR_STOPS = [
+    (16, "#FFFFFF"),
+    (18, "#FEFEFE"),
+    (45, "#E0E0D8"),
+    (61, "#D6D6CC"),
+    (85, LEFT_SEPARATOR_COLOUR),
+    (125, "#D4D4C9"),
+    (144, "#DBDBD2"),
+    (159, "#E9E9E4"),
+    (176, "#FDFDFD"),
+    (179, "#FFFFFF"),
+]
+LEFT_SEPARATOR_GLINT = (QRect(18, 1, 160, 1), QColor("#FEFEFE"))
 RIGHT_SEPARATOR_COLOURS = (QColor("#81B6FF"), QColor("#EDEDED"))
+RIGHT_SEPARATOR_STOPS = (
+    [
+        (219, "#B9D6FC"),
+        (228, "#A5CAFD"),
+        (240, "#90BFFE"),
+        (254, "#85B8FF"),
+        (271, RIGHT_SEPARATOR_COLOURS[0]),
+        (310, "#82B6FF"),
+        (328, "#8BBCFE"),
+        (338, "#98C3FE"),
+        (348, "#ABCEFC"),
+        (352, "#B5D3FC"),
+    ],
+    [
+        (219, "#DBE7F6"),
+        (237, "#E6EAF0"),
+        (255, "#EBECED"),
+        (305, RIGHT_SEPARATOR_COLOURS[1]),
+        (332, "#E8EBEF"),
+        (348, "#DFE8F3"),
+        (352, "#DCE7F5"),
+    ],
+)
 
 AVATAR_FRAME = QRect(7, 6, 52, 52)
 AVATAR_PICTURE = QRect(9, 8, 48, 48)
-USER_NAME_ORIGIN = QPoint(67, 37)
-USER_NAME_PIXELS = 17
+AVATAR_SHADOW_CORE = AVATAR_FRAME.adjusted(6, 6, 1, 1)
+AVATAR_SHADOW_LAYERS = (18, 24, 14, 8)  # black alphas, the core then each ring a pixel wider: 23%, 17%, 8.5%, 3%
+USER_NAME_X = 67
 TEXT_PIXELS = 11
 
 BROWSER_CATEGORY = "WebBrowser"
@@ -215,6 +327,24 @@ COMMAND_NAMES = [name for _text, _icon, name in RIGHT_ITEMS + FOOTER_ITEMS if na
 
 
 @dataclass(frozen=True)
+class NameFace:
+    family: str
+    pixels: int
+    weight: QFont.Weight
+    stretch: int
+    baseline: int
+
+
+# The guest's 14 point Franklin Gothic Medium; Setup's Libre Franklin is wider, lighter and taller, so it is set
+# semibold at 93% and a pixel smaller for the same 10px x-height and ink x 68..122; Trebuchet where neither is here.
+USER_NAME_FACES = (
+    NameFace("Franklin Gothic Medium", 19, QFont.Normal, 100, 37),
+    NameFace("Libre Franklin", 18, QFont.DemiBold, 93, 37),
+    NameFace("Trebuchet MS", 17, QFont.Bold, 100, 37),
+)
+
+
+@dataclass(frozen=True)
 class RowLook:
     icon_size: QSize
     icon_offset: QPoint
@@ -222,15 +352,14 @@ class RowLook:
     baseline: int
     subtitle_baseline: int
     colour: QColor
-    shadow: bool = False
     highlights: bool = True
 
 
-LEFT_LOOK = RowLook(QSize(32, 32), QPoint(8, 4), 44, 22, 31, LEFT_TEXT)
+LEFT_LOOK = RowLook(QSize(32, 32), QPoint(8, 4), 44, 23, 31, LEFT_TEXT)
 PINNED_LOOK = RowLook(QSize(32, 32), QPoint(8, 4), 44, 18, 31, LEFT_TEXT)
-ALL_PROGRAMS_LOOK = RowLook(QSize(16, 24), QPoint(0, 5), 44, 20, 20, LEFT_TEXT)
+ALL_PROGRAMS_LOOK = RowLook(QSize(16, 24), QPoint(0, 5), 44, 21, 21, LEFT_TEXT)
 RIGHT_LOOK = RowLook(QSize(24, 24), QPoint(6, 4), 34, 20, 20, RIGHT_TEXT)
-FOOTER_LOOK = RowLook(QSize(24, 24), QPoint(0, 0), 28, 15, 15, WHITE, shadow=True, highlights=False)
+FOOTER_LOOK = RowLook(QSize(24, 24), QPoint(0, 0), 28, 16, 16, WHITE, highlights=False)
 
 
 @dataclass
@@ -249,15 +378,27 @@ def ui_font(bold=False):
     font = QFont("Tahoma")
     font.setPixelSize(TEXT_PIXELS)
     font.setBold(bold)
-    font.setStyleStrategy(QFont.PreferAntialias)
+    if chicago95ui.window_scale() != 1:
+        font.setStyleStrategy(QFont.PreferAntialias)
+        return font
+    # XP draws its 8-point Tahoma unsmoothed on the pixel grid at 96 DPI, and GDI applies no kerning pairs.
+    chicago95ui.font_rendering(font, QFont.NoAntialias)
+    font.setHintingPreference(QFont.PreferFullHinting)
+    font.setKerning(False)
     return font
 
 
-def header_name_font():
-    font = QFont("Trebuchet MS")
-    font.setPixelSize(USER_NAME_PIXELS)
-    font.setBold(True)
-    font.setStyleStrategy(QFont.PreferAntialias)
+def user_name_face():
+    return next((face for face in USER_NAME_FACES if QFontDatabase.hasFamily(face.family)), USER_NAME_FACES[-1])
+
+
+def header_name_font(face):
+    """Smoothed in grey levels, as XP's standard smoothing does."""
+    font = QFont(face.family)
+    font.setPixelSize(face.pixels)
+    font.setWeight(face.weight)
+    font.setStretch(face.stretch)
+    font.setStyleStrategy(QFont.PreferAntialias | QFont.NoSubpixelAntialias)
     return font
 
 
@@ -328,13 +469,10 @@ def right_rows(icon, run_command, fill_recent_menu):
 
 
 def footer_rows(icon, run_command, metrics):
-    widths = [
-        FOOTER_LOOK.text_x + math.ceil(metrics.horizontalAdvance(text)) + 1 + TEXT_MARGIN
-        for text, _i, _n in FOOTER_ITEMS
-    ]
     rows = []
-    right = FOOTER_RIGHT_EDGE + 1 + TEXT_MARGIN
-    for (text, icon_name, command_name), width in reversed(list(zip(FOOTER_ITEMS, widths, strict=True))):
+    right = FOOTER_TEXT_END
+    for text, icon_name, command_name in reversed(FOOTER_ITEMS):
+        width = FOOTER_LOOK.text_x + math.ceil(metrics.horizontalAdvance(text))
         rect = QRect(right - width, FOOTER_ICON_TOP, width, FOOTER_LOOK.icon_size.height())
         rows.append(
             Row(rect, text, "", icon(icon_name), False, lambda name=command_name: run_command(name), None, FOOTER_LOOK)
@@ -418,20 +556,15 @@ def stops_gradient(start, end, stops, vertical=False):
     return gradient
 
 
-def fade_gradient(left, right, colour, background):
-    gradient = QLinearGradient(left, 0, right, 0)
-    gradient.setColorAt(0, background)
-    gradient.setColorAt(0.15, colour)
-    gradient.setColorAt(0.85, colour)
-    gradient.setColorAt(1, background)
-    return gradient
-
-
-def paint_side_lines(painter, top, bottom, left_colour, right_colour):
+def paint_side_lines(painter, top, bottom, left_colour, right_colour, right_edge=OUTER_EDGE):
     painter.fillRect(0, top, 1, bottom - top, OUTER_EDGE)
-    painter.fillRect(WIDTH - 1, top, 1, bottom - top, OUTER_EDGE)
+    painter.fillRect(WIDTH - 1, top, 1, bottom - top, right_edge)
     painter.fillRect(1, top, 1, bottom - top, left_colour)
     painter.fillRect(WIDTH - 2, top, 1, bottom - top, right_colour)
+
+
+def footer_line_gradient(stops):
+    return stops_gradient(FOOTER_TOP, HEIGHT - 1, stops, vertical=True)
 
 
 def paint_header(painter):
@@ -439,10 +572,11 @@ def paint_header(painter):
     painter.fillRect(0, HEADER_HEIGHT - 1, WIDTH, 1, HEADER_BOTTOM_LINE)
     painter.fillRect(1, 0, 27, HEADER_HEIGHT - 1, stops_gradient(1, 28, LEFT_SHADE_STOPS))
     painter.fillRect(1, 0, 8, HEADER_HEIGHT - 1, stops_gradient(1, 9, LEFT_HIGHLIGHT_STOPS))
-    painter.fillRect(350, 0, 28, HEADER_HEIGHT - 1, stops_gradient(350, 378, RIGHT_SHADE_STOPS))
+    painter.fillRect(350, 0, 29, HEADER_HEIGHT - 1, stops_gradient(350, 378, RIGHT_SHADE_STOPS))
     painter.fillRect(0, 0, 1, HEADER_HEIGHT, OUTER_EDGE)
     painter.fillRect(WIDTH - 1, 0, 1, HEADER_HEIGHT, OUTER_EDGE)
-    painter.fillRect(0, HEADER_HEIGHT, WIDTH, RULE_HEIGHT, stops_gradient(4, 375, RULE_STOPS))
+    painter.fillRect(0, HEADER_HEIGHT, WIDTH, RULE_HEIGHT, stops_gradient(2, 377, RULE_STOPS))
+    paint_side_lines(painter, HEADER_HEIGHT, BODY_TOP, BODY_LEFT_LINE, RULE_RIGHT_LINE, RULE_RIGHT_EDGE)
 
 
 def paint_body(painter):
@@ -451,33 +585,62 @@ def paint_body(painter):
     painter.fillRect(RIGHT_COLUMN, QColor(START_MENU_PALETTE["right_column"]))
     painter.fillRect(372, BODY_TOP, 6, LEFT_COLUMN.height(), stops_gradient(372, 378, RIGHT_FADE_STOPS))
     paint_side_lines(painter, BODY_TOP, FOOTER_TOP, BODY_LEFT_LINE, BODY_RIGHT_LINE)
+    painter.fillRect(*ALL_PROGRAMS_LEFT_LINE)
 
 
 def paint_footer(painter):
     painter.fillRect(0, FOOTER_TOP, WIDTH, 1, FOOTER_LINE)
+    painter.fillRect(DIVIDER_X, FOOTER_TOP, 1, 1, FOOTER_LINE_DIVIDER)
+    paint_stops_row(painter, FOOTER_TOP, FOOTER_LINE_PLACES_STOPS)
     footer = QRect(0, FOOTER_TOP + 1, WIDTH, HEIGHT - FOOTER_TOP - 1)
     painter.fillRect(footer, stops_gradient(FOOTER_TOP + 1, HEIGHT - 1, FOOTER_STOPS, vertical=True))
     painter.fillRect(2, footer.top(), 38, footer.height(), stops_gradient(2, 40, FOOTER_LEFT_SHADE_STOPS))
     painter.fillRect(350, footer.top(), 28, footer.height(), stops_gradient(350, 378, FOOTER_RIGHT_SHADE_STOPS))
     painter.fillRect(2, footer.top(), 1, footer.height(), FOOTER_LEFT_GLOW)
-    paint_side_lines(painter, FOOTER_TOP, HEIGHT, FOOTER_LEFT_LINE, FOOTER_RIGHT_LINE)
+    paint_side_lines(
+        painter,
+        FOOTER_TOP,
+        HEIGHT,
+        footer_line_gradient(FOOTER_LEFT_LINE_STOPS),
+        footer_line_gradient(FOOTER_RIGHT_LINE_STOPS),
+        footer_line_gradient(FOOTER_RIGHT_EDGE_STOPS),
+    )
+
+
+def paint_stops_row(painter, row, stops):
+    first, last = stops[0][0], stops[-1][0]
+    painter.fillRect(first, row, last - first + 1, 1, stops_gradient(first, last, stops))
 
 
 def paint_separators(painter):
-    column = QColor(START_MENU_PALETTE["right_column"])
+    glint, glint_colour = LEFT_SEPARATOR_GLINT
     for row in LEFT_SEPARATOR_ROWS:
-        gradient = QLinearGradient(15, 0, 185, 0)
-        gradient.setColorAt(0, WHITE)
-        gradient.setColorAt(0.5, LEFT_SEPARATOR_COLOUR)
-        gradient.setColorAt(1, WHITE)
-        painter.fillRect(15, row, 170, 1, gradient)
+        paint_stops_row(painter, row, LEFT_SEPARATOR_STOPS)
+        painter.fillRect(glint.translated(0, row), glint_colour)
     for row in RIGHT_SEPARATOR_ROWS:
-        for offset, colour in enumerate(RIGHT_SEPARATOR_COLOURS):
-            painter.fillRect(219, row + offset, 134, 1, fade_gradient(219, 353, colour, column))
+        for offset, stops in enumerate(RIGHT_SEPARATOR_STOPS):
+            paint_stops_row(painter, row + offset, stops)
+
+
+def paint_avatar_shadow(painter):
+    """The frame's soft shadow: translucent rounded rects, each a pixel wider, shown only outside the frame."""
+    outside = QPainterPath()
+    outside.addRect(QRectF(0, 0, WIDTH, HEADER_HEIGHT))
+    frame = QPainterPath()
+    frame.addRect(QRectF(AVATAR_FRAME))
+    painter.save()
+    painter.setClipPath(outside.subtracted(frame))
+    painter.setPen(Qt.NoPen)
+    for growth, alpha in enumerate(AVATAR_SHADOW_LAYERS):
+        painter.setBrush(QColor(0, 0, 0, alpha))
+        layer = QRectF(AVATAR_SHADOW_CORE).adjusted(-growth, -growth, growth, growth)
+        painter.drawRoundedRect(layer, growth + 1, growth + 1)
+    painter.restore()
 
 
 def paint_avatar(painter, picture):
     painter.setRenderHint(QPainter.Antialiasing)
+    paint_avatar_shadow(painter)
     painter.setPen(QPen(QColor("#CCD6EB"), 2))
     painter.setBrush(Qt.NoBrush)
     painter.drawRoundedRect(AVATAR_FRAME.adjusted(1, 1, -1, -1), 3, 3)
@@ -486,19 +649,22 @@ def paint_avatar(painter, picture):
 
 
 def paint_user_name(painter, name):
-    painter.setFont(header_name_font())
+    face = user_name_face()
+    origin = QPoint(USER_NAME_X, face.baseline)
+    painter.setFont(header_name_font(face))
     painter.setPen(QColor(0, 0, 0, 110))
-    painter.drawText(USER_NAME_ORIGIN + QPoint(1, 1), name)
+    painter.drawText(origin + QPoint(1, 1), name)
     painter.setPen(WHITE)
-    painter.drawText(USER_NAME_ORIGIN, name)
+    painter.drawText(origin, name)
 
 
 def paint_submenu_arrow(painter, row, colour):
-    right = row.rect.right() - 4
+    left = row.rect.right() - 7
     painter.setPen(Qt.NoPen)
     painter.setBrush(colour)
     middle = row.rect.top() + 16
-    painter.drawPolygon(QPolygon([QPoint(right - 3, middle - 4), QPoint(right, middle), QPoint(right - 3, middle + 3)]))
+    tip = QPointF(left + 4, middle - 0.5)
+    painter.drawPolygon(QPolygonF([QPointF(left, middle - 4), tip, QPointF(left, middle + 3)]))
 
 
 SUBMENU_ARROW_ROOM = 8  # the arrow's 3 pixels, 4 in from the row's right edge, and a pixel between it and the text
@@ -520,9 +686,24 @@ def row_title(row, metrics, room):
     return row.text if row.look is FOOTER_LOOK else metrics.elidedText(row.text, Qt.ElideRight, room)
 
 
+def wrapped_title(text, metrics, room):
+    """The words that fit the row, then the rest cut to it."""
+    words = text.split(" ")
+    fitting = [count for count in range(1, len(words)) if metrics.horizontalAdvance(" ".join(words[:count])) <= room]
+    first = max(fitting, default=1)
+    return " ".join(words[:first]), metrics.elidedText(" ".join(words[first:]), Qt.ElideRight, room)
+
+
+def row_lines(row, metrics, room):
+    """(baseline, text) of each line of the title: a most used title wider than its row wraps to two lines."""
+    if row.look is LEFT_LOOK and " " in row.text and metrics.horizontalAdvance(row.text) > room:
+        return list(zip(WRAPPED_BASELINES, wrapped_title(row.text, metrics, room), strict=True))
+    return [(row.look.baseline, row_title(row, metrics, room))]
+
+
 def programs_popup_x(row):
     text_end = row.rect.x() + row.look.text_x + QFontMetrics(ui_font(row.bold)).horizontalAdvance(row.text)
-    return max(ALL_PROGRAMS_POPUP_X, text_end + 6 + row.look.icon_size.width())
+    return max(ALL_PROGRAMS_POPUP_X, text_end + ALL_PROGRAMS_ARROW_GAP + row.look.icon_size.width())
 
 
 def highlight_rect(row):
@@ -549,13 +730,9 @@ def paint_row(painter, row, hovered):
     text_x = row.rect.left() + look.text_x
     room = row_room(row)
     metrics = QFontMetrics(font)
-    baseline = row.rect.top() + look.baseline
-    title = row_title(row, metrics, room)
-    if look.shadow:
-        painter.setPen(QColor(0, 0, 0, 120))
-        painter.drawText(QPoint(text_x + 1, baseline + 1), title)
     painter.setPen(colour)
-    painter.drawText(QPoint(text_x, baseline), title)
+    for baseline, line in row_lines(row, metrics, room):
+        painter.drawText(QPoint(text_x, row.rect.top() + baseline), line)
     if row.subtitle:
         painter.setFont(ui_font(False))
         painter.setPen(WHITE if selected else SUBTITLE_TEXT)
@@ -574,6 +751,17 @@ def load_user_picture(path, icon):
     if pixmap.isNull():
         return default_user_picture(icon)
     return pixmap.scaled(AVATAR_PICTURE.size(), Qt.KeepAspectRatioByExpanding, Qt.SmoothTransformation)
+
+
+def weakly(method):
+    """The bound method without a hold on its menu: rows in a cycle with the menu left their icons to the collector,
+    which freed a Python icon engine before its QIcon and crashed Qt."""
+    weak = weakref.WeakMethod(method)
+
+    def call(*arguments):
+        return weak()(*arguments)
+
+    return call
 
 
 class LunaMenu(QWidget):
@@ -622,10 +810,11 @@ class LunaMenu(QWidget):
 
     def build_rows(self):
         usage = read_usage(self.recent_path)
-        rows = left_rows(self.apps, usage, self.icon, self.launch_app)
-        rows.append(all_programs_row(self.fill_programs_menu))
-        rows += right_rows(self.icon, self.run_command, self.fill_recent_menu)
-        rows += footer_rows(self.icon, self.run_command, QFontMetricsF(ui_font()))
+        run_command = weakly(self.run_command)
+        rows = left_rows(self.apps, usage, self.icon, weakly(self.launch_app))
+        rows.append(all_programs_row(weakly(self.fill_programs_menu)))
+        rows += right_rows(self.icon, run_command, weakly(self.fill_recent_menu))
+        rows += footer_rows(self.icon, run_command, QFontMetricsF(ui_font()))
         return rows
 
     def sizeHint(self):

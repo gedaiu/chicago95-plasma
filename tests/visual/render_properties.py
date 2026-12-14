@@ -288,7 +288,7 @@ def capture_shutdown(app, metadata, component, output, scale, size):
         "2000": REPO / "sddm/Chicago95Plasma/Windows2000Flag.svg",
         "2001": REPO / "luna/images/windows-xp-flag.svg",
         "luna": REPO / "luna/images/windows-xp-flag.svg",
-        "aero": REPO / "luna/images/windows-xp-flag.svg",
+        "aero": REPO / "sddm/Chicago95Plasma/AeroBrandFlag.svg",
     }.get(look, "")
     with Path(chicago95ui.CHICAGO95RC).open("a") as config:
         config.write(f"\n[Branding]\nosCompany=Microsoft\nosName={branding}\nosEdition=Professional\nosLogo={flag}\n")

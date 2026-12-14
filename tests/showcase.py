@@ -431,8 +431,35 @@ def scenes(app, look, scratch):
     return panels + bars
 
 
-def start_menus(app, look, scratch):
-    """Real root menus, with installed icon artwork and a highlighted item."""
+def luna_start_menu_apps(programs=None):
+    """The showcase's programs, or a capture's own names for them: the browser, the mail client, the most used."""
+    from luna_render import sample_apps
+
+    apps = sample_apps()
+    apps[0].update(icon="internet-web-browser", categories=["WebBrowser"])
+    apps[1].update(icon="internet-mail", categories=["Email"])
+    for entry, name, icon in zip(
+        apps[2:],
+        ("Documents", "Pictures", "Music", "Calculator", "Notepad", "Terminal"),
+        (
+            "folder-documents",
+            "folder-pictures",
+            "folder-music",
+            "accessories-calculator",
+            "text-editor",
+            "utilities-terminal",
+        ),
+        strict=False,
+    ):
+        entry.update(name=name, icon=icon)
+    if programs is None:
+        return apps
+    return [entry | {"name": name} for entry, name in zip(apps, programs, strict=False)]
+
+
+def start_menus(app, look, scratch, *, user="Alex", portrait=None, programs=None):
+    """Real root menus, with installed icon artwork and a highlighted item; the Luna one can take a capture's
+    user, portrait and programs."""
     from conftest import load_script
     from reference import render_start_menu
     from render_report import MENU_SETTINGS
@@ -441,26 +468,17 @@ def start_menus(app, look, scratch):
     rows = []
     if look == "luna":
         import chicago95lunamenu
-        from luna_render import sample_apps
 
-        apps = sample_apps()
-        apps[0].update(icon="internet-web-browser", categories=["WebBrowser"])
-        apps[1].update(icon="internet-mail", categories=["Email"])
-        for entry, name, icon in zip(
-            apps[2:],
-            ("Documents", "Pictures", "Music", "Calculator", "Notepad", "Terminal"),
-            (
-                "folder-documents",
-                "folder-pictures",
-                "folder-music",
-                "accessories-calculator",
-                "text-editor",
-                "utilities-terminal",
-            ),
-            strict=False,
-        ):
-            entry.update(name=name, icon=icon)
-        menu = chicago95lunamenu.LunaMenu(apps, [], lambda _: None, startmenu.luna_icon, None, None, user_name="Alex")
+        menu = chicago95lunamenu.LunaMenu(
+            luna_start_menu_apps(programs),
+            [],
+            lambda _: None,
+            startmenu.luna_icon,
+            None,
+            None,
+            user_name=user,
+            user_picture=portrait,
+        )
         menu.adjustSize()
         rows.append(("Start menu · normal", None, qimage_to_pil(menu.grab().toImage())))
         for title in ("Internet", "My Documents", "All Programs"):

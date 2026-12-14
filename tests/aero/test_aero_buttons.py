@@ -14,6 +14,18 @@ spec = importlib.util.spec_from_file_location("make_aero_aurorae", REPO / "aero/
 generator = importlib.util.module_from_spec(spec)
 spec.loader.exec_module(generator)
 GLASS = (82, 139, 185, 255)
+# The 96-DPI recordings' restored tiles start at desktop x 758, 787 and 813 (SOURCES.md); the atlas cells DWM draws
+# start on Minimize's outline at 757 and on the seams at 786 and 813, so the first two tiles lack a cell's column 0.
+# Each entry: the cell's width, then the half-open range of its columns that the tile holds.
+RECORDED_CELLS = {"minimize": (29, 1, 29), "maximize": (27, 1, 27), "close": (49, 0, 49), "restore": (27, 0, 27)}
+
+
+def recorded_cell(kind, frame):
+    """All 25 rows of one frame of a recording, cut to the columns of its own cell."""
+    sheet = screenshot(f"win7-sp1-caption-{kind}-motion")
+    _, first, last = RECORDED_CELLS[kind]
+    x, y = frame % 10 * (sheet.width // 10), frame // 10 * 25
+    return sheet.crop((x, y, x + last - first, y + 25))
 
 
 def rendered(svg, size):
@@ -115,7 +127,7 @@ def test_large_caption_glyph_matches_144_dpi_guest(qt_app, kind, left, width):
 
 @pytest.mark.parametrize(
     ("kind", "width", "left", "dpi96_limit", "dpi144_limit"),
-    [("minimize", 30, 0, 14, 17), ("maximize", 27, 45, 19, 18), ("close", 50, 85, 14, 17), ("restore", 27, 0, 10, 5)],
+    [("minimize", 30, 0, 4, 17), ("maximize", 27, 45, 2, 18), ("close", 50, 85, 4, 17), ("restore", 27, 0, 3, 5)],
 )
 @pytest.mark.parametrize("large", [False, True], ids=["96dpi", "144dpi"])
 def test_complete_caption_face_against_guest(
@@ -132,20 +144,27 @@ def test_complete_caption_face_against_guest(
         name = "144dpi-restore" if restore else "144dpi-caption"
         top = 0
     else:
-        height, matte, limit = 20, (109, 146, 181), dpi96_limit
-        name = f"caption-{kind}-motion"
-        left, top = 0, 0 if restore else 2
+        width, first, last = RECORDED_CELLS[kind]
+        height, limit = 20, dpi96_limit
     if large and restore:
         expected, glass = face_region(caption_reference("aero"), "aero", "restore", 1)
         actual = caption_pixels(theme, kind, "restore", "aero", glass.resize(expected.size))
-    else:
-        reference = screenshot(f"win7-sp1-{name}")
-        expected = reference.crop((left, top, left + width, top + height - restore))
-        asset = theme / f"{kind}{'-large' if large else ''}.svg"
-        button = render(asset.read_bytes(), (width, height), "active-center")
+    elif large:
+        expected = screenshot(f"win7-sp1-{name}").crop((left, top, left + width, top + height))
+        button = render((theme / f"{kind}-large.svg").read_bytes(), (width, height), "active-center")
         glass = Image.new("RGBA", button.size, matte)
         glass.alpha_composite(button)
-        actual = glass.convert("RGB").crop((0, int(restore), width, height))
+        actual = glass.convert("RGB")
+    else:
+        # A restored face fills tile rows 2..21 over the glass of row 22; the screen edge clips a maximized one to
+        # rows 0..18 over the glass of row 19.
+        top, rows = (0, 19) if restore else (2, 20)
+        tile = recorded_cell(kind, 0)
+        expected = tile.crop((0, top, tile.width, top + rows))
+        glass = tile.crop((0, top + rows, tile.width, top + rows + 1)).resize(expected.size).convert("RGBA")
+        button = render((theme / f"{kind}.svg").read_bytes(), (width, height), "active-center")
+        glass.alpha_composite(button.crop((first, int(restore), last, height)))
+        actual = glass.convert("RGB")
     exact_original(expected, actual)
     difference = np.abs(np.asarray(actual, dtype=int) - np.asarray(expected, dtype=int))
     assert difference.mean() < limit
@@ -168,23 +187,21 @@ def test_maximize_sheen_matches_native_glass(qt_app, band):
 
 
 @pytest.mark.parametrize(
-    ("kind", "width", "ink_pixels"), [("minimize", 30, 56), ("maximize", 27, 108), ("restore", 27, 126)]
+    ("kind", "tile_width", "ink_pixels"), [("minimize", 30, 56), ("maximize", 27, 108), ("restore", 27, 126)]
 )
 @pytest.mark.parametrize(("state", "frame"), [("active", 0), ("hover", 55)])
-def test_96dpi_caption_glyph_matches_native_ink(qt_app, kind, width, ink_pixels, state, frame):
+def test_96dpi_caption_glyph_matches_native_ink(qt_app, kind, tile_width, ink_pixels, state, frame):
     import numpy as np
     from test_aero_imported_art import render
 
     restore = kind == "restore"
     reference = screenshot(f"win7-sp1-caption-{kind}-motion")
-    x, y = frame % 10 * width, frame // 10 * 25 + (0 if restore else 2)
-    native = np.asarray(reference.crop((x + 5, y + 2, x + width - 5, y + 16)))
+    x, y = frame % 10 * tile_width, frame // 10 * 25 + (0 if restore else 2)
+    native = np.asarray(reference.crop((x + 5, y + 2, x + tile_width - 5, y + 16)))
     asset = REPO / f"aero/aurorae/theme/{kind}.svg"
+    width, shift, _ = RECORDED_CELLS[kind]
     layer = np.asarray(render(asset.read_bytes(), (width, 20), state + "-center"))
-    # The restored cluster overlaps adjacent cells by one pixel, so its
-    # native filmstrip is one pixel ahead of the unjoined SVG's glyph.
-    shift = 0 if restore else 1
-    glyph = layer[2 + int(restore) : 16 + int(restore), 5 + shift : width - 5 + shift]
+    glyph = layer[2 + int(restore) : 16 + int(restore), 5 + shift : tile_width - 5 + shift]
 
     def ink(rgb):
         return np.all(rgb == (83, 86, 102), axis=2) | ((rgb.min(axis=2) > 210) & (np.ptp(rgb, axis=2) < 4))
@@ -193,6 +210,22 @@ def test_96dpi_caption_glyph_matches_native_ink(qt_app, kind, width, ink_pixels,
     assert mask.sum() == ink_pixels
     assert np.array_equal(mask, ink(glyph[..., :3]) & (glyph[..., 3] == 255))
     assert np.array_equal(native[mask], glyph[mask, :3])
+
+
+@pytest.mark.parametrize(
+    ("kind", "corner", "native_alpha"),
+    [("minimize", (1, 7), 189), ("minimize", (12, 11), 183), ("maximize", (3, 2), 150), ("restore", (3, 1), 150)],
+)
+def test_96dpi_glyph_outline_corner_keeps_the_native_share_of_its_pixel(qt_app, kind, corner, native_alpha):
+    # BUTTON<KIND>GLYPH96's alpha at the corner, which frame 0 of each recording shows blended over the face:
+    # Minimize's #535D71 on #517090, Maximize's #7A8391 on #B2C2D2, Restore's #7D8491 on #B8C5D2.
+    (width, height), _ = generator.GLYPH_SHAPES[kind]
+    gradient, shapes = generator.glyph_markup(kind, generator.stops.GLYPHS[kind]["normal"], optical=True)
+    size = f'width="{width}" height="{height}"'
+    svg = f'<svg xmlns="http://www.w3.org/2000/svg" {size}><defs>{gradient}</defs>{shapes}</svg>'
+    red, green, blue, alpha = rendered(svg, (width, height)).getpixel(corner)
+    assert max(abs(red - 83), abs(green - 86), abs(blue - 102)) <= 1
+    assert abs(alpha - native_alpha) <= 4
 
 
 @pytest.mark.parametrize(
@@ -273,18 +306,19 @@ def test_close_bevel_retains_glass_transparency_in_each_state(qt_app, large):
     from test_caption_states_reference import caption_reference, face_region
 
     asset = REPO / "aero/aurorae/theme" / ("close-large.svg" if large else "close.svg")
-    width, height = (75, 30) if large else (50, 20)
+    width, height = (75, 30) if large else (49, 20)
     for state in generator.AURORAE_STATES:
         button = render(asset.read_bytes(), (width, height), state + "-center")
-        left = button.getpixel((0, height - 1))
+        # BUTTONACTIVECLOSE's lower rim runs to the seam with Maximize (alpha 169) and its outer end is rounded.
+        corner = button.getpixel((0 if large else width - 1, height - 1))
         lower_rim = button.getpixel((width // 2, height - 1))
         if large and state == "deactivated":
-            assert left == lower_rim
+            assert corner == lower_rim
         elif large and state == "active":
             # The square join has a translucent lower highlight in the VM mattes.
-            assert 188 <= left[3] <= 192
+            assert 188 <= corner[3] <= 192
         else:
-            assert left[3] == 0
+            assert corner[3] == 0
         top = button.getpixel((width // 2, 0))
         assert min(top[:3]) >= 248
         if state in ("active", "hover", "pressed"):
@@ -305,8 +339,9 @@ def test_close_bevel_retains_glass_transparency_in_each_state(qt_app, large):
 @pytest.mark.parametrize(
     ("kind", "width", "large", "outer_radius"),
     [
-        ("minimize", 30, False, 5.5),
-        ("close", 50, False, 5.5),
+        # The atlas cells turn their outline about a centre five columns in, on row 15 of 20.
+        ("minimize", 29, False, 5),
+        ("close", 49, False, 5),
         ("minimize", 30, True, 7.85 / 1.5),
         ("close", 50, True, 4.5 / 1.5),
     ],
@@ -324,7 +359,7 @@ def test_caption_lower_corner_keeps_its_circular_rim_when_enlarged(qt_app, kind,
     # either side of the boundary for the renderer's antialiasing.
     y, x = np.indices((side, side))
     distance = np.hypot((x + 0.5) / scale - outer_radius, (y + 0.5) / scale)
-    if large and kind == "close":
+    if kind == "close":
         alpha = alpha[:, ::-1]
     corner = alpha[-side:, :side]
     assert np.all(corner[distance < outer_radius - 1 / scale] > 40)

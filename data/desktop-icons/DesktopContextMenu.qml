@@ -28,8 +28,8 @@ Controls.Menu {
     readonly property bool luna: look === "luna"
     readonly property bool nt: look === "2000" || look === "2001"
     readonly property bool etched: win9x || nt
-    // XP casts a soft shadow four pixels past the right and bottom edges of its menus.
-    readonly property bool castsShadow: look === "2001" || luna
+    // XP and 7 cast a soft shadow four pixels past the right and bottom edges of their menus.
+    readonly property bool castsShadow: look === "2001" || luna || aero
     // Classic captures use 120 DPI. Aero's menu uses 96 DPI.
     readonly property real unit: aero ? 1 : 0.8
     readonly property real highlightHeight: aero ? 22 : Screen.devicePixelRatio === 1 && !nt && !luna ? 17 : (nt || luna ? 21 : 20) * unit
@@ -257,6 +257,7 @@ Controls.Menu {
         MenuShadow {
             visible: desktopMenu.castsShadow
             unit: desktopMenu.unit
+            trueColour: desktopMenu.aero
         }
     }
 

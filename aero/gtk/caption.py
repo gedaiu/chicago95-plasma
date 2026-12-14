@@ -23,9 +23,19 @@ from make_aero_aurorae import (  # noqa: E402
 
 FACE_HEIGHT = palette.BUTTON_HEIGHT
 CAPTION_HEIGHT = 28
-GTK4_CAPTION_TOP = 0
 NATIVE_CAPTION_DPI = 144
-MAXIMIZED_CAPTION_TOP = css_pixels(-1, NATIVE_CAPTION_DPI)
+
+
+def gtk4_caption_top(dpi):
+    """Where a GTK 4 face starts in its button: below the header's outer line, which the 144-DPI frame holds."""
+    return 0 if dpi == NATIVE_CAPTION_DPI else css_pixels(1, dpi)
+
+
+def maximized_caption_top(dpi):
+    """The screen edge clips the top device row of a maximized face."""
+    return css_pixels(-1, dpi)
+
+
 # GtkWindowControls gives Maximize's 40 device pixels a whole 27 logical ones, 40.5: its centred face and
 # Minimize before it move up to Close to keep the native 45/40-pixel pitch.
 GTK4_144_DPI_OFFSETS = {
@@ -220,15 +230,11 @@ def device_frame_css(directory):
     ) + rule(f"{frame}:backdrop", background_image=images("inactive"))
 
 
-def caption_widths(gtk4, dpi):
-    widths = dict(palette.BUTTON_WIDTHS)
+def caption_widths(dpi):
+    if dpi != NATIVE_CAPTION_DPI:
+        return {**palette.BUTTON_WIDTHS, "restore": palette.BUTTON_WIDTHS["maximize"]}
     native_maximize = css_pixels(40, NATIVE_CAPTION_DPI)
-    widths["restore"] = native_maximize if gtk4 or dpi == NATIVE_CAPTION_DPI else widths["maximize"]
-    if dpi == NATIVE_CAPTION_DPI:
-        widths["maximize"] = native_maximize
-    elif gtk4:
-        widths["maximize"] -= 1
-    return widths
+    return {**palette.LARGE_BUTTON_WIDTHS, "maximize": native_maximize, "restore": native_maximize}
 
 
 def write_face(directory, kind, state, width, artwork, *, density=1, suffix=""):
@@ -289,7 +295,7 @@ def inactive_group_face(kind, width):
         kind,
         stops.GLYPHS[kind]["normal"],
         "face",
-        (width - palette.BUTTON_WIDTHS["maximize" if kind == "restore" else kind]) / 2,
+        (width - palette.LARGE_BUTTON_WIDTHS["maximize" if kind == "restore" else kind]) / 2,
     )
     return f'<defs>{glyph_definitions}</defs><g transform="scale({1 / scale:.8f})">{"".join(lines)}</g>{glyph}'
 
@@ -302,7 +308,7 @@ def uses_native_face(gtk4, dpi, kind, state):
 
 def write_caption_faces(directory, gtk4=False, dpi=96):
     directory.mkdir(parents=True, exist_ok=True)
-    widths = caption_widths(gtk4, dpi)
+    widths = caption_widths(dpi)
     for kind in BUTTON_FACES:
         width = widths[kind]
         # The 144-DPI glyphs and outlines already describe the device grid.
@@ -443,17 +449,17 @@ headerbar button.titlebutton:active, headerbar button.titlebutton:disabled {
     rules.append(f"""
 window.maximized:not(.nautilus-window) headerbar windowcontrols button,
 window.maximized:not(.nautilus-window) headerbar button.titlebutton {{
-  background-position: center {MAXIMIZED_CAPTION_TOP:.6f}px;
+  background-position: center {maximized_caption_top(dpi):.6f}px;
 }}
 """)
     if gtk4:
         rules.append(f"""
 window.maximized:not(.nautilus-window) headerbar windowcontrols button.maximize,
 window.maximized:not(.nautilus-window) headerbar button.titlebutton.maximize {{
-  background-position: right {MAXIMIZED_CAPTION_TOP:.6f}px;
+  background-position: right {maximized_caption_top(dpi):.6f}px;
 }}
 """)
-    widths = caption_widths(gtk4, dpi)
+    widths = caption_widths(dpi)
     for kind in BUTTON_FACES:
         button = "maximize" if kind == "restore" else kind
         prefix = "window.maximized " if kind == "restore" else ""
@@ -524,7 +530,9 @@ window.maximized:not(.nautilus-window) headerbar button.titlebutton.maximize {{
         )
     )
     if gtk4:
-        rules.append(rule(f"{header} windowcontrols button", background_position=f"center {GTK4_CAPTION_TOP}px"))
+        rules.append(
+            rule(f"{header} windowcontrols button", background_position=f"center {gtk4_caption_top(dpi):.6g}px")
+        )
         if device_frame:
             # The header ends where the client does. Close ends BUTTON_RIGHT_INSET inside the frame's painted
             # edge, and the faces start below its outer line.

@@ -1055,7 +1055,7 @@ class ShutDownDialog(chicago95ui.ClassicDialog):
             x = button_x + index * button_pitch
             button.setGeometry(x if index == 0 else x - 1, button_y, button_width + (index != 0), button_height)
             # These beveled frames keep one physical pixel per rule when idle, too.
-            button.paint_idle_frame = (self.style == "1995" and not large_fonts) or (win98_large and index != 0)
+            button.paint_idle_frame = not large_fonts or (win98_large and index != 0)
             if native_font:
                 offset = -2 if win98_large or self.style == "1995" and large_fonts and index == 2 else -1
                 if self.style == "1998" and not large_fonts and index == 0:
@@ -1386,13 +1386,32 @@ class AeroShutdownComboFace(QWidget):
         self.setGeometry(combo.rect())
         combo.currentIndexChanged.connect(self.update)
 
+    # The dialog buttons' 73-pixel art: its four-pixel ends keep their corners, the vertical shading between stretches.
+    ART_WIDTH, END = 73, 4
+
+    def paint_face(self, painter, face):
+        width, height = self.width(), self.height()
+        stretch = (width - 2 * self.END) / (self.ART_WIDTH - 2 * self.END)
+        slices = (
+            (QRectF(0, 0, self.END, height), QRectF(0, 0, self.ART_WIDTH, height)),
+            (QRectF(width - self.END, 0, self.END, height), QRectF(width - self.ART_WIDTH, 0, self.ART_WIDTH, height)),
+            (
+                QRectF(self.END, 0, width - 2 * self.END, height),
+                QRectF(self.END * (1 - stretch), 0, self.ART_WIDTH * stretch, height),
+            ),
+        )
+        for clip, target in slices:
+            painter.save()
+            painter.setClipRect(clip)
+            self.artwork.render(painter, face, target)
+            painter.restore()
+
     def paintEvent(self, _event):
         option = QStyleOptionComboBox()
         self.combo.initStyleOption(option)
         painter = QStylePainter(self, self.combo)
-        option.subControls &= ~QStyle.SC_ComboBoxArrow
-        option.state &= ~QStyle.State_HasFocus
-        painter.drawComplexControl(QStyle.CC_ComboBox, option)
+        held = option.state & QStyle.State_Sunken or self.combo.view().isVisible()
+        self.paint_face(painter, "pressed" if held else "hover" if option.state & QStyle.State_MouseOver else "normal")
 
         label = QStyle.visualRect(option.direction, self.rect(), self.rect().adjusted(3, 3, -20, -3))
         painter.setPen(option.palette.buttonText().color())

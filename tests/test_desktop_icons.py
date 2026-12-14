@@ -40,6 +40,16 @@ def test_desktop_script_asks_folder_view_for_32px_icons_with_narrow_two_line_lab
     )
 
 
+def test_aero_desktop_asks_folder_view_for_its_48px_size_and_every_other_look_for_32px():
+    # themes/win7/desktop.png: the guest's Recycle Bin picture is 48 pixels, Windows 7's Medium icons.
+    assert [chicago95appliers.folder_view_icon_size(style) for style in ("1995", "2001", "luna", "aero")] == [
+        1,
+        1,
+        1,
+        2,
+    ]
+
+
 def test_desktop_script_parses_as_javascript(qt_app):
     from PySide6.QtQml import QJSEngine, QJSValue
 
@@ -237,3 +247,32 @@ def test_folder_view_patch_installs_the_aero_selection_and_gutter_art_the_deskto
     drawn = set(re.findall(r'"(aero-menu-[a-z]+\.svg)"', menu))
     installed = set(re.findall(r'"(aero-menu-[a-z]+\.svg)"', inspect.getsource(chicago95appliers)))
     assert (drawn, installed) == ({"aero-menu-selection.svg", "aero-menu-gutter.svg"},) * 2
+
+
+@pytest.mark.parametrize("column", (28, 29, 30), ids=["gutter", "gutter-line", "gutter-highlight"])
+def test_aero_menu_selection_is_glass_that_shows_the_native_gutter_through(qt_app, column):
+    from PIL import Image
+    from PySide6.QtCore import QRectF
+    from PySide6.QtGui import QColor, QImage, QPainter
+    from PySide6.QtSvg import QSvgRenderer
+
+    with Image.open(REPO / "tests/references/themes/win7/desktop/context-menu.png") as reference:
+        native = reference.convert("RGB")
+
+    def focused_over(backdrop):
+        canvas = QImage(12, 22, QImage.Format.Format_RGB32)
+        canvas.fill(QColor(*backdrop))
+        painter = QPainter(canvas)
+        QSvgRenderer(str(REPO / "aero/plasma-style/menu-selection.svg")).render(painter, QRectF(0, 0, 12, 22))
+        painter.end()
+        return [canvas.pixelColor(6, row).getRgb()[:3] for row in range(22)]
+
+    def gutter_minus_face(gutter, face):
+        return [tuple(a - b for a, b in zip(*pixels, strict=True)) for pixels in zip(gutter, face, strict=True)]
+
+    # Row 150 is an idle command, rows 159 to 180 the focused one. Column 150 is the plain menu face.
+    drawn = gutter_minus_face(focused_over(native.getpixel((column, 150))), focused_over(native.getpixel((150, 150))))
+    rows = range(159, 181)
+    assert drawn == gutter_minus_face(
+        [native.getpixel((column, row)) for row in rows], [native.getpixel((150, row)) for row in rows]
+    )

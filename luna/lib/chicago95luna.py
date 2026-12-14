@@ -64,13 +64,13 @@ BUTTON_GRADIENT = [
     "#F4F4F0", "#F3F3EF", "#F3F3EE", "#F2F2ED", "#F1F1ED", "#F1F1EC", "#F0F0EB", "#F0F0EA",
 ]  # fmt: skip
 BUTTON_BOTTOM_ROWS = ["#ECEBE6", "#E2DFD6", "#D6D0C5"]
-BUTTON_HALO = {"top": "#E1DDCA", "left": "#E1DDCA", "right": "#F0EEE0", "bottom": "#F8F7F0"}
+BUTTON_HALO = {"top": "#E0DCC9", "left": "#E1DDCA", "right": "#F0EEE0", "bottom": "#F8F7F0"}
 DEFAULT_RING_TOP = ["#CEE7FF", "#BCD4F6"]
 DEFAULT_RING_BOTTOM = ["#89ADE4", "#6982EE"]
 DEFAULT_RING_SIDES = ("#BAD2F5", "#89ADE4")
 HOVER_RING_LIGHT = ["#FFF0CF", "#FDD889"]
 HOVER_RING_DARK = ["#F8B330", "#E59700"]
-BUTTON_RADIUS = 3
+BUTTON_RADIUS = 2.5
 
 FIELD_BORDER = "#7F9DB9"
 FIELD_BORDER_DISABLED = "#C9C7BA"
@@ -79,6 +79,11 @@ FIELD_DISABLED_RING = "#F5F4EA"
 PLATE_120_WIDTH = 19
 DROP_BUTTON_GRADIENT = ("#C9D8FC", "#B7C9F3")
 DROP_BUTTON_HOVER_GRADIENT = ("#E1EAFE", "#CBDAFA")
+# xpdisplayprop-1x.png, the drop button on x=354..368 y=322..338: the face's corners at 355,323 367,323 355,337 and
+# 367,337; the edge is the face under a faint line, dark on the top and left and grey on the right and bottom.
+DROP_PLATE_CORNERS = ("#E1EAFE", "#BCCEFA", "#B7CBF9", "#AEC8F7")
+DROP_PLATE_LIT_EDGE = (27, 111, 235, 24)
+DROP_PLATE_SHADED_EDGE = (190, 130, 130, 15)
 DROP_BUTTON_HOVER_BORDER = "#FFC73C"
 DROP_ARROW = "#4D6185"
 DROP_ARROW_DISABLED = "#ACA899"
@@ -182,7 +187,7 @@ DISABLED_TEXT = "#A1A192"
 BUTTON_SHADOW = "#ACA899"
 
 ARROWS = {
-    "combo": ["###...###", ".###.###.", "..#####..", "...###...", "....#...."],
+    "combo": [".#.....#.", "###...###", ".###.###.", "..#####..", "...###...", "....#...."],
     "down": ["###.###", ".#####.", "..###..", "...#..."],
     "up": ["...#...", "..###..", ".#####.", "###.###"],
 }
@@ -1031,7 +1036,52 @@ def blue_button_rows(height, pressed):
     return colours[::-1] if pressed else colours
 
 
+@lru_cache(maxsize=32)
+def corner_lit_patch(width, height, inset, corners):
+    """A face that blends between its four corner colours (top left, top right, bottom left, bottom right), which
+    lie inset pixels inside the patch: the margin repeats the face's outer pixels."""
+    patch = QImage(width, height, QImage.Format_ARGB32_Premultiplied)
+    lower = QImage(patch.size(), QImage.Format_ARGB32_Premultiplied)
+    for image, (left, right) in ((patch, corners[:2]), (lower, corners[2:])):
+        across = QLinearGradient(inset + 0.5, 0, width - inset - 0.5, 0)
+        across.setStops([(0, QColor(left)), (1, QColor(right))])
+        painter = QPainter(image)
+        painter.fillRect(image.rect(), across)
+        painter.end()
+    down = QLinearGradient(0, inset + 0.5, 0, height - inset - 0.5)
+    down.setStops([(0, QColor(0, 0, 0, 0)), (1, QColor(0, 0, 0, 255))])
+    painter = QPainter(lower)
+    painter.setCompositionMode(QPainter.CompositionMode_DestinationIn)
+    painter.fillRect(lower.rect(), down)
+    painter.end()
+    painter = QPainter(patch)
+    painter.drawImage(0, 0, lower)
+    painter.end()
+    return patch
+
+
+def paint_drop_plate(painter, rect):
+    """XP's resting drop button: a face lit from its top left corner, a darker line along the lit sides and a
+    greyer one along the others, each corner pixel half given to the field."""
+    scale = painter.device().devicePixelRatioF()
+    patch = corner_lit_patch(
+        round(rect.width() * scale), round(rect.height() * scale), round(scale), DROP_PLATE_CORNERS
+    )
+    painter.save()
+    painter.setRenderHint(QPainter.Antialiasing)
+    painter.setClipPath(rounded_path(rect, 1.5, 0), Qt.IntersectClip)
+    painter.drawImage(rect, patch)
+    for edge in (rect.adjusted(0, 0, 0, 1 - rect.height()), rect.adjusted(0, 1, 1 - rect.width(), 0)):
+        painter.fillRect(edge, QColor(*DROP_PLATE_LIT_EDGE))
+    for edge in (rect.adjusted(rect.width() - 1, 1, 0, 0), rect.adjusted(1, rect.height() - 1, -1, 0)):
+        painter.fillRect(edge, QColor(*DROP_PLATE_SHADED_EDGE))
+    painter.restore()
+
+
 def paint_blue_button(painter, rect, pressed=False, hovered=False):
+    if not pressed and not hovered:
+        paint_drop_plate(painter, rect)
+        return
     rows = (
         blend_rows(*DROP_BUTTON_HOVER_GRADIENT, rect.height()) if hovered else blue_button_rows(rect.height(), pressed)
     )
@@ -1128,7 +1178,8 @@ def paint_combo_box(painter, option):
     paint_field_background(painter, option)
     button = drop_column(option.rect).adjusted(1, 1, -1, -1)
     drop_button_painter(option, QStyle.SC_ComboBoxArrow)(painter, button)
-    paint_centred_pixels(painter, button, ARROWS["combo"], arrow_colour(option))
+    # XP sets the chevron's spare row above it: six rows down a 17-row button.
+    paint_centred_pixels(painter, button.adjusted(0, 1, 0, 0), ARROWS["combo"], arrow_colour(option))
     painter.restore()
 
 

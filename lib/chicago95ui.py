@@ -3959,6 +3959,16 @@ def paint_bevel_rings(painter, rect, rings):
         painter.fillRect(left + w - 1 - depth, top + depth, 1, h - 2 * depth, bottom_right)
 
 
+def gdi_blend_row(start, end, width):
+    """One row of GDI's horizontal GradientFill: each channel steps from start towards end and is truncated,
+    so the end colour itself comes first on the column after the row."""
+    row = QImage(width, 1, QImage.Format_RGB32)
+    channels = list(zip(start.getRgb()[:3], end.getRgb()[:3], strict=True))
+    for column in range(width):
+        row.setPixelColor(column, 0, QColor(*(first + (last - first) * column // width for first, last in channels)))
+    return row
+
+
 class ClassicDialog(QDialog):
     """A dialog that draws its own frame and title bar, as the originals' dialogs look and the window
     decoration can't: a 3px raised frame (light and dark, white and shadow, face), an 18px title with
@@ -4034,17 +4044,24 @@ class ClassicDialog(QDialog):
         gradient_start, gradient_end = title.left(), close.left() - 2
         if self.help_button and self.style in NT_CLASSIC_FONT_FAMILIES:
             gradient_end = help_face.left() - 2
-            if self.style == "2001":
+            if self.style == "2001" and large:
                 # Match XP's blend across the face behind the caption buttons.
                 gradient_start += 1.5
                 gradient_end += 3.25
-        gradient = QLinearGradient(gradient_start, 0, gradient_end, 0)
         state = (
             "active" if self.isActiveWindow() else "inactive"
         )  # only the active window's title is in the active colours
-        gradient.setColorAt(0, scheme[f"title_{state}"])
-        gradient.setColorAt(1, scheme[f"title_{state}_blend"])
-        painter.fillRect(title, gradient)
+        blend = scheme[f"title_{state}"], scheme[f"title_{state}_blend"]
+        if self.help_button and self.style == "2001" and not large:
+            # XP's GradientFill runs up to the help button and holds its end colour behind the buttons.
+            painter.fillRect(title, blend[1])
+            blended = QRect(title.left(), title.top(), help_face.left() - title.left(), title.height())
+            painter.drawImage(blended, gdi_blend_row(*blend, blended.width()))
+        else:
+            gradient = QLinearGradient(gradient_start, 0, gradient_end, 0)
+            gradient.setColorAt(0, blend[0])
+            gradient.setColorAt(1, blend[1])
+            painter.fillRect(title, gradient)
         caption_font = self.caption_font()
         if large:
             caption_font = device_grid_font(caption_font, scale)

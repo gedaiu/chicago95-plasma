@@ -142,6 +142,86 @@ def test_nt_classic_run_matches_guest(qt_app, tmp_path, monkeypatch, style, gues
             assert image.getpixel((x, y)) == native.getpixel((x, y)), (x, y)
 
 
+@pytest.mark.parametrize(("style", "guest"), [("2000", "win2000-pro"), ("2001", "xp-sp3-classic")])
+def test_nt_classic_run_insertion_caret_starts_at_column_63_like_the_guest(qt_app, tmp_path, monkeypatch, style, guest):
+    import chicago95ui
+    from aurorae_model import build_theme
+    from conftest import load_script
+    from reference import LOOK_2000_KDEGLOBALS, installed_look
+
+    monkeypatch.setattr(chicago95ui, "DECORATION", build_theme(tmp_path, style))
+    with installed_look(qt_app, f"[StartMenu]\nstyle={style}\n[Look]\nbevel=2000\n", LOOK_2000_KDEGLOBALS):
+        dialog = load_script("chicago95-run").RunDialog({"style": style, "widgetStyle": "classic"}, [], [], [])
+        dialog.show()
+        dialog.activateWindow()
+        qt_app.processEvents()
+        image = qimage_to_pil(dialog.grab().toImage())
+        dialog.close()
+    # The white of the empty field between its bevel and the history button, with the caret in it.
+    field = (59, 84, 90, 100)
+    assert image.crop(field).tobytes() == screenshot(guest + "-run").crop(field).tobytes()
+
+
+def test_luna_run_insertion_caret_stands_on_column_63_and_rows_92_to_104_like_the_guest(qt_app):
+    from conftest import load_script
+    from showcase import themed
+
+    flash_time = qt_app.cursorFlashTime()
+    # A caret that never blinks is in every grab, whatever blink phase earlier tests left behind.
+    qt_app.setCursorFlashTime(0)
+    with themed(qt_app, "luna"):
+        dialog = load_script("chicago95-run").RunDialog({"style": "luna", "osName": "Windows"}, [], [], history=[])
+        dialog.show()
+        dialog.activateWindow()
+        dialog.field.lineEdit().setFocus()
+        qt_app.processEvents()
+        image = qimage_to_pil(dialog.grab().toImage())
+        dialog.close()
+    qt_app.setCursorFlashTime(flash_time)
+    # Our dialog is the guest's client area, which starts at 3,29 of the capture: the white of the empty field
+    # between its border and the drop button, with the caret in it.
+    field = (59, 91, 93, 108)
+    ours = tuple(edge - offset for edge, offset in zip(field, (3, 29, 3, 29), strict=True))
+    assert image.crop(ours).tobytes() == screenshot("themes/winxp/run").crop(field).tobytes()
+
+
+def test_gdi_blend_truncates_each_channel_of_0a246a_to_a6caf0_over_305_columns():
+    import chicago95ui
+    from PySide6.QtGui import QColor
+
+    row = chicago95ui.gdi_blend_row(QColor("#0a246a"), QColor("#a6caf0"), 305)
+
+    # Columns 3 to 6 and 307 of the XP Classic guest's Run caption.
+    assert [row.pixelColor(column, 0).name() for column in (0, 1, 2, 3, 304)] == [
+        "#0a246a",
+        "#0a246a",
+        "#0b256a",
+        "#0b256b",
+        "#a5c9ef",
+    ]
+
+
+def test_xp_classic_run_caption_blends_from_column_3_to_the_help_button_at_column_308_like_the_guest(
+    qt_app, tmp_path, monkeypatch
+):
+    import chicago95ui
+    from aurorae_model import build_theme
+    from conftest import load_script
+    from reference import LOOK_2000_KDEGLOBALS, installed_look
+
+    monkeypatch.setattr(chicago95ui, "DECORATION", build_theme(tmp_path, "2001"))
+    with installed_look(qt_app, "[StartMenu]\nstyle=2001\n[Look]\nbevel=2000\n", LOOK_2000_KDEGLOBALS):
+        dialog = load_script("chicago95-run").RunDialog({"style": "2001", "widgetStyle": "classic"}, [], [], [])
+        dialog.show()
+        dialog.activateWindow()
+        qt_app.processEvents()
+        image = qimage_to_pil(dialog.grab().toImage())
+        dialog.close()
+    # The title's first row, above the caption and its buttons.
+    blend = (3, 3, 344, 4)
+    assert image.crop(blend).tobytes() == screenshot("xp-sp3-classic-run").crop(blend).tobytes()
+
+
 def test_classic_run_hourglass_matches_96_and_120_dpi_guests(ours):
     icon = ours.crop((14, 40, 46, 72))
     for guest in ("win95-osr2-run", "win98-se-run"):
