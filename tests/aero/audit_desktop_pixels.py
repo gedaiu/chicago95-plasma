@@ -296,3 +296,64 @@ def test_login_password_fill_matches_the_vm(native_login_view, tmp_path):
     expected, actual = native_login_view
     empty_field = (390, 414, 503, 430)
     compare(expected.crop(empty_field), actual.crop(empty_field), tmp_path / "password-comparison.png")
+
+
+def test_empty_glass_at_columns_535_through_542_over_the_windows_7_blue_desktop(qt_app, tmp_path):
+    from test_aero_buttons import rendered
+    from test_aero_taskbar import THEME, generator
+
+    wallpaper = Image.new("RGBA", (8, 40), REFERENCE_DESKTOP)
+    panel = rendered((THEME / "translucent/widgets/panel-background.svg").read_text(), (28, 40))
+    wallpaper.alpha_composite(panel.crop((0, 0, 8, 40)))
+    reflection = rendered(generator.reflection_svg(), (1024, 768))
+    wallpaper.alpha_composite(reflection.crop((535, 728, 543, 768)))
+    edge = rendered((THEME / "widgets/baredge.svg").read_text(), (1024, 2))
+    wallpaper.alpha_composite(edge.crop((535, 0, 543, 2)))
+    compare(screenshot("themes/win7/taskbar-band"), wallpaper, tmp_path / "empty-glass.png")
+
+
+def test_menu_selection_over_the_plain_face_matches_the_22_native_rows(qt_app, tmp_path):
+    from PySide6.QtGui import QColor, QImage, QPainter
+    from PySide6.QtSvg import QSvgRenderer
+    from reference import qimage_to_pil
+
+    face = QImage(12, 22, QImage.Format_RGB32)
+    face.fill(QColor("#f0f0f0"))
+    with QPainter(face) as painter:
+        QSvgRenderer(str(REPO / "aero/plasma-style/menu-selection.svg")).render(painter)
+    band = qimage_to_pil(face).crop((6, 0, 7, 22))
+    compare(screenshot("themes/win7/desktop/hover-band"), band, tmp_path / "selection-over-face.png")
+
+
+def test_windows_7_cover_wallpaper_right_of_the_recycle_bin_matches_the_top_220_rows(qt_app, tmp_path):
+    from PySide6.QtCore import QUrl
+    from PySide6.QtQuick import QQuickView
+    from PySide6.QtTest import QSignalSpy
+    from reference import qimage_to_pil
+
+    wallpaper = REPO / "data/wallpapers/Windows7.jpg"
+    scene = tmp_path / "wallpaper.qml"
+    scene.write_text(f"""import QtQuick
+import org.kde.plasma.wallpapers.image as Wallpaper
+Wallpaper.TransientImage {{
+    width: 1024
+    height: 768
+    fillMode: Image.PreserveAspectCrop
+    source: "{wallpaper.as_uri()}"
+    readonly property bool ready: status === Image.Ready
+}}
+""")
+    view = QQuickView()
+    view.setSource(QUrl.fromLocalFile(str(scene)))
+    assert not view.errors(), view.errors()
+    view.show()
+    try:
+        item = view.rootObject()
+        ready = QSignalSpy(item.readyChanged)
+        assert item.property("ready") or ready.wait(5000)
+        area = (80, 0, 1024, 220)
+        native = screenshot("themes/win7/desktop").crop(area)
+        actual = qimage_to_pil(view.grabWindow()).crop(area)
+        compare(native, actual, tmp_path / "wallpaper-cover.png")
+    finally:
+        view.close()

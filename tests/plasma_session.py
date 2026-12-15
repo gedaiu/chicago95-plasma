@@ -328,6 +328,16 @@ def desktop_file(folder, name, title, icon, extra=""):
     return path
 
 
+def launcher_urls(applications, launchers):
+    def url(index, launcher):
+        if launcher.endswith(".desktop"):
+            app_id = launcher.removesuffix(".desktop")
+            return desktop_file(applications, app_id, app_id, app_id).as_uri()
+        return desktop_file(applications, f"c95-launcher-{index}", f"Launcher {index}", launcher).as_uri()
+
+    return [url(index, launcher) for index, launcher in enumerate(launchers)]
+
+
 def link_children(source, target, copy=(), *, exclude=()):
     """target as a folder of links to source's entries (the named ones copied): Setup can write into
     target without reaching the user's files."""
@@ -348,7 +358,14 @@ def link_user_assets(home, *, include_aero_vectors=True):
     """Provide private copies of the icon themes Setup writes and link its read-only inputs."""
     real = Path.home()
     link_children(real / ".local/share/fonts", home / ".local/share/fonts", copy=("Chicago95",))
-    editable = ("Chicago95-Toolbar", "Windows-7", "Windows-7-SVG", "Windows-XP", "Windows-XP-Originals")
+    editable = (
+        "Chicago95-Toolbar",
+        "Windows-7",
+        "Windows-7-SVG",
+        "Windows-7-Aero-Cursors_Default",
+        "Windows-XP",
+        "Windows-XP-Originals",
+    )
     # Only an Aero installation reads the prebuilt Windows 7 vector pack.
     # Copying it into every classic home and reset snapshot costs nearly a
     # gigabyte per session on a host with the complete pack installed.
@@ -514,7 +531,7 @@ def install(
     value) pairs for the taskbar widget's settings; taskbar_style the taskbar Setup installs whatever the look
     (classic, luna or aero); settings (key, value) pairs Setup applies with its animations step too; components
     further Setup components to install (such as desktop); launchers supplies either a count of test icons or
-    the themed icon names for Quick Launch;
+    the themed icon names or desktop entry names for Quick Launch;
     screen (width, height) replaces the look's own size, 640x480 or SCREENS'. setup_scale supplies the
     display scale to Setup. font_smoothing overrides text smoothing for the installed theme."""
     work = Path(work)
@@ -553,10 +570,7 @@ def install(
     if launchers is None:
         launchers = CONTENT["luna" if look == "aero" else look]["launchers"]
     icons = [TEST_ICON] * launchers if isinstance(launchers, int) else launchers
-    launcher_files = [
-        desktop_file(applications, f"c95-launcher-{index}", f"Launcher {index}", icon).as_uri()
-        for index, icon in enumerate(icons)
-    ]
+    launcher_files = launcher_urls(applications, icons)
     (work / "setup.sh").write_text(
         SETUP.format(
             look=look,

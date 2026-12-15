@@ -158,3 +158,21 @@ def test_clock_date_format_spells_the_year_in_full_as_windows_7_does(qt_app):
         "dd.MM.yyyy",
         "yyyy-MM-dd",
     ]
+
+
+@pytest.mark.parametrize("component", ("QuickLaunchButton", "TaskButton"))
+def test_explorer_at_32_pixels_has_white_paper_at_columns_158_to_161(
+    qt_app, qml_root, installed, bar, tmp_path, component
+):
+    from PySide6.QtCore import QStandardPaths
+
+    asset = "icons/Windows-7-SVG/apps/32/system-file-manager.svg"
+    if not QStandardPaths.locate(QStandardPaths.GenericDataLocation, asset):
+        pytest.skip("requires the installed Aero 32-pixel Explorer vector")
+    ours = render_part(qt_app, qml_root, installed, bar, tmp_path, component, 60, {"fileManager": True})
+    native = screenshot("win7screenres").crop((158, BAR_TOP + 12, 162, BAR_TOP + 13))
+    assert (
+        list(ours.crop((37, 12, 41, 13)).get_flattened_data())
+        == list(native.get_flattened_data())
+        == [(255, 255, 255)] * 4
+    )

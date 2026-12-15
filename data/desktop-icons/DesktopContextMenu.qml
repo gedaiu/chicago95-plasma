@@ -25,6 +25,7 @@ Controls.Menu {
     readonly property bool bitmapText: win9x || menuStrike !== ""
     font.family: aero ? "Segoe UI" : menuStrike || nativeFont || (nt || luna ? "Tahoma" : "MS W98 UI")
     readonly property bool aero: look === "aero"
+    readonly property bool aero96: aero && windowScale === 1
     readonly property bool luna: look === "luna"
     readonly property bool nt: look === "2000" || look === "2001"
     readonly property bool etched: win9x || nt
@@ -290,19 +291,25 @@ Controls.Menu {
             contentItem: Item {
                 Kirigami.Icon {
                     visible: desktopMenu.aero && !!desktopMenu.icons[item.command]
-                    source: desktopMenu.icons[item.command] ?? ""
-                    x: 3
+                    readonly property string themedIcon: desktopMenu.icons[item.command] ?? ""
+                    readonly property bool gadgets: desktopMenu.aero96 && item.command === "gadgets"
+                    source: gadgets ? "desktop-gadgets" : themedIcon
+                    Binding on fallback {
+                        when: gadgets
+                        value: themedIcon
+                    }
+                    x: desktopMenu.aero96 ? 3 - item.leftPadding : 3
                     width: 16
                     height: 16
                     anchors.verticalCenter: parent.verticalCenter
                 }
                 Text {
                     visible: !desktopMenu.bitmapText
-                    x: (desktopMenu.aero ? 34 : 24) * desktopMenu.unit - desktopMenu.padding - item.leftPadding
+                    x: (desktopMenu.aero96 ? 35 : desktopMenu.aero ? 34 : 24) * desktopMenu.unit - desktopMenu.padding - item.leftPadding
                     anchors.verticalCenter: parent.verticalCenter
                     anchors.verticalCenterOffset: desktopMenu.aero ? -1 : 0
                     text: item.text
-                    color: !item.enabled ? "#808080" : item.highlighted && !desktopMenu.aero ? "#ffffff" : "#000000"
+                    color: !item.enabled ? desktopMenu.aero96 ? "#6d6d6d" : "#808080" : item.highlighted && !desktopMenu.aero ? "#ffffff" : "#000000"
                     font.family: desktopMenu.font.family
                     font.pixelSize: desktopMenu.aero ? 12 : 11
                 }

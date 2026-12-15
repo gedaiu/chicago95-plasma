@@ -1936,7 +1936,7 @@ def desktop_scenes(installed, visual_output):
             result = show(session, windows=[], scale=scale)
         else:
             title = "Screen Resolution" if look == "aero" else "Untitled - Notepad"
-            icon = "preferences-desktop-display" if look == "aero" else "accessories-text-editor"
+            icon = "preferences-system" if look == "aero" else "accessories-text-editor"
             bounds = (100, 60, min(699, width - 2), min(540, height - 85))
             result = show(
                 session,
@@ -3899,8 +3899,7 @@ def test_win7_gtk4_file_manager_address_surface(gtk4_file_manager):
     screen, output = gtk4_file_manager("win7")
     with Image.open(THEMES["win7"][0] / "file-manager/navigation.png") as reference:
         expected = reference.convert("RGB").crop((460, 4, 476, 26))
-    # The GTK shell centres its 22px address field in the 42px header that holds the client-side title controls.
-    actual = screen.crop((700, 10, 716, 32))
+    actual = screen.crop((700, 4, 716, 26))
     error = np.abs(np.asarray(actual, dtype=int) - np.asarray(expected, dtype=int)).mean()
     assert error < 8, (error, output)
 
@@ -3917,8 +3916,9 @@ def test_win7_gtk4_file_manager_toolbar_leading_edge(gtk4_file_manager, visual_o
 @collect_when("win7" in feature_themes("file_manager_scale"))
 def test_win7_gtk4_file_manager_navigation_orbs(gtk4_file_manager):
     screen, output = gtk4_file_manager("win7")
-    back = (210, 8, 241, 34)
-    forward = (244, 8, 275, 34)
+    # Nautilus puts its content toolbar after the 204px sidebar at this screen width.
+    back = (204, 1, 235, 27)
+    forward = (232, 1, 263, 27)
     active = np.asarray(screen.crop(back), dtype=int)
     disabled = np.asarray(screen.crop(forward), dtype=int)
     with Image.open(THEMES["win7"][0] / "file-manager/navigation.png") as reference:

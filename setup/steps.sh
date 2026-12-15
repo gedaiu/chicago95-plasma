@@ -473,6 +473,9 @@ elif sys.argv[3] == "Chicago95Luna" and sys.argv[7] == "120":
         for folder, installed in (("assets", "gtk-4.0/assets"), ("slider-120dpi", "slider-120dpi")):
             controls = controls.replace(f'url("{folder}/', f'url("{theme.as_uri()}/{installed}/')
         block += controls
+if sys.argv[3] == "Chicago95Aero" and sys.argv[7] == "96":
+    from aero_navigation import navigation_css
+    block += navigation_css(gtk3=sys.argv[4] == "3.0")
 if sys.argv[3] == "Chicago95Aero" and sys.argv[7] == "144":
     from aero_progress import aero_progress_css
     block += aero_progress_css(gtk3=sys.argv[4] == "3.0")
@@ -775,7 +778,8 @@ apply_icon_set() {
     run cp "$icons/filesystems/user-desktop.png" "$icons/apps/user-desktop.png"
     run sed -i 's/^Inherits=Gnome,hicolor$/Inherits=gnome,breeze,hicolor/' "$icons/index.theme"
     local vectors="$HOME/.local/share/icons/Windows-7-SVG"
-    if [ "${KEEP_INSTALLED:-0}" != 1 ] || [ ! -f "$vectors/index.theme" ]; then
+    if [ "${KEEP_INSTALLED:-0}" != 1 ] || [ ! -f "$vectors/index.theme" ] ||
+      [ ! -f "$vectors/scalable/aero/windows-media-player.svg" ] || [ ! -f "$vectors/scalable/aero/desktop-gadgets.svg" ]; then
       run python3 "$REPO/aero/vector_art.py" icons "$icons" "$vectors" || return 1
     fi
     record "$vectors"

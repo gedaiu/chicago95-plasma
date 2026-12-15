@@ -645,3 +645,59 @@ def test_taskbar_appearance_title_exposes_the_white_page_above_its_letters(taskb
 def test_taskbar_and_start_menu_tab_borders_reach_sp1_columns_59_and_122(taskbar_capture):
     row = np.asarray(taskbar_capture)[24, 6:124]
     assert (6 + np.where(np.all(row == (137, 140, 149), axis=1))[0]).tolist() == [6, 59, 122, 123]
+
+
+def render_category_state(directory, state):
+    references = REPO / "tests/references/themes/win7"
+    output = directory / f"{state}.png"
+    with Image.open(references / "control-panel" / output.name) as native:
+        width, height = native.size
+    subprocess.run(
+        [
+            sys.executable,
+            str(REPO / "tests/visual/render_properties.py"),
+            str(references / "manifest.json"),
+            f"control-panel-{state}",
+            str(output),
+            str(width),
+            str(height),
+        ],
+        check=True,
+    )
+    return output
+
+
+def test_focused_system_and_security_capitals_start_85_pixels_apart_at_96_dpi(tmp_path):
+    press = render_category_state(tmp_path, "category-press")
+    with Image.open(press.with_name("category-focus.png")) as image:
+        capitals = np.asarray(image.convert("RGB"))[6, :, 0] < 200
+    assert [left + np.flatnonzero(capitals[left : left + 12])[0] for left in (11, 96)] == [14, 99]
+
+
+@pytest.fixture(scope="module")
+def highlighted_category_at_96_dpi(tmp_path_factory):
+    output = render_category_state(tmp_path_factory.mktemp("category-hover"), "hover")
+    with Image.open(output) as image:
+        return image.convert("RGB")
+
+
+def test_category_face_fades_from_pale_blue_to_rgb_237_245_255_at_96_dpi(highlighted_category_at_96_dpi):
+    card = highlighted_category_at_96_dpi
+    assert [card.getpixel((card.width - 8, y)) for y in (3, 20, 40, 60, 76)] == [
+        (251, 253, 255),
+        (249, 251, 255),
+        (244, 249, 255),
+        (240, 247, 255),
+        (237, 245, 255),
+    ]
+
+
+def test_category_inner_bevel_fades_to_rgb_243_248_255_at_96_dpi(highlighted_category_at_96_dpi):
+    card = highlighted_category_at_96_dpi
+    assert [card.getpixel((card.width - 2, y)) for y in (10, 30, 50, 70, 76)] == [
+        (252, 253, 255),
+        (249, 252, 255),
+        (246, 250, 255),
+        (244, 249, 255),
+        (243, 248, 255),
+    ]

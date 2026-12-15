@@ -1,16 +1,23 @@
 from xml.etree import ElementTree as ET
 
-from conftest import run_bash_with_steps
+import pytest
+from conftest import REPO, run_bash_with_steps
 from PIL import Image
 
 
-def test_both_file_managers_use_the_explorer_art_from_the_selected_icon_pack(tmp_path):
+@pytest.fixture
+def windows_7_icons(tmp_path):
     icons = tmp_path / ".local/share/icons/Windows-7"
     for name in ("apps/file-manager.png", "apps/32/system-file-manager.png", "filesystems/user-desktop.png"):
         path = icons / name
         path.parent.mkdir(parents=True, exist_ok=True)
         Image.new("RGBA", (32, 32), "gold").save(path)
     (icons / "index.theme").write_text("[Icon Theme]\nInherits=Gnome,hicolor\n")
+    return icons
+
+
+def test_both_file_managers_use_the_explorer_art_from_the_selected_icon_pack(tmp_path, windows_7_icons):
+    icons = windows_7_icons
     run_bash_with_steps(tmp_path, "kconf() { :; }; SETUP_ICONS=windows7 apply_icon_set")
     for app in ("org.xfce.thunar", "org.kde.dolphin"):
         for size in ("apps", "apps/32"):
@@ -22,3 +29,14 @@ def test_both_file_managers_use_the_explorer_art_from_the_selected_icon_pack(tmp
             assert len(flat) == 1
             assert (flat[0].get("width"), flat[0].get("height"), flat[0].get("fill")) == ("32", "32", "#ffd700")
             assert nodes.find(".//svg:image", ns) is None
+
+
+def test_reapplying_a_cached_windows_7_theme_installs_the_media_player_and_gadgets_vectors(tmp_path, windows_7_icons):
+    vectors = windows_7_icons.with_name("Windows-7-SVG")
+    vectors.mkdir()
+    (vectors / "index.theme").write_text("[Icon Theme]\nDirectories=scalable/aero\n")
+    run_bash_with_steps(tmp_path, "kconf() { :; }; KEEP_INSTALLED=1 SETUP_ICONS=windows7 apply_icon_set")
+    names = ("windows-media-player.svg", "desktop-gadgets.svg")
+    assert [(vectors / "scalable/aero" / name).read_bytes() for name in names] == [
+        (REPO / "aero/icons" / name).read_bytes() for name in names
+    ]

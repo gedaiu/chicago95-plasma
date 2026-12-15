@@ -1,6 +1,5 @@
 import QtQuick
 import ".."
-import QtCore
 import org.kde.ksvg as KSvg
 import org.kde.kirigami as Kirigami
 
@@ -8,7 +7,6 @@ import org.kde.kirigami as Kirigami
 // icon's colour, and pressed while held.
 Item {
     id: cell
-    readonly property url folderArt: fileManager ? StandardPaths.locate(StandardPaths.GenericDataLocation, "icons/Windows-7-SVG/scalable/aero/file-manager.svg") : ""
     property bool fileManager
     property var icon
     property bool hovered
@@ -48,13 +46,10 @@ Item {
         source: cell.icon
         visible: folder.status !== Image.Ready
     }
-    Image {
+    ExplorerIcon {
         id: folder
         anchors.centerIn: parent
         width: cell.iconSize
-        height: width
-        source: cell.folderArt
-        fillMode: Image.PreserveAspectFit
-        mipmap: true
+        fileManager: cell.fileManager
     }
 }

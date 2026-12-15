@@ -108,3 +108,14 @@ def test_large_capture_batch_can_use_disk_instead_of_shared_memory(tmp_path, mon
     monkeypatch.setenv("CHICAGO95_TEST_WORK_DIR", str(tmp_path))
     folder = work_folder("aero")
     assert folder.parent == tmp_path
+
+
+def test_nested_setup_keeps_the_generated_aero_cursor_frames_private(tmp_path, monkeypatch):
+    user, session = tmp_path / "user", tmp_path / "session"
+    cursor = Path(".local/share/icons/Windows-7-Aero-Cursors_Default/cursors_scalable/cell")
+    (user / cursor).mkdir(parents=True)
+    session.mkdir()
+    monkeypatch.setenv("HOME", str(user))
+
+    link_user_assets(session)
+    assert (session / cursor).resolve() == session / cursor

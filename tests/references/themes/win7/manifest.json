@@ -1,7 +1,7 @@
 {
   "start_menu_interaction": {"scale": 1},
   "look": "aero",
-  "desktop_samples": {"screen": [1024, 768], "scale": 1, "launchers": ["web-browser", "system-file-manager", "applications-multimedia"]},
+  "desktop_samples": {"screen": [1024, 768], "scale": 1, "launchers": ["web-browser", "org.kde.dolphin.desktop", "windows-media-player"]},
   "file_manager_scale": 1,
   "radio_scale": 1.5,
   "boot_step": 82,

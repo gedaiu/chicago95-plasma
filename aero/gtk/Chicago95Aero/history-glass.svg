@@ -1,0 +1,17 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="58" height="32" viewBox="0 0 58 32">
+  <defs>
+    <linearGradient id="glass" x1="29" x2="29" y1="4.5" y2="26.5" gradientUnits="userSpaceOnUse">
+      <stop stop-color="#819fc7"/>
+      <stop offset=".5" stop-color="#b4cee4"/>
+      <stop offset="1" stop-color="#9eccf0"/>
+    </linearGradient>
+    <radialGradient id="reflection">
+      <stop stop-color="#d6e8ff" stop-opacity=".85"/>
+      <stop offset="1" stop-color="#d6e8ff" stop-opacity="0"/>
+    </radialGradient>
+  </defs>
+  <ellipse cx="32" cy="0" rx="26" ry="17" fill="url(#reflection)"/>
+  <path d="M15 2 Q22 2 25 3.5 Q29 3.5 33 3.5 Q37 2 43 2
+           A13 13 0 0 1 43 28 Q37 28 33 26.5 Q29 27.5 25 26.5 Q20 28 15 28
+           A13 13 0 0 1 15 2Z" fill="url(#glass)"/>
+</svg>

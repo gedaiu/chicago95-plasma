@@ -123,6 +123,24 @@ def qt_app():
     return QApplication.instance() or chicago95ui.make_app("chicago95-tests")
 
 
+@pytest.fixture
+def aero_desktop_icon_theme(tmp_path, qt_app, request):
+    from PySide6.QtGui import QIcon
+
+    source = tmp_path / "source"
+    source.mkdir()
+    (source / "index.theme").write_text(
+        "[Icon Theme]\nName=Windows-7\nInherits=Windows-7-SVG,hicolor\nDirectories=apps\n"
+    )
+    theme = tmp_path / "icons/Windows7Test"
+    subprocess.run([sys.executable, REPO / "aero/vector_art.py", "icons", source, theme], check=True)
+    old_paths, old_theme = QIcon.themeSearchPaths(), QIcon.themeName()
+    request.addfinalizer(lambda: QIcon.setThemeName(old_theme))
+    request.addfinalizer(lambda: QIcon.setThemeSearchPaths(old_paths))
+    QIcon.setThemeSearchPaths([str(theme.parent), str(Path.home() / ".local/share/icons"), *old_paths])
+    QIcon.setThemeName(theme.name)
+
+
 @pytest.fixture(scope="session")
 def shutdown():
     return load_script("chicago95-shutdown")

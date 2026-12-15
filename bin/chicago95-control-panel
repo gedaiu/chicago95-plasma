@@ -3967,13 +3967,17 @@ class AeroNavigationButton(QToolButton):
 
 
 class AeroCategoryHeading(QPushButton):
-    def __init__(self, title):
+    def __init__(self, title, *, native_advances=False):
         super().__init__(title)
         self.setProperty("heading", True)
         self.setAutoDefault(True)
         self.setCursor(Qt.PointingHandCursor)
         font = self.font()
-        font.setStretch(108)
+        font.setStretch(100 if native_advances else 108)
+        if native_advances:
+            # SP1 advances 85px from the S in System to the S in Security without stretching the glyphs.
+            font.setLetterSpacing(QFont.PercentageSpacing, 100 * 16 / 15)
+            font.setHintingPreference(QFont.PreferFullHinting)
         self.setFont(font)
 
     def event(self, event):
@@ -4018,7 +4022,9 @@ class AeroCategoryCard(QFrame):
         width = min(heading.width(), heading.fontMetrics().horizontalAdvance(heading.text()))
         # Keep the dashes on both vertical edges in phase on the device grid.
         scale = painter.deviceTransform().m11()
-        pixels = round(width * scale)
+        # At 96 DPI the focus frame includes a pixel of clearance at each end of the hinted advance.
+        home_at_96_dpi = scale == 1 and isinstance(self.parentWidget(), AeroCategoryView)
+        pixels = round(width * scale) + (2 if home_at_96_dpi else 0)
         width = (pixels + pixels % 2) / scale
         # On the 96-DPI guest the rectangle starts one row above the heading's text cell and ends on its last row.
         rise, growth = (0.5, 0) if scale == 1 else (2.5, 1)
@@ -4029,8 +4035,14 @@ class AeroCategoryCard(QFrame):
         painter.setRenderHint(QPainter.Antialiasing)
         outline = QRectF(self.rect()).adjusted(0.5, 0.5, -0.5, -0.5)
         fill = QLinearGradient(0, 1.5, 0, self.height() - 1.5)
-        fill.setColorAt(0, QColor("#fcfeff"))
-        fill.setColorAt(0.27, QColor.fromRgbF(249 / 255, 251.35 / 255, 1))
+        home_at_96_dpi = painter.deviceTransform().m11() == 1 and isinstance(self.parentWidget(), AeroCategoryView)
+        top = QColor.fromRgbF(251.5 / 255, 253.25 / 255, 1) if home_at_96_dpi else QColor("#fcfeff")
+        fill.setColorAt(0, top)
+        shoulder = QColor.fromRgbF(249 / 255, 251.35 / 255, 1)
+        if home_at_96_dpi:
+            fill.setColorAt(0.125, QColor.fromRgbF(250.75 / 255, 252.75 / 255, 1))
+            shoulder = QColor.fromRgbF(248.5 / 255, 251.25 / 255, 1)
+        fill.setColorAt(0.27, shoulder)
         fill.setColorAt(0.36, QColor.fromRgbF(246.83 / 255, 250.57 / 255, 1))
         fill.setColorAt(0.78, QColor.fromRgbF(239.65 / 255, 246.4 / 255, 1))
         fill.setColorAt(1, QColor.fromRgbF(236.4 / 255, 244.5 / 255, 1))
@@ -4039,6 +4051,9 @@ class AeroCategoryCard(QFrame):
         painter.drawRoundedRect(outline, 2.5, 1.6)
         bevel = QLinearGradient(0, 1.5, 0, self.height() - 1.5)
         bevel.setColorAt(0, QColor("#fdfeff"))
+        if home_at_96_dpi:
+            bevel.setColorAt(1 / 3, QColor("#fafcff"))
+            bevel.setColorAt(2 / 3, QColor("#f6faff"))
         bevel.setColorAt(1, QColor("#f3f8ff"))
         painter.setPen(QPen(bevel, 1))
         painter.setBrush(Qt.NoBrush)
@@ -7806,6 +7821,8 @@ class ControlPanel(QMainWindow):
         # physical pixel farther left than Qt's equally rounded columns.
         layout.setContentsMargins(70, 13, 72 if chicago95ui.window_scale(widget) == 1.5 else 70, 12)
         layout.setSpacing(0)
+        at_96_dpi = chicago95ui.window_scale(widget) == 1
+        heading_rise = 2 if at_96_dpi else 0
         for offset in (0, 4):
             column = QVBoxLayout()
             column.setSpacing(0)
@@ -7817,7 +7834,6 @@ class ControlPanel(QMainWindow):
                 card.setMinimumHeight(AERO_CATEGORY_HEIGHTS[index])
                 row = QHBoxLayout(card)
                 clock = category == "Clock, Language, and Region"
-                heading_rise = 2 if chicago95ui.window_scale(widget) == 1 else 0
                 row.setContentsMargins(2 if offset == 0 else 0, 2 - heading_rise, 2, 0 if clock else 2)
                 row.setSpacing(10 if offset == 0 else 11)
                 picture = QToolButton()
@@ -7836,7 +7852,7 @@ class ControlPanel(QMainWindow):
                 tasks.setSpacing(0 if clock else 1)
                 row.addLayout(tasks, 1)
                 row.setAlignment(tasks, Qt.AlignTop)
-                heading = AeroCategoryHeading(category)
+                heading = AeroCategoryHeading(category, native_advances=at_96_dpi)
                 tasks.addWidget(heading)
                 if heading_rise:
                     # On the 96-DPI guest the heading's text cell starts one row below the card's top and the
