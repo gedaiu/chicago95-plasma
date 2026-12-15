@@ -128,11 +128,11 @@ Rectangle {
                 gradient: Gradient {
                     GradientStop {
                         position: 0
-                        color: "#66f6fcff"
+                        color: "#66f6faff"
                     }
                     GradientStop {
                         position: 1
-                        color: "#66d5e8ff"
+                        color: "#66d4e7ff"
                     }
                 }
                 Rectangle {
@@ -232,6 +232,7 @@ Rectangle {
                     font.pixelSize: password.font.pixelSize
                     text: password.passwordCharacter
                 }
+                font.hintingPreference: length === 0 ? Font.PreferFullHinting : Font.PreferDefaultHinting
                 placeholderText: qsTr("Password")
                 onAccepted: page.submit()
                 Button {
@@ -240,7 +241,7 @@ Rectangle {
                     anchors.left: parent.right
                     anchors.leftMargin: 4
                     anchors.verticalCenter: parent.verticalCenter
-                    anchors.verticalCenterOffset: page.unlockOnly ? 0 : -1
+                    anchors.verticalCenterOffset: -1
                     width: 30
                     height: 30
                     hoverEnabled: true
@@ -280,7 +281,8 @@ Rectangle {
         height: page.largeText ? 32 : 25
         color: "black"
         placeholderTextColor: "#575757"
-        selectionColor: "#3399ff"
+        readonly property bool maskedSelection: echoMode === TextInput.Password && selectionStart !== selectionEnd
+        selectionColor: maskedSelection ? "transparent" : "#3399ff"
         selectedTextColor: "white"
         leftPadding: 7
         topPadding: Math.floor((height - contentHeight) / 2)
@@ -297,19 +299,30 @@ Rectangle {
                 width: 1
                 height: caret.height - 1
                 color: field.color
-                visible: field.cursorVisible && caret.lit
+                visible: field.cursorVisible && !field.maskedSelection && caret.lit
             }
         }
         background: Rectangle {
             anchors.fill: parent
-            radius: 2
-            color: "#80ffffff"
+            radius: 4
+            color: "#7fffffff"
             Rectangle {
                 anchors.fill: parent
                 anchors.margins: 1
-                radius: 1
+                radius: 3
                 color: "white"
                 border.color: "#666666"
+            }
+
+            Rectangle {
+                readonly property rect start: field.positionToRectangle(field.selectionStart)
+                readonly property rect end: field.positionToRectangle(field.selectionEnd)
+                visible: field.maskedSelection
+                x: field.leftPadding + Math.max(0, Math.min(start.x, end.x))
+                y: field.topPadding + start.y + 1
+                width: Math.max(0, Math.min(field.width - field.rightPadding, field.leftPadding + Math.max(start.x, end.x) + 1) - x)
+                height: start.height - 1
+                color: "#3399ff"
             }
         }
     }
@@ -563,6 +576,7 @@ Rectangle {
             onClicked: powerMenu.open()
             Menu {
                 id: powerMenu
+                font.hintingPreference: Font.PreferFullHinting
                 font.family: page.uiFamily
                 font.pixelSize: page.largeText ? 17 : 12
                 objectName: "aeroPowerMenu"

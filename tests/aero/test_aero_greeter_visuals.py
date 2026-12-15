@@ -14,7 +14,7 @@ from PySide6.QtQuick import QQuickView
 from PySide6.QtTest import QTest
 from reference import qimage_to_pil
 from test_aero_imported_art import CACHE, vector_art
-from visual.render_session_screen import render_aero_submit
+from visual.render_session_screen import render_aero_entry, render_aero_power_menu, render_aero_submit
 
 
 @pytest.fixture(scope="module")
@@ -42,14 +42,16 @@ def greeter(tmp_path_factory):
     return folder, src
 
 
+def submit_images(qt_app, folder, state):
+    native = Image.open(REPO / f"tests/references/themes/win7/sign-in/submit/{state}.png").convert("RGB")
+    frame = render_aero_submit(qt_app, folder, (800, 600), "Reference", "Windows 7", state)
+    return frame.crop((516, 407, 547, 438)), native
+
+
 @pytest.mark.parametrize("state", ("idle", "hover", "held", "held-outside", "released-outside"))
 def test_submit_arrow_matches_the_windows_7_sign_in_states(qt_app, tmp_path, state):
-    reference = REPO / "tests/references/themes/win7/sign-in/submit" / f"{state}.png"
-    with Image.open(reference) as image:
-        expected = np.asarray(image.convert("RGB"), dtype=np.int16)
-    frame = render_aero_submit(qt_app, tmp_path, (800, 600), "Reference", "Windows 7", state)
-    actual = np.asarray(frame.crop((516, 407, 547, 438)), dtype=np.int16)
-    delta = np.abs(actual - expected)
+    actual, expected = submit_images(qt_app, tmp_path, state)
+    delta = np.abs(np.asarray(actual, dtype=np.int16) - np.asarray(expected, dtype=np.int16))
     if state in ("hover", "held"):
         # The VM paints its pointer over the lower-left edge of the circle.
         mask = np.ones(delta.shape[:2], dtype=bool)
@@ -97,7 +99,7 @@ def test_portrait_credentials_power_and_failure_render_in_place(qt_app, greeter,
         field = view.rootObject().findChild(QObject, "aeroPassword")
         origin = field.mapToScene(QPointF(0, 0)).toPoint()
         x, y = origin.x(), origin.y()
-        arrow_y = y - (2 if locked else 3)
+        arrow_y = y - 3
         paste("go", (x + 229, arrow_y), (30, 30))
         # Include the button area even on unlock, where it must show the wallpaper.
         for name, box in (
@@ -306,12 +308,14 @@ def test_sign_in_wordmark_covers_the_windows_7_professional_pixels_of_the_native
     assert ink_box(actual, footer, white) == ink_box(native, footer, white) == (97, 32, 330, 53)
 
 
-def test_typed_password_draws_the_native_five_pixel_dots_and_one_pixel_caret(qt_app, tmp_path):
-    from visual.render_session_screen import render_aero_entry
+def password_images(qt_app, folder, state):
+    native = Image.open(REPO / f"tests/references/themes/win7/sign-in/password-{state}.png").convert("RGB")
+    frame = render_aero_entry(qt_app, folder, (800, 600), "Reference", "Windows 7", state)
+    return frame.crop((280, 402, 551, 445)), native
 
-    native = Image.open(REPO / "tests/references/themes/win7/sign-in/password-typed.png")
-    actual = render_aero_entry(qt_app, tmp_path, (800, 600), "Reference", "Windows 7", "typed")
-    actual = actual.crop((280, 402, 551, 445))
+
+def test_typed_password_draws_the_native_five_pixel_dots_and_one_pixel_caret(qt_app, tmp_path):
+    actual, native = password_images(qt_app, tmp_path, "typed")
 
     def dark(pixels):
         return pixels.max(axis=2) < 180
@@ -321,3 +325,83 @@ def test_typed_password_draws_the_native_five_pixel_dots_and_one_pixel_caret(qt_
         ink_box(native, dots, dark),
         ink_box(native, caret, dark),
     )
+
+
+@pytest.mark.parametrize("state", ("idle", "hover", "held"))
+def test_submit_glass_reflection_turns_down_at_row_15_on_the_left(state, qt_app, tmp_path):
+    actual, native = submit_images(qt_app, tmp_path, state)
+
+    def reflection_edge(image):
+        brightness = np.asarray(image.convert("RGB"), dtype=int)[8:17, 4].sum(axis=1)
+        return 9 + np.argmin(np.diff(brightness))
+
+    assert reflection_edge(actual) == reflection_edge(native) == 15
+
+
+def test_restart_highlight_has_the_native_pale_blue_at_row_11(qt_app, tmp_path):
+    actual = render_aero_power_menu(qt_app, tmp_path, (800, 600), 1, "Reference", "Windows 7")
+    native = Image.open(REPO / "tests/references/themes/win7/sign-in/power-menu-restart.png")
+    assert actual.getpixel((130, 11)) == native.convert("RGB").getpixel((130, 11)) == (237, 241, 246)
+
+
+def test_four_selected_password_dots_fill_a_29_by_15_highlight(qt_app, tmp_path):
+    actual, native = password_images(qt_app, tmp_path, "selected")
+
+    def selection_bounds(image):
+        return ink_box(image, (0, 0, 100, 40), lambda pixels: (pixels == (51, 153, 255)).all(axis=2))
+
+    assert selection_bounds(actual) == selection_bounds(native) == (14, 13, 42, 27)
+
+
+def test_hibernate_label_ends_at_column_85_in_the_open_menu(qt_app, tmp_path):
+    actual = render_aero_power_menu(qt_app, tmp_path, (800, 600), 0, "Reference", "Windows 7")
+    native = Image.open(REPO / "tests/references/themes/win7/sign-in/power-menu-open.png")
+
+    def last_ink_column(image):
+        return ink_box(image, (0, 33, image.width, 55), lambda pixels: pixels.max(axis=2) < 100)[2]
+
+    assert last_ink_column(actual) == last_ink_column(native) == 85
+
+
+def test_cleared_password_prompt_ends_at_column_62(qt_app, tmp_path):
+    actual, native = password_images(qt_app, tmp_path, "cleared")
+
+    def last_ink_column(image):
+        return ink_box(image, (0, 16, 85, 25), lambda pixels: pixels.max(axis=2) < 180)[2]
+
+    assert last_ink_column(actual) == last_ink_column(native) == 62
+
+
+@pytest.mark.parametrize("state", ("idle", "hover", "held"))
+def test_submit_arrow_lower_tip_has_the_native_silver_finish(qt_app, tmp_path, state):
+    actual, native = submit_images(qt_app, tmp_path, state)
+    assert actual.getpixel((15, 21)) == native.getpixel((15, 21))
+
+
+def test_password_top_border_starts_its_solid_gray_run_at_column_11(qt_app, tmp_path):
+    actual, native = password_images(qt_app, tmp_path, "typed")
+
+    def solid_border_start(image):
+        row = np.asarray(image.convert("RGB"))[9]
+        return np.flatnonzero((row == (102, 102, 102)).all(axis=1))[0]
+
+    assert solid_border_start(actual) == solid_border_start(native) == 11
+
+
+def test_password_outer_edge_blends_white_to_138_203_248_at_mid_height(qt_app, tmp_path):
+    actual, native = password_images(qt_app, tmp_path, "typed")
+    assert actual.getpixel((7, 20)) == native.getpixel((7, 20)) == (138, 203, 248)
+
+
+@pytest.mark.parametrize("size,field_top", [((800, 600), 392), ((1024, 768), 480)])
+def test_unlock_submit_glass_darkens_12_rows_below_the_password_field_top(qt_app, tmp_path, size, field_top):
+    width, height = size
+    actual = render_aero_lock(qt_app, tmp_path, size, "Reference", "")
+    native = Image.open(REPO / f"tests/references/themes/win7/lock-screen/{width}x{height}.png")
+
+    def reflection_edge(image):
+        left_glass = width // 2 + 120
+        column = np.asarray(image.convert("RGB"), dtype=int)[field_top + 4 : field_top + 17, left_glass]
+        return field_top + 5 + np.argmin(np.diff(column.sum(axis=1)))
+
+    assert reflection_edge(actual) == reflection_edge(native) == field_top + 12

@@ -4,21 +4,21 @@
       <stop stop-color="#44738e"/>
       <stop offset="1" stop-color="#172e45"/>
     </linearGradient>
-    <linearGradient id="glass" x2="0%" y2="100%">
-      <stop stop-color="#e6eef1"/>
-      <stop offset=".43" stop-color="#86aec8"/>
-      <stop offset=".52" stop-color="#2d5277"/>
-      <stop offset=".77" stop-color="#338cbb"/>
-      <stop offset="1" stop-color="#58bdfb"/>
-    </linearGradient>
+    <radialGradient id="glass" gradientUnits="userSpaceOnUse" cx="15" cy="33.95" r="32.95">
+      <stop offset="0.1502" stop-color="#58bdfb"/>
+      <stop offset="0.3961" stop-color="#3598c9"/>
+      <stop offset="0.6480" stop-color="#294b74"/>
+      <stop offset="0.6889" stop-color="#80adc9"/>
+      <stop offset="1.0000" stop-color="#eff3f4"/>
+    </radialGradient>
     <linearGradient id="glint" x2="0%" y2="100%">
       <stop stop-color="#fff" stop-opacity=".45"/>
       <stop offset=".55" stop-color="#fff" stop-opacity="0"/>
       <stop offset="1" stop-color="#c6f4ff" stop-opacity=".65"/>
     </linearGradient>
-    <linearGradient id="glyph" x2="0%" y2="100%">
-      <stop offset=".55" stop-color="#f4fcff"/>
-      <stop offset="1" stop-color="#aebfc6"/>
+    <linearGradient id="glyph" gradientUnits="userSpaceOnUse" x1="0" x2="0" y1="16.2" y2="21.5">
+      <stop stop-color="#f4fcff"/>
+      <stop offset="1" stop-color="#bcc4c6"/>
     </linearGradient>
     <radialGradient id="sheen" gradientUnits="userSpaceOnUse" cx="29.9" cy="10.2" r="7.2">
       <stop stop-color="#e2f7ff" stop-opacity="0.57"/>
