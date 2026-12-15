@@ -516,6 +516,12 @@ PlasmoidItem {
                     opacity: launcherArea.dragging && Launchers.releasedOffTaskbar(launcherArea.pointer.x, launcherArea.pointer.y, root.width, root.height) ? 0.5 : 1
                     Binding {
                         target: cell.item
+                        property: "iconSize"
+                        when: Plasmoid.configuration.taskbarStyle === "aero"
+                        value: Plasmoid.configuration.smallIcons ? 16 : 32
+                    }
+                    Binding {
+                        target: cell.item
                         property: "icon"
                         value: entry.model.decoration
                     }
@@ -614,6 +620,12 @@ PlasmoidItem {
                         target: face.item
                         property: "text"
                         value: entry.displayTitle
+                    }
+                    Binding {
+                        target: face.item
+                        property: "iconSize"
+                        when: Plasmoid.configuration.taskbarStyle === "aero"
+                        value: Plasmoid.configuration.smallIcons ? 16 : 32
                     }
                     Binding {
                         target: face.item

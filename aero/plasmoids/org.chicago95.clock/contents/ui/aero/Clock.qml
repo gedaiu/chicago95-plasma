@@ -8,6 +8,7 @@ import "../clockFormat.js" as ClockFormat
 // screen's edge (win7screenres.png: the lines centred in x 944..1008, the strip at 1009..1023).
 Item {
     id: clock
+    property bool peekEnabled: true
     property date now: new Date()
     property string hourFormat: ""
     signal openSettings
@@ -88,7 +89,8 @@ Item {
                     KWindowSystem.showingDesktop = false;
                 }
             }
-            onEntered: peekDelay.restart()
+            onEntered: if (clock.peekEnabled)
+                peekDelay.restart()
             onPressed: peekDelay.stop()
             onExited: {
                 peekDelay.stop();

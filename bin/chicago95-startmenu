@@ -1104,12 +1104,30 @@ def launch_luna_item(item):
     launch(["gio", "launch", item["path"]] if isinstance(item, dict) else item)
 
 
+def luna_image_list_icon(icon, *, footer):
+    converted = QIcon()
+    # XP composites the footer's already premultiplied colours a second time.
+    source_format = QImage.Format_RGBA8888_Premultiplied if footer else QImage.Format_RGBA8888
+    for size in icon.availableSizes():
+        image = icon.pixmap(size, 1.0).toImage().convertToFormat(source_format)
+        pixels = image.bits()
+        opacity = pixels[3::4].tobytes()
+        for channel in range(3):
+            pixels[channel::4] = bytes(
+                min(alpha, 1 + ((value * alpha + 128) >> 8))
+                for value, alpha in zip(pixels[channel::4], opacity, strict=True)
+            )
+        image.reinterpretAsFormat(QImage.Format_RGBA8888_Premultiplied)
+        converted.addPixmap(QPixmap.fromImage(image))
+    return converted
+
+
 def luna_icon(item):
     name = item["icon"] if isinstance(item, dict) else item
-    if name in LUNA_NATIVE_ITEMS:
-        native = native_menu_icon("2001", LUNA_NATIVE_ITEMS[name])
-        if not native.isNull():
-            return native
+    native_item = LUNA_NATIVE_ITEMS.get(name)
+    native = native_menu_icon("2001", native_item) if native_item else QIcon()
+    if not native.isNull():
+        return luna_image_list_icon(native, footer=native_item in ("log_off", "shut_down"))
     original = original_xp_icon(name)
     return original if original is not None else themed_icon(name)
 

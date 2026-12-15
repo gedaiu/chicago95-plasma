@@ -3418,3 +3418,16 @@ def test_replacing_an_installed_tree_keeps_its_index_readable_while_the_new_copy
     )
 
     assert lines == ["old", "new"]
+
+
+def test_taskbar_applies_top_location_unlocked_small_icons_and_peek_off(tmp_path):
+    script = taskbar_script_written(
+        tmp_path, "SETUP_TASKBAR_LOCATION=top SETUP_TASKBAR_LOCKED=no SETUP_TASKBAR_SMALL_ICONS=yes SETUP_AERO_PEEK=no"
+    )
+    for setting in (
+        'panel.location = "top"',
+        "widget.writeConfig('locked', false)",
+        "widget.writeConfig('smallIcons', true)",
+        "widget.writeConfig('peekEnabled', false)",
+    ):
+        assert setting in script

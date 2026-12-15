@@ -335,3 +335,54 @@ def test_a_dropped_menu_is_freed_at_once_so_its_icons_never_wait_for_the_collect
     gc.enable()
 
     assert alive() is None
+
+
+def test_header_blue_rises_from_1b6dd4_to_2173da_across_rows_30_to_36(ours, sp3):
+    expected = [[27 + offset, 109 + offset, 212 + offset] for offset in range(7)]
+    assert ours[30:37, 200].tolist() == sp3[30:37, 200].tolist() == expected
+
+
+def test_header_top_bevel_peaks_at_74abe8_and_falls_to_1a69d2(ours, sp3):
+    expected = [[102, 162, 231], [116, 171, 232], [57, 128, 217], [26, 105, 210]]
+    assert ours[:4, 200].tolist() == sp3[:4, 200].tolist() == expected
+
+
+def test_footer_blue_fades_to_176cda_then_1164d1_before_the_bottom_bevel(ours, sp3):
+    expected = [[23, 108, 218], [17, 100, 209]]
+    assert ours[[465, 472], 100].tolist() == sp3[[465, 472], 100].tolist() == expected
+
+
+def test_all_programs_arrow_has_a_207420_left_edge_and_00b400_fill_at_its_base(ours, sp3):
+    assert ours[411:427, 129].tolist() == sp3[411:427, 129].tolist() == [[32, 116, 32]] * 16
+    assert ours[427, 131].tolist() == sp3[427, 131].tolist() == [0, 180, 0]
+
+
+@pytest.fixture
+def menu_with_native_icons(qt_app, startmenu):
+    menu = lunamenu.LunaMenu([], [], lambda _item: None, startmenu.luna_icon, None, None, user_name="ref")
+    return np.asarray(qimage_to_pil(menu.grab().toImage()).convert("RGB"))
+
+
+def test_log_off_and_turn_off_top_left_corners_blend_to_4b7ab2_on_footer_blue(menu_with_native_icons, sp3):
+    columns = [177, 252]
+    assert menu_with_native_icons[444, columns].tolist() == sp3[444, columns].tolist() == [[75, 122, 178]] * 2
+
+
+def test_help_and_support_question_mark_has_3467cc_and_3467cd_ink(menu_with_native_icons, sp3):
+    points = ([338, 344], [208, 210])
+    expected = [[52, 103, 204], [52, 103, 205]]
+    assert menu_with_native_icons[points].tolist() == sp3[points].tolist() == expected
+
+
+def test_shadow_below_the_r_in_ref_extends_three_rows_past_the_baseline(menu_with_native_icons, sp3):
+    def shadow_rows(image):
+        return (37 + np.flatnonzero(image[37:43, 69, 2] < image[37:43, 200, 2])).tolist()
+
+    assert shadow_rows(menu_with_native_icons) == shadow_rows(sp3) == [37, 38, 39]
+
+
+def test_avatar_frame_top_edge_is_solid_ccd6eb_from_column_13_through_53(ours, sp3):
+    def solid_columns(image):
+        return np.flatnonzero((image[6, :, :] == [204, 214, 235]).all(axis=1)).tolist()
+
+    assert solid_columns(ours) == solid_columns(sp3) == list(range(13, 54))

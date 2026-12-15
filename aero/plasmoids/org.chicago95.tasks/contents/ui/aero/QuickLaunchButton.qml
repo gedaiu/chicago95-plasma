@@ -14,7 +14,7 @@ Item {
     property bool hovered
     property bool held
 
-    readonly property int iconSize: 32
+    property int iconSize: 32
 
     HoverHandler {
         id: pointer

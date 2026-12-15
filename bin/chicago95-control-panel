@@ -35,6 +35,16 @@ import chicago95update  # noqa: E402
 import login_preview
 import post_xp_boot
 from chicago95aerobutton import AeroDialogButton, aero_button_artwork
+from chicago95aerotaskbar import (
+    GroupingComboBox,
+    TaskbarCheckBox,
+    TaskbarComboBox,
+    TaskbarDialogButton,
+    TaskbarGroupBox,
+    TaskbarTabBar,
+    TaskbarTextLabel,
+    taskbar_template_rect,
+)
 from PySide6.QtCore import (
     QEvent,
     QPoint,
@@ -185,6 +195,10 @@ COMPONENTS_BY_KEY = {
     "TASK_GROUPING": ("taskbar",),
     "LAUNCHERS": ("taskbar",),
     "TASKBAR_AUTOHIDE": ("taskbar",),
+    "TASKBAR_LOCKED": ("taskbar",),
+    "TASKBAR_LOCATION": ("taskbar",),
+    "TASKBAR_SMALL_ICONS": ("taskbar",),
+    "AERO_PEEK": ("taskbar",),
     "TASKBAR_ON_TOP": ("taskbar",),
     "CLOCK_SHOW": ("taskbar",),
     "CLOCK_HOURS": ("taskbar",),
@@ -4392,6 +4406,9 @@ class PropertiesPage(QWidget):
         self.luna_display = title == "Display" and chicago95ui.luna_widgets()
         xp_display = self.luna_display or display_look == "2001"
         aero_taskbar = title == "Taskbar" and chicago95ui.widget_style() == "aero"
+        native_taskbar = bool(self.settings_tabs) and isinstance(self.settings_tabs[0], AeroTaskbarTab)
+        if native_taskbar:
+            self.tabs.setTabBar(TaskbarTabBar())
         if self.luna_display:
             font = chicago95ui.ui_font()
             font.setFamilies(["Tahoma", "Liberation Sans", "Noto Sans"])
@@ -4400,6 +4417,7 @@ class PropertiesPage(QWidget):
         elif aero_taskbar:
             font = chicago95ui.ui_font()
             font.setFamilies(["Segoe UI", "Selawik", "Noto Sans"])
+            font.setHintingPreference(QFont.PreferFullHinting if native_taskbar else font.hintingPreference())
             self.setFont(font)
         elif display_look in ("1995", "1998"):
             # The preview already uses the imported strike. Give the sheet's
@@ -4440,11 +4458,12 @@ class PropertiesPage(QWidget):
         self.preview_timer.setInterval(150)
         self.preview_timer.timeout.connect(self.refresh_previews)
         self.refresh_previews()
-        self.ok_button = chicago95ui.dialog_button("OK")
+        button_type = TaskbarDialogButton if native_taskbar else chicago95ui.dialog_button
+        self.ok_button = button_type("OK")
         if self.classic_display or self.luna_display or aero_taskbar:
             self.ok_button.setDefault(True)
-        self.cancel_button = chicago95ui.dialog_button("Cancel")
-        self.apply_button = chicago95ui.dialog_button("&Apply", enabled=False)
+        self.cancel_button = button_type("Cancel")
+        self.apply_button = button_type("&Apply", enabled=False)
         guest_grid = native_font is not None and chicago95ui.window_scale(self) == 1.25
         if native_font is not None:
             ok_left = -1 if guest_grid else -2
@@ -4605,6 +4624,8 @@ class PropertySheetWindow(QDialog):
             self.resize(SHEET_SIZE)
         else:
             self.setFixedSize(SHEET_SIZE)
+        if page.settings_tabs and isinstance(page.settings_tabs[0], AeroTaskbarTab):
+            page.settings_tabs[0].setFocus(Qt.TabFocusReason)
 
     def reject(self):
         self.page.cancel()
@@ -4923,8 +4944,150 @@ def taskbar_style_field(tab, settings):
     return taskbar_style
 
 
+PREVIEW_CHOICES = [
+    ("Off", "off"),
+    ("Small (160 pixels)", "160"),
+    ("Medium (240 pixels)", "240"),
+    ("Large (320 pixels)", "320"),
+]
+
+
+GROUPING_CHOICES = [
+    ("Always combine, hide labels", "always"),
+    ("Combine when taskbar is full", "full"),
+    ("Never combine", "never"),
+]
+
+
+def aero_taskbar_at_96_dpi():
+    return chicago95ui.widget_style() == "aero" and chicago95ui.window_scale() == 1
+
+
+class AeroTaskbarTab(SettingsTab):
+    """The SP1 taskbar page in dialog units resolved at 96 DPI."""
+
+    def __init__(self, settings, actions):
+        super().__init__(settings, actions)
+        self.setMinimumSize(375, 350)
+        appearance = self.section("Taskbar appearance", 7, 91)
+        lock = self.checkbox(appearance, "TASKBAR_LOCKED", "&Lock the taskbar", 18, "yes")
+        self.setFocusProxy(lock)
+        self.checkbox(appearance, "TASKBAR_AUTOHIDE", "A&uto-hide the taskbar", 32, "no")
+        self.checkbox(appearance, "TASKBAR_SMALL_ICONS", "Use small &icons", 46, "no")
+        self.dropdown(
+            appearance,
+            "TASKBAR_LOCATION",
+            "&Taskbar location on screen:",
+            60,
+            [(side.title(), side) for side in ("bottom", "left", "right", "top")],
+            "bottom",
+        )
+        grouping = self.dropdown(
+            appearance,
+            "TASK_GROUPING",
+            "Taskbar &buttons:",
+            78,
+            [*GROUPING_CHOICES, ("Use the taskbar style default", "auto")],
+            "auto",
+            combo_type=GroupingComboBox,
+        )
+        # Keep the saved auto value while displaying the effective style default in the closed combo.
+        grouping.refresh(settings)
+        self.previews.append(grouping)
+
+        notification = self.section("Notification area", 102, 34)
+        self.description(
+            notification, "Customize which icons and notifications appear in the notification area.", 113, 171
+        )
+        customize = TaskbarDialogButton("&Customize...", notification)
+        customize.setGeometry(taskbar_template_rect(188, 113, 50, 14).translated(-notification.pos()))
+        customize.clicked.connect(self.customize_notification_area)
+
+        peek = self.section("Preview desktop with Aero Peek", 140, 48)
+        self.description(
+            peek,
+            "Temporarily view the desktop when you move your mouse to the Show desktop button at end of the taskbar.",
+            151,
+            220,
+        )
+        self.checkbox(peek, "AERO_PEEK", "Use Aero &Peek to preview the desktop", 171, "yes")
+
+        help_link = QLabel('<a style="color:#0066cc" href="taskbar">How do I customize the taskbar?</a>', self)
+        help_link.setGeometry(10, 318, 240, 22)
+        help_link.linkActivated.connect(
+            lambda: actions.show_message(
+                self,
+                "Taskbar",
+                "Choose the taskbar location, icon size and button grouping on this tab. "
+                "Open Toolbars for taskbar style, clock and window preview settings. Click Apply to save your changes.",
+            )
+        )
+
+    def customize_notification_area(self):
+        script = (
+            "const panel = panels().find(p => p.widgets('org.chicago95.tasks').length);"
+            "panel?.widgets('org.kde.plasma.systemtray')[0]?.showConfigurationInterface();"
+        )
+        self.actions.start_process(
+            "gdbus",
+            [
+                "call",
+                "--session",
+                "--dest",
+                "org.kde.plasmashell",
+                "--object-path",
+                "/PlasmaShell",
+                "--method",
+                "org.kde.PlasmaShell.evaluateScript",
+                script,
+            ],
+        )
+
+    def section(self, title, top, height):
+        group = TaskbarGroupBox(title, self)
+        group.setGeometry(taskbar_template_rect(7, top, 238, height).adjusted(0, -1, 0, 0))
+        return group
+
+    def description(self, group, text, top, width):
+        label = TaskbarTextLabel(text, group)
+        label.setWordWrap(True)
+        label.setGeometry(taskbar_template_rect(13, top, width, 16).translated(-group.pos()))
+
+    def checkbox(self, group, key, text, top, default):
+        box = TaskbarCheckBox(text, group)
+        cell = taskbar_template_rect(13, top, 200, 10).translated(-group.pos())
+        box.setGeometry(cell.adjusted(0, -2, 0, 1))
+        self.track(
+            key,
+            lambda: "yes" if box.isChecked() else "no",
+            lambda value: box.setChecked(value == "yes"),
+            default,
+            box.toggled,
+        )
+        return box
+
+    def dropdown(self, group, key, text, top, choices, default, *, combo_type=TaskbarComboBox):
+        label = TaskbarTextLabel(text, group)
+        label.setGeometry(taskbar_template_rect(13, top + 3, 100, 10).translated(-group.pos()))
+        combo = combo_type(group)
+        combo_rect = taskbar_template_rect(117, top, 110, 14).translated(-group.pos())
+        combo.setGeometry(combo_rect.x(), combo_rect.y(), combo_rect.width(), 21)
+        label.setBuddy(combo)
+        for caption, value in choices:
+            combo.addItem(caption, value)
+
+        def select(value):
+            index = combo.findData(value)
+            combo.setCurrentIndex(index if index >= 0 else combo.findData(default))
+
+        self.track(key, combo.currentData, select, default, combo.currentIndexChanged)
+        return combo
+
+
 @tab_builder("Taskbar", "Taskbar Options")
 def taskbar_options_tab(settings, actions):
+    if aero_taskbar_at_96_dpi():
+        return AeroTaskbarTab(settings, actions)
     tab = SettingsTab(settings, actions)
     aero = chicago95ui.widget_style() == "aero"
     tab.group("Taskbar appearance" if aero else "Taskbar")
@@ -4938,9 +5101,7 @@ def taskbar_options_tab(settings, actions):
         "Taskbar buttons:",
         [
             ("Use the taskbar style default" if aero else "From the taskbar style (Windows 7 combines)", "auto"),
-            ("Always combine, hide labels", "always"),
-            ("Combine when taskbar is full", "full"),
-            ("Never combine", "never"),
+            *GROUPING_CHOICES,
         ],
         default="auto",
     )
@@ -4955,7 +5116,7 @@ def taskbar_options_tab(settings, actions):
     tab.choice(
         "PREVIEW_SIZE",
         "Window previews:",
-        [("Off", "off"), ("Small (160 pixels)", "160"), ("Medium (240 pixels)", "240"), ("Large (320 pixels)", "320")],
+        PREVIEW_CHOICES,
         default="off",
     )
     if not aero:
@@ -4974,12 +5135,22 @@ def add_clock_format(tab):
     )
 
 
+def add_aero_toolbar_settings(tab):
+    if chicago95ui.window_scale() != 1:
+        return
+    tab.flag("TASKBAR_ON_TOP", "Keep the taskbar on top of other windows", default="yes")
+    tab.flag("CLOCK_SHOW", "Show clock", default="yes")
+    add_clock_format(tab)
+    tab.choice("PREVIEW_SIZE", "Window previews:", PREVIEW_CHOICES, default="off")
+
+
 @tab_builder("Taskbar", "Quick Launch")
 def quick_launch_tab(settings, actions):
     tab = SettingsTab(settings, actions)
     if chicago95ui.widget_style() == "aero":
         tab.group("Taskbar style")
         taskbar_style_and_size_fields(tab, settings)
+        add_aero_toolbar_settings(tab)
         tab.group("Quick Launch programs")
     live = actions.current_launchers()
     initial = ",".join(live if live is not None else default_launchers(DEFAULT_LAUNCHER_FILES))

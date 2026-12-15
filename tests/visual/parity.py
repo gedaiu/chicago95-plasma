@@ -39,6 +39,7 @@ from reference import (
     render_start_menu,
     rgb555,
     rgb565,
+    screenshot,
     sixteen_colours,
     theme_references,
 )
@@ -2736,9 +2737,11 @@ def aero_start_search_strip(tmp_path_factory):
     )
     folder, _ = THEMES["win7"]
     with Image.open(folder / "start-menu.png") as reference, Image.open(output / "start.png") as capture:
-        # Search and All Programs sit in the opaque pane. Anchor the crop
-        # to the menu's bottom edge as in the SP1 taskbar capture.
-        actual = capture.crop((8, capture.height - 53, 260, capture.height - 7)).convert("RGB")
+        # The crop includes the translucent pane bevel. The other SP1 session
+        # shows the same wallpaper unobstructed beneath this part of the launcher.
+        desktop = screenshot("win7-sp1-aero-device-manager").crop((8, 675, 260, 721)).convert("RGBA")
+        strip = capture.crop((8, capture.height - 53, 260, capture.height - 7)).convert("RGBA")
+        actual = Image.alpha_composite(desktop, strip).convert("RGB")
         return reference.convert("RGB"), actual
 
 

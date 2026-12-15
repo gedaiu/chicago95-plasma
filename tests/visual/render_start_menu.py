@@ -59,10 +59,15 @@ def render(manifest, output):
     if look == "aero":
         from chicago95aeromenu import AeroMenu
 
-        menu = AeroMenu([], lambda _: None, QIcon, {}, "Reference", REPO / "aero/icons/file-manager.svg")
+        defaults = {
+            "name": "Default Programs",
+            "icon": str(REPO / "aero/icons/preferences-desktop-default-applications.svg"),
+        }
+        menu = AeroMenu([defaults], lambda _: None, QIcon, {}, "Reference", REPO / "aero/icons/file-manager.svg")
         menu.show()
         QTest.qWait(25)
         QTest.mouseClick(menu.toggle, Qt.LeftButton)
+        menu.list.clearSelection()
         menu.toggle.setFocus()
         app.processEvents()
         assert menu.all_programs

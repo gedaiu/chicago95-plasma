@@ -49,3 +49,14 @@ def test_luna_fixture_without_a_capture_keeps_the_showcases_firefox_thunderbird_
         "Notepad",
         "Terminal",
     ]
+
+
+def test_sp3_programs_use_the_xp_themes_butterfly_media_player_messenger_tour_and_wizard_icons():
+    apps = showcase.luna_start_menu_apps(SP3_PROGRAMS)
+    assert [(app["name"], app["icon"]) for app in apps[2:]] == [
+        ("MSN", "im-msn"),
+        ("Windows Media Player", "emblem-videos"),
+        ("Windows Messenger", "empathy"),
+        ("Tour Windows XP", "tour"),
+        ("Files and Settings Transfer Wizard", "wizard"),
+    ]

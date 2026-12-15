@@ -3,7 +3,7 @@
 Measured from tests/references/xpdesktop.png, box (0,93)-(380,570), 380x477, coordinates below are
 inside that box (xpstartmenu.png is a 282px downscale and is not used for pixels):
 
-  header            rows 0..63, a vertical gradient (HEADER_STOPS)
+  header            rows 0..63, a top bevel and vertical gradient (HEADER_BEVEL_STOPS, HEADER_STOPS)
   orange rule       rows 64..65, a horizontal gradient (RULE_STOPS)
   left column       white, x 2..189, rows 66..435 (370 rows)
   divider           x=190, #95BDEE, rows 66..435 (palette.py's x=198 and #B5BDCC are a text pixel, not the divider)
@@ -141,16 +141,22 @@ LEFT_TEXT = QColor("#373738")
 SUBTITLE_TEXT = QColor("#808080")
 RIGHT_TEXT = QColor("#0A246A")
 WHITE = QColor("#FFFFFF")
-HEADER_STOPS = [
+HEADER_BEVEL_STOPS = [
     (0, "#66A2E7"),
     (1, "#74ABE8"),
     (2, "#3980D9"),
     (3, "#1A69D2"),
+]
+HEADER_STOPS = [
+    HEADER_BEVEL_STOPS[-1],
     (4, "#1666CE"),
     (8, "#0E60CB"),
     (11, "#0C5FCB"),
     (18, "#1063CD"),
+    (23, "#1668D0"),
     (28, "#1A6CD2"),
+    (30, "#1B6DD4"),
+    (36, "#2173DA"),
     (39, "#2577DC"),
     (49, "#3383E5"),
     (57, "#408CE8"),
@@ -213,7 +219,9 @@ FOOTER_STOPS = [
         (17, "#2A7BE2"),
         (21, "#2274DE"),
         (25, "#1B6FDC"),
+        (28, "#176CDA"),
         (32, "#1367D5"),
+        (35, "#1164D1"),
         (36, "#1062CF"),
         (37, "#0F60CC"),
         (39, "#0C56C0"),
@@ -534,17 +542,20 @@ def paint_green_arrow(painter, rect):
     painter.setRenderHint(QPainter.Antialiasing)
     painter.translate(rect.x(), rect.y())
     painter.scale(rect.width() / ARROW_DESIGN.width(), rect.height() / ARROW_DESIGN.height())
-    gradient = QRadialGradient(QPointF(5, 9), 15)
-    gradient.setColorAt(0, QColor("#B4E8B4"))
-    gradient.setColorAt(0.45, QColor("#3DBE3D"))
-    gradient.setColorAt(1, QColor("#16901B"))
+    gradient = QRadialGradient(QPointF(4.5, 7.5), 12)
+    gradient.setColorAt(0, QColor("#C0E9C0"))
+    gradient.setColorAt(0.45, QColor("#85D785"))
+    gradient.setColorAt(1, QColor("#00B400"))
     path = QPainterPath()
-    path.moveTo(1.5, 1.5)
-    path.lineTo(14.5, 12)
-    path.lineTo(1.5, 22.5)
+    path.moveTo(0.5, 2.5)
+    path.quadTo(0.5, 0, 2.5, 1.5)
+    path.lineTo(14.5, 10.5)
+    path.quadTo(16.5, 12, 14.5, 13.5)
+    path.lineTo(2.5, 22.5)
+    path.quadTo(0.5, 24, 0.5, 21.5)
     path.closeSubpath()
     painter.setBrush(gradient)
-    painter.setPen(QPen(QColor("#1C7C1C"), 1.6, Qt.SolidLine, Qt.RoundCap, Qt.RoundJoin))
+    painter.setPen(QPen(QColor("#207420"), 1, Qt.SolidLine, Qt.RoundCap, Qt.RoundJoin))
     painter.drawPath(path)
     painter.restore()
 
@@ -636,7 +647,11 @@ def footer_line_gradient(stops):
 
 
 def paint_header(painter):
-    painter.fillRect(0, 0, WIDTH, HEADER_HEIGHT, stops_gradient(0, HEADER_HEIGHT - 2, HEADER_STOPS, vertical=True))
+    bevel_end = HEADER_BEVEL_STOPS[-1][0]
+    painter.fillRect(0, 0, WIDTH, HEADER_HEIGHT, stops_gradient(bevel_end, HEADER_HEIGHT - 2, HEADER_STOPS, True))
+    painter.fillRect(
+        QRectF(0, 0, WIDTH, bevel_end + 0.5), stops_gradient(0, bevel_end, HEADER_BEVEL_STOPS, vertical=True)
+    )
     for shade in HEADER_SHADES:
         paint_shade(painter, shade)
     paint_stops_row(painter, HEADER_HEIGHT - 1, HEADER_BOTTOM_LINE_STOPS)
@@ -712,7 +727,17 @@ def paint_avatar(painter, picture):
     paint_avatar_shadow(painter)
     painter.setPen(QPen(QColor("#CCD6EB"), 2))
     painter.setBrush(Qt.NoBrush)
-    painter.drawRoundedRect(AVATAR_FRAME.adjusted(1, 1, -1, -1), 3, 3)
+    left, top, width, height = AVATAR_FRAME.adjusted(1, 1, -1, -1).getRect()
+    right, bottom = left + width, top + height
+    # The straight edges of the XP frame start five pixels in and end four pixels in.
+    outline = QPainterPath()
+    outline.moveTo(left + 5, top)
+    outline.arcTo(right - 8, top, 8, 10, 90, -90)
+    outline.arcTo(right - 8, bottom - 8, 8, 8, 0, -90)
+    outline.arcTo(left, bottom - 8, 10, 8, 270, -90)
+    outline.arcTo(left, top, 10, 10, 180, -90)
+    outline.closeSubpath()
+    painter.drawPath(outline)
     painter.drawPixmap(AVATAR_PICTURE, picture)
     painter.setRenderHint(QPainter.Antialiasing, False)
 
@@ -721,8 +746,14 @@ def paint_user_name(painter, name):
     face = user_name_face()
     origin = QPoint(USER_NAME_X, face.baseline)
     painter.setFont(header_name_font(face))
-    painter.setPen(QColor(0, 0, 0, 110))
-    painter.drawText(origin + QPoint(1, 1), name)
+    shadow = QPainterPath()
+    shadow.addText(QPointF(origin + QPoint(1, 1)), painter.font(), name)
+    painter.save()
+    painter.setRenderHint(QPainter.Antialiasing)
+    for width, alpha in ((4, 24), (2, 36)):
+        painter.strokePath(shadow, QPen(QColor(0, 30, 75, alpha), width, Qt.SolidLine, Qt.RoundCap, Qt.RoundJoin))
+    painter.fillPath(shadow, QColor(0, 30, 75, 96))
+    painter.restore()
     painter.setPen(WHITE)
     painter.drawText(origin, name)
 

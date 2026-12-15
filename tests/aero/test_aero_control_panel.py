@@ -454,3 +454,194 @@ assert page.grab().save(sys.argv[2])
     if scale == 1:
         sidebar = (10, 310, 190, 454)
         exact_original(original.crop(sidebar), image.crop(sidebar))
+
+
+@pytest.fixture
+def taskbar_sheet(qt_app, tmp_path, monkeypatch):
+    panel = load_script("chicago95-control-panel")
+    monkeypatch.setattr(panel.chicago95ui, "widget_style", lambda: "aero")
+    panel.write_settings(tmp_path / "setup.conf", {**panel.LOOK_PRESETS["aero"], "LOOK": "aero"})
+    window = panel.ControlPanel(settings_path=tmp_path / "setup.conf")
+    window.open_applet("Taskbar")
+    qt_app.processEvents()
+    yield window.applet_windows["Taskbar"].page.settings_tabs[0]
+    window.close()
+
+
+def test_taskbar_appearance_shows_the_three_sp1_checkboxes_and_two_combos(taskbar_sheet):
+    from PySide6.QtWidgets import QCheckBox, QComboBox, QGroupBox
+
+    group = next(box for box in taskbar_sheet.findChildren(QGroupBox) if box.title() == "Taskbar appearance")
+    assert (
+        [(box.text(), box.isChecked()) for box in group.findChildren(QCheckBox)],
+        [combo.currentText() for combo in group.findChildren(QComboBox)],
+    ) == (
+        [("&Lock the taskbar", True), ("A&uto-hide the taskbar", False), ("Use small &icons", False)],
+        ["Bottom", "Always combine, hide labels"],
+    )
+
+
+def test_notification_area_offers_customize_beside_the_two_line_sp1_description(taskbar_sheet):
+    from PySide6.QtWidgets import QGroupBox, QLabel, QPushButton
+
+    group = next(box for box in taskbar_sheet.findChildren(QGroupBox) if box.title() == "Notification area")
+    assert (
+        [label.text() for label in group.findChildren(QLabel)],
+        [button.text() for button in group.findChildren(QPushButton)],
+    ) == (["Customize which icons and notifications appear in the notification area."], ["&Customize..."])
+
+
+def test_preview_desktop_with_aero_peek_is_checked_below_the_sp1_description(taskbar_sheet):
+    from PySide6.QtWidgets import QCheckBox, QGroupBox, QLabel
+
+    group = taskbar_sheet.findChildren(QGroupBox)[-1]
+    assert (
+        group.title(),
+        [label.text() for label in group.findChildren(QLabel)],
+        [(box.text(), box.isChecked()) for box in group.findChildren(QCheckBox)],
+    ) == (
+        "Preview desktop with Aero Peek",
+        ["Temporarily view the desktop when you move your mouse to the Show desktop button at end of the taskbar."],
+        [("Use Aero &Peek to preview the desktop", True)],
+    )
+
+
+def test_taskbar_help_link_reads_how_do_i_customize_the_taskbar(taskbar_sheet):
+    from PySide6.QtWidgets import QLabel
+
+    assert any("How do I customize the taskbar?" in label.text() for label in taskbar_sheet.findChildren(QLabel))
+
+
+@pytest.fixture(scope="module")
+def taskbar_capture(tmp_path_factory):
+    output = tmp_path_factory.mktemp("sp1-taskbar") / "taskbar.png"
+    subprocess.run(
+        [
+            sys.executable,
+            str(REPO / "tests/visual/render_properties.py"),
+            str(REPO / "tests/references/themes/win7/manifest.json"),
+            "taskbar-properties",
+            str(output),
+            "398",
+            "424",
+            "1",
+        ],
+        check=True,
+    )
+    with Image.open(output) as image:
+        return image.convert("RGB")
+
+
+def test_taskbar_page_at_96_dpi_has_the_sp1_group_outlines_and_combo_corners(taskbar_capture):
+    native = screenshot("win7-sp1-aero-taskbar-properties")
+    points = [(150, y) for y in (46, 186, 201, 248, 333)] + [(210, y) for y in (127, 147, 156, 176)]
+    assert [taskbar_capture.getpixel(p) for p in points] == [native.getpixel(p) for p in points]
+
+
+def test_auto_hide_caption_starts_at_column_46_beside_the_13_pixel_checkbox(taskbar_capture):
+    ink = np.asarray(taskbar_capture)[82:96, 44:165].min(axis=2) < 100
+    assert 44 + np.where(ink)[1].min() == 46
+
+
+def test_lock_the_taskbar_opens_with_the_sp1_keyboard_focus_rectangle(taskbar_capture):
+    native = screenshot("win7-sp1-aero-taskbar-properties")
+    assert taskbar_capture.crop((47, 58, 120, 59)).tobytes() == native.crop((47, 58, 120, 59)).tobytes()
+
+
+def test_location_and_grouping_labels_offer_the_sp1_t_and_b_shortcuts(taskbar_sheet):
+    from PySide6.QtWidgets import QComboBox, QLabel
+
+    assert {
+        label.text(): label.buddy().currentText()
+        for label in taskbar_sheet.findChildren(QLabel)
+        if isinstance(label.buddy(), QComboBox)
+    } == {"&Taskbar location on screen:": "Bottom", "Taskbar &buttons:": "Always combine, hide labels"}
+
+
+def test_lock_caption_focus_ends_at_column_125_at_96_dpi(taskbar_capture):
+    ink = np.asarray(taskbar_capture)[59, 45:150, :].min(axis=1)
+    assert np.flatnonzero(ink < 32).tolist() == [0, 80]
+
+
+def test_21_pixel_faces_cross_the_native_gloss_boundary_between_the_two_middle_rows(taskbar_capture):
+    native = screenshot("win7-sp1-aero-taskbar-properties")
+    points = [(248, 403), (248, 404), (310, 136), (310, 137)]
+    assert [taskbar_capture.getpixel(p) for p in points] == [native.getpixel(p) for p in points]
+
+
+def test_auto_hide_has_its_indicator_on_row_82_and_its_u_underlined_on_row_94(taskbar_capture):
+    pixels = np.asarray(taskbar_capture)
+    assert np.where(pixels[78:100, 30].min(axis=1) < 200)[0].tolist() == list(range(4, 17))
+    assert np.where(pixels[94, 45:151].max(axis=1) < 32)[0].tolist() == list(range(8, 14))
+
+
+def test_customize_opens_the_system_tray_configuration_on_the_chicago95_panel(qt_app):
+    from PySide6.QtQml import QJSEngine
+    from PySide6.QtWidgets import QPushButton
+
+    panel = load_script("chicago95-control-panel")
+    requests = []
+    tab = panel.AeroTaskbarTab({}, panel.Actions(start_process=lambda name, args: requests.append([name, *args])))
+    tab.findChild(QPushButton).click()
+    command = requests.pop()
+    engine = QJSEngine()
+    result = engine.evaluate(
+        "const opened = [];"
+        "function widgets(name, type) {"
+        "  if (type === 'org.kde.plasma.systemtray') return [{showConfigurationInterface: () => opened.push(name)}];"
+        "  return name === 'Chicago95' && type === 'org.chicago95.tasks' ? [{}] : [];"
+        "}"
+        "function panels() { return ['other', 'Chicago95'].map(name => ({widgets: type => widgets(name, type)})); }"
+        + command[-1]
+        + "opened.join(',')"
+    )
+    assert (command[0], command[-2], result.toString()) == ("gdbus", "org.kde.PlasmaShell.evaluateScript", "Chicago95")
+
+
+def test_taskbar_location_shows_its_six_pixel_keyboard_cue_on_row_143(taskbar_capture):
+    row = np.asarray(taskbar_capture)[143, 28:170]
+    assert np.flatnonzero(row.max(axis=1) < 32).tolist() == list(range(2, 8))
+
+
+def test_notification_and_peek_descriptions_have_the_sp1_last_ink_rows_236_and_299(taskbar_capture):
+    pixels = np.asarray(taskbar_capture)
+    assert [
+        top + np.where(pixels[top:bottom, 30:285].min(axis=2) < 100)[0].max()
+        for top, bottom in ((211, 245), (273, 304))
+    ] == [236, 299]
+
+
+def test_small_icons_and_taskbar_buttons_underline_the_sp1_i_and_b_columns(taskbar_capture):
+    pixels = np.asarray(taskbar_capture)
+    assert [
+        (left + np.flatnonzero(pixels[row, left:right].max(axis=1) < 32)).tolist()
+        for row, left, right in ((117, 45, 122), (173, 29, 119))
+    ] == [[93, 94], list(range(71, 77))]
+
+
+def test_group_titles_start_on_sp1_rows_42_197_and_259(taskbar_capture):
+    pixels = np.asarray(taskbar_capture)
+    assert [top + np.where(pixels[top : top + 18, 30:110].min(axis=2) < 100)[0].min() for top in (38, 193, 255)] == [
+        42,
+        197,
+        259,
+    ]
+
+
+def test_bottom_on_the_location_combo_occupies_sp1_rows_134_through_141(taskbar_capture):
+    rows = np.where(np.asarray(taskbar_capture)[129:145, 189:230].min(axis=2) < 100)[0] + 129
+    assert (rows.min(), rows.max()) == (134, 141)
+
+
+def test_customize_underlines_c_at_sp1_columns_299_through_305(taskbar_capture):
+    row = np.asarray(taskbar_capture)[230, 296:362]
+    assert (296 + np.flatnonzero(row.max(axis=1) < 32)).tolist() == list(range(299, 306))
+
+
+def test_taskbar_appearance_title_exposes_the_white_page_above_its_letters(taskbar_capture):
+    assert taskbar_capture.getpixel((110, 40)) == (255, 255, 255)
+
+
+def test_taskbar_and_start_menu_tab_borders_reach_sp1_columns_59_and_122(taskbar_capture):
+    row = np.asarray(taskbar_capture)[24, 6:124]
+    assert (6 + np.where(np.all(row == (137, 140, 149), axis=1))[0]).tolist() == [6, 59, 122, 123]

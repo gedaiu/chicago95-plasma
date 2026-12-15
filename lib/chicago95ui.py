@@ -1491,6 +1491,9 @@ def paint_aero_button_bevel(painter, option, *, inset=True):
         face = face.adjusted(stroke, stroke, -stroke, -stroke)
     pressed = option.state & (QStyle.State_Sunken | QStyle.State_On)
     shift = min(0.25, stroke / max(1, face.height() - 1))
+    if scale == 1 and outer.height() == 21:
+        # SP1 splits the two reflections between the middle row and its neighbour.
+        shift /= 2
     center = 0.5 + shift if pressed else 0.5 - shift
     positions = (0, center - 0.03, center + 0.03, 1)
     layers.append((face, scale / 2, aero_surface_gradient(face, zip(positions, face_colors, strict=True))))

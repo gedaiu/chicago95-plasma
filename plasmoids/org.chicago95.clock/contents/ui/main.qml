@@ -67,6 +67,12 @@ PlasmoidItem {
         value: Plasmoid.configuration.hourFormat
     }
 
+    Binding {
+        target: aeroClock.item
+        property: "peekEnabled"
+        value: Plasmoid.configuration.peekEnabled
+    }
+
     ClassicClockText {
         look: Plasmoid.configuration.look
         luna: root.isLuna

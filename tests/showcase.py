@@ -454,7 +454,17 @@ def luna_start_menu_apps(programs=None):
         entry.update(name=name, icon=icon)
     if programs is None:
         return apps
-    return [entry | {"name": name} for entry, name in zip(apps, programs, strict=False)]
+    xp_icons = {
+        "MSN": "im-msn",
+        "Windows Media Player": "emblem-videos",
+        "Windows Messenger": "empathy",
+        "Tour Windows XP": "tour",
+        "Files and Settings Transfer Wizard": "wizard",
+    }
+    return [
+        entry | {"name": name, "icon": xp_icons.get(name, entry["icon"])}
+        for entry, name in zip(apps, programs, strict=False)
+    ]
 
 
 def start_menus(app, look, scratch, *, user="Alex", portrait=None, programs=None):

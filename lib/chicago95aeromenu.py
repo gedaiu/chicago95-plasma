@@ -55,6 +55,26 @@ from PySide6.QtWidgets import (
 LENS_INSET = 21
 
 
+def search_lens_pixmap(scale):
+    midpoint = ""
+    center_y = 7
+    if scale == 1:
+        midpoint = '<stop offset=".4" stop-color="#397cc0"/>'
+        center_y = 6.875
+    lens = QPixmap()
+    lens.loadFromData(
+        f"""<svg xmlns="http://www.w3.org/2000/svg" width="16" height="16">
+        <linearGradient id="glass" gradientUnits="userSpaceOnUse" x2="0" y1="3.5" y2="13.5">
+            <stop stop-color="#36a7d4"/><stop offset=".1" stop-color="#3994cd"/>
+            {midpoint}<stop offset=".7" stop-color="#3865ab"/><stop offset="1" stop-color="#223a68"/>
+        </linearGradient>
+        <path d="M7 9.7L3.1 14.1" stroke="url(#glass)" stroke-width="2"/>
+        <circle cx="10" cy="{center_y}" r="3.5" fill="none" stroke="url(#glass)" stroke-width="2"/>
+    </svg>""".encode()
+    )
+    return lens
+
+
 @functools.cache
 def blur_behind_function():
     # KF6 takes Qt objects by pointer/reference. PySide owns both for the duration of the call.
@@ -179,6 +199,20 @@ class MenuGlass(QFrame):
         super().__init__(parent)
         self.programs = programs
 
+    def update_glass_style(self):
+        if self.devicePixelRatioF() != 1:
+            self.setStyleSheet("")
+            return
+        self.setStyleSheet("""
+            #glass { background: qlineargradient(x1:0,y1:0,x2:0,y2:1,
+                stop:0 rgba(53,71,93,128), stop:.05 rgba(47,57,75,128), stop:.11 rgba(44,69,95,185),
+                stop:.25 rgba(23,35,46,185), stop:.43 rgba(15,17,22,185), stop:.61 rgba(16,22,28,185),
+                stop:.78 rgba(31,48,66,185), stop:.93 rgba(54,71,93,115), stop:1 rgba(70,94,124,102)); }
+            #programs { border-radius: 4px; }
+            #searchWell { border-bottom-left-radius: 4px; border-bottom-right-radius: 4px; }
+            QLineEdit { placeholder-text-color: #6d6d6d; }
+        """)
+
     def paintEvent(self, event):
         super().paintEvent(event)
         painter = QPainter(self)
@@ -186,6 +220,14 @@ class MenuGlass(QFrame):
         painter.setPen(Qt.NoPen)
         opening = QRectF(self.programs.geometry())
         # The bevel belongs on the glass, outside the program pane's hit area.
+        if self.devicePixelRatioF() == 1:
+            inner = QPainterPath()
+            inner.addRoundedRect(opening.adjusted(-1, -1, 1, 1), 5, 5)
+            outer = QPainterPath()
+            outer.addRoundedRect(opening.adjusted(-2, -2, 2, 2), 6, 6)
+            painter.fillPath(outer.subtracted(inner), QColor(255, 255, 255, 64))
+            painter.fillPath(inner, QColor(68, 68, 68, 145))
+            return
         rim = QLinearGradient(0, opening.top() - 1, 0, opening.bottom())
         rim.setColorAt(0, QColor(166, 195, 212, 88))
         rim.setColorAt(0.013, QColor(48, 58, 70, 147))
@@ -252,7 +294,7 @@ class AeroMenu(QWidget):
         left = QFrame()
         left.setObjectName("programs")
         left.setFixedWidth(250)
-        frame = MenuGlass(self.surface, left)
+        frame = self.glass = MenuGlass(self.surface, left)
         frame.setObjectName("glass")
         frame.setGeometry(0, 23, 411, 475)
         outline = QPainterPath()
@@ -265,9 +307,8 @@ class AeroMenu(QWidget):
         programs = QVBoxLayout(left)
         programs.setContentsMargins(0, 0, 0, 0)
         programs.setSpacing(0)
-        entries = QVBoxLayout()
-        entries.setContentsMargins(2, 4, 2, 4)
-        programs.addLayout(entries, 1)
+        self.entries_layout = QVBoxLayout()
+        programs.addLayout(self.entries_layout, 1)
         self.list = QListView()
         self.model = ProgramModel(self.list, icon)
         self.list.setModel(self.model)
@@ -283,30 +324,23 @@ class AeroMenu(QWidget):
         scrollbar.setStyle(scroll_style)
         self.list.clicked.connect(self.open_item)
         self.list.installEventFilter(self)
-        entries.addWidget(self.list)
+        self.entries_layout.addWidget(self.list)
         self.toggle = ProgramsToggle()
         self.toggle.clicked.connect(self.toggle_programs)
-        entries.addWidget(self.toggle)
+        toggle_row = QHBoxLayout()
+        toggle_row.setContentsMargins(2, 0, 2, 4)
+        toggle_row.addWidget(self.toggle)
+        programs.addLayout(toggle_row)
         self.search = QLineEdit()
         self.search.installEventFilter(self)
         self.search.setPlaceholderText("Search programs and files")
-        lens = QPixmap()
-        lens.loadFromData(b"""<svg xmlns="http://www.w3.org/2000/svg" width="16" height="16">
-            <linearGradient id="glass" gradientUnits="userSpaceOnUse" x2="0" y1="3.5" y2="13.5">
-                <stop stop-color="#36a7d4"/><stop offset=".1" stop-color="#3994cd"/>
-                <stop offset=".7" stop-color="#3865ab"/><stop offset="1" stop-color="#223a68"/>
-            </linearGradient>
-            <path d="M7 9.7L3.1 14.1" stroke="url(#glass)" stroke-width="2"/>
-            <circle cx="10" cy="7" r="3.5" fill="none" stroke="url(#glass)" stroke-width="2"/>
-        </svg>""")
         self.search.setFixedHeight(22)
         self.search.setTextMargins(0, 0, LENS_INSET, 0)
-        glass = QLabel()
-        glass.setPixmap(lens)
-        glass.setAttribute(Qt.WA_TransparentForMouseEvents)
+        self.search_lens = QLabel()
+        self.search_lens.setAttribute(Qt.WA_TransparentForMouseEvents)
         glass_corner = QHBoxLayout(self.search)
-        glass_corner.setContentsMargins(0, 3, LENS_INSET - lens.width(), 3)
-        glass_corner.addWidget(glass, 0, Qt.AlignRight)
+        glass_corner.setContentsMargins(0, 3, LENS_INSET - 16, 3)
+        glass_corner.addWidget(self.search_lens, 0, Qt.AlignRight)
 
         def search_font(text):
             font = self.search.font()
@@ -447,8 +481,25 @@ class AeroMenu(QWidget):
             #searchHalo { border: 1px solid #f8fafd; border-radius: 2px; border-top-color: #f7f9fd;
                 border-left-color: #fafcfe; border-bottom-color: #f9fafd; }
         """)
+        self.update_scale()
         self.populate()
         self.search.setFocus()
+
+    def update_scale(self):
+        self.glass.update_glass_style()
+        self.update_program_margins()
+        self.search_lens.setPixmap(search_lens_pixmap(self.devicePixelRatioF()))
+
+    def update_program_margins(self):
+        left, top = 2, 4
+        if self.all_programs and self.devicePixelRatioF() == 1:
+            left, top = 0, 2
+        self.entries_layout.setContentsMargins(left, top, 2, 0)
+
+    def event(self, event):
+        if event.type() == QEvent.DevicePixelRatioChange:
+            self.update_scale()
+        return super().event(event)
 
     def check_capability(self, action, service, path, interface, method, arguments):
         action.setVisible(False)
@@ -550,6 +601,7 @@ class AeroMenu(QWidget):
             if self.usage:
                 entries = sorted(entries, key=lambda app: -self.usage.value(app["path"], 0, type=int))
             entries = entries[:10]
+        self.update_program_margins()
         side = 16 if expanded else 32
         self.list.setIconSize(QSize(side, side))
         self.model.show_entries(entries, max(side, self.list.fontMetrics().height()) + 3)

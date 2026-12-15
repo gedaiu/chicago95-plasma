@@ -677,6 +677,17 @@ def taskbar_script(setup):
         }});"""
     height = only_digits(choices["PANEL"])
     height_script = f"if (panel.widgets('org.chicago95.tasks').length > 0) panel.height = {height};" if height else ""
+    location = choices.get("TASKBAR_LOCATION")
+    location_script = ""
+    if location in ("bottom", "left", "right", "top"):
+        location_script = (
+            f"if (panel.widgets('org.chicago95.tasks').length > 0) panel.location = {js_string(location)};"
+        )
+    task_flags = " ".join(
+        f"widget.writeConfig('{option}', {js_string(choices[key] == 'yes')});"
+        for key, option in (("TASKBAR_LOCKED", "locked"), ("TASKBAR_SMALL_ICONS", "smallIcons"))
+        if choices.get(key) in ("no", "yes")
+    )
     hiding = panel_hiding(choices)
     hiding_script = (
         f"if (panel.widgets('org.chicago95.tasks').length > 0) panel.hiding = \"{hiding}\";" if hiding else ""
@@ -687,6 +698,9 @@ def taskbar_script(setup):
         f"{{ const clock = panel.addWidget('org.chicago95.clock'); clock.currentConfigGroup = ['General']; clock.writeConfig('look', {look}); "
         f"clock.writeConfig('taskbarStyle', {style}); clock.writeConfig('bevel', {bevel}); }}",
     }.get(choices["CLOCK_SHOW"], "")
+    if choices.get("AERO_PEEK") in ("no", "yes"):
+        peek = js_string(choices["AERO_PEEK"] == "yes")
+        clock_script += f" panel.widgets('org.chicago95.clock').forEach(widget => {{ widget.currentConfigGroup = ['General']; widget.writeConfig('peekEnabled', {peek}); }});"
     if clock_hours(choices):
         clock_script += f" panel.widgets('org.chicago95.clock').forEach(widget => {{ widget.currentConfigGroup = ['General']; widget.writeConfig('hourFormat', {js_string(clock_hours(choices))}); }});"
     slide_script = ""
@@ -696,12 +710,14 @@ def taskbar_script(setup):
         )
     return f"""panels().forEach(panel => {{
         {height_script}
+        {location_script}
         {width_script}
         {hiding_script}
         {clock_script}
         panel.widgets('org.chicago95.tasks').forEach(widget => {{
             widget.currentConfigGroup = ['General'];
             widget.writeConfig('quickLaunch', {js_string(choices.get("QUICK_LAUNCH", "auto"))});
+            {task_flags}
             widget.writeConfig('grouping', {js_string(choices.get("TASK_GROUPING", "auto"))});
             widget.writeConfig('previewSize', {preview_size(choices)});
             widget.writeConfig('referenceDpi', {choices.get("DPI", "96")});

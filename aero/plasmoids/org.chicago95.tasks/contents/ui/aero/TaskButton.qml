@@ -21,7 +21,7 @@ Item {
     property string bevel: "1995"
     property string look: "1995"
 
-    readonly property int iconSize: 32
+    property int iconSize: 32
 
     HoverHandler {
         id: pointer
