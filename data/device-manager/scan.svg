@@ -1,39 +1,39 @@
 <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 16 16">
   <defs>
     <linearGradient id="case" x2="1" y2=".8">
-      <stop stop-color="#d9d7d1"/><stop offset="1" stop-color="#cdccbf"/>
+      <stop stop-color="#d8d6d2"/><stop offset="1" stop-color="#ceccbf"/>
     </linearGradient>
     <linearGradient id="shadow" x2=".4" y2="1">
-      <stop stop-color="#cbcac5"/><stop offset="1" stop-color="#a1a1a0"/>
+      <stop stop-color="#cac9c4"/><stop offset="1" stop-color="#a3a2a1"/>
     </linearGradient>
     <linearGradient id="tower" x2="0" y2="1">
-      <stop stop-color="#c2c2c2"/><stop offset=".35" stop-color="#a8a8a8"/><stop offset=".9" stop-color="#a8a8a8"/>
-      <stop offset="1" stop-color="#929292"/>
+      <stop stop-color="#c2c2c2"/><stop offset=".35" stop-color="#aaaaaa"/><stop offset=".9" stop-color="#a3a3a3"/>
+      <stop offset="1" stop-color="#888888"/>
     </linearGradient>
-    <linearGradient id="rim">
-      <stop stop-color="#a1a1a0"/><stop offset="1" stop-color="#bcbbb6"/>
+    <linearGradient id="rim" x2="1" y2="1">
+      <stop offset=".16" stop-color="#a1a1a0"/><stop offset=".58" stop-color="#bfbeba"/>
     </linearGradient>
     <linearGradient id="indicator">
-      <stop stop-color="#a0f271"/><stop offset="1" stop-color="#53e908"/>
+      <stop offset=".25" stop-color="#9df271"/><stop offset=".75" stop-color="#53e908"/>
     </linearGradient>
     <radialGradient id="display" cx="0.85" cy="0.2" r="0.72">
-      <stop stop-color="#e3ecff"/><stop offset=".28" stop-color="#abc4ff"/>
-      <stop offset=".56" stop-color="#bccaff"/><stop offset=".72" stop-color="#0235ed"/>
-      <stop offset=".89" stop-color="#0008bd"/><stop offset="1" stop-color="#061ca5"/>
+      <stop stop-color="#e9f0ff"/><stop offset=".28" stop-color="#a5c0ff"/>
+      <stop offset=".56" stop-color="#c1d2ff"/><stop offset=".72" stop-color="#032feb"/>
+      <stop offset=".89" stop-color="#0009b7"/><stop offset="1" stop-color="#0f1ca8"/>
     </radialGradient>
     <linearGradient id="glass" x2=".15" y2="1">
-      <stop stop-color="#f5feff"/><stop offset=".25" stop-color="#c2daed"/>
-      <stop offset=".56" stop-color="#b5d5f7"/><stop offset=".78" stop-color="#e0ebe6"/>
-      <stop offset="1" stop-color="#b6c7d1"/>
+      <stop stop-color="#f6fff5"/><stop offset=".25" stop-color="#c3e1f7"/>
+      <stop offset=".56" stop-color="#b9d3f7"/><stop offset=".78" stop-color="#dff0e7"/>
+      <stop offset="1" stop-color="#9ba8c8"/>
     </linearGradient>
     <radialGradient id="refraction" cx="0.91" cy="0.405" r="0.51">
-      <stop stop-color="#2368d6" stop-opacity="0.53"/><stop offset="1" stop-color="#2368d6" stop-opacity="0"/>
+      <stop stop-color="#1d68c1" stop-opacity="0.53"/><stop offset="1" stop-color="#1d68c1" stop-opacity="0"/>
     </radialGradient>
     <linearGradient id="lens" x1=".4" x2=".6" y2="1">
-      <stop stop-color="#a09c9e"/><stop offset=".5" stop-color="#5a6167"/><stop offset="1" stop-color="#5a5a58"/>
+      <stop stop-color="#8b8ea0"/><stop offset=".5" stop-color="#475e60"/><stop offset="1" stop-color="#64615b"/>
     </linearGradient>
     <linearGradient id="stand">
-      <stop stop-color="#c4c4bc"/><stop offset="1" stop-color="#9d9d99"/>
+      <stop stop-color="#c2c2bc"/><stop offset="1" stop-color="#9d9c97"/>
     </linearGradient>
   </defs>
   <rect y="4" width="5" height="10" rx="1.14" fill="url(#tower)"/>
@@ -47,7 +47,7 @@
   <rect x="3" width="12" height="10" rx=".4" fill="url(#case)"/>
   <rect x="4" y="1" width="10" height="8" fill="url(#rim)"/>
   <rect x="5" y="2" width="9" height="7" fill="url(#display)"/>
-  <path d="M11.05 9.65L14.55 14.05" stroke="#5a5a5e" stroke-width="1.95" stroke-linecap="round"/>
+  <path d="M11.05 9.65L14.55 14" stroke="#5a5a5e" stroke-width="1.95" stroke-linecap="round"/>
   <path d="M12.25 10.4L14.8 13.9" stroke="#e2e1e3" stroke-width="1.06" stroke-linecap="round"/>
   <circle cx="9.75" cy="8.45" r="3.2" fill="url(#glass)"/>
   <circle cx="9.75" cy="8.45" r="3.2" fill="url(#refraction)" stroke="url(#lens)" stroke-width="1"/>

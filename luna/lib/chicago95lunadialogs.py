@@ -86,6 +86,21 @@ POWER_DIVIDER_STOPS = (
     (0.95, "#5276bf"),
     (1, "#355bb5"),
 )
+STANDARD_POWER_DIVIDER = (
+    (0.000, "#3c64b6"),
+    (0.016, "#3c64b6"),
+    (0.125, "#809cd0"),
+    (0.248, "#b5caea"),
+    (0.318, "#cfe0f6"),
+    (0.376, "#d8e6fa"),
+    (0.473, "#d8e6fa"),
+    (0.498, "#d7e6fa"),
+    (0.685, "#c7dbf2"),
+    (0.717, "#c7d8f2"),
+    (0.833, "#93acda"),
+    (0.984, "#3d64b6"),
+    (1.000, "#3864b5"),
+)
 POWER_BUTTON_COLOURS = {
     "stand_by": (
         ("#d68e12", "#de9e28", "#e7b218", "#965a07"),
@@ -172,13 +187,21 @@ def paint_power_bands(painter, size, large, panel):
     painter.fillRect(QRect(0, 0, width, height), QColor(BORDER))
     inner_width = width - 2 * border
     painter.fillRect(QRect(border, border, inner_width, height - 2 * border), QColor(BAND))
-    highlight = QLinearGradient(border, 0, width - border, 0)
-    for offset, color in POWER_DIVIDER_STOPS:
-        highlight.setColorAt(offset, QColor(color))
+    inset = border if large else border + unit / 2
+    highlight = QLinearGradient(inset, 0, width - inset, 0)
+    stops = POWER_DIVIDER_STOPS if large else STANDARD_POWER_DIVIDER
+    for offset, colour in stops:
+        highlight.setColorAt(offset, QColor(colour))
     painter.fillRect(QRect(border, divider, inner_width, highlight_height), highlight)
     panel_top = divider + highlight_height
     panel.render(painter, QRectF(border, panel_top, inner_width, separator - panel_top))
-    painter.fillRect(QRect(border, separator, inner_width, border), QColor("#0f43a5"))
+    separator_brush = QColor("#0f43a5")
+    if not large:
+        separator_brush = QLinearGradient(border, 0, width - border, 0)
+        separator_brush.setColorAt(0, QColor("#0c42a4"))
+        separator_brush.setColorAt(0.58, QColor("#1446a6"))
+        separator_brush.setColorAt(1, QColor("#0e43a4"))
+    painter.fillRect(QRect(border, separator, inner_width, border), separator_brush)
     painter.restore()
 
 
@@ -221,6 +244,8 @@ def paint_title(painter, title, large_power, power_chooser=False):
         font.setFamilies(["Cantarell"])
         font.setPixelSize(19)
         x, y = x - 1, y - 1
+    if power_chooser and not large_power:
+        font.setStyleStrategy(QFont.PreferAntialias | QFont.NoSubpixelAntialias)
     painter.setFont(font)
     painter.setPen(WHITE)
     painter.drawText(QPointF(x, y), title)
@@ -239,12 +264,20 @@ def flag_picture_path():
 BUNDLED_LOGOS = ("", "waving-flag.png", "logo-flag-16.png", "logo-flag.png", "logo-xp-16.png")
 
 
+def logo_path(logo):
+    path = Path(logo or "")
+    if path.name in BUNDLED_LOGOS or not path.is_file():
+        return flag_picture_path()
+    return path
+
+
 def logo_picture(logo=""):
+    return load_logo(logo_path(logo))
+
+
+def load_logo(path):
     """The picture in the flag's slot: the user's own logo (a distribution's) when the branding names one, read
     as an SVG renderer or an image; else XP's flag."""
-    path = Path(logo) if logo else None
-    if path is None or path.name in BUNDLED_LOGOS or not path.is_file():
-        path = flag_picture_path()
     return QSvgRenderer(str(path)) if path.suffix == ".svg" else QImage(str(path))
 
 
@@ -371,7 +404,7 @@ def paint_large_power_cancel(painter, option):
 
 
 @lru_cache(maxsize=12)
-def power_icon_renderer(command, pressed, hot, enabled):
+def power_icon_renderer(command, pressed, hot, enabled, large=False):
     idle, hover, down, pressed_glyph = POWER_BUTTON_COLOURS[command]
     top, middle, lit, edge = down if pressed else hover if hot else idle
     if not enabled:
@@ -379,6 +412,16 @@ def power_icon_renderer(command, pressed, hot, enabled):
     artwork = Path(__file__).with_name("images") / "xp-luna-power-button.svg"
     root = ElementTree.parse(artwork).getroot()
     elements = {node.get("id"): node for node in root.iter() if "id" in node.attrib}
+    variant = "large" if large else "standard"
+    unused_variant = "standard" if large else "large"
+    for suffix in ("", "-bevel"):
+        root.remove(elements[unused_variant + suffix])
+        elements[variant + suffix].attrib.pop("display", None)
+    group = elements[variant]
+    if large:
+        root.set("viewBox", "0 0 32 32")
+        elements["gloss"].attrib.update(cx="6.8", cy="5.5", r="15")
+        elements["gloss"][0].set("stop-opacity", ".45")
     rim = "#d6dff7" if pressed else "#ffffff"
     gloss = edge if pressed else "#ffffff"
     gradients = {
@@ -393,23 +436,26 @@ def power_icon_renderer(command, pressed, hot, enabled):
     for name, colours in gradients.items():
         for stop, colour in zip(elements[name], colours, strict=True):
             stop.set("stop-color", colour)
+    if command == "turn_off" and not pressed and not large:
+        elements["gloss"][0].set("stop-opacity", ".40")
     if pressed:
         elements["gloss"][0].set("stop-opacity", "1")
     if not enabled:
-        root.remove(elements["gleam-layer"])
-        root.remove(elements["gloss-layer"])
+        elements["surface"].remove(elements["gleam-layer"])
+        elements["surface"].remove(elements["gloss-layer"])
     for name in POWER_BUTTON_COLOURS.keys() - {command}:
-        root.remove(elements[name])
-    glyph = elements[command]
+        group.remove(elements[f"{variant}-{name}"])
+    glyph = elements[f"{variant}-{command}"]
     glyph.attrib.pop("display", None)
     glyph.set("stroke", "#c3cedd" if not enabled else pressed_glyph if pressed else "#ffffff")
     return QSvgRenderer(ElementTree.tostring(root))
 
 
-def paint_icon(painter, spec, pressed=False, hot=False, enabled=True):
+def paint_icon(painter, spec, pressed=False, hot=False, enabled=True, *, large=False):
     """Render at the display resolution instead of enlarging a 32px bitmap."""
     if spec.command in POWER_BUTTON_COLOURS:
-        power_icon_renderer(spec.command, pressed, hot, enabled).render(painter, QRectF(0, 0, ICON_SIZE, ICON_SIZE))
+        renderer = power_icon_renderer(spec.command, pressed, hot, enabled, large)
+        renderer.render(painter, QRectF(0, 0, ICON_SIZE, ICON_SIZE))
         return
     painter.save()
     painter.setRenderHint(QPainter.Antialiasing)
@@ -512,7 +558,7 @@ class IconButton(QAbstractButton):
         painter = QPainter(self)
         painter.scale(self.width() / ICON_SIZE, self.height() / ICON_SIZE)
         hot = self.hasFocus() or (self.underMouse() and self.spec.command != "stand_by")
-        paint_icon(painter, self.spec, self.isDown(), hot, self.isEnabled())
+        paint_icon(painter, self.spec, self.isDown(), hot, self.isEnabled(), large=self.devicePixelRatioF() >= 1.125)
 
 
 class LunaDialog(QDialog):
@@ -524,7 +570,9 @@ class LunaDialog(QDialog):
         super().__init__(parent, Qt.Tool | Qt.FramelessWindowHint | Qt.WindowStaysOnTopHint)
         self.commands = commands
         self.title = self.TITLE.format(name=name)
-        self.flag = logo_picture(logo)
+        path = logo_path(logo)
+        self.flag = load_logo(path)
+        self.xp_flag = path.resolve() == flag_picture_path().resolve()
         self.large_power = self.IS_POWER_CHOOSER and self.devicePixelRatioF() >= 1.125
         self.power_panel = None
         if self.IS_POWER_CHOOSER:
@@ -601,6 +649,14 @@ class LunaDialog(QDialog):
             paint_bands(painter)
         paint_title(painter, self.title, self.large_power, self.IS_POWER_CHOOSER)
         slot = LARGE_POWER_FLAG if self.large_power else QRectF(*FLAG_ORIGIN, 38, 32)
+        if self.IS_POWER_CHOOSER and not self.large_power and self.xp_flag:
+            slot = QRectF(270, 7, 35, 31)
+            trademark = QFont("Tahoma")
+            trademark.setPixelSize(8)
+            trademark.setStyleStrategy(QFont.NoAntialias)
+            painter.setFont(trademark)
+            painter.setPen(QColor("#6386ff"))
+            painter.drawText(QPointF(300, 42), "™")
         paint_flag(painter, self.flag, slot)
         show_mnemonic = self.luna_style.styleHint(QStyle.SH_UnderlineShortcut, widget=self)
         for spec in self.SPECS:

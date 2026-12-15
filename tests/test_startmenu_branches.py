@@ -583,10 +583,11 @@ def test_show_on_wayland_skips_the_shield_and_closes_when_focus_leaves(startmenu
     monkeypatch.setenv("QT_QPA_PLATFORM", "wayland")
     controller.show()
     shield_shown = controller.shield.isVisible()
+    # Offscreen focus moves with whatever earlier tests left open; the menu sees no focused window at all here.
+    monkeypatch.setattr(controller.app, "focusWindow", lambda: None)
     controller._on_focus_window(None)
-    closed = wait_until(lambda: not controller.visible() or qt_app.focusWindow() is not None)
 
-    assert (shield_shown, closed, controller.visible() == (qt_app.focusWindow() is not None)) == (False, True, True)
+    assert (shield_shown, wait_until(lambda: not controller.visible())) == (False, True)
 
 
 def test_focus_leaving_with_no_menu_open_does_nothing(startmenu, controller):

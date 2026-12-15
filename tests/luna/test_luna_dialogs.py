@@ -3,12 +3,13 @@ import importlib.util
 import sys
 from pathlib import Path
 
+import numpy as np
 import pytest
 from conftest import REPO
-from PIL import Image
+from PIL import Image, ImageStat
 from PySide6.QtCore import QPoint, Qt
 from PySide6.QtTest import QTest
-from reference import qimage_to_pil
+from reference import qimage_to_pil, rgb565
 
 from .luna_profile import (
     BLURRED_BUDGET,
@@ -551,3 +552,66 @@ def test_restart_and_log_off_gain_white_mnemonic_ink_after_alt(request, dialog_n
     QTest.keyPress(dialog, Qt.Key_Alt)
     QTest.keyRelease(dialog, Qt.Key_Alt)
     assert underline_width() > 0
+
+
+@pytest.mark.parametrize("centre", [71, 157, 242], ids=["stand-by", "turn-off", "restart"])
+def test_power_button_has_white_rim_on_all_four_sides_at_96_dpi(qt_app, centre):
+    points = [(centre, 81), (centre, 113), (centre - 16, 97), (centre + 16, 97)]
+    image = drawn(qt_app, "turn off")
+    assert [image.getpixel(point) for point in points] == [(255, 255, 255)] * 4
+
+
+@pytest.mark.parametrize("centre, row", [(71, 87), (157, 96), (242, 87)], ids=["stand-by", "turn-off", "restart"])
+def test_power_symbol_has_three_bright_columns_across_its_stem(qt_app, centre, row):
+    image = drawn(qt_app, "turn off")
+    assert all(min(image.getpixel((x, row))) >= 240 for x in range(centre - 1, centre + 2))
+
+
+def test_turn_off_title_uses_greyscale_font_smoothing_on_the_blue_band(qt_app):
+    title = drawn(qt_app, "turn off").crop((8, 8, 180, 39))
+    # White ink over #003399 has the same coverage in every channel.
+    red, green, _ = np.asarray(title, dtype=float).T
+    assert np.abs(green - (51 + red * 204 / 255)).max() <= 3
+
+
+def test_turn_off_footer_divider_is_lighter_under_the_panel_glow(qt_app):
+    image = rgb565(drawn(qt_app, "turn off"))
+    assert [image.getpixel((x, 156)) for x in (10, 175, 309)] == [(8, 65, 165), (16, 69, 165), (8, 65, 165)]
+
+
+@pytest.mark.parametrize("centre", [71, 157, 242], ids=["stand-by", "turn-off", "restart"])
+def test_power_button_gloss_reaches_the_left_face_below_the_symbol(turn_off, centre):
+    box = (centre - 13, 99, centre - 10, 102)
+    native = ImageStat.Stat(reference("xpshutdowndialog.png").crop(box)).mean
+    luna_dialogs.QApplication.processEvents()
+    turn_off.buttons["stand_by"].setFocus()
+    image = qimage_to_pil(luna_dialogs.grab_image(turn_off))
+    actual = ImageStat.Stat(image.crop(box)).mean
+    assert max(abs(a - b) for a, b in zip(actual, native, strict=True)) <= 10
+
+
+def test_xp_flag_leaves_room_for_the_blue_trademark_at_96_dpi(qt_app):
+    image = drawn_with(luna_dialogs.TurnOffDialog)
+    trademark = image.crop((300, 36, 308, 39))
+    assert trademark.getextrema()[2][1] >= 240
+    flag_row = np.asarray(image)[13, 260:, 1]
+    assert 260 + np.flatnonzero(flag_row > 100)[-1] == 303
+
+
+def test_power_divider_fades_from_the_left_highlight_through_the_native_midpoint(qt_app):
+    points = [(40, 44), (156, 44), (214, 44)]
+    capture = reference("themes/winxp/shutdown-96dpi.png")
+    image = rgb565(drawn(qt_app, "turn off"))
+    assert [image.getpixel(p) for p in points] == [capture.getpixel(p) for p in points]
+
+
+def test_large_power_icons_keep_the_native_narrow_stems_at_120_dpi(tmp_path):
+    from test_classic_dialog_120_dpi import rendered_shutdown
+
+    native, ours = rendered_shutdown("winxp", "shutdown.png", 1.25, tmp_path)
+    stems = [(95, 108), (209, 116), (323, 108)]
+
+    def bright_columns(image):
+        return [tuple(np.flatnonzero(np.asarray(image)[y, x - 3 : x + 4].min(axis=1) > 240)) for x, y in stems]
+
+    assert bright_columns(rgb565(ours)) == bright_columns(native)

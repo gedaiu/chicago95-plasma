@@ -52,8 +52,6 @@ DEVICE_FRAME = (2 * DEVICE_BORDER + 1, DEVICE_CAPTION + 1 + DEVICE_BORDER)
 # Flat DWM glass over the black VM backdrop measures (9,15,20) and
 # (3,6,8). Use translucent Sky tints so the desktop still contributes.
 GLASS_TINT = {"active": ("#73C0FF", 20), "inactive": ("#60C0FF", 8)}
-# Row 19 below Restore in the 96-DPI motion recording is #62809F over the equivalent #6E93BA desktop.
-MAXIMIZED_GLASS_96 = ("#5D7894", palette.MAXIMIZED_GLASS["active"][1])
 FRAME_OVERHANG = ("var(--frame-overhang-x, 0px)", "var(--frame-overhang-y, 0px)")
 # The inactive button group in device pixels at 144 DPI, measured on the widget gallery: three lines around the
 # group from the outside in, turning about a centre five pixels inside each lower corner, below one light row.
@@ -552,7 +550,8 @@ window.maximized:not(.nautilus-window) headerbar button.titlebutton.maximize {{
             glass_windows.append(f"{maximized}:not(:backdrop)")
             rules.append(
                 rule(
-                    f"{maximized} > headerbar.titlebar:not(:backdrop)", background=glass_background(MAXIMIZED_GLASS_96)
+                    f"{maximized} > headerbar.titlebar:not(:backdrop)",
+                    background=glass_background(palette.MAXIMIZED_GLASS["active"]),
                 )
             )
         rules.append(

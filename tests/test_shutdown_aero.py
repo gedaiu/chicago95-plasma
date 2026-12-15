@@ -1,0 +1,80 @@
+import numpy as np
+import pytest
+from PySide6.QtCore import QRectF, Qt
+from PySide6.QtGui import QImage, QPainter
+
+
+@pytest.fixture
+def chooser(shutdown, qt_app, monkeypatch, tmp_path):
+    settings = tmp_path / "chicago95rc"
+    settings.write_text("[Look]\nwidgetStyle=aero\n[Branding]\nosName=Windows 7\nosEdition=Professional\n")
+    monkeypatch.setattr(shutdown.chicago95ui, "CHICAGO95RC", str(settings))
+    monkeypatch.setattr(shutdown, "sleep_action_available", lambda action: False)
+    return shutdown.AeroSessionDialog()
+
+
+def test_windows_7_professional_banner_has_30_pixel_lettering_and_reaches_column_409(chooser):
+    image = chooser.grab().toImage().copy(90, 0, 360, 75).convertToFormat(QImage.Format_RGB32)
+    pixels = np.frombuffer(image.bits(), np.uint8).reshape(image.height(), image.width(), 4)
+    rows, columns = np.where(pixels[:, :, :3].min(axis=2) < 100)
+    # Ink bounds in the 96 DPI shutdown.png, excluding the flag.
+    assert (np.ptp(rows) + 1, 90 + columns.max()) == (30, 409)
+
+
+def test_shutdown_description_uses_the_native_13_pixel_line_spacing(chooser):
+    assert chooser.description.fontMetrics().lineSpacing() == 13
+
+
+@pytest.mark.parametrize(
+    ("face", "row", "native"),
+    [("normal", 4, "#f1f1f1"), ("hover", 2, "#eaf6fd"), ("pressed", 2, "#e5f4fc")],
+)
+def test_shutdown_button_face_matches_native_upper_reflection_at_column_10(shutdown, qt_app, face, row, native):
+    image = QImage(73, 21, QImage.Format_RGB32)
+    image.fill(Qt.white)
+    with QPainter(image) as painter:
+        shutdown.aero_button_artwork().render(painter, face, QRectF(image.rect()))
+    assert image.pixelColor(10, row).name() == native
+
+
+def test_shutdown_computer_blue_screen_spans_columns_30_to_47_and_rows_90_to_105(chooser):
+    image = chooser.grab().toImage().copy(20, 85, 32, 32).convertToFormat(QImage.Format_RGBA8888)
+    pixels = np.frombuffer(image.bits(), np.uint8).reshape(32, 32, 4).astype(int)
+    rows, columns = np.where(pixels[:, :, 2] - pixels[:, :, 0] > 70)
+    assert (20 + columns.min(), 20 + columns.max(), 85 + rows.min(), 85 + rows.max()) == (30, 47, 90, 105)
+
+
+def test_idle_selector_and_button_upper_shading_reaches_235_above_the_gloss_boundary(shutdown, qt_app):
+    image = QImage(73, 21, QImage.Format_RGB32)
+    with QPainter(image) as painter:
+        shutdown.aero_button_artwork().render(painter, "normal", QRectF(image.rect()))
+    assert image.pixelColor(10, 9).getRgb() == (235, 235, 235, 255)
+
+
+@pytest.mark.parametrize(("elapsed", "native"), [(0, "#f2f2f2"), (750, "#ecf5fa"), (1000, "#eaf6fd")])
+def test_default_ok_reflection_blends_between_the_two_native_aero_faces(chooser, qt_app, elapsed, native):
+    chooser.show()
+    qt_app.processEvents()
+    button = chooser.buttons["confirm"]
+    button.pulse.pause()
+    button.pulse.setCurrentTime(elapsed)
+    assert button.grab().toImage().pixelColor(10, 3).name() == native
+
+
+def test_windows_wordmark_has_a_registered_mark_and_a_two_pixel_crossbar_on_the_7(chooser):
+    image = chooser.grab().toImage()
+    mark = image.copy(244, 30, 4, 5).convertToFormat(QImage.Format_Grayscale8)
+    crossbar = [y for y in range(21, 29) if image.pixelColor(255, y).value() < 100]
+    assert (min(bytes(mark.bits())) < 100, crossbar) == (True, [23, 24])
+
+
+def test_switch_user_dropdown_ink_occupies_rows_4_through_11_in_the_first_13_pixel_row(chooser, qt_app):
+    chooser.show()
+    chooser.combo.showPopup()
+    qt_app.processEvents()
+    view = chooser.combo.view()
+    row = view.visualRect(chooser.combo.model().index(0, 0))
+    image = view.viewport().grab(row).toImage().convertToFormat(QImage.Format_RGB32)
+    pixels = np.frombuffer(image.bits(), np.uint8).reshape(image.height(), image.width(), 4)
+    rows = np.where(pixels[:, :, :3].min(axis=2) < 100)[0]
+    assert (1 + rows.min(), 1 + rows.max()) == (4, 11)

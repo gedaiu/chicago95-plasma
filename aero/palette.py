@@ -24,7 +24,8 @@ REFERENCE_DESKTOP = "#4395D1"
 GLASS = {"active": ("#6081A2", 130), "inactive": ("#77C1FF", 128)}
 # Maximized Notepad's caption is darker than the restored window over the
 # same Sky desktop. Leave the background visible through its stronger tint.
-MAXIMIZED_GLASS = {"active": ("#08274E", 182), "inactive": GLASS["inactive"]}
+# Row 19 below Restore in the 96-DPI motion recording is #62809F over the equivalent #6E93BA desktop.
+MAXIMIZED_GLASS = {"active": ("#5D7894", 182), "inactive": GLASS["inactive"]}
 
 # Geometry measured on win7dragedge.png (active Notepad) and win7screenres.png (inactive window), in pixels at 96 DPI.
 BORDER = 8  # sides and bottom: outer, highlight, 4 glass, client light, client dark

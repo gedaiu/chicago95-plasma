@@ -1,16 +1,16 @@
 <svg xmlns="http://www.w3.org/2000/svg" width="632" height="23" viewBox="0 0 632 23" preserveAspectRatio="none">
   <defs>
     <linearGradient id="face">
-      <stop stop-color="#f1f2ee"/>
-      <stop offset="1" stop-color="#eeebd5"/>
+      <stop stop-color="#f1f2ef"/>
+      <stop offset="1" stop-color="#eeead4"/>
     </linearGradient>
     <linearGradient id="shade" x2="0" y2="1">
       <stop stop-color="#ccc6ae" stop-opacity="0"/>
       <stop offset="0.17" stop-color="#ccc6ae" stop-opacity="0"/>
-      <stop offset="0.4" stop-color="#ccc6ae" stop-opacity="0.062"/>
-      <stop offset="0.62" stop-color="#ccc6ae" stop-opacity=".10"/>
-      <stop offset="0.79" stop-color="#ccc6ae" stop-opacity="0.125"/>
-      <stop offset="0.88" stop-color="#ccc6ae" stop-opacity=".16"/>
+      <stop offset="0.33" stop-color="#ccc6ae" stop-opacity=".03"/>
+      <stop offset="0.52" stop-color="#ccc6ae" stop-opacity=".073"/>
+      <stop offset="0.72" stop-color="#ccc6ae" stop-opacity="0.125"/>
+      <stop offset="0.88" stop-color="#ccc6ae" stop-opacity=".145"/>
       <stop offset="0.93" stop-color="#ccc6ae" stop-opacity=".24"/>
       <stop offset="1" stop-color="#ccc6ae" stop-opacity=".57"/>
     </linearGradient>

@@ -46,3 +46,13 @@ def test_turn_off_panel_shows_the_guests_16_bit_colour_on_three_quarters_of_its_
         same = (pixels(rgb565(drawn_panel)) == pixels(capture.crop(PANEL))).all(axis=2)[gradient_only]
 
     assert float(same.mean()) >= 0.75
+
+
+@pytest.mark.parametrize("centre", [(184, 84), (29, 144)], ids=["glow-centre", "lower-left"])
+def test_panel_glow_matches_the_local_average_within_one_rgb_level(drawn_panel, centre):
+    x, y = centre
+    with Image.open(REFERENCES / "xpshutdowndialog.png") as capture:
+        native = pixels(capture.crop((x - 2, y - 2, x + 3, y + 3))).mean(axis=(0, 1))
+    px, py = x - PANEL[0], y - PANEL[1]
+    actual = pixels(drawn_panel.crop((px - 2, py - 2, px + 3, py + 3))).mean(axis=(0, 1))
+    assert np.abs(actual - native).max() <= 1

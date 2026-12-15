@@ -622,6 +622,55 @@ def test_enabled_mmc_commands_match_guest_resources(devmgr, snapshot, qt_app, mo
         window.close()
 
 
+@pytest.mark.parametrize(
+    ("command", "left", "bounds"),
+    [
+        ("Back", 4, (8, 5, 14, 6)),
+        ("Forward", 27, (2, 5, 8, 6)),
+        ("Console tree", 58, (11, 8, 15, 15)),
+        ("Device Manager Help", 89, (2, 15, 13, 16)),
+        ("Action pane", 112, (1, 8, 4, 15)),
+        ("Scan indicator", 143, (1, 7, 3, 8)),
+        ("Scan handle bottom margin", 143, (0, 15, 16, 16)),
+    ],
+)
+def test_aero_mmc_command_paint_matches_the_96_dpi_guest(devmgr, snapshot, qt_app, monkeypatch, command, left, bounds):
+    from PIL import Image
+    from reference import qimage_to_pil
+
+    monkeypatch.setattr(devmgr.chicago95ui, "widget_style", lambda: "aero")
+    window = devmgr.DeviceManagerWindow(load=lambda: snapshot)
+    try:
+        window.show()
+        window.refresh()
+        window.tree.setCurrentItem(window.tree.topLevelItem(0))
+        qt_app.processEvents()
+        box = (left + bounds[0], 27 + bounds[1], left + bounds[2], 27 + bounds[3])
+        actual = qimage_to_pil(window.grab().toImage()).convert("RGB").crop(box)
+        with Image.open(REPO / "tests/references/themes/win7/device-manager.png") as native:
+            assert actual.tobytes() == native.convert("RGB").crop(box).tobytes(), command
+    finally:
+        window.close()
+
+
+def test_luna_help_exposes_the_native_toolbar_highlight(devmgr, snapshot, qt_app):
+    from PIL import Image
+    from reference import qimage_to_pil
+    from showcase import themed
+
+    with themed(qt_app, "luna"):
+        window = devmgr.DeviceManagerWindow(load=lambda: snapshot)
+        try:
+            window.show()
+            window.refresh()
+            bounds = (90, 27, 93, 28)
+            actual = qimage_to_pil(window.grab().toImage()).convert("RGB")
+            with Image.open(REPO / "tests/references/themes/winxp/device-manager.png") as native:
+                assert actual.crop(bounds).tobytes() == native.convert("RGB").crop(bounds).tobytes()
+        finally:
+            window.close()
+
+
 @pytest.mark.parametrize(("style", "client"), [("basic", (14, 30)), ("aero", (80, 72))])
 def test_aero_console_bands_match_win7_sp1(
     devmgr, snapshot, qt_app, monkeypatch, tmp_path, style, client, exact_original

@@ -12,7 +12,6 @@ import functools
 import re
 import shutil
 import subprocess
-from html import escape
 from math import floor
 from pathlib import Path
 
@@ -33,6 +32,7 @@ from PySide6.QtCore import (
     Qt,
     QTimer,
     QUrl,
+    QVariantAnimation,
     Signal,
 )
 from PySide6.QtGui import (
@@ -48,8 +48,10 @@ from PySide6.QtGui import (
     QKeySequence,
     QLinearGradient,
     QPainter,
+    QPainterPath,
     QPalette,
     QPen,
+    QPicture,
     QPixmap,
     QShortcut,
 )
@@ -1431,6 +1433,81 @@ class AeroShutdownComboFace(QWidget):
             painter.drawRect(label.adjusted(0, 0, -1, -1))
 
 
+class AeroShutdownConfirmButton(AeroDialogButton):
+    def __init__(self, artwork, parent):
+        super().__init__("OK", artwork, parent)
+        self.pulse = QVariantAnimation(self)
+        # Aero's PUSHBUTTON transition from DEFAULTED to DEFAULTED_ANIMATING is 1000 ms.
+        self.pulse.setDuration(2000)
+        self.pulse.setStartValue(0.0)
+        self.pulse.setKeyValueAt(0.5, 1.0)
+        self.pulse.setEndValue(0.0)
+        self.pulse.setLoopCount(-1)
+        self.pulse.valueChanged.connect(lambda _value: self.update())
+
+    def showEvent(self, event):
+        super().showEvent(event)
+        self.pulse.start()
+
+    def hideEvent(self, event):
+        self.pulse.stop()
+        super().hideEvent(event)
+
+    def paint_caption(self, painter, option):
+        if self.isDefault() and not self.hasFocus() and not self.isDown():
+            painter.save()
+            painter.setOpacity(self.pulse.currentValue() * (1 - self.glow))
+            self.artwork.render(painter, "chooser-default-glow", QRectF(self.rect()))
+            painter.restore()
+        super().paint_caption(painter, option)
+
+
+def add_shutdown_brand_name(lettering, name):
+    name_font = QFont("Segoe UI")
+    name_font.setPixelSize(41)
+    name_font.setStretch(92)
+    metrics = QFontMetricsF(name_font)
+    if name != "Windows 7":
+        lettering.addText(0, 0, name_font, name)
+        return metrics.horizontalAdvance(name)
+
+    lettering.addText(0, 0, name_font, "Windows")
+    mark_font = QFont(name_font)
+    mark_font.setPixelSize(7)
+    mark_font.setBold(True)
+    word_end = metrics.horizontalAdvance("Windows")
+    mark_metrics = QFontMetricsF(mark_font)
+    lettering.addText(word_end, mark_metrics.capHeight() - metrics.xHeight(), mark_font, "®")
+    # The brand numeral has a straight two-unit crossbar and shares the word's baseline.
+    numeral_start = word_end + mark_metrics.horizontalAdvance("®")
+    lettering.moveTo(numeral_start, -28)
+    for x, y in ((17.5, -28), (17.5, -26), (6, 0), (3.8, 0), (15.3, -26), (0, -26)):
+        lettering.lineTo(numeral_start + x, y)
+    lettering.closeSubpath()
+    return numeral_start + 18
+
+
+def aero_shutdown_wordmark(name, edition):
+    edition_font = QFont("Segoe UI Light")
+    edition_font.setPixelSize(30)
+    edition_font.setStretch(90)
+    lettering = QPainterPath()
+    advance = add_shutdown_brand_name(lettering, name) + QFontMetricsF(edition_font).horizontalAdvance(" ")
+    lettering.addText(advance, 0, edition_font, edition)
+    bounds = lettering.boundingRect()
+    picture = QPicture()
+    picture.setBoundingRect(QRect(0, 0, 315, 53))
+    with QPainter(picture) as painter:
+        painter.setRenderHint(QPainter.Antialiasing)
+        painter.translate(0, 41)
+        # Keep custom branding inside the client while preserving its proportions.
+        scale = min(1.0, picture.boundingRect().width() / max(1, bounds.width()))
+        painter.scale(scale, scale)
+        painter.translate(-bounds.left(), 0)
+        painter.fillPath(lettering, Qt.black)
+    return picture
+
+
 class AeroSessionDialog(QDialog):
     """A native decorated session dialog using the current Qt controls and KWin frame."""
 
@@ -1485,7 +1562,8 @@ class AeroSessionDialog(QDialog):
         self.setWindowIcon(QIcon.fromTheme("computer"))
         self.setFixedSize(458, 223)
         font = chicago95ui.ui_font()
-        font.setFamilies(["Segoe UI", "Selawik", "Noto Sans"])
+        font.setFamilies(["Tahoma", "Liberation Sans", "Noto Sans"])
+        font.setHintingPreference(QFont.PreferFullHinting)
         self.setFont(font)
         self.setObjectName("aeroShutdownChooser")
         self.setStyleSheet("#aeroShutdownChooser { background-color: #f0f0f0; }")
@@ -1494,29 +1572,28 @@ class AeroSessionDialog(QDialog):
         logo.setAlignment(Qt.AlignCenter)
         logo.setGeometry(48, 17, 39, 37)
         logo.setPixmap(QIcon(look["osLogo"]).pixmap(QSize(39, 37), self.devicePixelRatioF()))
-        name, edition = escape(look["osName"]), escape(look["edition"])
         title = QLabel(self)
-        title.setGeometry(94, 12, 354, 50)
-        heading = (
-            '<span style="font-size:{name_size}px">{name}</span> '
-            '<span style="font-size:{edition_size}px">{edition}</span>'
-        )
-        title.setText(heading.format(name_size=34, edition_size=26, name=name, edition=edition))
-        if title.sizeHint().width() > title.width():
-            scale = title.width() / title.sizeHint().width()
-            title.setText(
-                heading.format(
-                    name_size=max(1, int(34 * scale)), edition_size=max(1, int(26 * scale)), name=name, edition=edition
-                )
-            )
+        title.setGeometry(95, 10, 315, 53)
+        title.setAlignment(Qt.AlignLeft | Qt.AlignTop)
+        title.setAccessibleName(f"{look['osName']} {look['edition']}".strip())
+        title.setPicture(aero_shutdown_wordmark(look["osName"], look["edition"]))
 
+        artwork = aero_button_artwork()
         icon = dialog_icon("computer")
         icon.setParent(self)
-        icon.move(20, 85)
+        icon.setGeometry(20, 85, 32, 32)
+        if artwork.elementExists("chooser-computer"):
+            computer = QPicture()
+            computer.setBoundingRect(icon.rect())
+            with QPainter(computer) as painter:
+                artwork.render(painter, "chooser-computer", QRectF(0, 0, 32, 32))
+            icon.setPicture(computer)
         question = QLabel("&What do you want the computer to do?", self)
         question.setGeometry(66, 79, 317, 20)
-        artwork = aero_button_artwork()
         self.combo = QComboBox(self)
+        selector_font = QFont(font)
+        selector_font.setFamilies(["Segoe UI", "Selawik", "Noto Sans"])
+        self.combo.setFont(selector_font)
         self.combo.setGeometry(66, 105, 317, 21)
         if artwork.elementExists("choice-arrow"):
             self.combo_face = AeroShutdownComboFace(self.combo, artwork)
@@ -1571,7 +1648,7 @@ class AeroSessionDialog(QDialog):
 
         self.combo.currentIndexChanged.connect(select_action)
         select_action()
-        confirm = AeroDialogButton("OK", artwork, self)
+        confirm = AeroShutdownConfirmButton(artwork, self)
         confirm.setGeometry(210, 187, 73, 21)
         confirm.clicked.connect(self.accept)
         confirm.setDefault(True)
