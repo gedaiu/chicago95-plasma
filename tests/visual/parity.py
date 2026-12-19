@@ -1365,6 +1365,7 @@ def run_dialog_images(theme, qt_app, svg_themes, request, monkeypatch):
 
 @reference_parameters("theme", feature_themes("run_scale", default=1))
 def test_run_dialog(theme, run_dialog_images, visual_output):
+    # TODO: win2k and winxp-classic marked in tolerance-policy.json: 16-bit title dither and the Run icon art.
     exact(*run_dialog_images, visual_output / theme / "run" / "qt", scale=THEMES[theme][1].get("run_scale", 1))
 
 
@@ -1684,6 +1685,8 @@ def indexed_taskbar_grey(image):
 
 @pytest.mark.parametrize("theme", THEMES)
 def test_taskbar_band(theme, installed, visual_output):
+    # TODO: winxp marked in tolerance-policy.json: nine rows one level off the native bitmap gradient.
+    # TODO: win7 marked in tolerance-policy.json: wallpaper resampling shows through the glass, max 2 levels.
     folder, metadata = THEMES[theme]
     with Image.open(folder / "taskbar-band.png") as reference:
         expected = reference.convert("RGB")
@@ -1953,6 +1956,7 @@ def desktop_scenes(installed, visual_output):
 @reference_parameters("theme", feature_themes("desktop_samples.scale"))
 @pytest.mark.parametrize("state", ("idle", "context-menu", "populated-taskbar"))
 def test_desktop_surface(theme, state, desktop_scenes, visual_output):
+    # TODO: win7 idle marked in tolerance-policy.json: wallpaper resampling, Recycle Bin icon art and its label.
     folder, metadata = THEMES[theme]
     spec = metadata["desktop_samples"]
     mask = None
@@ -2216,6 +2220,7 @@ def desktop_hover_row(theme, desktop_scenes, samples="desktop_samples"):
 
 @reference_parameters("theme", feature_themes("desktop_samples.scale"))
 def test_desktop_menu_hover_band(theme, desktop_scenes, visual_output):
+    # TODO: win7 marked in tolerance-policy.json: two rows one red level off.
     folder, metadata = THEMES[theme]
     row, _changes = desktop_hover_row(theme, desktop_scenes)
     x = row.width - 20
@@ -2390,6 +2395,7 @@ def device_manager_command_band(request, tmp_path_factory):
 
 @reference_parameters("device_manager_command_band", feature_themes("device_manager_scale"), indirect=True)
 def test_device_manager(device_manager_command_band, visual_output):
+    # TODO: win7 and winxp marked in tolerance-policy.json: win7 ClearType text, winxp band values one level off.
     theme, expected, actual = device_manager_command_band
     exact(
         expected,
@@ -2433,6 +2439,7 @@ def test_win9x_device_manager_refresh_caption_matches_native(device_manager_comm
     indirect=True,
 )
 def test_device_manager_blank_band(device_manager_command_band, visual_output):
+    # TODO: winxp marked in tolerance-policy.json: the native band wobbles by one level per pixel.
     theme, expected, actual = device_manager_command_band
     bounds = THEMES[theme][1]["device_manager_blank_band"]
     exact(expected.crop(bounds), actual.crop(bounds), visual_output / theme / "device-manager" / "qt" / "blank-band")
@@ -2450,6 +2457,7 @@ def device_manager_luna_bands(tmp_path_factory):
 @collect_when("winxp" in feature_themes("device_manager_scale"))
 @pytest.mark.parametrize("part", ("menu", "toolbar", "bevels"))
 def test_device_manager_luna_bands(device_manager_luna_bands, part, visual_output):
+    # TODO: menu and toolbar marked in tolerance-policy.json: the native band wobbles by one level per pixel.
     expected, actual = device_manager_luna_bands
     seam = 23
     width, height = expected.size
@@ -2507,6 +2515,7 @@ def test_device_manager_aero_toolbar_interior(device_manager_command_band, visua
     indirect=["device_manager_command_band"],
 )
 def test_device_manager_mmc_command_icon(device_manager_command_band, command, origin, visual_output):
+    # TODO: winxp help and six win7 icons marked in tolerance-policy.json: icon art still differs.
     theme, expected, actual = device_manager_command_band
     left, top = origin
     box = (left, top, left + 16, top + 16)
@@ -2598,6 +2607,7 @@ def toolbar_pointer_mask(image, cursor):
     "device_manager_console_states", feature_themes("device_manager_console_states.scale"), indirect=True
 )
 def test_device_manager_console_states(device_manager_console_states, visual_output):
+    # TODO: win7 marked in tolerance-policy.json: 381 pixels of icon art and text.
     theme, expected, actual, cursor = device_manager_console_states
     mask = toolbar_pointer_mask(expected, cursor)
     exact(expected, actual, visual_output / theme / "device-manager" / "qt" / "console-tree-states", mask)
@@ -2644,6 +2654,7 @@ def device_manager_scan_reference(tmp_path_factory):
 
 @pytest.mark.parametrize("state", ("unselected", "states"))
 def test_device_manager_scan(device_manager_scan_reference, state, visual_output):
+    # TODO: states marked in tolerance-policy.json: 891 pixels of scan icon art.
     reference, output = device_manager_scan_reference
     filename = f"scan-{state}.png"
     with Image.open(reference / filename) as original, Image.open(output / filename) as capture:
@@ -2657,6 +2668,7 @@ def test_device_manager_scan(device_manager_scan_reference, state, visual_output
     (("dialog", None), ("blank-message-panel", (8, 55, 274, 80)), ("bottom-frame", (0, 80, 282, 88))),
 )
 def test_device_manager_scan_progress(device_manager_scan_reference, region, bounds, visual_output):
+    # TODO: dialog marked in tolerance-policy.json: ClearType title and message text.
     reference, output = device_manager_scan_reference
     with Image.open(reference / "scan-progress.png") as original, Image.open(output / "scan-progress.png") as capture:
         expected, actual = original.convert("RGB"), capture.convert("RGB")
@@ -2706,6 +2718,7 @@ def test_device_manager_tree_frame(device_manager_tree, visual_output):
     [("expanded", (6, 59, 19, 70)), ("collapsed", (26, 77, 39, 88))],
 )
 def test_device_manager_tree_branches(device_manager_tree, state, bounds, visual_output):
+    # TODO: win7 expanded and collapsed marked in tolerance-policy.json: 13 and 23 arrow pixels.
     theme, expected, actual = device_manager_tree
     exact(expected.crop(bounds), actual.crop(bounds), visual_output / theme / "device-manager" / "qt" / state)
 
@@ -2722,6 +2735,7 @@ def device_manager_aero_branches(tmp_path_factory):
 @collect_when("win7" in feature_themes("device_manager_scale"))
 @pytest.mark.parametrize(("state", "left"), [("expanded", 0), ("collapsed", 13), ("held-open", 26)])
 def test_device_manager_tree_branch_hover(device_manager_aero_branches, state, left, visual_output):
+    # TODO: all three states marked in tolerance-policy.json: the hover glow is about 1.5 levels off.
     expected, actual = device_manager_aero_branches
     box = (left, 0, left + 13, 11)
     exact(expected.crop(box), actual.crop(box), visual_output / "win7" / "device-manager" / "qt" / f"{state}-hover")
@@ -2830,6 +2844,7 @@ def start_menu_interactions(tmp_path_factory):
     ],
 )
 def test_start_menu_interaction(theme, state, start_menu_interactions, visual_output):
+    # TODO: win7 programs-selection marked in tolerance-policy.json: two rows one level off.
     folder, _metadata = THEMES[theme]
     with (
         Image.open(folder / "start-menu" / f"{state}.png") as native,
@@ -3082,6 +3097,7 @@ def test_control_panel_selection(theme, tmp_path, visual_output):
 @reference_parameters("theme", feature_themes("display_resolution_picker.scale"))
 @pytest.mark.parametrize("state", ["open", "up", "click"])
 def test_display_resolution_picker(theme, state, tmp_path, visual_output):
+    # TODO: win7 marked in tolerance-policy.json: ClearType labels, slider wedge and thumb corners differ.
     folder, metadata = THEMES[theme]
     with Image.open(folder / "display-properties/resolution-picker.png") as sheet:
         height = sheet.height // 3
@@ -3124,6 +3140,8 @@ SHUTDOWN_CASES = shutdown_cases(THEME_METADATA)
 
 @reference_parameters(("theme", "source"), SHUTDOWN_CASES)
 def test_shutdown_chooser(theme, source, tmp_path, visual_output):
+    # TODO: win2k and winxp-classic marked in tolerance-policy.json: 16-bit title dither, computer icon art.
+    # TODO: win7 marked in tolerance-policy.json: ClearType text, wordmark lettering, icon art, button corners.
     expected, actual = shutdown_chooser_images(theme, tmp_path, source, 1)
     mask = None
     cursor = THEMES[theme][1].get("shutdown_cursor") if source == "shutdown.png" else None
@@ -3163,6 +3181,7 @@ def shutdown_button_state_images(theme, tmp_path, name="button-states"):
     "theme", [theme for theme in SHUTDOWN_BUTTON_THEMES if "shutdown_button_crops" in THEME_METADATA[theme]]
 )
 def test_shutdown_button_states(theme, tmp_path, visual_output):
+    # TODO: win7 marked in tolerance-policy.json: ClearType captions and bitmap corner pixels.
     expected, actual = shutdown_button_state_images(theme, tmp_path)
     exact(expected, actual, visual_output / theme / "shutdown" / "qt" / "button-states")
 
@@ -3313,6 +3332,7 @@ def shutdown_combo_state_images(theme, state, tmp_path):
 @reference_parameters("theme", feature_themes("shutdown_combo_states.scale"))
 @pytest.mark.parametrize("state", ["dropdown", "choices"])
 def test_shutdown_combo_states(theme, state, tmp_path, visual_output):
+    # TODO: win7 dropdown and choices marked in tolerance-policy.json: ClearType text, which also wraps earlier.
     expected, actual = shutdown_combo_state_images(theme, state, tmp_path)
     exact(expected, actual, visual_output / theme / "shutdown" / "qt" / state)
 
@@ -3405,6 +3425,7 @@ def category_hover(request, tmp_path_factory):
 @reference_parameters("category_hover", feature_themes("control_panel_hover_scale"), indirect=True)
 @pytest.mark.parametrize("state", ["hover", "hover-opening"])
 def test_control_panel_hover(category_hover, state, visual_output):
+    # TODO: win7 marked in tolerance-policy.json: single rows one level off, corner pixels up to 9 levels.
     theme, references, outputs = category_hover
     with Image.open(references / f"{state}.png") as original, Image.open(outputs / f"{state}.png") as render:
         expected, actual = original.convert("RGB"), render.convert("RGB")
@@ -3418,6 +3439,7 @@ def test_control_panel_hover(category_hover, state, visual_output):
 
 @reference_parameters("category_hover", feature_themes("control_panel_hover_scale"), indirect=True)
 def test_control_panel_hover_outline(category_hover, visual_output):
+    # TODO: win7 marked in tolerance-policy.json: 72 outline pixels at the rounded corners.
     theme, references, outputs = category_hover
     if not (references / "hover-outline.png").is_file():
         pytest.skip("No native capture matching the full card width")
@@ -3469,6 +3491,7 @@ CATEGORY_PRESS_THEMES = feature_themes(
 @reference_parameters("category_press", CATEGORY_PRESS_THEMES, indirect=True)
 @pytest.mark.parametrize("state", ("category-press", "category-focus"))
 def test_control_panel_category_press(category_press, state, visual_output):
+    # TODO: win7 category-focus marked in tolerance-policy.json: ClearType link text.
     theme, references, outputs = category_press
     with Image.open(references / f"{state}.png") as frame:
         expected = frame.convert("RGB")

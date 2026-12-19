@@ -208,6 +208,19 @@ def test_glass_rim_and_shadow_follow_the_account_frame_artwork(greeter, scale):
         assert max(ImageStat.Stat(strip).mean) < 16
 
 
+def test_account_frame_strays_over_48_levels_from_the_native_glass_on_fewer_than_20_pixels(greeter):
+    from test_aero_imported_art import render
+
+    folder, src = greeter
+    desktop = Image.new("RGBA", (190, 190), "#247eb8")
+    frame = render((folder / "AeroPortraitFrame.svg").read_bytes(), desktop.size)
+    native = Image.open(src / "12223.png").convert("RGBA")
+    actual, expected = (
+        np.asarray(Image.alpha_composite(desktop, glass).convert("RGB"), dtype=np.int16) for glass in (frame, native)
+    )
+    assert np.count_nonzero(np.abs(actual - expected).max(axis=2) > 48) < 20
+
+
 def test_unlock_switch_user_button_clears_input_and_fits_above_branding(qt_app, greeter):
     from PySide6.QtTest import QSignalSpy
 

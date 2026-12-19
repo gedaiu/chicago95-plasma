@@ -600,9 +600,7 @@ def test_windows_9x_scheme_list_names_the_guests_own_look_windows_standard(win9x
 
 
 @pytest.fixture(scope="module")
-def resolution_flyout(control_panel, qt_app):
-    from reference import qimage_to_pil
-
+def resolution_popup(control_panel, qt_app):
     monkeypatch = pytest.MonkeyPatch()
     monkeypatch.setattr(control_panel.chicago95ui, "widget_style", lambda: "aero")
     picker = control_panel.ResolutionPicker()
@@ -615,12 +613,34 @@ def resolution_flyout(control_panel, qt_app):
     picker.show()
     picker.showPopup()
     qt_app.processEvents()
-    yield qimage_to_pil(picker.popup.grab().toImage())
+    yield picker.popup
     picker.hidePopup()
     # The flyout deletes itself on close; let that happen while its picker is alive.
     QCoreApplication.sendPostedEvents(None, QEvent.DeferredDelete)
     picker.close()
     monkeypatch.undo()
+
+
+@pytest.fixture
+def resolution_flyout(resolution_popup):
+    from reference import qimage_to_pil
+
+    return qimage_to_pil(resolution_popup.grab().toImage())
+
+
+def test_aero_resolution_flyout_writes_modes_in_000000_and_high_low_in_6d6d6d_like_the_guest(resolution_popup):
+    from PySide6.QtGui import QPalette
+    from PySide6.QtWidgets import QLabel, QToolButton
+
+    # Fully inked pixels in the guest's capture: 0,0,0 in the mode labels and 109,109,109 in High and Low.
+    assert {
+        "modes": {
+            mode.palette().color(QPalette.ButtonText).name() for mode in resolution_popup.findChildren(QToolButton)
+        },
+        "captions": {
+            caption.palette().color(QPalette.WindowText).name() for caption in resolution_popup.findChildren(QLabel)
+        },
+    } == {"modes": {"#000000"}, "captions": {"#6d6d6d"}}
 
 
 def test_aero_resolution_flyout_focus_ring_alternates_0f0f0f_and_f0f0f0_pixels_under_the_ticks_like_the_guest(

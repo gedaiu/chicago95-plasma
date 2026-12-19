@@ -6790,8 +6790,8 @@ class ResolutionPicker(QComboBox):
         popup.setObjectName("resolutionFlyout")
         popup.setStyleSheet(
             "#resolutionFlyout { background: white; border: 1px solid #646464; }"
-            "QToolButton { background: transparent; border: 0; color: #111; padding: 0; }"
-            "QLabel { color: #646464; }"
+            "QToolButton { background: transparent; border: 0; color: #000; padding: 0; }"
+            "QLabel { color: #6d6d6d; }"
         )
         self.popup = popup
 

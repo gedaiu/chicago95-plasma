@@ -26,3 +26,13 @@ def test_9x_shutdown_capture_at_96_dpi_holds_at_most_16_colours_without_dfdfdf(t
     with Image.open(parity.THEMES[theme][0] / source) as reference:
         colours = {colour for _, colour in reference.convert("RGB").getcolors(reference.width * reference.height)}
     assert len(colours) <= 16 and LIGHT not in colours
+
+
+def test_win7_shutdown_render_holds_ok_at_the_750_ms_pulse_face_ecf5fa_of_the_capture(tmp_path):
+    folder = parity.THEMES["win7"][0]
+    with Image.open(folder / "shutdown.png") as reference:
+        native = reference.convert("RGB")
+    output = tmp_path / "shutdown.png"
+    parity.render_properties(folder, "shutdown", output, native.size)
+    with Image.open(output) as rendered:
+        assert (native.getpixel((220, 190)), rendered.convert("RGB").getpixel((220, 190))) == ((236, 245, 250),) * 2

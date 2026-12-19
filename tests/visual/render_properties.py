@@ -301,6 +301,12 @@ def capture_shutdown(app, metadata, component, output, scale, size):
         dialog.show()
         app.processEvents()
         assert dialog.devicePixelRatioF() == scale
+        if component == "shutdown" and "shutdown_default_pulse_ms" in metadata:
+            # The guest's still frame caught OK part-way through its default pulse.
+            pulse = dialog.buttons["confirm"].pulse
+            pulse.pause()
+            pulse.setCurrentTime(metadata["shutdown_default_pulse_ms"])
+            app.processEvents()
         if component == "shutdown-button-states":
             capture_shutdown_buttons(
                 dialog, metadata["shutdown_button_crops"], output, metadata.get("shutdown_button_hover_settle_ms", 0)
