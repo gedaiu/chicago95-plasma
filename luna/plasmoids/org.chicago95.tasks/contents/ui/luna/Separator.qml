@@ -3,20 +3,25 @@ import "../quickLaunchBand.js" as Band
 
 Item {
     id: separator
+
+    SeparatorStyle {
+        id: metrics
+    }
+
     property bool draggable: false
     signal dragged(int x)
     signal released(int x)
 
     property int lead: Band.metrics("luna").separatorLead
-    readonly property int gripTop: 6
-    readonly property int dotPitch: 3
-    readonly property int dotCount: 7
-    readonly property int dotSize: 2
-    readonly property color dotShade: "#082EA0"
-    readonly property color dotLight: "#1590E6"
+    readonly property int gripTop: metrics.gripTop
+    readonly property int dotPitch: metrics.dotPitch
+    readonly property int dotCount: metrics.dotCount
+    readonly property int dotSize: metrics.dotSize
+    readonly property color dotShade: metrics.shadow
+    readonly property color dotLight: metrics.highlight
 
     implicitWidth: Band.separatorWidth(lead, Band.metrics("luna"))
-    implicitHeight: 30
+    implicitHeight: metrics.height
 
     Repeater {
         model: separator.dotCount

@@ -8,16 +8,21 @@ import "quickLaunchBand.js" as Band
 // A draggable one shows the left-right cursor and reports where its left edge is dragged to, in its parent.
 Item {
     id: separator
+
+    SeparatorStyle {
+        id: metrics
+    }
+
     property url artwork
     property bool draggable: false
     signal dragged(int x)
     signal released(int x)
-    property color shadow: "#808080"
-    property color white: "#ffffff"
+    property color shadow: metrics.shadow
+    property color white: metrics.highlight
 
     property int lead: Band.metrics().separatorLead
-    readonly property int lineHeight: 22
-    readonly property int gripHeight: 18
+    readonly property int lineHeight: metrics.lineHeight
+    readonly property int gripHeight: metrics.gripHeight
 
     implicitWidth: Band.separatorWidth(lead)
     implicitHeight: lineHeight
@@ -53,8 +58,8 @@ Item {
         }
 
         Item {
-            x: 4
-            y: 2
+            x: metrics.gripLeft
+            y: metrics.gripTop
             width: 3
             height: separator.gripHeight
             Rectangle {

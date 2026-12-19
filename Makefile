@@ -38,8 +38,8 @@ check: format-check lint check-css
 .PHONY: build-css check-css
 SHEET_ROOT ?= .
 build-css: node_modules
-	node tools/build-theme.ts themes/classic "$(SHEET_ROOT)/config/gtk/css" "$(SHEET_ROOT)/data/plasmashell-menus.qss" "$(SHEET_ROOT)/kwin-tabbox/chicago95/contents/ui/classic/SwitcherStyle.qml"
-	node tools/build-theme.ts themes/luna "$(SHEET_ROOT)/luna/kwin-tabbox" "$(SHEET_ROOT)/data/plasmashell-menus-luna.qss"
+	node tools/build-theme.ts themes/classic "$(SHEET_ROOT)/config/gtk/css" "$(SHEET_ROOT)/data/plasmashell-menus.qss" "$(SHEET_ROOT)/kwin-tabbox/chicago95/contents/ui/classic/SwitcherStyle.qml" --separator-output "$(SHEET_ROOT)/plasmoids/org.chicago95.tasks/contents/ui/SeparatorStyle.qml"
+	node tools/build-theme.ts themes/luna "$(SHEET_ROOT)/luna/kwin-tabbox" "$(SHEET_ROOT)/data/plasmashell-menus-luna.qss" --separator-output "$(SHEET_ROOT)/luna/plasmoids/org.chicago95.tasks/contents/ui/luna/SeparatorStyle.qml"
 	node tools/build-theme.ts themes/aero "$(SHEET_ROOT)/aero/plasma-style" "$(SHEET_ROOT)/aero/plasma-style/menus.qss" "$(SHEET_ROOT)/kwin-tabbox/chicago95/contents/ui/aero/SwitcherStyle.qml"
 
 check-css: node_modules
@@ -50,6 +50,8 @@ check-css: node_modules
 	  diff -ru config/gtk/css "$$out/config/gtk/css" && \
 	  diff -u kwin-tabbox/chicago95/contents/ui/classic/SwitcherStyle.qml "$$out/kwin-tabbox/chicago95/contents/ui/classic/SwitcherStyle.qml" && \
 	  diff -u kwin-tabbox/chicago95/contents/ui/aero/SwitcherStyle.qml "$$out/kwin-tabbox/chicago95/contents/ui/aero/SwitcherStyle.qml" && \
+	  diff -u plasmoids/org.chicago95.tasks/contents/ui/SeparatorStyle.qml "$$out/plasmoids/org.chicago95.tasks/contents/ui/SeparatorStyle.qml" && \
+	  diff -u luna/plasmoids/org.chicago95.tasks/contents/ui/luna/SeparatorStyle.qml "$$out/luna/plasmoids/org.chicago95.tasks/contents/ui/luna/SeparatorStyle.qml" && \
 	  diff -u luna/kwin-tabbox/SwitcherStyle.qml "$$out/luna/kwin-tabbox/SwitcherStyle.qml" && \
 	  diff -u data/plasmashell-menus.qss "$$out/data/plasmashell-menus.qss" && \
 	  diff -u data/plasmashell-menus-luna.qss "$$out/data/plasmashell-menus-luna.qss" && \

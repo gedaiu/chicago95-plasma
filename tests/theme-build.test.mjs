@@ -71,3 +71,28 @@ it("reports the missing icon-size when a KWin switcher style omits it", (test) =
     /icon-size/,
   );
 });
+
+it("builds a dotted Plasma taskbar separator with three 4px dots", (test) => {
+  const root = mkdtempSync(join(tmpdir(), "theme-separator-"));
+  test.after(() => rmSync(root, { force: true, recursive: true }));
+  const theme = join(root, "theme");
+  const folder = join(theme, "widgets/taskbar-separator");
+  const output = join(root, "compiled");
+  mkdirSync(folder, { recursive: true });
+  writeFileSync(
+    join(folder, "style.scss"),
+    `
+$dot-count: 3;
+$dot-size: 4px;
+$dot-pitch: 5px;
+$grip-top: 6px;
+$height: 30px;
+$highlight: white;
+$shadow: black;
+`,
+  );
+  execFileSync(process.execPath, ["tools/build-theme.ts", theme, output]);
+  const style = readFileSync(join(output, "SeparatorStyle.qml"), "utf8");
+  assert.match(style, /readonly property int dotCount: 3\b/);
+  assert.match(style, /readonly property int dotSize: 4\b/);
+});
