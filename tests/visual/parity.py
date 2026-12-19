@@ -1101,6 +1101,8 @@ def svg_themes(qt_app, tmp_path_factory):
     ],
 )
 def test_caption_matches_windows_pixels(theme, renderer, state, index, svg_themes, live_kwin, live_gtk, visual_output):
+    # TODO: the 28 win7 cases are marked in tolerance-policy.json: unknown glass behind the cell, the aliased bitmap
+    # cross, bitmap corner pixels and band-shaded faces.
     _folder, metadata = THEMES[theme]
     look, scale = metadata["look"], 1
     source = caption_source(metadata, state, index)
@@ -1366,6 +1368,7 @@ def run_dialog_images(theme, qt_app, svg_themes, request, monkeypatch):
 @reference_parameters("theme", feature_themes("run_scale", default=1))
 def test_run_dialog(theme, run_dialog_images, visual_output):
     # TODO: win2k and winxp-classic marked in tolerance-policy.json: 16-bit title dither and the Run icon art.
+    # TODO: winxp marked too: Run icon art, the banded combo arrow bitmap and button corner pixels.
     exact(*run_dialog_images, visual_output / theme / "run" / "qt", scale=THEMES[theme][1].get("run_scale", 1))
 
 
@@ -2761,6 +2764,7 @@ def aero_start_search_strip(tmp_path_factory):
 
 @pytest.mark.parametrize("theme", THEMES)
 def test_start_menu(theme, qt_app, tmp_path, visual_output, monkeypatch, request):
+    # TODO: every look but 1995 and 1998 is approved with shell icon art, search text and cascade overlap residue.
     from render_report import MENU_EXTRA_TOP, MENU_SETTINGS
 
     folder, metadata = THEMES[theme]
@@ -2845,6 +2849,7 @@ def start_menu_interactions(tmp_path_factory):
 )
 def test_start_menu_interaction(theme, state, start_menu_interactions, visual_output):
     # TODO: win7 programs-selection marked in tolerance-policy.json: two rows one level off.
+    # TODO: win7 programs-popup marked in tolerance-policy.json: scrollbar shading a few levels off.
     folder, _metadata = THEMES[theme]
     with (
         Image.open(folder / "start-menu" / f"{state}.png") as native,
@@ -2908,6 +2913,7 @@ def test_display_properties_tabs(theme, page, tmp_path, visual_output):
 
 
 def test_win7_taskbar_properties(tmp_path, visual_output):
+    # TODO: marked in tolerance-policy.json: ClearType text, Kvantum control art, one-level frame rounding.
     folder, _ = THEMES["win7"]
     with Image.open(REFERENCES / "win7-sp1-aero-taskbar-properties.png") as native:
         expected = native.convert("RGB")
@@ -3142,6 +3148,7 @@ SHUTDOWN_CASES = shutdown_cases(THEME_METADATA)
 def test_shutdown_chooser(theme, source, tmp_path, visual_output):
     # TODO: win2k and winxp-classic marked in tolerance-policy.json: 16-bit title dither, computer icon art.
     # TODO: win7 marked in tolerance-policy.json: ClearType text, wordmark lettering, icon art, button corners.
+    # TODO: winxp 96dpi marked in tolerance-policy.json: 16-bit gradient flips, aliased title, icon art, mnemonics.
     expected, actual = shutdown_chooser_images(theme, tmp_path, source, 1)
     mask = None
     cursor = THEMES[theme][1].get("shutdown_cursor") if source == "shutdown.png" else None
@@ -4011,14 +4018,23 @@ SESSION_CASES = session_cases(THEME_METADATA)
 
 @reference_parameters(("theme", "component", "state"), SESSION_CASES)
 def test_session_screen(theme, component, state, tmp_path, visual_output):
+    # TODO: the Win7 sign-in and lock cases are approved with ClearType text, traced button art and submit orb residue.
     expected, actual, capture = session_screen_images(theme, component, state, tmp_path)
     # Exclude the personal account picture or the guest's software cursor.
-    mask = None
-    if "exclude" in capture:
-        mask = np.ones((expected.height, expected.width), dtype=bool)
-        left, top, right, bottom = capture["exclude"]
-        mask[top:bottom, left:right] = False
+    mask = compared_pixels(expected.size, capture, ("exclude",))
     exact(expected, actual, visual_output / theme / component / "qt" / state, mask, scale=capture.get("scale", 1))
+
+
+def compared_pixels(size, capture, keys):
+    """The pixels a capture is compared on: all of them outside the boxes it lists under the keys."""
+    boxes = [capture[key] for key in keys if key in capture]
+    if not boxes:
+        return None
+    width, height = size
+    mask = np.ones((height, width), dtype=bool)
+    for left, top, right, bottom in boxes:
+        mask[top:bottom, left:right] = False
+    return mask
 
 
 def session_screen_images(theme, component, state, tmp_path):
@@ -4120,12 +4136,10 @@ LOCK_SCREEN_CASES = [pytest.param(case, id="-".join(case)) for case in installed
 
 @reference_parameters("installed_lock_screen_capture", LOCK_SCREEN_CASES, indirect=True)
 def test_installed_lock_screen_matches_windows_pixels(installed_lock_screen_capture):
+    # TODO: win7-800x600 keeps ClearType text and traced button art residue; its capture jitters by a level.
     theme, state, capture, scale, native, actual, output, _ = installed_lock_screen_capture
-    mask = None
-    if "exclude" in capture:
-        mask = np.ones((native.height, native.width), dtype=bool)
-        left, top, right, bottom = capture["exclude"]
-        mask[top:bottom, left:right] = False
+    # The greeter names whoever runs the suite, so the Qt render of this capture checks the name instead.
+    mask = compared_pixels(native.size, capture, ("exclude", "account_name"))
     if THEMES[theme][1]["look"] in ("2000", "2001", "luna"):
         actual = rgb565(actual)
     exact(native, actual, output / state, mask, scale=scale)

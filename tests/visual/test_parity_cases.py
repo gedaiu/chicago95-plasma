@@ -283,3 +283,16 @@ def test_classic_caption_svg_keeps_its_dfdfdf_light_until_the_capture_display_is
     )
     actual = parity.caption_pixels(tmp_path, "minimize", "rest", "1995", Image.new("RGB", (16, 14)))
     assert actual == Image.new("RGB", (16, 14), (223, 223, 223))
+
+
+def test_installed_lock_screen_compares_neither_the_account_picture_nor_the_account_name_band():
+    capture = {"exclude": [1, 0, 3, 1], "account_name": [0, 2, 4, 3]}
+    assert parity.compared_pixels((4, 3), capture, ("exclude", "account_name")).tolist() == [
+        [True, False, False, True],
+        [True, True, True, True],
+        [False, False, False, False],
+    ]
+
+
+def test_a_capture_without_excluded_boxes_compares_every_pixel():
+    assert parity.compared_pixels((4, 3), {"frame": "lock.png"}, ("exclude", "account_name")) is None

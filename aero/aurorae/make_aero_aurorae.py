@@ -493,34 +493,61 @@ def button_face(face):
     }
 
 
+# DWMWindow's caption faces keep this many rows at the top and at the bottom (aero.msstyles SIZINGMARGINS).
+CAPTION_MARGIN_ROWS = (6, 8)
+
+
+def premultiplied(value):
+    colour, alpha = value
+    return [*(channel * alpha / 255 for channel in bytes.fromhex(colour[1:])), alpha]
+
+
+def unpremultiplied(sample):
+    *channels, alpha = sample
+    if not alpha:
+        return "#000000", 0
+    return "#{:02X}{:02X}{:02X}".format(*(min(255, round(channel * 255 / alpha)) for channel in channels)), round(alpha)
+
+
+def dwm_stretched(column):
+    """A cell column as DWM draws it: the margin rows as they are, the ones between them sampled bilinearly from a
+    span half a texel short at each end."""
+    top, bottom = CAPTION_MARGIN_ROWS
+    last = len(column) - bottom
+    count = last - top
+    samples = [premultiplied(value) for value in column]
+
+    def sampled(row):
+        position = top + (row - top + 0.5) * (count - 1) / count
+        above = int(position)
+        share = position - above
+        return unpremultiplied([a + (b - a) * share for a, b in zip(samples[above], samples[above + 1], strict=True)])
+
+    return [sampled(row) if top <= row < last else value for row, value in enumerate(column)]
+
+
+def stretched_face(face):
+    return {
+        **face,
+        "rows": dwm_stretched(face["rows"]),
+        "left": [dwm_stretched(column) for column in face["left"]],
+        "right": [dwm_stretched(column) for column in face["right"]],
+    }
+
+
 # The outline, rim and inner highlight turn about one centre at the rounded
 # ends of the 96-DPI group: columns in from the end, and the row it sits on.
 CAPTION_TURN = (5, 15)
-CAPTION_GLOSS_ROWS = (1, 9, 17, 18)
-
-
-def zone_tint(face, edge_column, top, bottom):
-    """The side tint between two rows: the colour and the opacity per column that turn the centre column into the
-    first one inside the lines, spread as the fitted shading of those rows."""
-    profiles = [band["shade"] for band in face["bands"] if top <= band["rows"][0] and band["rows"][1] <= bottom]
-    shade = [sum(column) / len(profiles) for column in zip(*profiles, strict=True)]
-
-    def mean_colour(column):
-        colours = [bytes.fromhex(colour[1:]) for colour, _ in column[top:bottom]]
-        return [sum(channel) / len(colours) for channel in zip(*colours, strict=True)]
-
-    centre, edge = mean_colour(face["rows"]), mean_colour(edge_column)
-    if not shade[0] or centre == edge:
-        return None
-    # The least opacity that reaches the edge colour with every channel of the tint in range.
-    strength = max((e - c) / (255 - c) if e > c else (c - e) / c for c, e in zip(centre, edge, strict=True) if c != e)
-    tint = [round(c + (e - c) / strength) for c, e in zip(centre, edge, strict=True)]
-    return "#{:02X}{:02X}{:02X}".format(*tint), [strength * value / shade[0] for value in shade]
 
 
 def squeezed(stops, count):
     """DWM keeps a cell's columns at both ends and drops the rest from its middle."""
     return [*stops[: (count + 1) // 2], *stops[len(stops) - count // 2 :]]
+
+
+def squeezed_columns(count, width):
+    """Where the columns of a squeezed cell start: whole pixels in from each of its ends."""
+    return [*range((count + 1) // 2), *(width - column for column in range(count // 2, 0, -1))]
 
 
 def caption_glow(kind, width, prefix):
@@ -546,6 +573,7 @@ def caption_glow(kind, width, prefix):
 def caption_cell(kind, face, width, prefix, *, hot=False):
     """A 96-DPI cell as DWM draws it: straight seams where cells join, three lines turning at the group's ends."""
     height = palette.BUTTON_HEIGHT
+    face = stretched_face(face)
     rows = face["rows"]
     lines = len(face["left"])
     centre, turn = CAPTION_TURN
@@ -565,14 +593,14 @@ def caption_cell(kind, face, width, prefix, *, hot=False):
         shapes.append(f'<path d="{rect(x, 0, 1, height)}" fill="url(#{prefix}{name})"/>')
 
     def turned_gradient(gradient_id, depth, profile, foot, direction):
-        lip_row = height - 2
-        if depth == 1 and lip_row in own_rows:
-            # The dark arc joins the lip at its tangent, where the lip still has its edge colour.
-            lip_end = inner if direction > 0 else -inner - 1
+        foot_row = height - depth - 1
+        if depth and foot_row in own_rows:
+            # An arc joins its own row at its tangent, where that row still has its edge colour.
+            tangent = inner if direction > 0 else -inner - 1
             return vertical_gradient(
                 gradient_id,
-                [*profile[: turn + 1], face["lip"][lip_end]],
-                positions=[*range(turn + 1), lip_row],
+                [*profile[: turn + 1], face[own_rows[foot_row]][tangent]],
+                positions=[*range(turn + 1), foot_row],
                 height=height,
             )
         return vertical_gradient(gradient_id, [*profile[:turn], *[foot] * (height - turn)], height=height)
@@ -605,9 +633,14 @@ def caption_cell(kind, face, width, prefix, *, hot=False):
         body += f"H{width - 1}V0Z"
         column("Right", width - 1, face["right"][-1])
     shapes.insert(0, f'<path d="{body}" fill="url(#{prefix}Gloss)"/>')
-    left = lines - (kind != "minimize")
-    right = width - lines if kind == "close" else width - 1
-    inside_lines = face["left"][-1] if kind == "close" else face["right"][0]
+    columns = round(width)
+    edges = [*squeezed_columns(columns, width), width]
+    body_span = lines - (kind != "minimize"), columns - (lines if kind == "close" else 1)
+
+    def row_span(name):
+        corner_inset = lines if name == "highlight" else centre
+        return corner_inset if kind == "minimize" else lines - 1, columns - (corner_inset if kind == "close" else 1)
+
     for row, name in own_rows.items():
         across = [
             face["left"][-1][row],
@@ -619,22 +652,26 @@ def caption_cell(kind, face, width, prefix, *, hot=False):
             f'<linearGradient id="{prefix}{name}" x1="0" y1="0" x2="{width}" y2="0" '
             f'gradientUnits="userSpaceOnUse">{ramp}</linearGradient>'
         )
-        corner_inset = lines if name == "highlight" else centre
-        start = corner_inset if kind == "minimize" else lines - 1
-        end = width - corner_inset if kind == "close" else width - 1
-        shapes.append(f'<path d="{rect(start, row, end - start, 1)}" fill="url(#{prefix}{name})"/>')
-    for zone, (top, bottom) in enumerate(zip(CAPTION_GLOSS_ROWS, CAPTION_GLOSS_ROWS[1:], strict=False)):
-        tint = None if top in own_rows else zone_tint(face, inside_lines, top, bottom)
-        if not tint:
+        first, last = row_span(name)
+        shapes.append(f'<path d="{rect(first, row, edges[last] - first, 1)}" fill="url(#{prefix}{name})"/>')
+    for index, tint in enumerate(face["tints"]):
+        top, bottom = tint["rows"]
+        if top in own_rows or not any(tint["cover"]):
             continue
-        colour, opacities = tint
+        # The lip's tint stops where the lip turns up into the rounded end, as the lip's own row does.
+        first, last = row_span("lip") if top == height - 2 else body_span
         ramp = gradient_stops(
-            opacities, lambda value, colour=colour: f'stop-color="{colour}" stop-opacity="{number(value)}"'
+            squeezed(tint["cover"], columns)[first:last],
+            lambda value, colour=tint["colour"]: f'stop-color="{colour}" stop-opacity="{number(value)}"',
+            total=width,
+            positions=edges[first:last],
         )
         definitions.append(
-            f'<linearGradient id="{prefix}Sides{zone}" x1="0" y1="0" x2="1" y2="0">{ramp}</linearGradient>'
+            f'<linearGradient id="{prefix}Sides{index}" x1="0" y1="0" x2="{number(width)}" y2="0" '
+            f'gradientUnits="userSpaceOnUse">{ramp}</linearGradient>'
         )
-        shapes.append(f'<path d="{rect(left, top, right - left, bottom - top)}" fill="url(#{prefix}Sides{zone})"/>')
+        span = rect(first, top, edges[last] - first, bottom - top)
+        shapes.append(f'<path d="{span}" fill="url(#{prefix}Sides{index})"/>')
     if hot:
         glow, ring = caption_glow(kind, width, prefix)
         definitions.append(glow)

@@ -56,7 +56,7 @@
       "power-menu-shutdown": {"frame": "sign-in/power-menu-shutdown.png", "screen_size": [800, 600], "menu_down": 3}
     },
     "lock-screen": {
-      "800x600": {"frame": "lock-screen/800x600.png", "exclude": [336, 179, 462, 306]},
+      "800x600": {"frame": "lock-screen/800x600.png", "exclude": [336, 179, 462, 306], "account_name": [16, 338, 784, 372]},
       "1024x768": {"frame": "lock-screen/1024x768.png", "exclude": [448, 267, 574, 394]}
     }
   },

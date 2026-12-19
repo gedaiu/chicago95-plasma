@@ -5,7 +5,7 @@ import importlib.util
 import pytest
 from aero_sprites import requires_sprites
 from conftest import REPO
-from fit_aero_stops import FACES, STATES, glyph_image, state_image
+from fit_aero_stops import FACES, STATES, band_tint, glyph_image, state_image
 from PIL import Image
 from reference import screenshot
 from test_caption_states_reference import caption_pixels, caption_reference, face_region
@@ -266,6 +266,90 @@ def test_pressed_maximize_highlight_row_17_pales_from_10_253_250_at_the_centre_t
 
 def test_squeezed_cell_keeps_the_columns_at_both_ends_and_drops_the_middle():
     assert generator.squeezed(list(range(7)), 5) == [0, 1, 2, 5, 6]
+
+
+def test_stretched_column_keeps_6_top_and_8_bottom_rows_and_samples_the_6_between_from_5_texels():
+    greys = [*range(0, 72, 12), 77, 87, 97, 107, 117, 127, *range(144, 240, 12)]
+
+    stretched = generator.dwm_stretched([(f"#{12 * row:02X}{12 * row:02X}{12 * row:02X}", 255) for row in range(20)])
+
+    assert stretched == [(f"#{grey:02X}{grey:02X}{grey:02X}", 255) for grey in greys]
+
+
+def test_stretched_column_blends_a_clear_row_into_an_opaque_one_by_its_coverage():
+    column = [("#FFFFFF", 255)] * 9 + [("#000000", 0)] * 11
+
+    assert generator.dwm_stretched(column)[8:10] == [("#FFFFFF", 234), ("#FFFFFF", 21)]
+
+
+def test_settled_hover_close_matches_the_recording_within_2_levels_on_rows_6_8_and_9_at_columns_14_to_17(qt_app):
+    import numpy as np
+
+    recorded, drawn = restored_face("close", SETTLED_HOVER, "hover-center")
+
+    assert np.abs(drawn - recorded)[[6, 8, 9], 14:18].max() <= 2
+
+
+@pytest.mark.parametrize(
+    ("kind", "columns", "limit"),
+    [
+        ("minimize", [*range(2, 9), *range(21, 27)], 4.5),
+        ("maximize", [*range(1, 7), *range(19, 25)], 5),
+        ("close", [*range(2, 17), *range(32, 44)], 1.5),
+    ],
+)
+def test_settled_hover_shading_beside_the_glyph_averages_under_its_limit_from_the_recording_on_rows_9_to_16(
+    qt_app, kind, columns, limit
+):
+    import numpy as np
+
+    recorded, drawn = restored_face(kind, SETTLED_HOVER, "hover-center")
+
+    assert np.abs(drawn - recorded)[9:17][:, columns].mean() < limit
+
+
+def test_band_tint_recovers_ff0000_at_0_50_and_100_percent_over_an_opaque_grey_centre():
+    import numpy as np
+
+    centre = np.array([[100.0, 100.0, 100.0, 255.0]] * 2)
+    red = np.array([255.0, 0.0, 0.0, 255.0])
+    target = np.stack([[centre[row] + share * (red - centre[row]) for share in (0, 0.5, 1)] for row in range(2)])
+
+    assert band_tint(centre, target) == ("#FF0000", [0.0, 0.5, 1.0])
+
+
+@pytest.mark.parametrize("face", sorted(FACES))
+def test_fitted_caption_face_has_a_tint_for_each_2_row_band_then_for_the_highlight_and_the_lip_rows(face):
+    tints = generator.stops.FACES[face]["active"]["hot"]["tints"]
+
+    assert [tint["rows"] for tint in tints] == [*((top, top + 2) for top in range(1, 17, 2)), (17, 18), (18, 19)]
+
+
+def test_resting_close_face_averages_under_1_7_levels_from_the_recording_beside_the_cross_on_rows_1_to_16(qt_app):
+    import numpy as np
+
+    recorded, drawn = restored_face("close", 0, "active-center")
+
+    assert np.abs(drawn - recorded)[1:17][:, [*range(2, 17), *range(32, 44)]].mean() < 1.7
+
+
+def test_resting_close_lip_stays_within_6_levels_of_the_recording_on_row_18_at_columns_2_to_43(qt_app):
+    import numpy as np
+
+    recorded, drawn = restored_face("close", 0, "active-center")
+
+    assert np.abs(drawn - recorded)[18, 2:44].max() <= 6
+
+
+@pytest.mark.parametrize(("kind", "column"), [("minimize", 1), ("close", 46)])
+def test_settled_hover_inner_line_stays_within_36_levels_of_the_recording_on_rows_15_and_16_above_its_turn(
+    qt_app, kind, column
+):
+    import numpy as np
+
+    recorded, drawn = restored_face(kind, SETTLED_HOVER, "hover-center")
+
+    assert np.abs(drawn - recorded)[15:17, column].max() <= 36
 
 
 @pytest.mark.parametrize("band", range(3), ids=("dark", "light", "blue"))

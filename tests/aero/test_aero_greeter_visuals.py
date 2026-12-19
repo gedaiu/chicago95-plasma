@@ -221,6 +221,20 @@ def test_account_frame_strays_over_48_levels_from_the_native_glass_on_fewer_than
     assert np.count_nonzero(np.abs(actual - expected).max(axis=2) > 48) < 20
 
 
+@pytest.mark.parametrize("pose", ("", "-hover", "-active"))
+def test_switch_user_face_strays_over_48_levels_from_the_native_sprite_on_fewer_than_20_pixels(greeter, pose):
+    from test_aero_imported_art import render
+
+    folder, src = greeter
+    native = Image.open(src / f"switch-user-button{pose}.png").convert("RGBA")
+    face = render((folder / f"AeroSwitchUser{pose}.svg").read_bytes(), native.size)
+    desktop = Image.new("RGBA", native.size, "#1e96e6")
+    actual, expected = (
+        np.asarray(Image.alpha_composite(desktop, glass).convert("RGB"), dtype=np.int16) for glass in (face, native)
+    )
+    assert np.count_nonzero(np.abs(actual - expected).max(axis=2) > 48) < 20
+
+
 def test_unlock_switch_user_button_clears_input_and_fits_above_branding(qt_app, greeter):
     from PySide6.QtTest import QSignalSpy
 
@@ -237,6 +251,7 @@ def test_unlock_switch_user_button_clears_input_and_fits_above_branding(qt_app, 
         root = view.rootObject()
         switch = root.findChild(QObject, "aeroSwitchUser")
         assert not switch.isVisible()
+        assert switch.property("background").property("source").fileName() == "AeroSwitchUser.svg"
         root.setProperty("canSwitchUser", True)
         QTest.qWait(50)
         assert switch.isVisible()
@@ -355,6 +370,14 @@ def test_restart_highlight_has_the_native_pale_blue_at_row_11(qt_app, tmp_path):
     actual = render_aero_power_menu(qt_app, tmp_path, (800, 600), 1, "Reference", "Windows 7")
     native = Image.open(REPO / "tests/references/themes/win7/sign-in/power-menu-restart.png")
     assert actual.getpixel((130, 11)) == native.convert("RGB").getpixel((130, 11)) == (237, 241, 246)
+
+
+def test_shut_down_highlight_rounds_its_corner_through_cedff4_at_column_3_row_56(qt_app, tmp_path):
+    actual = render_aero_power_menu(qt_app, tmp_path, (800, 600), 3, "Reference", "Windows 7")
+    native = Image.open(REPO / "tests/references/themes/win7/sign-in/power-menu-shutdown.png").convert("RGB")
+    corner = (2, 55, 6, 58)
+    spread = np.abs(np.asarray(actual.crop(corner), dtype=np.int16) - np.asarray(native.crop(corner), dtype=np.int16))
+    assert (native.getpixel((3, 56)), int(spread.max()) <= 8) == ((206, 224, 245), True)
 
 
 def test_four_selected_password_dots_fill_a_29_by_15_highlight(qt_app, tmp_path):

@@ -76,13 +76,14 @@ Rectangle {
     }
     component GlassButton: Button {
         id: control
-        property string sprite: "switch-user-button"
+        property string sprite: Qt.resolvedUrl("AeroSwitchUser")
+        property bool sinks: true
         property string glyph
         property int labelSize: page.largeText ? 16 : 12
         property int labelRise: 0
         hoverEnabled: true
         background: Image {
-            source: page.art(control.sprite + (control.down && control.sprite !== "access-button" ? "-active" : control.hovered || control.activeFocus ? "-hover" : "") + ".svg")
+            source: control.sprite + (control.down && control.sinks ? "-active" : control.hovered || control.activeFocus ? "-hover" : "") + ".svg"
         }
         contentItem: Item {
             implicitWidth: buttonLabel.implicitWidth
@@ -118,13 +119,13 @@ Rectangle {
         }
         background: Rectangle {
             visible: item.highlighted
-            radius: 2
+            radius: 3
             color: "transparent"
             border.color: "#bc96c3fa"
             Rectangle {
                 anchors.fill: parent
                 anchors.margins: 1
-                radius: 1
+                radius: 2
                 gradient: Gradient {
                     GradientStop {
                         position: 0
@@ -422,7 +423,7 @@ Rectangle {
         visible: page.rejected
         text: qsTr("OK")
         background: Image {
-            source: failureConfirm.down ? page.art("switch-user-button-active.svg") : Qt.resolvedUrl("AeroCredentialConfirm.svg")
+            source: Qt.resolvedUrl(failureConfirm.down ? "AeroSwitchUser-active.svg" : "AeroCredentialConfirm.svg")
         }
         Keys.onReturnPressed: page.clear()
         Keys.onEnterPressed: page.clear()
@@ -480,7 +481,8 @@ Rectangle {
         anchors.bottomMargin: 34
         width: 38
         height: 28
-        sprite: "access-button"
+        sprite: page.art("access-button")
+        sinks: false
         glyph: "12213.svg"
         visible: !page.rejected
         Accessible.name: qsTr("Ease of Access and sign-in options")
@@ -551,7 +553,7 @@ Rectangle {
             objectName: "aeroShutdown"
             width: 38
             height: 28
-            sprite: "power"
+            sprite: page.art("power")
             glyph: "power-glyph.svg"
             Accessible.name: qsTr("Shut down")
             enabled: page.greeter.canPowerOff
