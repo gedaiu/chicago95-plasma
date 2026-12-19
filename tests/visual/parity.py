@@ -3675,6 +3675,17 @@ def test_winxp_luna_radio_indicator_qt(state, qt_app, visual_output):
     exact(expected, actual.crop(bounds), visual_output / "winxp/widget-controls/qt" / state)
 
 
+def root_with(folder):
+    """A bubblewrap command whose root holds the machine's own entries and the folder, under the folder's name."""
+    entries = [
+        f"--symlink {shlex.quote(os.readlink(entry))} {shlex.quote(str(entry))}"
+        if entry.is_symlink()
+        else f"--dev-bind {shlex.quote(str(entry))} {shlex.quote(str(entry))}"
+        for entry in sorted(Path("/").iterdir())
+    ]
+    return " ".join(["bwrap", *entries, "--bind", shlex.quote(str(folder)), shlex.quote(f"/{folder.name}")])
+
+
 def capture_gtk3_navigation(theme, installed, visual_output, *, menu_visible=False):
     assert shutil.which("thunar"), "The GTK 3 file manager comparison requires Thunar"
     folder, metadata = THEMES[theme]
@@ -3697,21 +3708,12 @@ def capture_gtk3_navigation(theme, installed, visual_output, *, menu_visible=Fal
     destination = "/"
     launcher = "thunar"
     if look == "aero":
-        # Explorer's address reads Computer > Local Disk (C:) > Windows. Thunar's breadcrumbs start at the home
-        # folder, so its own home is a folder named Computer.
-        home = session.work / "home"
-        disk = home / "Computer/Local Disk (C:)"
-        (disk / "Windows").mkdir(parents=True, exist_ok=True)
-        for themes in (".themes", ".icons"):
-            link = home / "Computer" / themes
-            if not link.is_symlink():
-                link.symlink_to(home / themes)
-        destination = shlex.quote(str(disk))
-        launcher = (
-            f"HOME={shlex.quote(str(home / 'Computer'))} XDG_CONFIG_HOME={shlex.quote(str(home / '.config'))} "
-            f"XDG_DATA_HOME={shlex.quote(str(home / '.local/share'))} "
-            f"XDG_CACHE_HOME={shlex.quote(str(home / '.cache'))} thunar"
-        )
+        # Explorer's address reads Computer > Local Disk (C:) > Windows, so Thunar sees that folder at the root.
+        assert shutil.which("bwrap"), "The Windows 7 file manager comparison mounts its folders with bubblewrap"
+        computer = session.work / "Computer"
+        (computer / "Local Disk (C:)/Windows").mkdir(parents=True, exist_ok=True)
+        destination = "'/Computer/Local Disk (C:)'"
+        launcher = f"{root_with(computer)} thunar"
     show_menu = (
         "xfconf-query -c thunar -p /last-menubar-visible -s true\n"
         "trap 'xfconf-query -c thunar -p /last-menubar-visible -s false' EXIT\n"
@@ -3814,6 +3816,30 @@ def test_thunar_navigation_buttons_stay_flat_at_rest(theme, gtk3_navigation):
         return (band.max(axis=2) < 155).sum(axis=0) >= 12
 
     np.testing.assert_array_equal(vertical_edges(actual), vertical_edges(expected))
+
+
+def ink_starts(strip):
+    """The columns where each run of dark address ink starts; marks closer than 4 columns are one run."""
+    address = np.asarray(strip.crop((90, 8, 200, 24)).convert("RGB"), dtype=np.int16)
+    columns = np.flatnonzero((address.sum(axis=2) < 330).any(axis=0)) + 90
+    return [int(column) for column, before in zip(columns, [-4, *columns], strict=False) if column - before > 3]
+
+
+def test_ink_starts_at_91_and_100_for_marks_at_columns_91_92_95_and_100():
+    strip = Image.new("RGB", (200, 32), "white")
+    for column in (91, 92, 95, 100):
+        strip.putpixel((column, 12), (0, 0, 0))
+    assert ink_starts(strip) == [91, 100]
+
+
+def test_thunar_win7_root_divider_and_first_name_start_within_1_column_of_explorers_98_and_112(gtk3_navigation):
+    expected, actual, _ = gtk3_navigation("win7")
+    # Explorer: the divider after the icon, "C", "omputer" and the next divider.
+    assert ink_starts(expected)[:4] == [98, 112, 120, 175]
+    np.testing.assert_allclose(ink_starts(actual)[:2], [98, 112], atol=1)
+    # Thunar's font runs narrower than Segoe UI, so the second divider lands up to 3 columns early.
+    dividers = [start for start in ink_starts(actual) if 170 <= start <= 178]
+    assert len(dividers) == 1
 
 
 # Boundaries in the native Explorer captures, from File through View (through

@@ -1,6 +1,6 @@
 @use "sass:list";
 @use "sass:string";
-@use "bevel";
+@use "../../../themes/classic/shared/bevel";
 
 // The field's face is a layer: a background colour would also fill the overhang past the last whole pixel.
 entry:not(.flat) {

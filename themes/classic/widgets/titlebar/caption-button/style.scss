@@ -1,8 +1,9 @@
+@use "theme:gtk";
 // Classic GTK 3 and GTK 4 share artwork and selectors. Entry points select
 // the geometry used by each toolkit at its native or fractional scale.
-$gtk: 4 !default;
-$large: false !default;
-$scaled-art: false !default;
+$gtk: gtk.$version;
+$large: gtk.$large;
+$scaled-art: gtk.$scaled-art;
 
 @mixin buttons($suffix: "") {
   headerbar windowcontrols.start > button#{$suffix},

@@ -1,9 +1,10 @@
+@use "theme:gtk";
 @use "sass:list";
 @use "sass:string";
-@use "bevel";
+@use "../../shared/bevel";
 
-$gtk: 4 !default;
-$large: false !default;
+$gtk: gtk.$version;
+$large: gtk.$large;
 
 $raised: list.join(bevel.ring(2px, light, shade), bevel.ring(1px, bright, dark), comma);
 $raised-120: ((bright, dark), (light, shade));

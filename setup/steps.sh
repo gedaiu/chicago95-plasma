@@ -443,7 +443,7 @@ if sys.argv[3] == "Chicago95":
         elif sys.argv[6] == "1998":
             block += source.with_name("gtk-thunar-win98.css").read_text()
         elif sys.argv[6] in ("2000", "2001"):
-            block += source.with_name("gtk-thunar-nt.css").read_text()
+            block += (source.parent / "gtk/css/gtk-thunar-nt.css").read_text()
             if sys.argv[6] == "2000":
                 block += source.with_name("gtk-thunar-win2000.css").read_text()
             if dpi == 120:

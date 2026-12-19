@@ -391,7 +391,11 @@ Screen resolution) for any other Wine prefix.
 
 ## Editing classic GTK buttons
 
-The classic GTK themes share `config/gtk/scss/_classic-caption.scss` for window buttons and `config/gtk/scss/_push-buttons.scss` for push buttons. Push buttons, entries, combo boxes and spin buttons reuse the ring geometry in `_bevel.scss`. The entry points select toolkit and DPI variants. Run `npm ci` once, then `npm run build:css` after edits. Commit the SCSS and the compiled CSS together. `make check-css` checks that they agree.
+Classic GTK widget sources live in `themes/classic/`. Edit `widgets/button/style.scss` for push buttons, `widgets/titlebar/caption-button/style.scss` for window buttons, and `apps/thunar/widgets/toolbar/style.scss` for the Thunar toolbar used by the 2000 and 2001 looks. The Thunar selectors are scoped with `.thunar`. Shared ring geometry lives in `shared/_bevel.scss`.
+
+Each component starts with `style.scss`. An optional sibling `gtk3.scss` or `gtk4.scss` adds rules after the shared style for that toolkit. Styles can import `@use "theme:gtk"` for the target GTK major version (`gtk.$version`), 120 DPI geometry (`gtk.$large`), and the GTK 3 caption artwork variant (`gtk.$scaled-art`).
+
+With Node 22.18+ and `npm ci`, run `npm run build:css` after edits. Setup reads the compiled sheets from `config/gtk/css/`; commit those alongside the SCSS. Run `make check-css` to type-check the compiler, test overrides, and compare a clean build with the checked-in sheets. To compile the supported widgets from another input folder, run `node tools/build-theme.ts INPUT_THEME EMPTY_OUTPUT_DIR`. The output uses the filenames expected by the Classic GTK installer. The remaining GTK 4 control sheet still builds from `config/gtk/scss/`.
 
 Setup reads the compiled sheet. SCSS defines the geometry and interaction states. Python selects the sheet for the toolkit and DPI and supplies the palette-specific SVGs. Installing a theme or changing it in Control Panel requires no Sass installation.
 

@@ -37,7 +37,10 @@ check: format-check lint check-css
 
 .PHONY: check-css
 check-css: node_modules
+	node_modules/.bin/tsc --noEmit --strict --module nodenext --types node tools/build-theme.ts
+	node --test tests/theme-build.test.mjs
 	@out=$$(mktemp -d) && trap 'rm -rf "$$out"' EXIT && \
+	  node tools/build-theme.ts themes/classic "$$out" && \
 	  node_modules/.bin/sass --no-source-map "config/gtk/scss:$$out" && diff -ru config/gtk/css "$$out"
 
 # Branch coverage of the programs, including the ones the tests start as subprocesses.

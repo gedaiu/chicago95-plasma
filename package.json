@@ -5,13 +5,14 @@
   "description": "Theme build, lint and format tooling for development.",
   "scripts": {
     "lint:js": "eslint .",
-    "build:css": "sass --no-error-css --no-source-map config/gtk/scss:config/gtk/css"
+    "build:css": "node tools/build-theme.ts themes/classic config/gtk/css && sass --no-error-css --no-source-map config/gtk/scss:config/gtk/css"
   },
   "devDependencies": {
     "@eslint/css": "^2.0.1",
     "@eslint/markdown": "^8.0.3",
     "@re-cinq/eslint-plugin-re-lint": "^1.13.0",
     "@stylistic/eslint-plugin": "^5.10.0",
+    "@types/node": "^22.20.8",
     "eslint": "^10.14.0",
     "jscpd": "^5.4.3",
     "sass": "1.108.2",
