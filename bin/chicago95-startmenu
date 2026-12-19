@@ -302,7 +302,7 @@ def folder_for(entry):
 
 def detached(command):
     """The command as its own transient service: restarting the menu stops the menu's unit, and everything in it."""
-    return ["systemd-run", "--user", "--quiet", "--collect", *command]
+    return ["systemd-run", "--user", "--quiet", "--collect", "--property=KillMode=process", *command]
 
 
 def launch(command):
