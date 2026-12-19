@@ -1,0 +1,10 @@
+// A centred caption would start on a fraction of a device pixel: the padding fixes its line three pixels down.
+menubar > item {
+  min-height: 13px;
+  padding-top: 2px;
+  padding-bottom: 4px;
+}
+
+menubar > item > label {
+  transform: translateY(0.4px);
+}

@@ -1,0 +1,77 @@
+@use "../../shared/bevel";
+@use "../../shared/gtk4-controls" as *;
+
+// GTK 4 has no stepper nodes: the range draws the trailing arrow button and its trough the leading one.
+scrollbar,
+scrollbar:disabled {
+  background-color: $face;
+  background-image: var(--device-checker);
+  background-size: 8px 8px;
+  background-repeat: repeat;
+}
+
+scrollbar.horizontal > range > trough {
+  padding: 0 16px;
+}
+
+scrollbar.vertical > range > trough {
+  padding: 16px 0;
+}
+
+// A standalone scrollbar is 23 device pixels across, which is 18.4 logical pixels.
+@each $scope, $across in ("", 16px), (":not(scrolledwindow) > ", 19px) {
+  #{$scope}scrollbar.horizontal > range > trough > slider {
+    min-height: $across;
+  }
+  #{$scope}scrollbar.vertical > range > trough > slider {
+    min-width: $across;
+  }
+}
+
+// The arrow is centred for the standalone thickness: a scrolled window's bar is three device pixels thinner.
+@each $scope, $nudge in ("", -0.8px), (":not(scrolledwindow) > ", 0px) {
+  @each $axis, $width, $height, $size, $offset in (horizontal, 16px, null, 16px 18.4px, 0px $nudge),
+    (vertical, null, 16px, 18.4px 16px, $nudge 0px)
+  {
+    $bar: "#{$scope}scrollbar.#{$axis}";
+    #{$bar}:disabled > range,
+    #{$bar} > range {
+      @include bevel.device-bevel(
+        $raised,
+        $face,
+        $width: $width,
+        $height: $height,
+        $marks: bevel.series(($mark, $size, $offset))
+      );
+    }
+    #{$bar}:disabled > range > trough,
+    #{$bar} > range > trough {
+      @include bevel.device-bevel(
+        $raised,
+        $face,
+        $width: $width,
+        $height: $height,
+        $anchor: leading,
+        $marks: bevel.series(($mark, $size, $offset))
+      );
+    }
+  }
+}
+
+scrollbar.overlay-indicator:not(.dragging):not(.hovering) > range > trough > slider,
+scrollbar > range > trough > slider:hover,
+scrollbar > range > trough > slider:active,
+scrollbar > range > trough > slider:backdrop,
+scrollbar > range > trough > slider:disabled,
+scrollbar > range > trough > slider {
+  min-width: 8px;
+  min-height: 8px;
+  border: none;
+  border-image: none;
+  box-shadow: none;
+  @include bevel.device-bevel($raised, $face);
+}
+
+scrollbar:disabled > range > trough > slider:disabled {
+  opacity: 0;
+}

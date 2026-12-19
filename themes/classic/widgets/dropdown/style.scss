@@ -1,0 +1,39 @@
+@use "../../shared/bevel";
+@use "../../shared/gtk4-controls" as *;
+
+dropdown > button.toggle {
+  --device-face: #ffffff;
+  min-height: 0;
+  padding: 0;
+  border: none;
+  box-shadow: none;
+}
+
+dropdown:disabled > button.toggle {
+  --device-face: @bg_color;
+}
+
+dropdown > button.toggle,
+dropdown:disabled > button.toggle,
+dropdown > button.toggle:checked {
+  @include bevel.device-bevel($sunken, var(--device-face));
+}
+
+dropdown > button > box > stack > row {
+  padding: 0 0 0 3px;
+}
+
+dropdown arrow,
+dropdown:disabled arrow {
+  min-width: 18px;
+  min-height: 0;
+  @include bevel.device-bevel(
+    $raised,
+    $face,
+    $top: 1.6px,
+    $right: 1.6px,
+    $bottom: 1.6px,
+    $width: 16px,
+    $marks: bevel.series(($mark, 8px 4.8px, 4px 6.4px))
+  );
+}

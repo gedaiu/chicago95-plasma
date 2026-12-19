@@ -1,0 +1,15 @@
+@use "../../shared/bevel";
+@use "../../shared/gtk4-controls" as *;
+
+// A text view paints its own text: two pixels of padding would start it on half a device pixel across.
+:not(scrolledwindow) > textview.view:disabled,
+:not(scrolledwindow) > textview {
+  --device-face: #ffffff;
+  padding: 2px 3px 3px 3px;
+  box-shadow: none;
+  @include bevel.device-bevel($sunken, var(--device-face));
+}
+
+:not(scrolledwindow) > textview.view:disabled {
+  --device-face: @bg_color;
+}

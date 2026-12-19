@@ -15,49 +15,41 @@ Item {
 
     signal activated(int index)
 
-    readonly property color face: "#ECE9D8"
-    readonly property color selection: "#316AC5"
-    readonly property int frame: 3
-    readonly property int sidePad: 19
-    readonly property int topPad: 18
-    readonly property int iconSize: 32
-    readonly property int iconCell: 48
-    readonly property int perRow: 7
-    readonly property int minimumWidth: 379
-    readonly property int captionGap: 10
-    readonly property int captionHeight: 20
-    readonly property int bottomPad: 9
+    SwitcherStyle {
+        id: metrics
+    }
+
     readonly property int count: model ? (model.rowCount ? model.rowCount() : model.count) : 0
-    readonly property int columns: Math.max(1, Math.min(count, perRow))
+    readonly property int columns: Math.max(1, Math.min(count, metrics.perRow))
     readonly property int rows: Math.max(1, Math.ceil(count / columns))
-    readonly property int rowWidth: columns * iconCell
+    readonly property int rowWidth: columns * metrics.iconCell
 
-    width: minimumWidth
-    height: frame + topPad + rows * iconCell + captionGap + captionHeight + bottomPad + frame
+    width: metrics.minimumWidth
+    height: metrics.frame + metrics.topPad + rows * metrics.iconCell + metrics.captionGap + metrics.captionHeight + metrics.bottomPad + metrics.frame
 
     Rectangle {
         anchors.fill: parent
-        color: "#000000"
+        color: metrics.outerBorder
     }
     Rectangle {
         anchors.fill: parent
-        anchors.margins: 1
-        color: "#FFFFFF"
+        anchors.margins: metrics.outerBorderWidth
+        color: metrics.innerBorder
     }
     Rectangle {
         anchors.fill: parent
-        anchors.margins: 3
-        color: box.face
+        anchors.margins: metrics.frame
+        color: metrics.face
     }
 
     GridView {
         id: grid
-        x: box.rows === 1 ? Math.floor((box.width - box.rowWidth) / 2) : box.frame + box.sidePad
-        y: box.frame + box.topPad
+        x: box.rows === 1 ? Math.floor((box.width - box.rowWidth) / 2) : metrics.frame + metrics.sidePad
+        y: metrics.frame + metrics.topPad
         width: box.rowWidth
-        height: box.rows * box.iconCell
-        cellWidth: box.iconCell
-        cellHeight: box.iconCell
+        height: box.rows * metrics.iconCell
+        cellWidth: metrics.iconCell
+        cellHeight: metrics.iconCell
         interactive: false
         model: box.model
         currentIndex: box.currentIndex
@@ -68,19 +60,19 @@ Item {
             required property int index
             required property var model
             readonly property bool chosen: index === grid.currentIndex
-            width: box.iconCell
-            height: box.iconCell
+            width: metrics.iconCell
+            height: metrics.iconCell
 
             Rectangle {
                 anchors.fill: parent
-                color: box.selection
+                color: metrics.selection
                 visible: cell.chosen
             }
             Kirigami.Icon {
-                x: (box.iconCell - box.iconSize) / 2
-                y: (box.iconCell - box.iconSize) / 2
-                width: box.iconSize
-                height: box.iconSize
+                x: (metrics.iconCell - metrics.iconSize) / 2
+                y: (metrics.iconCell - metrics.iconSize) / 2
+                width: metrics.iconSize
+                height: metrics.iconSize
                 source: cell.model.icon
                 roundToIconSize: false
             }
@@ -92,16 +84,16 @@ Item {
     }
 
     Text {
-        x: box.frame + box.sidePad
-        y: grid.y + grid.height + box.captionGap
-        width: box.width - 2 * (box.frame + box.sidePad)
-        height: box.captionHeight
+        x: metrics.frame + metrics.sidePad
+        y: grid.y + grid.height + metrics.captionGap
+        width: box.width - 2 * (metrics.frame + metrics.sidePad)
+        height: metrics.captionHeight
         horizontalAlignment: Text.AlignHCenter
         verticalAlignment: Text.AlignVCenter
         text: grid.currentItem ? grid.currentItem.model.caption : ""
-        font.family: "Tahoma"
-        font.pixelSize: 11
-        color: "#000000"
+        font.family: metrics.captionFont
+        font.pixelSize: metrics.captionSize
+        color: metrics.captionColor
         elide: Text.ElideRight
     }
 }

@@ -147,3 +147,21 @@ def test_address_side_strokes_match_explorer_at_row_15(navigation_styles, versio
         sides = [f"#{bytes(native.getpixel((7 + x, 31 + 15))).hex()}" for x in (71, 555)]
     field = declarations(navigation_styles[version], FIELD[version])
     assert [field["border-left-color"], field["border-right-color"]] == sides
+
+
+@pytest.mark.parametrize("version", [4, 3])
+def test_band_has_no_shade_below_the_field_where_explorer_keeps_5dabe9_at_column_300(navigation_styles, version):
+    assert native_colours([(300, row) for row in range(27, 32)]) == ["#5dabe9"] * 5
+    assert "rgba(0, 0, 0" not in declarations(navigation_styles[version], TOOLBAR[version])["background-image"]
+
+
+def test_history_recess_shades_row_31_by_5_to_10_percent_from_column_6_to_60_and_leaves_column_66_clear():
+    from test_aero_buttons import rendered
+
+    recess = REPO / "aero/gtk/Chicago95Aero/history-glass.svg"
+    width, height = (int(ElementTree.parse(recess).getroot().get(side)) for side in ("width", "height"))
+    art = rendered(recess.read_text(), (width, height))
+    # Explorer's band loses 12 to 21 of its 157 to 229 levels below the recess, and nothing past it.
+    shade = [art.getpixel((column, 31))[3] / 255 if column < width else 0 for column in (6, 30, 60, 66)]
+    assert [0.05 <= share <= 0.10 for share in shade[:3]] == [True] * 3, shade
+    assert shade[3] == 0

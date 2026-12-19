@@ -1,5 +1,7 @@
 import QtQuick
 import org.kde.kirigami as Kirigami
+import "classic" as Classic
+import "aero" as Aero
 
 // The switcher's box as the 1995 original's (tests/references/win95alttab.png, tests/test_switcher.py): a raised
 // 2px frame around a 379px-wide face; 48px cells for the windows' 32px icons, seven to a row and a single row
@@ -9,31 +11,39 @@ import org.kde.kirigami as Kirigami
 Item {
     id: box
 
+    Classic.SwitcherStyle {
+        id: classicStyle
+    }
+    Aero.SwitcherStyle {
+        id: aeroStyle
+    }
+    readonly property QtObject metrics: aero ? aeroStyle : classicStyle
+
     property var model
     property int currentIndex: 0
     property int previewSize: 0
     property string look: "1995"
     property bool smoothText: false
-    property color face: "#C0C0C0"
+    property color face: classicStyle.face
     property int widest: 1200   // the box never grows wider than this (the screen's nine tenths)
 
     signal activated(int index)
 
-    readonly property int frame: 2
-    readonly property int sidePad: 19
-    readonly property int topPad: 18
-    readonly property int iconSize: 32
-    readonly property int iconCell: 48
-    readonly property int perRow: 7
-    readonly property int classicWidth: 379
-    readonly property int captionGap: 10
-    readonly property int captionHeight: 27
-    readonly property int captionInset: 16
-    readonly property int bottomPad: 9
+    readonly property int frame: metrics.frame
+    readonly property int sidePad: metrics.sidePad
+    readonly property int topPad: metrics.topPad
+    readonly property int iconSize: metrics.iconSize
+    readonly property int iconCell: metrics.iconCell
+    readonly property int perRow: metrics.perRow
+    readonly property int classicWidth: metrics.minimumWidth
+    readonly property int captionGap: metrics.captionGap
+    readonly property int captionHeight: metrics.captionHeight
+    readonly property int captionInset: classicStyle.captionInset
+    readonly property int bottomPad: metrics.bottomPad
     readonly property int previewHeight: Math.round(previewSize * 3 / 4)
     readonly property bool previews: previewSize > 0
-    readonly property int cellWidth: previews ? previewSize + 10 : iconCell
-    readonly property int cellHeight: previews ? previewHeight + 10 : iconCell
+    readonly property int cellWidth: previews ? previewSize + 2 * metrics.previewInset : iconCell
+    readonly property int cellHeight: previews ? previewHeight + 2 * metrics.previewInset : iconCell
     readonly property int count: model ? (model.rowCount ? model.rowCount() : model.count) : 0
     readonly property int columns: Math.max(1, Math.min(count, previews ? Math.floor((widest - 2 * (frame + sidePad)) / cellWidth) : perRow))
     readonly property int rows: Math.max(1, Math.ceil(count / columns))
@@ -42,15 +52,15 @@ Item {
     // The bevel as the look draws it: 1995 and 1998 light a shade above the face with a black dark line,
     // 2000 the face itself with #404040 (lib/chicago95ui.py bevel_colors).
     readonly property color light: look === "2000" ? face : Qt.lighter(face, 1.16)
-    readonly property color shadow: "#808080"
-    readonly property color dark: look === "2000" ? "#404040" : "#000000"
-    readonly property color navy: "#000080"
+    readonly property color shadow: metrics.shadow
+    readonly property color dark: look === "2000" ? classicStyle.dark2000 : classicStyle.outerBorder
+    readonly property color navy: classicStyle.selection
 
     readonly property bool aero: look === "aero"
     readonly property bool luna: look === "luna"
 
     width: luna && lunaLoader.item ? lunaLoader.item.width : previews ? 2 * (frame + sidePad) + rowWidth : aero ? rowWidth + 2 * sidePad : classicWidth
-    height: luna && lunaLoader.item ? lunaLoader.item.height : aero ? grid.y + grid.height + 14 : frame + topPad + rows * cellHeight + captionGap + captionHeight + bottomPad + frame
+    height: luna && lunaLoader.item ? lunaLoader.item.height : aero ? grid.y + grid.height + bottomPad : frame + topPad + rows * cellHeight + captionGap + captionHeight + bottomPad + frame
 
     Loader {
         id: lunaLoader
@@ -75,28 +85,30 @@ Item {
         Rectangle {
             anchors.fill: parent
             visible: box.aero
-            radius: 7
-            border.color: "#536a79"
+            radius: aeroStyle.cornerRadius
+            border.width: aeroStyle.outerBorderWidth
+            border.color: aeroStyle.outerBorder
             gradient: Gradient {
                 GradientStop {
                     position: 0
-                    color: "#e1bad5e8"
+                    color: aeroStyle.face
                 }
                 GradientStop {
                     position: 0.48
-                    color: "#db88a7ba"
+                    color: aeroStyle.gradientMiddle
                 }
                 GradientStop {
                     position: 1
-                    color: "#db58778d"
+                    color: aeroStyle.gradientBottom
                 }
             }
             Rectangle {
                 anchors.fill: parent
-                anchors.margins: 1
-                radius: 6
+                anchors.margins: aeroStyle.outerBorderWidth
+                radius: aeroStyle.cornerRadius - aeroStyle.outerBorderWidth
                 color: "transparent"
-                border.color: "#baffffff"
+                border.width: aeroStyle.outerBorderWidth
+                border.color: aeroStyle.glassHighlight
             }
         }
         Item {
@@ -126,14 +138,14 @@ Item {
                 y: 1
                 width: parent.width - 3
                 height: 1
-                color: "#FFFFFF"
+                color: metrics.innerBorder
             }
             Rectangle {
                 x: 1
                 y: 1
                 width: 1
                 height: parent.height - 3
-                color: "#FFFFFF"
+                color: metrics.innerBorder
             }
             Rectangle {
                 x: 0
@@ -169,7 +181,7 @@ Item {
             id: grid
             // A single row sits centred; rows that wrap start at the left pad, as the originals' did.
             x: box.rows === 1 ? Math.floor((box.width - box.rowWidth) / 2) : box.frame + box.sidePad
-            y: box.aero ? box.captionHeight + 7 : box.frame + box.topPad
+            y: box.aero ? box.captionHeight + box.topPad : box.frame + box.topPad
             width: box.rowWidth
             height: box.rows * box.cellHeight
             cellWidth: box.cellWidth
@@ -190,10 +202,10 @@ Item {
                 // The chosen window's 1px navy frame on the cell's edge.
                 Rectangle {
                     anchors.fill: parent
-                    color: box.aero ? "#689bd4f4" : "transparent"
-                    border.width: 1
-                    border.color: box.aero ? "#eefaff" : box.navy
-                    radius: box.aero ? 4 : 0
+                    color: box.aero ? aeroStyle.selection : "transparent"
+                    border.width: metrics.outerBorderWidth
+                    border.color: box.aero ? aeroStyle.selectionBorder : box.navy
+                    radius: box.aero ? aeroStyle.selectionRadius : 0
                     visible: cell.chosen
                 }
                 Kirigami.Icon {
@@ -207,8 +219,8 @@ Item {
                 }
                 Item {
                     visible: box.previews
-                    x: 5
-                    y: 5
+                    x: metrics.previewInset
+                    y: metrics.previewInset
                     width: box.previewSize
                     height: box.previewHeight
                     // Sunken 1px frame: shadow above and left, white below and right.
@@ -231,14 +243,14 @@ Item {
                         y: parent.height - 1
                         width: parent.width
                         height: 1
-                        color: "#FFFFFF"
+                        color: metrics.innerBorder
                     }
                     Rectangle {
                         x: parent.width - 1
                         y: 0
                         width: 1
                         height: parent.height
-                        color: "#FFFFFF"
+                        color: metrics.innerBorder
                     }
                     Loader {
                         active: box.previews
@@ -271,11 +283,11 @@ Item {
             width: parent.width - 24
             horizontalAlignment: Text.AlignHCenter
             text: grid.currentItem ? grid.currentItem.model.caption : ""
-            font.family: "Segoe UI"
-            font.pixelSize: 13
-            color: "#111820"
+            font.family: aeroStyle.captionFont
+            font.pixelSize: aeroStyle.captionSize
+            color: aeroStyle.captionColor
             style: Text.Raised
-            styleColor: "#daffffff"
+            styleColor: aeroStyle.captionShadow
             elide: Text.ElideRight
         }
 
@@ -320,14 +332,14 @@ Item {
                 y: parent.height - 1
                 width: parent.width
                 height: 1
-                color: "#FFFFFF"
+                color: metrics.innerBorder
             }
             Rectangle {
                 x: parent.width - 1
                 y: 0
                 width: 1
                 height: parent.height
-                color: "#FFFFFF"
+                color: metrics.innerBorder
             }
             Rectangle {
                 x: 1
@@ -348,10 +360,10 @@ Item {
                 y: 9
                 width: parent.width - 8
                 text: grid.currentItem ? grid.currentItem.model.caption : ""
-                font.family: "MS W98 UI"
-                font.pixelSize: 11
+                font.family: classicStyle.captionFont
+                font.pixelSize: classicStyle.captionSize
                 font.bold: true
-                color: "#000000"
+                color: classicStyle.captionColor
                 elide: Text.ElideRight
                 renderType: Text.NativeRendering
                 antialiasing: box.smoothText

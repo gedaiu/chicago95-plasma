@@ -1,7 +1,8 @@
-// The filenames are the interface used by the Classic GTK installers.
+// Output names match the stylesheets read by Setup.
 import { existsSync, mkdirSync, statSync, writeFileSync } from "node:fs";
-import { join, resolve } from "node:path";
-import { compileString } from "sass";
+import { dirname, join, resolve } from "node:path";
+import { compileString, type StringOptions } from "sass";
+import { renderSwitcher } from "./switcher-style.ts";
 
 const GTK3 = 3;
 const GTK4 = 4;
@@ -9,18 +10,18 @@ const GTK_VERSIONS = [GTK3, GTK4] as const;
 
 type GtkVersion = (typeof GTK_VERSIONS)[number];
 
-interface Sheet {
-  component: string;
+interface GtkSheet {
+  components: string[];
   output: string;
   gtk: GtkVersion;
   large: boolean;
   scaledArt?: boolean;
 }
 
-function widgetSheets(component: string, prefix: string): Sheet[] {
+function widgetSheets(component: string, prefix: string): GtkSheet[] {
   return GTK_VERSIONS.flatMap((gtk) =>
     [false, true].map((large) => ({
-      component,
+      components: [component],
       gtk,
       large,
       output: `${prefix}gtk${gtk}${large ? "-120" : ""}`,
@@ -29,46 +30,104 @@ function widgetSheets(component: string, prefix: string): Sheet[] {
 }
 
 const caption = "widgets/titlebar/caption-button";
-const sheets: Sheet[] = [
+const gtkSheets: GtkSheet[] = [
   ...widgetSheets("widgets/button", "buttons-"),
   ...widgetSheets(caption, "").map((sheet) => ({ ...sheet, scaledArt: sheet.gtk === GTK3 && sheet.large })),
-  { component: caption, output: "gtk3-120-inline", gtk: GTK3, large: true },
-  { component: "apps/thunar/widgets/toolbar", output: "gtk-thunar-nt", gtk: GTK3, large: false },
+  { components: [caption], output: "gtk3-120-inline", gtk: GTK3, large: true },
+  { components: ["apps/thunar/widgets/toolbar"], output: "gtk-thunar-nt", gtk: GTK3, large: false },
+  {
+    components: [
+      "entry",
+      "dropdown",
+      "spin-button",
+      "progress-bar",
+      "scrollbar",
+      "slider",
+      "list",
+      "text-view",
+      "group-box",
+      "tabs",
+      "status-bar",
+      "menu-bar",
+      "toolbar",
+      "tree-view",
+      "table",
+    ].map((name) => `widgets/${name}`),
+    output: "controls-gtk4-120",
+    gtk: GTK4,
+    large: true,
+  },
 ];
 
-function render(folder: string, sheet: Sheet): string {
-  const sources = ["style", `gtk${sheet.gtk}`].filter((name) => existsSync(join(folder, name + ".scss")));
-  const stylesheet = sources.map((name) => `@use "${name}";`).join("\n");
-
-  return (
-    compileString(stylesheet, {
-      loadPaths: [folder],
-      importers: [
-        {
-          canonicalize: (url) => (url === "theme:gtk" ? new URL(url) : null),
-          load: () => ({
-            contents: `$version: ${sheet.gtk}; $large: ${sheet.large}; $scaled-art: ${sheet.scaledArt ?? false};`,
-            syntax: "scss",
-          }),
-        },
-      ],
-    }).css + "\n"
-  );
+interface Renderer {
+  override: string;
+  importers?: StringOptions<"sync">["importers"];
 }
 
-const [input, output] = process.argv.slice(2);
+function render(folder: string, components: string[], { override, importers }: Renderer): string {
+  const sources = components.flatMap((component) =>
+    ["style", override]
+      .map((name) => `${component}/${name}`)
+      .filter((source) => existsSync(join(folder, source + ".scss"))),
+  );
+  const stylesheet = sources.map((source, index) => `@use "${source}" as widget${index};`).join("\n");
+
+  return compileString(stylesheet, { loadPaths: [folder], importers }).css + "\n";
+}
+
+function renderGtk(folder: string, sheet: GtkSheet): string {
+  return render(folder, sheet.components, {
+    override: `gtk${sheet.gtk}`,
+    importers: [
+      {
+        canonicalize: (url) => (url === "theme:gtk" ? new URL(url) : null),
+        load: () => ({
+          contents: `$version: ${sheet.gtk}; $large: ${sheet.large}; $scaled-art: ${sheet.scaledArt ?? false};`,
+          syntax: "scss",
+        }),
+      },
+    ],
+  });
+}
+
+const [
+  input,
+  output,
+  menuOutput = join(output ?? ".", "plasmashell-menus.qss"),
+  switcherOutput = join(output ?? ".", "SwitcherStyle.qml"),
+] = process.argv.slice(2);
 
 if (!input || !output || !statSync(input).isDirectory()) {
-  throw new Error("Usage: node tools/build-theme.ts INPUT_THEME OUTPUT_CSS");
+  throw new Error("Usage: node tools/build-theme.ts INPUT_THEME OUTPUT_DIR [MENU_QSS [SWITCHER_QML]]");
 }
 
-const supported = sheets.filter(({ component }) => existsSync(join(input, component, "style.scss")));
-if (!supported.length) throw new Error(`No supported GTK widget styles found in ${input}`);
+const supported = gtkSheets
+  .map((sheet) => ({
+    ...sheet,
+    components: sheet.components.filter((component) => existsSync(join(input, component, "style.scss"))),
+  }))
+  .filter((sheet) => sheet.components.length > 0);
 
 // Finish Sass compilation before publishing any sheet.
 const compiled = supported.map((sheet) => ({
   file: join(output, sheet.output + ".css"),
-  css: render(resolve(input, sheet.component), sheet),
+  css: renderGtk(resolve(input), sheet),
 }));
-mkdirSync(output, { recursive: true });
-for (const { file, css } of compiled) writeFileSync(file, css);
+const menu = "apps/plasmashell/widgets/menu";
+
+if (existsSync(join(input, menu, "style.scss"))) {
+  compiled.push({ file: menuOutput, css: render(resolve(input), [menu], { override: "qt" }) });
+}
+
+const switcher = join(resolve(input), "widgets/window-switcher");
+
+if (existsSync(join(switcher, "style.scss"))) {
+  compiled.push({ file: switcherOutput, css: renderSwitcher(switcher) });
+}
+
+if (!compiled.length) throw new Error(`No supported widget styles found in ${input}`);
+
+for (const { file, css } of compiled) {
+  mkdirSync(dirname(file), { recursive: true });
+  writeFileSync(file, css);
+}

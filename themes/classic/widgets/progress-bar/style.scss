@@ -1,0 +1,12 @@
+@use "../../shared/bevel";
+@use "../../shared/gtk4-controls" as *;
+
+progressbar > trough {
+  box-shadow: none;
+  @include bevel.device-bevel(bevel.series((shade, bright)), $face);
+}
+
+// Two logical pixels of padding below would be 2.5 device pixels: the block ends one pixel above the ring.
+progressbar.horizontal > trough {
+  padding: 2px 2px 1px 2px;
+}

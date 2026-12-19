@@ -1,0 +1,73 @@
+@use "sass:string";
+@use "../../shared/bevel";
+@use "../../shared/gtk4-controls" as *;
+
+$tree: ":not(columnview) > listview.view:not(.navigation-sidebar)";
+$branch: "#{$tree} > row > treeexpander";
+$dot: 0.8px;
+$dots-across: repeating-linear-gradient(to right, $shade 0 $dot, transparent $dot 2 * $dot);
+$stub: linear-gradient(to right, $shade 0 $dot, transparent $dot 2 * $dot, $shade 2 * $dot);
+$dots-down: repeating-linear-gradient(to bottom, $shade 0 $dot, transparent $dot 2 * $dot);
+
+#{$tree} {
+  border: none;
+  padding: 2px;
+  box-shadow: none;
+  @include bevel.device-bevel($sunken, #ffffff);
+}
+
+// Rows are eighteen device pixels: fifteen logical pixels overlapping the next row by one land on that pitch.
+#{$tree} > row {
+  min-height: 15px;
+  margin-bottom: -1px;
+}
+
+#{$tree} > row:selected {
+  background-color: transparent;
+}
+
+// Half a device pixel up and left keeps the text off the tie between two device pixels in every row.
+#{$branch} > label {
+  transform: translate(-0.4px, -0.4px);
+}
+
+// The label sits where its text is sharp: a quarter device pixel above the row and half a one left of the highlight.
+@mixin tree-selection($color) {
+  @include bevel.device-bevel((), $color, $top: 0.2px, $right: 0.4px, $bottom: -0.2px, $left: 0.4px);
+}
+
+#{$tree} > row:selected > treeexpander > label {
+  background-color: transparent;
+  @include tree-selection(string.unquote("@selected_bg_color"));
+}
+
+#{$tree}:not(:focus-within) > row:selected > treeexpander > label {
+  @include tree-selection($face);
+}
+
+#{$branch} > indent,
+#{$branch} > expander {
+  min-width: 15px;
+}
+
+#{$branch} > expander,
+#{$branch} > expander:checked,
+#{$branch} > expander:disabled {
+  background-image: var(--device-mark), $stub;
+  background-size:
+    7.2px 7.2px,
+    2.4px $dot;
+  background-position:
+    4px 4.8px,
+    12px 8px;
+}
+
+#{$branch} > indent:not(:first-child):nth-last-child(2) {
+  background-image: $dots-across, $dots-down;
+  background-size:
+    7.2px $dot,
+    $dot 8.8px;
+  background-position:
+    7.2px 8px,
+    7.2px 0;
+}

@@ -1,0 +1,13 @@
+@use "../../shared/bevel";
+@use "../../shared/gtk4-controls" as *;
+
+$group: "frame:not(.view):not(.border-inset):not(.border-outset):not(.border-ridge)";
+
+#{$group} {
+  @include bevel.device-bevel(((shade, bright), (bright, shade)), transparent, $top: 6.4px);
+}
+
+// The label's text sits on a whole pixel, which puts its two-pixel padding half a device pixel off on each side.
+#{$group} > label {
+  @include bevel.device-face($face, $left: 0.4px, $right: 0.4px);
+}

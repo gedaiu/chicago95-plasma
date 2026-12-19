@@ -1,0 +1,7 @@
+@use "../../shared/bevel";
+@use "../../shared/gtk4-controls" as *;
+
+// The channel belongs to the trough, which moves with the thumb: it starts ten device pixels below the thumb's top.
+scale.horizontal:not(.marks-before):not(.marks-after) > trough {
+  @include bevel.device-bevel($sunken, $face, $top: 8px, $height: 3.2px, $anchor: leading);
+}

@@ -1,0 +1,61 @@
+@use "sass:string";
+@use "../../shared/bevel";
+@use "../../shared/gtk4-controls" as *;
+
+$table: "columnview:not(.navigation-sidebar)";
+$heading: "columnview.view > header > button:not(:active):not(:checked)";
+$band-span: calc(100% - #{4 * $stroke} - #{bevel.$overhang-x});
+$band-start: 2 * $stroke;
+
+@function band($role, $row, $rows: 1) {
+  @return (bevel.solid($role), $band-span $rows * $stroke, $band-start $row * $stroke);
+}
+
+// The header band runs on under the columns to the far bevel: the headings cover their part of it.
+#{$table} {
+  padding: 2px;
+  box-shadow: none;
+  @include bevel.device-bevel(
+    $sunken,
+    #ffffff,
+    $marks: (
+      band(string.unquote("@border_bright"), 2),
+      band(string.unquote("@border_light"), 3),
+      band($face, 4, 16),
+      band($shade, 20),
+      band(string.unquote("@border_dark"), 21)
+    )
+  );
+}
+
+#{$heading} {
+  min-height: 16px;
+  border: none;
+  padding: 0 5px;
+  box-shadow: none;
+  @include bevel.device-bevel($page, $face);
+}
+
+// The blank band after the last column starts with a raised edge of its own.
+#{$heading}:last-child:dir(ltr) {
+  box-shadow:
+    4 * $stroke 0 0 (-2 * $stroke) string.unquote("@border_light"),
+    2 * $stroke 0 0 (-$stroke) string.unquote("@border_bright");
+}
+
+#{$heading} label {
+  padding: 0;
+  transform: translateX(-0.4px);
+}
+
+columnview > listview > row > cell:first-child {
+  padding: 0 3px;
+}
+
+columnview > listview > row > cell:not(:first-child) {
+  padding: 0 4px;
+}
+
+columnview > listview > row > cell > label {
+  transform: translate(-0.4px, -0.8px);
+}

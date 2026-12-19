@@ -1,0 +1,29 @@
+@use "../../shared/bevel";
+
+// The field's face is a layer: a background colour would also fill the overhang past the last whole pixel.
+entry:not(.flat) {
+  --device-face: #ffffff;
+  border: none;
+  padding: 0 4px 7px 2px;
+  box-shadow: none;
+}
+
+entry:not(.flat):disabled {
+  --device-face: @bg_color;
+}
+
+entry.chicago95-read-only:not(.flat):not(:disabled) {
+  --device-face: @bg_color;
+}
+
+// The grey states reset the background image at a higher specificity than the field itself.
+entry:not(.flat),
+entry:not(.flat):disabled,
+entry.chicago95-read-only:not(.flat):not(:disabled) {
+  @include bevel.device-bevel(((shade, bright), (dark, light)), var(--device-face));
+}
+
+// Two logical pixels of padding are 2.5 device pixels: the text starts on the third.
+entry:not(.flat) > text {
+  transform: translateX(0.4px);
+}

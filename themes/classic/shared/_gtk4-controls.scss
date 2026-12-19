@@ -1,0 +1,10 @@
+@use "sass:string";
+@use "bevel";
+
+$face: string.unquote("@bg_color");
+$sunken: ((shade, bright), (dark, light));
+$raised: ((light, dark), (bright, shade));
+$mark: var(--device-mark);
+$stroke: bevel.$stroke-120;
+$page: ((bright, dark), (light, shade));
+$shade: string.unquote("@border_shade");

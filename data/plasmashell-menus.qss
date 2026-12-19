@@ -5,25 +5,28 @@
    Let Qt's Windows style lay out items by default. The installer adds compact item geometry
    at measured scales and positions the icons explicitly for that layout. */
 QMenu {
-    background-color: #C0C0C0;
-    color: #000000;
-    border-style: solid;
-    border-width: 2px;
-    border-top-color: #FFFFFF;
-    border-left-color: #FFFFFF;
-    border-right-color: #000000;
-    border-bottom-color: #000000;
-    padding: 1px;
+  background-color: #C0C0C0;
+  color: #000000;
+  border-style: solid;
+  border-width: 2px;
+  border-top-color: #ffffff;
+  border-left-color: #ffffff;
+  border-right-color: #000000;
+  border-bottom-color: #000000;
+  padding: 1px;
 }
+
 QMenu::item:selected {
-    background-color: #000080;
-    color: #FFFFFF;
+  background-color: #000080;
+  color: #ffffff;
 }
+
 QMenu::item:disabled {
-    color: #808080;
+  color: #808080;
 }
+
 QMenu::separator {
-    height: 2px;
-    margin: 2px 1px;
-    background: qlineargradient(x1:0, y1:0, x2:0, y2:1, stop:0 #808080, stop:0.5 #808080, stop:0.51 #FFFFFF, stop:1 #FFFFFF);
+  height: 2px;
+  margin: 2px 1px;
+  background: qlineargradient(x1:0, y1:0, x2:0, y2:1, stop:0 #808080, stop:0.5 #808080, stop:0.51 #FFFFFF, stop:1 #FFFFFF);
 }

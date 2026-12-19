@@ -58,7 +58,7 @@ def thunar_window(tmp_path, aero_icons, request):
         """python3 -c 'from PIL import Image; import sys; """
         """sys.exit(Image.open("window.png").convert("RGB").getbbox() is None)' && break\ndone\n"""
         # Go up two breadcrumbs and then back once so both arrows are enabled.
-        "python3 eis_pointer.py move:211,15 wait:0.3 click:left wait:1 move:153,15 wait:0.3 click:left "
+        "python3 eis_pointer.py move:164,15 wait:0.3 click:left wait:1 move:120,15 wait:0.3 click:left "
         "wait:1 move:15,15 wait:0.3 click:left wait:1 move:520,75 wait:0.5\n"
         'spectacle -b -n -f -o "$PWD/history.png"\n'
     )
@@ -164,7 +164,7 @@ def test_thunar_navigation_matches_explorer_band(thunar_window, tmp_path):
     # Compare the visible drive artwork with the address field's centreline.
     # Its transparent SVG canvas used to hide a three-pixel vertical offset.
     upper, lower = round(7 * scale), round(24 * scale)
-    drive = pixels(thunar_window, (94, 7, 116, 24), scale)
+    drive = pixels(thunar_window, (72, 7, 94, 24), scale)
     visible = np.abs(drive - field[upper:lower, None]).max(axis=2) > 42
     rows = upper + np.flatnonzero(visible.any(axis=1))
     assert 6 * scale <= np.ptp(rows) + 1 <= 10 * scale

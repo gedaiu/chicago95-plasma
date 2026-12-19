@@ -1,0 +1,18 @@
+@use "../../shared/bevel";
+@use "../../shared/gtk4-controls" as *;
+
+// The pane starts two device pixels down: as a margin, two logical pixels would cost it its last row.
+statusbar {
+  margin-top: 0;
+  padding: 2px 0 0;
+  @include bevel.device-bevel(bevel.series((shade, bright)), transparent, $top: 2 * $stroke);
+}
+
+statusbar > box {
+  padding: 0 2px;
+  background: none;
+}
+
+statusbar > box > label {
+  transform: translateX(-0.4px);
+}

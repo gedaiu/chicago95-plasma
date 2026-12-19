@@ -1,0 +1,8 @@
+// The caption's line starts right under the 20-device-pixel image lane, five device pixels in.
+box.toolbar.flat > button.flat.text-below {
+  padding: 0 5px 0 4px;
+}
+
+box.toolbar.flat > button.flat.text-below > box > label {
+  transform: none;
+}

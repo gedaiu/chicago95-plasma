@@ -35,13 +35,25 @@ endef
 
 check: format-check lint check-css
 
-.PHONY: check-css
+.PHONY: build-css check-css
+SHEET_ROOT ?= .
+build-css: node_modules
+	node tools/build-theme.ts themes/classic "$(SHEET_ROOT)/config/gtk/css" "$(SHEET_ROOT)/data/plasmashell-menus.qss" "$(SHEET_ROOT)/kwin-tabbox/chicago95/contents/ui/classic/SwitcherStyle.qml"
+	node tools/build-theme.ts themes/luna "$(SHEET_ROOT)/luna/kwin-tabbox" "$(SHEET_ROOT)/data/plasmashell-menus-luna.qss"
+	node tools/build-theme.ts themes/aero "$(SHEET_ROOT)/aero/plasma-style" "$(SHEET_ROOT)/aero/plasma-style/menus.qss" "$(SHEET_ROOT)/kwin-tabbox/chicago95/contents/ui/aero/SwitcherStyle.qml"
+
 check-css: node_modules
-	node_modules/.bin/tsc --noEmit --strict --module nodenext --types node tools/build-theme.ts
+	node_modules/.bin/tsc --noEmit --allowImportingTsExtensions --strict --module nodenext --types node tools/build-theme.ts
 	node --test tests/theme-build.test.mjs
 	@out=$$(mktemp -d) && trap 'rm -rf "$$out"' EXIT && \
-	  node tools/build-theme.ts themes/classic "$$out" && \
-	  node_modules/.bin/sass --no-source-map "config/gtk/scss:$$out" && diff -ru config/gtk/css "$$out"
+	  $(MAKE) --no-print-directory build-css SHEET_ROOT="$$out" && \
+	  diff -ru config/gtk/css "$$out/config/gtk/css" && \
+	  diff -u kwin-tabbox/chicago95/contents/ui/classic/SwitcherStyle.qml "$$out/kwin-tabbox/chicago95/contents/ui/classic/SwitcherStyle.qml" && \
+	  diff -u kwin-tabbox/chicago95/contents/ui/aero/SwitcherStyle.qml "$$out/kwin-tabbox/chicago95/contents/ui/aero/SwitcherStyle.qml" && \
+	  diff -u luna/kwin-tabbox/SwitcherStyle.qml "$$out/luna/kwin-tabbox/SwitcherStyle.qml" && \
+	  diff -u data/plasmashell-menus.qss "$$out/data/plasmashell-menus.qss" && \
+	  diff -u data/plasmashell-menus-luna.qss "$$out/data/plasmashell-menus-luna.qss" && \
+	  diff -u aero/plasma-style/menus.qss "$$out/aero/plasma-style/menus.qss"
 
 # Branch coverage of the programs, including the ones the tests start as subprocesses.
 coverage:

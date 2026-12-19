@@ -3796,6 +3796,7 @@ def gtk3_navigation(installed, visual_output):
 
 @reference_parameters("theme", feature_themes("file_manager_scale"))
 def test_file_manager_navigation(theme, gtk3_navigation):
+    # TODO: win7 marked in tolerance-policy.json: ClearType text, bold current crumb, icon art, glass streaks.
     exact(*gtk3_navigation(theme), scale=THEMES[theme][1]["file_manager_scale"])
 
 
@@ -3888,11 +3889,13 @@ def gtk4_file_manager(installed, visual_output):
         scale = metadata["file_manager_scale"]
         aero = metadata["look"] == "aero"
         session = installed(metadata["look"], scale, components=("explorer",))
-        destination = session.work / "home" / "Local Disk" / "Windows"
+        # Explorer's Windows 7 address names the drive with its letter.
+        disk = "Local Disk (C:)" if aero else "Local Disk"
+        destination = session.work / "home" / disk / "Windows"
         destination.mkdir(parents=True)
         (destination / "System").mkdir()
         script = session.work / "gtk4-file-manager.sh"
-        start = '"$HOME/Local Disk"' if aero else '"$HOME/Local Disk/Windows"'
+        start = f'"$HOME/{disk}"' if aero else f'"$HOME/{disk}/Windows"'
         script.write_text(
             "#!/bin/sh\nset -eu\n"
             "gsettings set org.gnome.desktop.interface enable-animations false\n"
@@ -3959,13 +3962,16 @@ def gtk4_file_manager(installed, visual_output):
     ],
 )
 def test_file_manager_navigation_gtk4(theme, gtk4_file_manager):
+    # TODO: win7 marked in tolerance-policy.json: ClearType text, Files' bold crumbs, icon art, glass streaks.
     folder, metadata = THEMES[theme]
     screen, output = gtk4_file_manager(theme)
     with Image.open(folder / "file-manager/navigation.png") as reference:
         expected = reference.convert("RGB")
     # Classic GTK's 18px client-side title strip has its own comparison.
     top = round(18 * metadata["file_manager_scale"]) if metadata["look"] in ("1995", "1998", "2000", "2001") else 0
-    actual = screen.crop((0, top, expected.width, top + expected.height))
+    # Explorer's band is the whole window's. Files puts its content toolbar after the 204px sidebar.
+    left = 204 if metadata["look"] == "aero" else 0
+    actual = screen.crop((left, top, left + expected.width, top + expected.height))
     if metadata["look"] in ("2000", "2001", "luna"):
         actual = rgb565(actual)
     exact(expected, actual, output, scale=metadata["file_manager_scale"])

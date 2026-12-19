@@ -1,0 +1,100 @@
+@use "sass:list";
+@use "../../shared/bevel";
+@use "../../shared/gtk4-controls" as *;
+
+$tab: "notebook > header.top > tabs > tab";
+$tab-face: bevel.solid($face);
+// A tab's top corners are cut: one pixel of each ring remains on the diagonal.
+$tab-corners: (
+  ($tab-face, 2 * $stroke $stroke, 0px 0px),
+  ($tab-face, $stroke $stroke, 0px $stroke),
+  (bevel.solid(bevel.device-color(bright)), $stroke $stroke, $stroke $stroke),
+  ($tab-face, 2 * $stroke $stroke, 0px 0px, end),
+  ($tab-face, $stroke $stroke, 0px $stroke, end),
+  (bevel.solid(bevel.device-color(dark)), $stroke $stroke, $stroke $stroke, end)
+);
+
+$tab-foot: ($tab-face, 2 * $stroke $stroke, 0px 24 * $stroke);
+$tab-foot-end: ($tab-face, 2 * $stroke $stroke, 0px 24 * $stroke, end);
+
+// The page starts 23 device pixels down, under a header of 25: the selected tab covers its top edge.
+notebook,
+notebook.frame {
+  @include bevel.device-bevel($page, transparent, $top: 18.4px);
+}
+
+notebook > header.top,
+notebook.frame > header.top {
+  margin: 0;
+  padding: 0;
+  border: none;
+  box-shadow: none;
+  background-color: transparent;
+  background-image: none;
+}
+
+notebook > header.top > tabs {
+  transform: none;
+}
+
+// The notebook draws the page's edge, so that the tabs can cover it.
+notebook > header.top + stack:not(:only-child) {
+  padding: 4px;
+  border: none;
+  box-shadow: none;
+  background-color: transparent;
+}
+
+// A tab's box is a whole logical pixel wider than its tab, and laps over its neighbour by as much.
+#{$tab},
+#{$tab}:hover {
+  min-height: 13px;
+  margin: 2px 0 1px -1px;
+  padding: 2px 6px 2px 4px;
+  border: none;
+  border-image: none;
+  box-shadow: none;
+  @include bevel.device-bevel($page, $face, $right: $stroke, $open-bottom: true, $marks: $tab-corners);
+}
+
+#{$tab}:first-child {
+  margin-left: 2px;
+}
+
+// The selected tab is two device pixels larger on every side but the page's, where its edges stop a row short.
+#{$tab}:checked {
+  min-height: 13px;
+  margin: 0 -2px 0 -3px;
+  padding: 2px 8px 5px 6px;
+  border: none;
+  border-image: none;
+  box-shadow: none;
+  @include bevel.device-bevel(
+    $page,
+    $face,
+    $right: 2 * $stroke,
+    $open-bottom: true,
+    $marks: list.join($tab-corners, ($tab-foot, $tab-foot-end), comma)
+  );
+}
+
+// The first tab's near edge runs on into the page's.
+#{$tab}:checked:first-child {
+  margin-left: 0;
+  @include bevel.device-bevel(
+    $page,
+    $face,
+    $right: 2 * $stroke,
+    $open-bottom: true,
+    $marks: list.append($tab-corners, $tab-foot-end)
+  );
+}
+
+// Text is sharp from a whole device pixel, which the logical padding misses by half of one.
+#{$tab} > label {
+  transform: translateX(0.4px);
+}
+
+#{$tab}:checked > label {
+  transform: translate(0.4px, 0.4px);
+}

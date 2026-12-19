@@ -18,12 +18,13 @@ def navigation_css(*, gtk3):
     shade = "linear-gradient(to bottom, transparent 22px, rgba(0, 0, 0, 0.06) 32px)"
     theme = Path.home() / ".themes/Chicago95Aero"
     recess = "../history-glass.svg" if gtk3 else (theme / "history-glass.svg").as_uri()
+    # Explorer's band keeps its blue below the field, so nothing shades it.
     band = rule(
         toolbar,
-        background_image=f'url("{recess}"), {shade}, linear-gradient(to right, #7cbced 11px, #51a2e1 200px, #73b6eb)',
-        background_position="left top, center, center",
+        background_image=f'url("{recess}"), linear-gradient(to right, #7cbced 11px, #51a2e1 200px, #73b6eb)',
+        background_position="left top, center",
         background_repeat="no-repeat",
-    ) + rule(f"{toolbar}:dir(rtl)", background_position="right top, center, center")
+    ) + rule(f"{toolbar}:dir(rtl)", background_position="right top, center")
     glass = rule(
         field,
         border_top_color="#3e505e",

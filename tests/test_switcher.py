@@ -5,6 +5,8 @@ seven to a row with 32px icons, a single row centred, the chosen window in a 1px
 With a preview size chosen in the Control Panel the cells hold window previews instead. The box is rendered offscreen
 with stubs for KWin's thumbnail and Kirigami's icon (plain coloured squares)."""
 
+import shutil
+
 import chicago95appliers
 import pytest
 from conftest import REPO
@@ -257,3 +259,13 @@ def test_aero_switcher_has_glass_header_and_live_previews(qt_app, imports):
     assert min(x for x, _, _, _ in boxes(image, THUMBNAIL)) > 0
     assert boxes(image, THUMBNAIL)[0][1] > boxes(classic, THUMBNAIL)[0][1]
     assert not boxes(image, NAVY)
+
+
+@pytest.mark.parametrize(("look", "folder"), (("1995", "classic"), ("aero", "aero")))
+def test_switcher_renders_24_pixel_icons_from_the_selected_style(qt_app, imports, tmp_path, look, folder):
+    ui = tmp_path / "ui"
+    shutil.copytree(UI, ui)
+    style = ui / folder / "SwitcherStyle.qml"
+    style.write_text(style.read_text().replace("iconSize: 32", "iconSize: 24"))
+    image = render(qt_app, imports, 0, look=look, ui=ui)
+    assert [right - left + 1 for left, _, right, _ in boxes(image, ICON)] == [24, 24, 24]

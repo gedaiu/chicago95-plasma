@@ -1,0 +1,42 @@
+@use "../../shared/bevel";
+@use "../../shared/gtk4-controls" as *;
+
+$spin: "box.chicago95-stacked-spin";
+
+#{$spin} {
+  --device-face: #ffffff;
+  padding: 0;
+  box-shadow: none;
+}
+
+#{$spin}:disabled {
+  --device-face: @bg_color;
+}
+
+#{$spin},
+#{$spin}:disabled {
+  @include bevel.device-bevel($sunken, var(--device-face));
+}
+
+#{$spin} > spinbutton > text {
+  padding: 0 2px 7px 2px;
+  transform: translateX(0.4px);
+}
+
+@each $side, $top, $bottom in (up, 1.6px, 0px), (down, 0px, 1.6px) {
+  #{$spin} > box > button.#{$side}:not(:active),
+  #{$spin} > box > button.#{$side}:disabled {
+    min-width: 17px;
+    min-height: 12px;
+    box-shadow: none;
+    @include bevel.device-bevel(
+      $raised,
+      $face,
+      $top: $top,
+      $right: 1.6px,
+      $bottom: $bottom,
+      $width: 15.2px,
+      $marks: bevel.series(($mark, 4.8px 3.2px, 5.6px 4px))
+    );
+  }
+}

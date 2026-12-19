@@ -389,13 +389,17 @@ follow neither, so Setup also sets Wine's own DPI (`LogPixels` in the default
 `~/.config/environment.d/chicago95-scale.conf`. Run `winecfg` (Graphics,
 Screen resolution) for any other Wine prefix.
 
-## Editing classic GTK buttons
+## Editing GTK, Plasma, and KWin widgets
 
 Classic GTK widget sources live in `themes/classic/`. Edit `widgets/button/style.scss` for push buttons, `widgets/titlebar/caption-button/style.scss` for window buttons, and `apps/thunar/widgets/toolbar/style.scss` for the Thunar toolbar used by the 2000 and 2001 looks. The Thunar selectors are scoped with `.thunar`. Shared ring geometry lives in `shared/_bevel.scss`.
 
 Each component starts with `style.scss`. An optional sibling `gtk3.scss` or `gtk4.scss` adds rules after the shared style for that toolkit. Styles can import `@use "theme:gtk"` for the target GTK major version (`gtk.$version`), 120 DPI geometry (`gtk.$large`), and the GTK 3 caption artwork variant (`gtk.$scaled-art`).
 
-With Node 22.18+ and `npm ci`, run `npm run build:css` after edits. Setup reads the compiled sheets from `config/gtk/css/`; commit those alongside the SCSS. Run `make check-css` to type-check the compiler, test overrides, and compare a clean build with the checked-in sheets. To compile the supported widgets from another input folder, run `node tools/build-theme.ts INPUT_THEME EMPTY_OUTPUT_DIR`. The output uses the filenames expected by the Classic GTK installer. The remaining GTK 4 control sheet still builds from `config/gtk/scss/`.
+Edit `themes/<look>/apps/plasmashell/widgets/menu/style.scss` for the Classic, Luna, or Aero Plasma context menu. This widget uses Qt stylesheet selectors such as `QMenu::item:selected`. An optional `qt.scss` adds rules after `style.scss`. Setup applies the compiled QSS to plasmashell and resolves the installed image paths.
+
+The KWin Alt+Tab switcher reads its colors, caption font, and grid dimensions from `themes/<look>/widgets/window-switcher/style.scss` for Classic, Luna, and Aero. Classic and Aero also expose the live-preview inset. Aero defines its glass gradient and selection border there. The Classic desktop's configured face color still takes precedence. For example, set `$icon-size: 24px` to shrink icons inside their cells, or `$per-row: 5` to wrap after five windows. The compiler emits `SwitcherStyle.qml`, which Setup installs alongside the switcher. Dimensions use whole pixels and the column count is a positive, unitless integer.
+
+With Node 22.18+ and `npm ci`, run `npm run build:css` after edits. The build updates the GTK sheets in `config/gtk/css/` and the three QSS files used by Setup in `data/` and `aero/plasma-style/`. Commit generated files alongside their SCSS. Run `make check-css` to type-check the compiler, test overrides, and compare a clean build with the checked-in sheets. To compile the supported widgets from another input folder, run `node tools/build-theme.ts INPUT_THEME EMPTY_OUTPUT_DIR`. This writes GTK sheets and, when the menu folder is present, `plasmashell-menus.qss`. For GTK 4 at 120 DPI, the compiler combines the supplied control folders into `controls-gtk4-120.css` in cascade order. For example, edit `widgets/scrollbar/style.scss` for the scrollbar or `widgets/table/style.scss` for table headings and cells.
 
 Setup reads the compiled sheet. SCSS defines the geometry and interaction states. Python selects the sheet for the toolkit and DPI and supplies the palette-specific SVGs. Installing a theme or changing it in Control Panel requires no Sass installation.
 

@@ -1,0 +1,21 @@
+@use "sass:string";
+@use "../../shared/bevel";
+@use "../../shared/gtk4-controls" as *;
+
+$list: "list:not(.navigation-sidebar):not(.boxed-list):not(.boxed-list-separate)";
+
+// Two logical pixels on both sides would leave the rows a device pixel short of the far bevel.
+#{$list} {
+  padding: 2px 1px 1px 2px;
+  box-shadow: none;
+  @include bevel.device-bevel($sunken, #ffffff);
+}
+
+#{$list} > row:selected {
+  @include bevel.device-face(string.unquote("@selected_bg_color"));
+}
+
+// The bevel and the row's padding are two device pixels each, where two logical pixels twice make five.
+#{$list} > row > label {
+  transform: translate(-0.8px, -0.4px);
+}
