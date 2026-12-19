@@ -629,16 +629,21 @@ async function decodeApproval(encoded, w, h) {
     context.drawImage(image, 0, 0);
     return [context.getImageData(0, 0, w, h).data, context.getImageData(w, 0, w, h).data];
 }
+function dropApproval(entry) {
+    delete entry.approved_pixels;
+    delete entry.approved_drift;
+}
 async function approvedMask(entry, capture) {
     const {width:w, height:h, reference, rendered, maxima} = capture;
     const accepted = new Uint8Array(maxima.length);
     if (entry?.review?.status !== "approved" || !entry.approved_pixels) return accepted;
     const [approvedReference, approvedRender] = await decodeApproval(entry.approved_pixels, w, h);
     if (!approvedReference.every((value, index) => value === reference.data[index])) return accepted;
+    const drift = entry.approved_drift ?? 0;
     for (let i = 0; i < maxima.length; i++) {
         const p = 4*i;
-        accepted[i] = !!maxima[i] && rendered.data[p] === approvedRender[p] &&
-            rendered.data[p+1] === approvedRender[p+1] && rendered.data[p+2] === approvedRender[p+2];
+        accepted[i] = !!maxima[i] && [0, 1, 2].every(channel =>
+            Math.abs(rendered.data[p+channel] - approvedRender[p+channel]) <= drift);
     }
     return accepted;
 }
@@ -678,7 +683,7 @@ reviewForm.onsubmit = event => {
     else entry.review = review;
     rememberRejection(entry, key, review.status);
     if (approvedPixels) entry.approved_pixels = approvedPixels;
-    else delete entry.approved_pixels;
+    else dropApproval(entry);
     picture.approved = picture.maxima.map(delta => approved && delta > 0);
     discardEmptyEntry();
     reviewDrafts.delete(key);
@@ -1088,6 +1093,7 @@ elements.file.onchange = async () => {
                 if (!entry.review && policy.cases[id]?.review) entry.review = policy.cases[id].review;
                 if (entry.review?.status === "approved" && !entry.approved_pixels && policy.cases[id]?.approved_pixels) {
                     entry.approved_pixels = policy.cases[id].approved_pixels;
+                    if ("approved_drift" in policy.cases[id]) entry.approved_drift = policy.cases[id].approved_drift;
                 }
                 if (!entry.annotations && policy.cases[id]?.annotations) entry.annotations = policy.cases[id].annotations;
                 if (!entry.review_history && policy.cases[id]?.review_history) entry.review_history = policy.cases[id].review_history;
@@ -1537,7 +1543,7 @@ async function reviewFamily(status) {
                 const entry = structuredClone(policy.cases[id] ?? {size:captures[id].size, regions:[]});
                 entry.review = {status, comment:comment || entry.review?.comment || ""};
                 rememberRejection(entry, id, status);
-                delete entry.approved_pixels;
+                dropApproval(entry);
                 prepared.push([id, entry, captures[id].changed]);
                 continue;
             }
@@ -1547,7 +1553,7 @@ async function reviewFamily(status) {
             entry.review = {status, comment:comment || entry.review?.comment || ""};
                 rememberRejection(entry, id, status);
             if (status === "approved") entry.approved_pixels = makeApproval(decoded);
-            else delete entry.approved_pixels;
+            else dropApproval(entry);
             const tolerance = new Uint8Array(decoded.maxima.length);
             applyMask(id, decoded, tolerance);
             const failures = status === "approved" ? 0 : decoded.maxima.reduce((sum, value, i) => sum + Number(value > tolerance[i]), 0);

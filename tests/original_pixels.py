@@ -16,6 +16,7 @@ def compare(
     record_metrics=False,
     tolerance=None,
     approval=None,
+    approval_drift=0,
     assert_match=True,
     dpi=None,
 ):
@@ -47,7 +48,7 @@ def compare(
     mean_error = float(samples.mean())
     failures = delta.max(axis=-1) > (0 if tolerance is None else tolerance)
     if approval is not None:
-        failures &= np.any(observed != approval, axis=-1)
+        failures &= np.abs(observed - approval).max(axis=-1) > approval_drift
     remaining = int((failures if mask is None else failures[mask]).sum())
     has_policy = tolerance is not None or approval is not None
     if changed or geometry or record_metrics:

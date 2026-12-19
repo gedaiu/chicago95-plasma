@@ -174,7 +174,8 @@ def remaining_count(case, entry):
         approval = np.asarray(approval_image(entry["approved_pixels"], size))
         original, accepted = np.split(approval, 2, axis=1)
         if np.array_equal(reference, original):
-            remaining &= np.any(rendered != accepted, axis=2)
+            drift = np.abs(rendered.astype(np.int16) - accepted).max(axis=2)
+            remaining &= drift > entry.get("approved_drift", 0)
     return int(remaining.sum())
 
 
@@ -213,6 +214,10 @@ def valid_entry(entry, size):
             return False
         limit = rule.get("max_channel_delta")
         if type(limit) is not int or not 0 <= limit <= 255:
+            return False
+    if "approved_drift" in entry:
+        drift = entry["approved_drift"]
+        if "approved_pixels" not in entry or type(drift) is not int or not 0 <= drift <= 255:
             return False
     if "approved_pixels" in entry:
         if entry.get("review", {}).get("status") != "approved" or not isinstance(entry["approved_pixels"], str):

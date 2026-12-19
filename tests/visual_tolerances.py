@@ -73,11 +73,18 @@ def approval_image(encoded, size):
         raise ValueError("Invalid approved comparison image") from error
 
 
-def approval_for(directory, reference):
+def approval_case(directory):
     path = os.environ.get("CHICAGO95_VISUAL_TOLERANCES", str(DEFAULT_POLICY))
-    if not path:
-        return None
-    case = read_policy(path).get(comparison_key(directory), {})
+    return read_policy(path).get(comparison_key(directory), {}) if path else {}
+
+
+def approval_drift_for(directory):
+    """How many levels a live capture may sit from its approved pixels: its renderer shifts between sessions."""
+    return approval_case(directory).get("approved_drift", 0)
+
+
+def approval_for(directory, reference):
+    case = approval_case(directory)
     encoded = case.get("approved_pixels")
     if not encoded or case.get("review", {}).get("status") != "approved":
         return None

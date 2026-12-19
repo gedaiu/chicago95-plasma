@@ -121,3 +121,13 @@ window.thunar:not(:backdrop) menubar > menuitem:not(:disabled):not(:hover):not(:
 .thunar toolbar .path-bar button.toggle:active {
   background-color: #c5e1f3;
 }
+.thunar toolbar .path-bar > button:first-child:disabled {
+  opacity: 0;
+}
+.thunar toolbar .path-bar > button.toggle:last-child {
+  margin-left: -22px;
+}
+.thunar toolbar .path-bar button.toggle image:not(:only-child) {
+  padding-right: 14px;
+  background: url("breadcrumb-right.svg") right center no-repeat;
+}

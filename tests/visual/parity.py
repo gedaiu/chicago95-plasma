@@ -4,6 +4,7 @@ import configparser
 import json
 import math
 import os
+import shlex
 import shutil
 import subprocess
 import sys
@@ -55,7 +56,7 @@ from test_caption_states_reference import (
     visible_pixels,
 )
 from tolerance_editor import publish_capture, publish_run
-from visual_tolerances import approval_for, tolerance_for
+from visual_tolerances import approval_drift_for, approval_for, tolerance_for
 
 THEMES = {folder.name: (folder, metadata) for folder, metadata in theme_references(REFERENCES)}
 EXPECTED_THEMES = {"win95", "win98", "win2k", "winxp-classic", "winxp", "win7"}
@@ -785,6 +786,7 @@ def exact(expected, actual, directory, mask=None, *, assert_match=True, scale=No
             record_metrics=True,
             tolerance=tolerance_for(directory, expected.size),
             approval=approval_for(directory, expected),
+            approval_drift=approval_drift_for(directory),
             assert_match=assert_match,
             dpi=(round(scale * 96),) * 2 if scale is not None else None,
         )
@@ -1960,6 +1962,7 @@ def desktop_scenes(installed, visual_output):
 @pytest.mark.parametrize("state", ("idle", "context-menu", "populated-taskbar"))
 def test_desktop_surface(theme, state, desktop_scenes, visual_output):
     # TODO: win7 idle marked in tolerance-policy.json: wallpaper resampling, Recycle Bin icon art and its label.
+    # TODO: win7 context-menu marked too: ClearType text, Gadgets/Personalize icon art; live captures drift a level.
     folder, metadata = THEMES[theme]
     spec = metadata["desktop_samples"]
     mask = None
@@ -3691,7 +3694,24 @@ def capture_gtk3_navigation(theme, installed, visual_output, *, menu_visible=Fal
         "position=0,0\npositionrule=2\nnoborder=true\nnoborderrule=2\n"
     )
     script = session.work / "file-manager.sh"
-    destination = "/usr/share/icons" if look == "aero" else "/"
+    destination = "/"
+    launcher = "thunar"
+    if look == "aero":
+        # Explorer's address reads Computer > Local Disk (C:) > Windows. Thunar's breadcrumbs start at the home
+        # folder, so its own home is a folder named Computer.
+        home = session.work / "home"
+        disk = home / "Computer/Local Disk (C:)"
+        (disk / "Windows").mkdir(parents=True, exist_ok=True)
+        for themes in (".themes", ".icons"):
+            link = home / "Computer" / themes
+            if not link.is_symlink():
+                link.symlink_to(home / themes)
+        destination = shlex.quote(str(disk))
+        launcher = (
+            f"HOME={shlex.quote(str(home / 'Computer'))} XDG_CONFIG_HOME={shlex.quote(str(home / '.config'))} "
+            f"XDG_DATA_HOME={shlex.quote(str(home / '.local/share'))} "
+            f"XDG_CACHE_HOME={shlex.quote(str(home / '.cache'))} thunar"
+        )
     show_menu = (
         "xfconf-query -c thunar -p /last-menubar-visible -s true\n"
         "trap 'xfconf-query -c thunar -p /last-menubar-visible -s false' EXIT\n"
@@ -3711,15 +3731,16 @@ def capture_gtk3_navigation(theme, installed, visual_output, *, menu_visible=Fal
         '  rm -f "$WORK/file-manager.png"\n'
         "  return 1\n"
         "}\n"
-        f'{show_menu}thunar {destination} >"$WORK/thunar.log" 2>&1 &\n'
+        f'{show_menu}{launcher} {destination} >"$WORK/thunar.log" 2>&1 &\n'
         "gdbus wait --session --timeout 15 org.xfce.Thunar\n"
         "capture_toolbar\n"
     )
     if look == "aero" and not menu_visible:
-        # The Explorer reference has Back enabled. Visit a parent breadcrumb to build that history.
+        # The Explorer reference has Back enabled. Open the Windows folder from the view to build that history.
         with script.open("a") as stream:
             stream.write(
-                'python3 "$WORK/eis_pointer.py" move:211,15 click:left move:980,670 wait:0.6\ncapture_toolbar\n'
+                'python3 "$WORK/eis_pointer.py" move:283,85 click:left click:left move:980,670 wait:0.6\n'
+                "capture_toolbar\n"
             )
     environment = {
         **session.environment,

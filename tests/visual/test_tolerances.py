@@ -13,7 +13,7 @@ from original_pixels import compare
 from PIL import Image
 from report import measurements
 from tolerance_editor import CHECKOUT, collect, publish_run, valid_entry
-from visual_tolerances import approval_for, tolerance_for, tolerance_map
+from visual_tolerances import approval_drift_for, approval_for, tolerance_for, tolerance_map
 
 
 def test_retired_win95_gtk4_navigation_is_omitted_from_old_captures(tmp_path):
@@ -228,6 +228,21 @@ def test_overlapping_exact_region_and_existing_comparison_mask(tmp_path):
         compare(reference, rendered.crop((0, 0, 1, 1)), output, tolerance=tolerance)
 
 
+def approved_entry(reference, rendered, **fields):
+    captured = Image.new("RGB", (2 * reference.width, reference.height))
+    captured.paste(reference)
+    captured.paste(rendered, (reference.width, 0))
+    stream = BytesIO()
+    captured.save(stream, format="PNG")
+    return {
+        "size": list(reference.size),
+        "regions": [],
+        "review": {"status": "approved", "comment": "Accept the live capture."},
+        "approved_pixels": b64encode(stream.getvalue()).decode(),
+        **fields,
+    }
+
+
 def test_approval_matches_reviewed_pixels_and_keeps_windows_colors_valid(tmp_path, monkeypatch):
     directory = tmp_path / "visual/win7/caption/gtk4/hover/close"
     directory.mkdir(parents=True)
@@ -235,17 +250,7 @@ def test_approval_matches_reviewed_pixels_and_keeps_windows_colors_valid(tmp_pat
     reference = Image.new("RGB", (3, 1), (20, 20, 20))
     rendered = reference.copy()
     rendered.putpixel((1, 0), (30, 23, 20))
-    captured = Image.new("RGB", (6, 1))
-    captured.paste(reference)
-    captured.paste(rendered, (3, 0))
-    stream = BytesIO()
-    captured.save(stream, format="PNG")
-    entry = {
-        "size": [3, 1],
-        "regions": [],
-        "review": {"status": "approved", "comment": "Accept the current caption."},
-        "approved_pixels": b64encode(stream.getvalue()).decode(),
-    }
+    entry = approved_entry(reference, rendered)
     assert valid_entry(entry, [3, 1])
     assert not valid_entry({**entry, "approved_pixels": "bad"}, [3, 1])
     assert not valid_entry({**entry, "review": {"status": "rejected", "comment": ""}}, [3, 1])
@@ -271,6 +276,50 @@ def test_approval_matches_reviewed_pixels_and_keeps_windows_colors_valid(tmp_pat
     assert approval_for(directory, rendered) is None
     monkeypatch.setenv("CHICAGO95_VISUAL_TOLERANCES", "")
     assert approval_for(directory, reference) is None
+
+
+@pytest.mark.parametrize("drift", [-1, 256, 1.0, True, "1"])
+def test_entry_with_an_approved_drift_outside_0_to_255_levels_is_invalid(drift):
+    reference = Image.new("RGB", (3, 1), (20, 20, 20))
+    assert not valid_entry(approved_entry(reference, reference, approved_drift=drift), [3, 1])
+
+
+def test_entry_with_an_approved_drift_and_no_approved_pixels_is_invalid():
+    assert not valid_entry({"size": [3, 1], "regions": [], "approved_drift": 1}, [3, 1])
+
+
+def test_approved_drift_of_1_level_accepts_a_render_1_level_from_the_approved_pixels_and_fails_at_2(
+    tmp_path, monkeypatch
+):
+    from tolerance_editor import remaining_count
+
+    directory = tmp_path / "visual/win7/desktop/plasma/idle"
+    directory.mkdir(parents=True)
+    output = directory / "comparison.png"
+    reference = Image.new("RGB", (3, 1), (20, 20, 20))
+    approved = reference.copy()
+    approved.putpixel((1, 0), (30, 23, 20))
+    entry = approved_entry(reference, approved, approved_drift=1)
+    assert valid_entry(entry, [3, 1])
+    policy = tmp_path / "policy.json"
+    policy.write_text(json.dumps({"version": 1, "cases": {"win7/desktop/plasma/idle": entry}}))
+    monkeypatch.setattr("visual_tolerances.DEFAULT_POLICY", policy)
+    monkeypatch.delenv("CHICAGO95_VISUAL_TOLERANCES", raising=False)
+    approval = approval_for(directory, reference)
+    assert approval_drift_for(directory) == 1
+    assert approval_drift_for(directory.parent) == 0
+
+    drifted = reference.copy()
+    drifted.putpixel((1, 0), (31, 22, 20))
+    with pytest.raises(pytest.fail.Exception, match="1/3 pixels exceed tolerance"):
+        compare(reference, drifted, output, approval=approval, record_metrics=True)
+    compare(reference, drifted, output, approval=approval, approval_drift=1, record_metrics=True)
+    assert remaining_count(collect([tmp_path], embed=False)["win7/desktop/plasma/idle"], entry) == 0
+
+    drifted.putpixel((1, 0), (32, 23, 20))
+    with pytest.raises(pytest.fail.Exception, match="1/3 pixels exceed tolerance"):
+        compare(reference, drifted, output, approval=approval, approval_drift=1, record_metrics=True)
+    assert remaining_count(collect([tmp_path], embed=False)["win7/desktop/plasma/idle"], entry) == 1
 
 
 def test_sidebar_count_applies_regions_and_approval_only_inside_compared_pixels(tmp_path):
