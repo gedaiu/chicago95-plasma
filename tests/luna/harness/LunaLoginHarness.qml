@@ -1,5 +1,5 @@
 import QtQuick 2.15
-import "../../../luna/sddm"
+import "../../../runtime/luna/sddm"
 
 LunaLogin {
     width: 800

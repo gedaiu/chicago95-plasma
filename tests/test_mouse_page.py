@@ -23,7 +23,7 @@ def control_panel():
 
 @pytest.fixture(scope="session")
 def original():
-    return Image.open(REPO / "tests/references/win98mouse.png").convert("RGB")
+    return Image.open(REPO.parent / "tests/references/win98mouse.png").convert("RGB")
 
 
 def buttons_tab(control_panel, settings=None, **actions):

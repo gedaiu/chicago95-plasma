@@ -47,7 +47,7 @@ def thunar_window(tmp_path, aero_icons, request):
     )
     runtime = tmp_path / "run"
     runtime.mkdir(mode=0o700)
-    shutil.copyfile(REPO / "tests/eis_pointer.py", tmp_path / "eis_pointer.py")
+    shutil.copyfile(REPO.parent / "tests/eis_pointer.py", tmp_path / "eis_pointer.py")
     script = tmp_path / "capture"
     script.write_text(
         f"#!/bin/sh\nset -eu\nkscreen-doctor output.Virtual-0.scale.{scale} >/dev/null\n"

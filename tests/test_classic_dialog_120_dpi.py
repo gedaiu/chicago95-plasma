@@ -26,7 +26,7 @@ def rendered_shutdown(theme, source, scale, directory):
     subprocess.run(
         [
             sys.executable,
-            str(REPO / "tests/visual/render_properties.py"),
+            str(REPO.parent / "tests/visual/render_properties.py"),
             str(folder / "manifest.json"),
             "shutdown",
             str(output),

@@ -46,7 +46,7 @@ def gtk_captures(aero_gtk_home):
     script.write_text(
         "#!/bin/sh\nset -e\n"
         + "\n".join(
-            f"python3 {quote(str(REPO / 'tests/gtk_showcase.py'))} {version} Chicago95Aero "
+            f"python3 {quote(str(REPO.parent / 'tests/gtk_showcase.py'))} {version} Chicago95Aero "
             f"{version} --consistency --only {controls}"
             for version, controls in [
                 ("3.0", "caption,checkbox,radio,progress,scrollbar,tabs,palette"),
@@ -517,7 +517,7 @@ def test_boxes_guest_titlebar_uses_vector_faces_and_fades(aero_gtk_home, tmp_pat
     script = tmp_path / "capture"
     script.write_text(
         f"#!/bin/sh\nkscreen-doctor output.Virtual-0.scale.{density} >/dev/null || exit 1\n"
-        f"exec python3 {quote(str(REPO / 'tests/aero/boxes_header_capture.py'))} {tmp_path}/frames\n"
+        f"exec python3 {quote(str(REPO.parent / 'tests/aero/boxes_header_capture.py'))} {tmp_path}/frames\n"
     )
     runtime = tmp_path / "run"
     runtime.mkdir(mode=0o700)
@@ -721,7 +721,7 @@ def test_gtk4_frame_pieces_at_144_dpi_hold_the_native_lines_on_device_pixels(gtk
         art = Image.open(io.BytesIO(subprocess.check_output(["rsvg-convert", svg]))).convert("RGBA")
         assert art.size == size, piece
         pieces[piece] = Image.alpha_composite(Image.new("RGBA", size, "black"), art).convert("RGB")
-    with Image.open(REPO / f"tests/references/themes/win7/widget-gallery/{state}.png") as capture:
+    with Image.open(REPO.parent / f"tests/references/themes/win7/widget-gallery/{state}.png") as capture:
         native = capture.convert("RGB")
     # The outer line, the highlight, and the light and dark lines against the client, over the black backdrop.
     for piece, lines, box in (
@@ -767,7 +767,7 @@ INACTIVE_GROUP_ORIGIN = (561, 1)
 
 
 def native_inactive_gallery():
-    with Image.open(REPO / "tests/references/themes/win7/widget-gallery/inactive.png") as capture:
+    with Image.open(REPO.parent / "tests/references/themes/win7/widget-gallery/inactive.png") as capture:
         return np.asarray(capture.convert("RGB")).astype(float)
 
 
@@ -865,7 +865,7 @@ def test_large_radio_svg_matches_144_dpi_display_settings(qt_app, art, capture, 
     face = Image.new("RGBA", (20, 20), "white")
     face.alpha_composite(rendered(graphic.read_text(), face.size))
     actual = np.asarray(face.convert("RGB").crop((0, 0, 19, 19)), dtype=int)
-    with Image.open(REPO / f"tests/references/win7-sp1-144dpi-radio-{capture}.png") as native:
+    with Image.open(REPO.parent / f"tests/references/win7-sp1-144dpi-radio-{capture}.png") as native:
         expected = np.asarray(native.convert("RGB"), dtype=int)
     assert np.abs(actual - expected).mean() < limit
 
@@ -876,7 +876,7 @@ def test_live_high_density_radio_matches_guest(aero_gtk_home, tmp_path, version)
     runtime.mkdir(mode=0o700)
     script = tmp_path / "radios"
     script.write_text(
-        f"#!/bin/sh\nexec python3 {quote(str(REPO / 'tests/gtk_showcase.py'))} "
+        f"#!/bin/sh\nexec python3 {quote(str(REPO.parent / 'tests/gtk_showcase.py'))} "
         f"{version} Chicago95Aero {version} --consistency --only radio\n"
     )
     run_session(
@@ -905,7 +905,7 @@ def test_live_high_density_radio_matches_guest(aero_gtk_home, tmp_path, version)
         # Compare the device-scale widget to the 150% guest on the same grid.
         face = Image.new("RGBA", actual.size, "white")
         face.alpha_composite(actual)
-        native = Image.open(REPO / f"tests/references/win7-sp1-144dpi-radio-{label.split()[1]}.png")
+        native = Image.open(REPO.parent / f"tests/references/win7-sp1-144dpi-radio-{label.split()[1]}.png")
         sampled = face.resize((20, 20), Image.Resampling.LANCZOS).crop((0, 0, 19, 19)).convert("RGB")
         error = np.abs(np.asarray(sampled, dtype=int) - np.asarray(native, dtype=int)).mean()
         assert error < 19, (label, error)

@@ -6,11 +6,22 @@ node_modules/
 
 # Clippy authoring outputs: keep source assets and runtime artwork tracked.
 /data/clippy/3d-prototype/preview*/
+runtime/data/clippy/3d-prototype/preview*/
 /data/clippy/3d-prototype/validation/
+runtime/data/clippy/3d-prototype/validation/
 /data/clippy/3d-prototype/all-animations.blend
+runtime/data/clippy/3d-prototype/all-animations.blend
 /data/clippy/3d-prototype/animated.blend
+runtime/data/clippy/3d-prototype/animated.blend
 /data/clippy/3d-prototype/*-candidate.blend
+runtime/data/clippy/3d-prototype/*-candidate.blend
 /data/clippy/3d-prototype/*.blend[0-9]*
+runtime/data/clippy/3d-prototype/*.blend[0-9]*
 /data/clippy/hd-blink/
+runtime/data/clippy/hd-blink/
 
 /build/aero-native/
+runtime/build/aero-native/
+/bin
+/config
+/data

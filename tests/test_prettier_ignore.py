@@ -5,7 +5,7 @@ import json
 import subprocess
 
 import pytest
-from conftest import REPO
+from conftest import CHECKOUT as REPO
 
 IGNORED = set((REPO / ".prettierignore").read_text().splitlines())
 SKIPPED_FOLDERS = ("node_modules", ".git", "test-output", "report")

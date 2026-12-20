@@ -22,7 +22,7 @@ sys.path[:0] = [str(Path(__file__).resolve().parent), str(Path(__file__).resolve
 from aero_model import streaked_glass  # noqa: E402
 from reference import screenshot  # noqa: E402
 
-REPO = Path(__file__).resolve().parents[2]
+REPO = Path(__file__).resolve().parents[2] / "runtime"
 OUTPUT = REPO / "aero/plasma-style/trayshade.py"
 WIDTH, STRIP = 216, 15
 TOP, BAND, STEP = 2, 2, 8

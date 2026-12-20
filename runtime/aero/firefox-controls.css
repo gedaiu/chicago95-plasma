@@ -9,13 +9,16 @@ menulist {
   box-shadow: inset 0 0 0 1px #fafafa !important;
   color: #151515 !important;
 }
+
 :is(dialog button, .dialog-button, menulist):enabled:hover {
   border-color: #3c7fb1 !important;
   background: linear-gradient(#eaf6fd, #d9effc 49%, #bee5fc 50%, #a7d9f5) !important;
 }
+
 :is(dialog button, .dialog-button, menulist):enabled:active {
   background: linear-gradient(#c4e5f6, #98d2ef) !important;
 }
+
 :is(dialog button, .dialog-button, menulist):disabled {
   color: #888 !important;
 }

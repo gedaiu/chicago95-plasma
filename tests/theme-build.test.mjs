@@ -1,9 +1,20 @@
 import assert from "node:assert/strict";
 import { execFileSync } from "node:child_process";
-import { cpSync, existsSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, statSync, rmSync, writeFileSync } from "node:fs";
+import {
+  cpSync,
+  existsSync,
+  mkdirSync,
+  mkdtempSync,
+  readFileSync,
+  readdirSync,
+  statSync,
+  rmSync,
+  writeFileSync,
+} from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { it } from "node:test";
+import { renderPreset } from "../tools/package-files.ts";
 
 it("builds four GTK button sheets from a button folder with one GTK 3 override", (test) => {
   const root = mkdtempSync(join(tmpdir(), "theme-build-"));
@@ -105,12 +116,12 @@ it("builds all four Classic presets and leaves XP artwork to Luna", (test) => {
 
   for (const year of ["1995", "1998", "2000", "2001"]) {
     const preset = `looks/${year}.conf`;
-    assert.equal(readFileSync(join(output, preset), "utf8"), readFileSync(preset, "utf8"));
+    assert.equal(readFileSync(join(output, preset), "utf8"), readFileSync(join("runtime", preset), "utf8"));
   }
 
   for (const year of ["1995", "1998", "2000"]) {
     const icon = `data/desktop-icons/native/${year}/computer.png`;
-    assert.deepEqual(readFileSync(join(output, icon)), readFileSync(icon));
+    assert.deepEqual(readFileSync(join(output, icon)), readFileSync(join("runtime", icon)));
   }
 
   for (const file of [
@@ -130,11 +141,11 @@ it("keeps supplied task button artwork when Setup redraws the Plasma palette", (
   const output = join(root, "setup");
   const art =
     '<svg xmlns="http://www.w3.org/2000/svg"><rect id="normal-center" width="8" height="8" fill="#334455"/></svg>\n';
-  mkdirSync(button, { recursive: true });
+  cpSync("themes/classic", theme, { recursive: true });
   writeFileSync(join(button, "plasma.svg"), art);
   execFileSync(process.execPath, ["tools/build-theme.ts", theme, output, "--setup-layout", "classic"]);
   const plasma = join(output, "plasma-style/theme");
-  execFileSync("python3", ["plasma-style/make_chicago95_plasmastyle.py", "--out", plasma, "--face", "#abcdef"]);
+  execFileSync("python3", ["runtime/plasma-style/make_chicago95_plasmastyle.py", "--out", plasma, "--face", "#abcdef"]);
   assert.equal(readFileSync(join(plasma, "widgets/tasks.svg"), "utf8"), art);
 });
 
@@ -158,7 +169,7 @@ it("builds the Luna preset, login, lock, splash and boot screens for Setup", (te
     "luna/plasma-style/theme/widgets/tasks.svg",
     "luna/aurorae/theme/close-120.svg",
   ]) {
-    assert.deepEqual(readFileSync(join(root, file)), readFileSync(file), file);
+    assert.deepEqual(readFileSync(join(root, file)), readFileSync(join("runtime", file)), file);
   }
 });
 
@@ -185,12 +196,16 @@ it("packages the combined setup with Classic effects, panel, switcher, splash an
   execFileSync(process.execPath, ["tools/build-theme.ts", "themes/luna", root, "--setup-layout", "luna"]);
   execFileSync(process.execPath, ["tools/build-theme.ts", "themes/aero", root, "--setup-layout", "aero"]);
   const packages = ["kwin-effects", "kwin-scripts", "kwin-tabbox", "plasmoids", "plymouth", "splash"];
-  const files = execFileSync("git", ["ls-files", "-z", "--", ...packages], { encoding: "utf8" })
-    .split("\0")
-    .filter((name) => name && !name.endsWith(".md"));
+  const files = packages.flatMap((folder) => {
+    const base = join("runtime", folder);
+
+    return readdirSync(base, { recursive: true, encoding: "utf8" })
+      .filter((name) => statSync(join(base, name)).isFile() && !name.endsWith(".md") && !name.includes("__pycache__"))
+      .map((name) => join(folder, name));
+  });
 
   for (const file of files) {
-    assert.deepEqual(readFileSync(join(root, file)), readFileSync(file), file);
+    assert.deepEqual(readFileSync(join(root, file)), readFileSync(join("runtime", file)), file);
   }
 });
 
@@ -206,5 +221,98 @@ it("builds an Aero greeter with a custom background and an executable native ins
   execFileSync(process.execPath, ["tools/build-theme.ts", input, output, "--setup-layout", "aero"]);
   assert.match(readFileSync(join(output, "sddm/Chicago95Plasma/AeroLogin.qml"), "utf8"), /color: "#123456"/);
   assert.ok(statSync(join(output, "aero/build-native.sh")).mode & 0o100);
-  assert.equal(readFileSync(join(output, "looks/aero.conf"), "utf8"), readFileSync("looks/aero.conf", "utf8"));
+  assert.equal(readFileSync(join(output, "looks/aero.conf"), "utf8"), readFileSync("runtime/looks/aero.conf", "utf8"));
+});
+
+function presetFolder(test, edit) {
+  const root = mkdtempSync(join(tmpdir(), "preset-"));
+  test.after(() => rmSync(root, { force: true, recursive: true }));
+  cpSync("themes/classic/presets", root, { recursive: true });
+  const style = join(root, "1998/style.scss");
+  writeFileSync(style, edit(readFileSync(style, "utf8")));
+
+  return join(root, "1998");
+}
+
+it("rejects the unknown setting TITEL_ACTIVE in a preset", (test) => {
+  const folder = presetFolder(test, (style) => style.replace('"TITLE_ACTIVE"', '"TITEL_ACTIVE"'));
+  assert.throws(() => renderPreset(folder), new Error(`Unknown preset setting TITEL_ACTIVE in ${folder}`));
+});
+
+it("rejects a preset that leaves out SOUND_THEME", (test) => {
+  const folder = presetFolder(test, (style) =>
+    style
+      .replace("classic.$settings", 'map.remove(classic.$settings, "SOUND_THEME")')
+      .replace(/"SOUND_THEME": [^\n]*\n/, ""),
+  );
+  assert.throws(() => renderPreset(folder), new Error(`Missing preset setting SOUND_THEME in ${folder}`));
+});
+
+for (const [setting, value] of [
+  ["DECORATION", "klassic"],
+  ["BOOT_STYLE", "9"],
+  ["ICONS", "se99"],
+  ["BACKGROUND_FILL", "zoom"],
+  ["BEVEL", "1998"],
+  ["TASK_GROUPING", "sometimes"],
+  ["ANIM_MINIMIZE", "wobble"],
+  ["ANIM_MAXIMIZE", "magiclamp"],
+  ["LOGIN_LOGO", "banana"],
+  ["TITLE_ACTIVE", "notacolour"],
+  ["TITLE_INACTIVE", "#808080,#C0C0C0,#FFFFFF"],
+  ["BANNER_BG", "#00007B@"],
+  ["BANNER_FG", "#FFF"],
+  ["BACKGROUND_COLOR", "teal"],
+  ["FACE", "192,192"],
+  ["SELECTION", "#000080"],
+]) {
+  it(`rejects ${value} as the ${setting} of a preset`, (test) => {
+    const folder = presetFolder(
+      test,
+      (style) => `${style}$settings: map.merge($settings, ("${setting}": "${value}"));\n`,
+    );
+    assert.throws(() => renderPreset(folder), new Error(`Invalid preset setting ${setting}=${value} in ${folder}`));
+  });
+}
+
+it("renders the 38 settings of the 1998 preset with its two title colors", (test) => {
+  const settings = renderPreset(presetFolder(test, (style) => style)).split("\n");
+  assert.equal(settings.length, 39);
+  assert.ok(settings.includes("TITLE_ACTIVE=#000080,#1084D0"));
+});
+
+for (const source of [
+  "desktop/Chicago95.colors",
+  "presets/2000/style.scss",
+  "widgets/taskbar-separator/style.scss",
+  "widgets/scrollbar/style.scss",
+  "widgets/start-menu/style.scss",
+  "apps/thunar/widgets/toolbar/1998.scss",
+  "widgets/start-button/StartButton.qml.in",
+]) {
+  it(`fails the Classic Setup build naming the missing ${source}`, (test) => {
+    const root = mkdtempSync(join(tmpdir(), "classic-missing-"));
+    test.after(() => rmSync(root, { force: true, recursive: true }));
+    const theme = join(root, "theme");
+    cpSync("themes/classic", theme, { recursive: true });
+    rmSync(join(theme, source));
+    const build = () =>
+      execFileSync(
+        process.execPath,
+        ["tools/build-theme.ts", theme, join(root, "setup"), "--setup-layout", "classic"],
+        {
+          stdio: "pipe",
+        },
+      );
+    assert.throws(build, ({ stderr }) => String(stderr).includes(`Missing theme sources in ${theme}:\n${source}\n`));
+    assert.ok(!existsSync(join(root, "setup")));
+  });
+}
+
+it("prints only the message when the Setup layout klassic is unknown", () => {
+  const build = () =>
+    execFileSync(process.execPath, ["tools/build-theme.ts", "themes/classic", tmpdir(), "--setup-layout", "klassic"], {
+      stdio: "pipe",
+    });
+  assert.throws(build, ({ status, stderr }) => status === 1 && String(stderr) === "Unknown Setup layout: klassic\n");
 });

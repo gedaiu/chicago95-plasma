@@ -1,5 +1,5 @@
 import QtQuick 2.15
-import "../../../luna/lockscreen"
+import "../../../runtime/luna/lockscreen"
 
 LunaLockScreen {
     property bool selectAccount: false

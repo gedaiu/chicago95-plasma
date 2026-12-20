@@ -5,7 +5,7 @@ import subprocess
 import sys
 from pathlib import Path
 
-REPO = Path(__file__).resolve().parent.parent
+REPO = Path(__file__).resolve().parent.parent / "runtime"
 
 
 def test_reference_free_catalogue_and_composition(tmp_path):
@@ -13,7 +13,7 @@ def test_reference_free_catalogue_and_composition(tmp_path):
     program = r"""
 import sys
 from pathlib import Path
-sys.path.insert(0, str(Path.cwd() / "tests"))
+sys.path.insert(0, str(Path.cwd().parent / "tests"))
 import render_report as report
 import chicago95ui
 import controls_gallery
@@ -85,7 +85,7 @@ def test_taskbar_assets_overflow_states_and_window_icons(tmp_path, monkeypatch):
     program = r"""
 import sys
 from pathlib import Path
-sys.path.insert(0, str(Path.cwd() / "tests"))
+sys.path.insert(0, str(Path.cwd().parent / "tests"))
 import render_report
 import chicago95ui
 from showcase import taskbars, frame, themed, login, boot, start_menus
@@ -143,7 +143,7 @@ def test_gtk_controls_at_scale_two_are_rendered_at_double_size(tmp_path):
     program = r"""
 import sys
 from pathlib import Path
-sys.path[:0] = [str(Path.cwd() / "tests"), str(Path.cwd() / "lib"), str(Path.cwd() / "luna/lib")]
+sys.path[:0] = [str(Path.cwd().parent / "tests"), str(Path.cwd() / "lib"), str(Path.cwd() / "luna/lib")]
 import conftest  # noqa: F401
 import showcase
 
@@ -173,7 +173,7 @@ import json
 import os
 import sys
 from pathlib import Path
-sys.path[:0] = [str(Path.cwd() / "tests"), str(Path.cwd() / "lib"), str(Path.cwd() / "luna/lib")]
+sys.path[:0] = [str(Path.cwd().parent / "tests"), str(Path.cwd() / "lib"), str(Path.cwd() / "luna/lib")]
 import conftest  # noqa: F401
 os.environ["QT_SCALE_FACTOR"] = sys.argv[2]
 import chicago95ui
@@ -225,7 +225,7 @@ def test_render_report_scale_option_sets_the_qt_scale_factor_before_the_applicat
 import os
 import sys
 from pathlib import Path
-sys.path.insert(0, str(Path.cwd() / "tests"))
+sys.path.insert(0, str(Path.cwd().parent / "tests"))
 import render_report
 render_report.main = lambda output, looks: print(os.environ["QT_SCALE_FACTOR"])
 render_report.cli(["unused", "luna", "--scale", "2"])
@@ -241,7 +241,7 @@ def test_showcase_sheet_widens_to_show_a_1600_pixel_image_whole_at_one_to_one(tm
     program = r"""
 import sys
 from pathlib import Path
-sys.path.insert(0, str(Path.cwd() / "tests"))
+sys.path.insert(0, str(Path.cwd().parent / "tests"))
 import render_report as report
 from PIL import Image
 
@@ -269,7 +269,7 @@ def test_aero_showcase_shows_frames_beside_windows_7_every_button_state_the_2x_c
     program = r"""
 import sys
 from pathlib import Path
-sys.path[:0] = [str(Path.cwd() / "tests"), str(Path.cwd() / "tests/aero"), str(Path.cwd() / "lib")]
+sys.path[:0] = [str(Path.cwd().parent / "tests"), str(Path.cwd().parent / "tests/aero"), str(Path.cwd() / "lib")]
 import conftest  # noqa: F401
 import chicago95ui
 from showcase import aero_panels
@@ -289,9 +289,12 @@ print(len([name for name, original, _ in panels if name.startswith("Superbar clo
 
 
 def test_readme_shows_the_windows_7_showcase_and_the_image_exists():
-    readme = (REPO / "README.md").read_text()
+    readme = (REPO.parent / "README.md").read_text()
 
-    assert ("](docs/compare/showcase-aero.jpg)" in readme, (REPO / "docs/compare/showcase-aero.jpg").is_file()) == (
+    assert (
+        "](docs/compare/showcase-aero.jpg)" in readme,
+        (REPO.parent / "docs/compare/showcase-aero.jpg").is_file(),
+    ) == (
         True,
         True,
     )
@@ -301,7 +304,7 @@ def test_comparison_report_omits_the_luna_taskbar_and_says_so_where_ksvg_is_not_
     program = r"""
 import sys
 from pathlib import Path
-sys.path[:0] = [str(Path.cwd() / "tests"), str(Path.cwd() / "tests/luna")]
+sys.path[:0] = [str(Path.cwd().parent / "tests"), str(Path.cwd().parent / "tests/luna")]
 import render_report as report
 import luna_render
 
@@ -335,7 +338,7 @@ def test_showcases_are_omitted_with_a_notice_where_plasma_s_shell_modules_are_no
     program = r"""
 import sys
 from pathlib import Path
-sys.path.insert(0, str(Path.cwd() / "tests"))
+sys.path.insert(0, str(Path.cwd().parent / "tests"))
 import render_report
 import showcase
 

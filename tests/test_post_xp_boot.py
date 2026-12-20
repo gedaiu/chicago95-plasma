@@ -73,7 +73,7 @@ def test_dots_include_the_complete_original_glyph_cycle(qt_app):
 def test_default_lettering_matches_external_video_pixels(qt_app, style):
     with boot_view(style, size=(1920, 1080)) as (view, root):
         actual = image_at(view, root, 100)
-        expected = Image.open(REPO / "tests/references" / f"boot-{style}-video.png").convert("RGB")
+        expected = Image.open(REPO.parent / "tests/references" / f"boot-{style}-video.png").convert("RGB")
         boxes = [(800, 864, 1120, 912)] if style == "vista" else [(800, 720, 1120, 800), (800, 1000, 1120, 1048)]
         for box in boxes:
             assert ImageChops.difference(actual.crop(box), expected.crop(box)).getbbox() is None
@@ -90,7 +90,7 @@ def test_logo_geometry_tracks_the_video_within_two_pixels(qt_app, style):
 
     with boot_view(style, size=(1920, 1080)) as (view, root):
         actual = image_at(view, root, 100)
-        expected = Image.open(REPO / "tests/references" / f"boot-{style}-video.png").convert("RGB")
+        expected = Image.open(REPO.parent / "tests/references" / f"boot-{style}-video.png").convert("RGB")
         assert all(abs(a - b) <= 2 for a, b in zip(bounds(actual), bounds(expected), strict=True)), (
             bounds(actual),
             bounds(expected),
@@ -267,7 +267,7 @@ def test_seven_shutdown_status_matches_sp1(tmp_path, width, height, scale):
         check=True,
     )
     reference = "144dpi" if scale == 1.5 else str(width)
-    native = Image.open(REPO / f"tests/references/win7-sp1-shutdown-{reference}.png").convert("RGB")
+    native = Image.open(REPO.parent / f"tests/references/win7-sp1-shutdown-{reference}.png").convert("RGB")
     assert Image.open(output / "shutdown.png").size == (width, height)
     x, y = width // 2 - round(120 * scale), height // 2 - round(80 * scale)
     actual = Image.open(output / "shutdown.png").convert("RGB").crop((x, y, x + native.width, y + native.height))
@@ -316,7 +316,7 @@ def test_setup_dispatches_to_post_xp_exporter(tmp_path, style):
 def test_original_animation_shapes_match_external_video(qt_app, style, frame, box, budget):
     with boot_view(style, size=(1920, 1080)) as (view, root):
         actual = image_at(view, root, frame * 1000 / root.property("fps") + 0.01).crop(box)
-        expected = Image.open(REPO / "tests/references" / f"boot-{style}-video.png").convert("RGB").crop(box)
+        expected = Image.open(REPO.parent / "tests/references" / f"boot-{style}-video.png").convert("RGB").crop(box)
         assert max(ImageStat.Stat(ImageChops.difference(actual, expected)).rms) <= budget
 
 

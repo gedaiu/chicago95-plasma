@@ -1,11 +1,11 @@
-import { existsSync, readFileSync } from "node:fs";
+import { readFileSync } from "node:fs";
 import { join, resolve } from "node:path";
 import { compileString } from "sass";
 import destinations from "./classic-assets.json" with { type: "json" };
 
 import templates from "./classic-templates.json" with { type: "json" };
 import { dynamicArt } from "./dynamic-art.ts";
-import { packageAssets, packageTemplates, renderPreset, type PackageFile } from "./package-files.ts";
+import { packageAssets, packageTemplates, renderPreset, requireSources, type PackageFile } from "./package-files.ts";
 
 import { renderStartMenu } from "./start-menu-style.ts";
 
@@ -28,40 +28,32 @@ const STYLES: Record<string, string[]> = {
 };
 
 export function classicPackage(input: string, output: string): PackageFile[] {
-  const assets = packageAssets(input, output, destinations);
-  const palette = join(input, "desktop/Chicago95.colors");
-  if (existsSync(palette))
-    assets.push({ file: join(output, "plasma-style/theme/colors"), content: readFileSync(palette) });
-  const menu = resolve(input, "widgets/start-menu");
-  if (existsSync(join(menu, "style.scss")))
-    assets.push({ file: join(output, "lib/classic_start_menu.py"), content: renderStartMenu(menu) });
-  const presets = PRESETS.filter((year) => existsSync(join(input, "presets", year, "style.scss")));
+  const sheets = Object.values(STYLES).flatMap((modules) => modules.map((source) => source + ".scss"));
+  const presets = PRESETS.map((year) => `presets/${year}/style.scss`);
+  requireSources(input, ["desktop/Chicago95.colors", "widgets/start-menu/style.scss", ...presets, ...sheets]);
 
   return [
-    ...assets,
+    ...packageAssets(input, output, destinations),
+    {
+      file: join(output, "plasma-style/theme/colors"),
+      content: readFileSync(join(input, "desktop/Chicago95.colors")),
+    },
+    {
+      file: join(output, "lib/classic_start_menu.py"),
+      content: renderStartMenu(resolve(input, "widgets/start-menu")),
+    },
     ...dynamicArt(input, output),
     ...packageTemplates(input, output, templates),
-    ...presets.map((year) => ({
+    ...PRESETS.map((year) => ({
       file: join(output, "looks", year + ".conf"),
       content: renderPreset(join(input, "presets", year)),
     })),
-    ...gtkSheets(input, output),
-  ];
-}
-
-function gtkSheets(input: string, output: string): PackageFile[] {
-  const sheets = Object.entries(STYLES)
-    .map(([file, modules]) => ({
+    ...Object.entries(STYLES).map(([file, modules]) => ({
       file: join(output, file),
-      modules: modules.filter((source) => existsSync(join(input, source + ".scss"))),
-    }))
-    .filter((sheet) => sheet.modules.length);
-
-  return sheets.map(({ file, modules }) => ({
-    file,
-    content:
-      compileString(modules.map((source, index) => `@use "${source}" as part${index};`).join("\n"), {
-        loadPaths: [resolve(input)],
-      }).css + "\n",
-  }));
+      content:
+        compileString(modules.map((source, index) => `@use "${source}" as part${index};`).join("\n"), {
+          loadPaths: [resolve(input)],
+        }).css + "\n",
+    })),
+  ];
 }

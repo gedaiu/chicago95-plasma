@@ -6,7 +6,7 @@ from PySide6.QtQml import QQmlComponent, QQmlEngine
 TILE = REPO / "luna/sddm/LunaUserTile.qml"
 
 
-PICTURE = REPO / "tests/references/clippy-letter.png"
+PICTURE = REPO.parent / "tests/references/clippy-letter.png"
 
 
 @pytest.fixture(scope="module")

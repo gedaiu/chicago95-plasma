@@ -603,7 +603,7 @@ def test_enabled_mmc_commands_match_guest_resources(devmgr, snapshot, qt_app, mo
     try:
         toolbar = window.findChild(QToolBar)
         actions = [action for action in toolbar.actions() if not action.isSeparator()]
-        with Image.open(REPO / "tests/references/win7-sp1-mmc-commands.png") as strip:
+        with Image.open(REPO.parent / "tests/references/win7-sp1-mmc-commands.png") as strip:
             for index, (action, limit) in enumerate(zip(actions, limits, strict=True)):
                 glyph = (
                     action.icon().pixmap(toolbar.iconSize(), scale).toImage().convertToFormat(QImage.Format_RGBA8888)
@@ -647,7 +647,7 @@ def test_aero_mmc_command_paint_matches_the_96_dpi_guest(devmgr, snapshot, qt_ap
         qt_app.processEvents()
         box = (left + bounds[0], 27 + bounds[1], left + bounds[2], 27 + bounds[3])
         actual = qimage_to_pil(window.grab().toImage()).convert("RGB").crop(box)
-        with Image.open(REPO / "tests/references/themes/win7/device-manager.png") as native:
+        with Image.open(REPO.parent / "tests/references/themes/win7/device-manager.png") as native:
             assert actual.tobytes() == native.convert("RGB").crop(box).tobytes(), command
     finally:
         window.close()
@@ -665,7 +665,7 @@ def test_luna_help_exposes_the_native_toolbar_highlight(devmgr, snapshot, qt_app
             window.refresh()
             bounds = (90, 27, 93, 28)
             actual = qimage_to_pil(window.grab().toImage()).convert("RGB")
-            with Image.open(REPO / "tests/references/themes/winxp/device-manager.png") as native:
+            with Image.open(REPO.parent / "tests/references/themes/winxp/device-manager.png") as native:
                 assert actual.crop(bounds).tobytes() == native.convert("RGB").crop(bounds).tobytes()
         finally:
             window.close()
@@ -690,7 +690,7 @@ def test_aero_console_bands_match_win7_sp1(
         qt_app.processEvents()
         capture = tmp_path / "device-manager.png"
         assert window.grab().save(str(capture))
-        reference = REPO / f"tests/references/win7-sp1-{style}-device-manager.png"
+        reference = REPO.parent / f"tests/references/win7-sp1-{style}-device-manager.png"
         with Image.open(capture) as surface, Image.open(reference) as original:
             # Sample both complete command bands clear of the commands.
             x, y = client

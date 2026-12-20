@@ -4,12 +4,12 @@ import re
 
 from conftest import REPO
 
-GUIDE = REPO / "docs/manual-setup.md"
+GUIDE = REPO.parent / "docs/manual-setup.md"
 CODE_PATH = re.compile(r"`([\w.-]+/[^`\s*<>$]+)`")
 
 
 def test_readme_links_the_manual_setup_guide():
-    assert "(docs/manual-setup.md)" in (REPO / "README.md").read_text()
+    assert "(docs/manual-setup.md)" in (REPO.parent / "README.md").read_text()
 
 
 def test_every_repository_path_in_the_guide_exists():

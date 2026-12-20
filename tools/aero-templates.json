@@ -15,8 +15,6 @@
     "widgets/task-button/style",
     "aero/plasmoids/org.chicago95.tasks/contents/ui/aero/TaskButton.qml"
   ],
-  "screens/login/AeroLogin.qml.in": [
-    "screens/login/style",
-    "sddm/Chicago95Plasma/AeroLogin.qml"
-  ]
+  "screens/login/AeroLogin.qml.in": ["screens/login/style", "sddm/Chicago95Plasma/AeroLogin.qml"],
+  "screens/boot/post_xp_boot.script.in": ["screens/boot/style", "setup/post_xp_boot.script.in"]
 }

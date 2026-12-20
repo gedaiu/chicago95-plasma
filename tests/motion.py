@@ -15,7 +15,7 @@ from PySide6.QtGui import QColor, QImage
 from PySide6.QtQuick import QQuickView
 from PySide6.QtTest import QTest
 
-THEME = Path(__file__).resolve().parents[1] / "aero/aurorae"
+THEME = Path(__file__).resolve().parents[1] / "runtime/aero/aurorae"
 TOOLS = ("dbus-monitor", "ffmpeg", "ffprobe", "pipewire", "pw-dump", "wireplumber")
 
 

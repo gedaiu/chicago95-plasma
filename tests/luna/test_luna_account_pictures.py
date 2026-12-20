@@ -7,7 +7,7 @@ from PySide6.QtWidgets import QApplication
 from .luna_qml import HARNESS, SDDM_THEME
 
 STOCK = REPO / "luna/images/account-pictures"
-OWN = REPO / "tests/references/clippy-letter.png"
+OWN = REPO.parent / "tests/references/clippy-letter.png"
 SDDM_DEFAULT = "/usr/share/sddm/faces/.face.icon"
 USERS = (
     {"name": "alice", "icon": str(OWN)},

@@ -151,7 +151,7 @@ def test_the_selected_tab_stands_2_pixels_above_the_others_of_its_row(tabs):
 
 
 def test_the_original_tab_rows_are_18_pixels_apart():
-    image = Image.open(REPO / "tests/references/tweakui2000.jpg").convert("RGB")
+    image = Image.open(REPO.parent / "tests/references/tweakui2000.jpg").convert("RGB")
     highlight_rows = [row for row in range(25, 100) if all(channel > 235 for channel in image.getpixel((200, row)))]
 
     assert [row for row in highlight_rows if row < 90][:3] == [31, 49, 67]
@@ -302,7 +302,7 @@ def caption_place(image, left, top, width, height):
 def test_the_mouse_properties_tab_strip_is_drawn_like_the_original(control_panel, qt_app):
     from reference import qimage_to_pil
 
-    original = Image.open(REPO / "tests/references/win98mouse.png").convert("RGB")
+    original = Image.open(REPO.parent / "tests/references/win98mouse.png").convert("RGB")
     control = tab_metrics_control(control_panel, qt_app, list(MOUSE_TABS), selected=0)
     ours = qimage_to_pil(control.bar.grab().toImage())
     offset_x, offset_y = MOUSE_STRIP
@@ -337,7 +337,7 @@ def test_qts_own_tab_bar_is_drawn_like_the_original(qt_app):
     from PySide6.QtWidgets import QTabWidget
     from reference import qimage_to_pil
 
-    original = Image.open(REPO / "tests/references/win98mouse.png").convert("RGB")
+    original = Image.open(REPO.parent / "tests/references/win98mouse.png").convert("RGB")
     import chicago95ui
 
     tabs = QTabWidget()

@@ -23,7 +23,7 @@ sys.path[:0] = [
     str(TESTS / "aero"),
     str(TESTS.parent / "lib"),
     str(TESTS.parent),
-    str(TESTS.parent / "luna"),
+    str(TESTS.parent / "runtime/luna"),
 ]
 
 from conftest import REPO, load_script  # noqa: E402

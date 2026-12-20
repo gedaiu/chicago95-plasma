@@ -52,7 +52,7 @@ GTK 3 and GTK 4 load the bundled theme. Qt applications use the Windows7Aero the
 Choose **Wobble with live blur** during Setup, or add `--wobbly=blurred` to the install command, to keep the glass blurred while dragging. You can also change this under **Control Panel → Display → Effects → Wobbly windows**.
 
 For the title halo, frame reflections and backdrop-dependent afterglow on Plasma 6.8 Wayland, install the native
-decoration and glass effect before applying the preset. [Native build instructions and rendering limits](aero/README.md).
+decoration and glass effect before applying the preset. [Native build instructions and rendering limits](runtime/aero/README.md).
 
 ![The Windows 7 Aero frames and superbar showcase](docs/compare/showcase-aero.jpg)
 
@@ -83,6 +83,8 @@ Selecting `--look=luna` restores XP's taskbar height, default button width, and 
 Use `--panel`, `--task-button-width`, or an explicit `--settings` file to override those defaults.
 
 ## Layout
+
+Edit theme sources under `themes/{classic,luna,aero,shared}/`. The table lists paths **inside `runtime/`**, the package that Setup installs. Run `./install.sh` from the checkout root.
 
 | Folder                 | Contents                                                                                                                                                                                                                                                                                                                                                                                |
 | ---------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
@@ -436,6 +438,17 @@ Run `npm run build:css` to rebuild in place or use the following command to insp
 node tools/build-theme.ts themes/luna /tmp/luna-package --setup-layout luna
 ```
 
+## Building Aero and running Setup
+
+Edit the Windows 7 preset in `themes/aero/presets/aero/style.scss`. Aero's `screens/` folder holds its greeter, lock, startup, and shutdown assets. Its `widgets/` folder holds the Plasma, GTK, and KWin components. For example, change `$background` in `screens/login/style.scss` or `$icon-size` in `widgets/task-button/style.scss`. The external compositor, cursor, and login-art dependencies are installed through the existing Setup steps.
+
+```sh
+npm run build:css
+./install.sh --plain --yes --dry-run --look=aero
+```
+
+All three themes compile into `runtime/`, which also contains Setup's application code and installation files. A checkout includes the built files so `./install.sh` works without Node or Sass. Use `make check-css` to compare them with the theme sources, or `node tools/build-theme.ts themes/aero /tmp/aero-package --setup-layout aero` to inspect Aero's outputs separately.
+
 ## Editing GTK, Plasma, and KWin widgets
 
 Classic GTK widget sources live in `themes/classic/`. Edit `widgets/button/style.scss` for push buttons, `widgets/titlebar/caption-button/style.scss` for window buttons, and `apps/thunar/widgets/toolbar/style.scss` for the Thunar toolbar used by the 2000 and 2001 looks. The Thunar selectors are scoped with `.thunar`. Shared ring geometry lives in `shared/_bevel.scss`.
@@ -448,7 +461,7 @@ The Plasma taskbar separator uses `widgets/taskbar-separator/style.scss` in the 
 
 The KWin Alt+Tab switcher reads its colors, caption font, and grid dimensions from `themes/<look>/widgets/window-switcher/style.scss` for Classic, Luna, and Aero. Classic and Aero also expose the live-preview inset. Aero defines its glass gradient and selection border there. The Classic desktop's configured face color still takes precedence. For example, set `$icon-size: 24px` to shrink icons inside their cells, or `$per-row: 5` to wrap after five windows. The compiler emits `SwitcherStyle.qml`, which Setup installs alongside the switcher. Dimensions use whole pixels and the column count is a positive, unitless integer.
 
-With Node 22.18+ and `npm ci`, run `npm run build:css` after edits. The build updates the GTK sheets in `config/gtk/css/` and the three QSS files used by Setup in `data/` and `aero/plasma-style/`. Commit generated files alongside their SCSS. Run `make check-css` to type-check the compiler, test overrides, and compare a clean build with the checked-in sheets. To compile the supported widgets from another input folder, run `node tools/build-theme.ts INPUT_THEME EMPTY_OUTPUT_DIR`. This writes GTK sheets and, when the menu folder is present, `plasmashell-menus.qss`. For GTK 4 at 120 DPI, the compiler combines the supplied control folders into `controls-gtk4-120.css` in cascade order. For example, edit `widgets/scrollbar/style.scss` for the scrollbar or `widgets/table/style.scss` for table headings and cells.
+With Node 22.18+ and `npm ci`, run `npm run build:css` after edits. The build updates the GTK sheets in `config/gtk/css/` and the three QSS files used by Setup in `runtime/data/` and `runtime/aero/plasma-style/`. Commit generated files alongside their SCSS. Run `make check-css` to type-check the compiler, test overrides, and compare a clean build with the checked-in sheets. To compile the supported widgets from another input folder, run `node tools/build-theme.ts INPUT_THEME EMPTY_OUTPUT_DIR`. This writes GTK sheets and, when the menu folder is present, `plasmashell-menus.qss`. For GTK 4 at 120 DPI, the compiler combines the supplied control folders into `controls-gtk4-120.css` in cascade order. For example, edit `widgets/scrollbar/style.scss` for the scrollbar or `widgets/table/style.scss` for table headings and cells.
 
 Setup reads the compiled sheet. SCSS defines the geometry and interaction states. Python selects the sheet for the toolkit and DPI and supplies the palette-specific SVGs. Installing a theme or changing it in Control Panel requires no Sass installation.
 

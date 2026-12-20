@@ -20,7 +20,7 @@ sys.path[:0] = [str(Path(__file__).resolve().parent), str(Path(__file__).resolve
 from aero_sprites import part, sprite_dir, straight  # noqa: E402
 from PIL import Image  # noqa: E402
 
-REPO = Path(__file__).resolve().parents[2]
+REPO = Path(__file__).resolve().parents[2] / "runtime"
 OUTPUT = REPO / "aero/reflection.py"
 ANGLES = [15 + step / 4 for step in range(121)]  # degrees from vertical the bands lean right
 TOLERANCE = 0.25  # levels of light and alpha, out of 255

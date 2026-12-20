@@ -110,7 +110,7 @@ def test_2001_logo_renderer_draws_a_16px_flag_with_the_four_pane_hues_and_transp
     import importlib.util
     from pathlib import Path
 
-    path = Path(__file__).parent.parent / "luna/images/render_logo.py"
+    path = Path(__file__).parent.parent / "runtime/luna/images/render_logo.py"
     spec = importlib.util.spec_from_file_location("render_logo", path)
     module = importlib.util.module_from_spec(spec)
     spec.loader.exec_module(module)

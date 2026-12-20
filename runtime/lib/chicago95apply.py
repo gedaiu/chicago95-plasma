@@ -19,6 +19,7 @@ import time
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
+import post_xp_boot
 from chicago95appliers import APPLIERS, finish, start_menu_restart, taskbar  # noqa: E402
 from chicago95setup import REPO, Choices, Setup, read_key_values, resolve_choices  # noqa: E402
 
@@ -98,7 +99,7 @@ POST_XP_KEYS = (
     "BOOT_FPS",
     "BOOT_LOGO_SIZE",
 )
-POST_XP_BOOT_STYLES = ("vista", "7", "8", "8.1", "10", "11")
+POST_XP_BOOT_STYLES = tuple(value for _, value in post_xp_boot.STYLES)
 
 # setup/steps.sh's applier_<name>: the look's files and themes, icon packs, fonts, the file manager, and the screens
 # that are installed whole or need the administrator's password.

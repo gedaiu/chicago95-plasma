@@ -8,7 +8,7 @@ from pathlib import Path
 from PIL import Image
 from reference import installed_look, qimage_to_pil
 
-REPO = Path(__file__).resolve().parent.parent
+REPO = Path(__file__).resolve().parent.parent / "runtime"
 DEFAULT_LOGO = REPO / "plasmoids/org.chicago95.start/contents/images/logo-flag-16.png"  # a default install's
 WAVING_FLAG = Path.home() / ".local/share/chicago95/waving-flag.png"
 SIZE = (800, 600)
@@ -701,7 +701,7 @@ def gtk_controls(look, scratch, audit=False, audit_kinds=(), scale=1):
             output = scratch / f"gtk-{version}"
             (output / "manifest.json").unlink(missing_ok=True)
             commands.append(
-                f"timeout 60 {quote(sys.executable)} {quote(str(REPO / 'tests/gtk_showcase.py'))} "
+                f"timeout 60 {quote(sys.executable)} {quote(str(REPO.parent / 'tests/gtk_showcase.py'))} "
                 f"{version} {theme} {quote(str(output))}{' --consistency' if audit else ''} "
                 + (f"--only {quote(','.join(audit_kinds))} " if audit_kinds else "")
                 + f"> {quote(str(work / (version + '.log')))} 2>&1"

@@ -1,7 +1,8 @@
-import { existsSync, readdirSync, readFileSync, statSync } from "node:fs";
+import { constants, existsSync, readdirSync, readFileSync, statSync } from "node:fs";
 import { join, resolve } from "node:path";
 import { compileString, sassNull } from "sass";
 import { renderNativeTemplate } from "./native-template.ts";
+import { validatePreset } from "./preset-settings.ts";
 
 export interface PackageFile {
   file: string;
@@ -9,24 +10,32 @@ export interface PackageFile {
   executable?: boolean;
 }
 
+export function requireSources(input: string, sources: string[]): void {
+  const missing = sources.filter((source) => !existsSync(join(input, source)));
+  if (missing.length) throw new Error(`Missing theme sources in ${input}:\n${missing.join("\n")}\n`);
+}
+
 export function packageAssets(input: string, output: string, routes: Record<string, string>): PackageFile[] {
-  return Object.entries(routes)
-    .filter(([source]) => existsSync(join(input, source)))
-    .flatMap(([source, destination]) => nativeFiles(join(input, source), join(output, destination)));
+  requireSources(input, Object.keys(routes));
+
+  return Object.entries(routes).flatMap(([source, destination]) =>
+    nativeFiles(join(input, source), join(output, destination)),
+  );
 }
 
 export function packageTemplates(input: string, output: string, routes: Record<string, string[]>): PackageFile[] {
-  return Object.entries(routes)
-    .filter(([source]) => existsSync(join(input, source)))
-    .map(([source, [module, file]]) => ({
-      file: join(output, file),
-      content: renderNativeTemplate(resolve(input, source), resolve(input, module)),
-    }));
+  requireSources(input, Object.keys(routes));
+
+  return Object.entries(routes).map(([source, [module, file]]) => ({
+    file: join(output, file),
+    content: renderNativeTemplate(resolve(input, source), resolve(input, module)),
+  }));
 }
 
 export function nativeFiles(source: string, file: string): PackageFile[] {
   const metadata = statSync(source);
-  if (metadata.isFile()) return [{ file, content: readFileSync(source), executable: Boolean(metadata.mode & 0o100) }];
+  if (metadata.isFile())
+    return [{ file, content: readFileSync(source), executable: Boolean(metadata.mode & constants.S_IXUSR) }];
 
   return readdirSync(source)
     .sort()
@@ -34,24 +43,19 @@ export function nativeFiles(source: string, file: string): PackageFile[] {
 }
 
 export function renderPreset(folder: string): string {
-  let settings = "";
+  const settings = new Map<string, string>();
   compileString('@use "style"; $export: preset-settings(style.$settings);', {
     loadPaths: [resolve(folder)],
     functions: {
       ["preset-settings($settings)"]: ([value]) => {
-        settings = Array.from(value.assertMap().contents, ([key, entry]) => {
-          const name = key.assertString().text;
-          const text = entry.assertString().text;
-          if (!/^[A-Z][A-Z0-9_]*$/.test(name) || /[\r\n\0]/.test(text))
-            throw new Error(`Invalid preset setting ${name}`);
-
-          return `${name}=${text}\n`;
-        }).join("");
+        for (const [key, entry] of value.assertMap().contents)
+          settings.set(key.assertString().text, entry.assertString().text);
 
         return sassNull;
       },
     },
   });
+  validatePreset(settings, folder);
 
-  return settings;
+  return Array.from(settings, ([name, text]) => `${name}=${text}\n`).join("");
 }

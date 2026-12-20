@@ -2529,7 +2529,7 @@ def test_windows_98_boot_has_its_own_artwork_and_retains_password_prompts(tmp_pa
 
     import numpy as np
 
-    captures = REPO / "tests/references"
+    captures = REPO.parent / "tests/references"
     native_strip = Image.open(captures / "win98-se-boot-strips.png").convert("RGB")
     offsets = np.loadtxt(captures / "win98-se-boot-strips.txt", usecols=1, dtype=int)
     assert native_strip.size == (640, 7 * len(offsets))
@@ -2544,9 +2544,9 @@ def test_windows_98_boot_has_its_own_artwork_and_retains_password_prompts(tmp_pa
     with Image.open(target / "win95_shutdown-01.png") as frame:
         rendered = frame.convert("RGB")
         preview = frame.resize((160, 120), Image.Resampling.BOX)
-    with Image.open(REPO / "tests/references/win98-se-shutdown-vm.png") as captured:
+    with Image.open(REPO.parent / "tests/references/win98-se-shutdown-vm.png") as captured:
         assert max(ImageStat.Stat(ImageChops.difference(preview, captured)).mean) < 4
-    with Image.open(REPO / "tests/references/win98-se-shutdown-preview.png") as native:
+    with Image.open(REPO.parent / "tests/references/win98-se-shutdown-preview.png") as native:
         assert max(ImageStat.Stat(ImageChops.difference(preview, native)).mean) < 3
 
     with Image.open(captures / "themes/win98/shutdown/transition-wait.png") as native:

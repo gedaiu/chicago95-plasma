@@ -396,7 +396,7 @@ def test_start_button_hover_is_lighter_and_pressed_darker_than_normal(theme):
 
 
 def test_luna_pressed_start_preserves_the_guest_green_ramp(theme):
-    references = REPO / "tests/references/themes/winxp/taskbar/start-button"
+    references = REPO.parent / "tests/references/themes/winxp/taskbar/start-button"
     with Image.open(references / "held-outside.png") as capture:
         native = capture.convert("RGB")
     artwork = over_panel(theme, "widgets/startbutton.svg", "pressed-", *native.size).convert("RGB")

@@ -1,13 +1,8 @@
 """Post-XP boot settings shared by the Control Panel and the frame exporter."""
 
-STYLES = (
-    ("Windows Vista", "vista"),
-    ("Windows 7", "7"),
-    ("Windows 8", "8"),
-    ("Windows 8.1", "8.1"),
-    ("Windows 10", "10"),
-    ("Windows 11", "11"),
-)
+from chicago95setup import setting_choices
+
+STYLES = tuple(setting_choices("BOOT_STYLE")[3:])
 # Empty text hides it. "default" asks the selected OS for its original value.
 FIELDS = {
     "BOOT_LOGO": "logo",

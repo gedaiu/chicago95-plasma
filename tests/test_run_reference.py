@@ -263,7 +263,7 @@ def test_windows_98_run_help_button_is_the_guests_21_by_19_face_two_pixels_left_
     subprocess.run(
         [
             sys.executable,
-            str(REPO / "tests/visual/render_properties.py"),
+            str(REPO.parent / "tests/visual/render_properties.py"),
             str(folder / "manifest.json"),
             "run-empty",
             str(output),

@@ -94,6 +94,7 @@ def capture(session, scale, *, views=False, native_geometry=None, renderers=REND
             "GDK_BACKEND": "wayland",
             "GTK_A11Y": "none",
             "GALLERY_LOG": str(log),
+            "GALLERY_SOURCE": str(HERE),
             "GALLERY_LOOK": session.look,
             "GALLERY_SCALE": str(scale),
             "GALLERY_PAGE": "views" if views else "controls",

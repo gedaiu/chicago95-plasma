@@ -199,7 +199,7 @@ assert label.grab().save(sys.argv[1])
         "QT_SCALE_FACTOR": "1.25",
     }
     subprocess.run([sys.executable, "-c", script, str(output)], env=env, check=True)
-    native = REPO / "tests/references/themes/win98/widget-gallery"
+    native = REPO.parent / "tests/references/themes/win98/widget-gallery"
     geometry = json.loads((native / "geometry.json").read_text())
     x, y, _, h = geometry["controls"]["label/rest"]
     x += geometry["client"][0]

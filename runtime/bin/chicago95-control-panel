@@ -45,6 +45,7 @@ from chicago95aerotaskbar import (
     TaskbarTextLabel,
     taskbar_template_rect,
 )
+from chicago95setup import setting_choices
 from PySide6.QtCore import (
     QEvent,
     QPoint,
@@ -239,33 +240,15 @@ COMPONENT_KEYS = ("DECORATION", "WIDGET_STYLE", "BEVEL", "TASKBAR_STYLE", "START
 # The ones the Appearance tab saves with its Scheme without a field of their own.
 UNSEEN_COMPONENT_KEYS = ("TASKBAR_STYLE", "START_MENU_STYLE", "BEVEL")
 
-COMPONENT_STYLES = [("Classic", "classic"), ("Windows XP", "luna"), ("Windows 7", "aero")]
-DECORATION_STYLES = COMPONENT_STYLES
-TASKBAR_STYLES = DECORATION_STYLES
-START_MENU_STYLES = [
-    ("Windows 95", "1995"),
-    ("Windows 98", "1998"),
-    ("Windows 2000", "2000"),
-    ("Windows XP Classic", "2001"),
-    ("Windows XP", "luna"),
-    ("Windows 7", "aero"),
-]
+COMPONENT_STYLES = setting_choices("WIDGET_STYLE")
+DECORATION_STYLES = setting_choices("DECORATION")
+TASKBAR_STYLES = setting_choices("TASKBAR_STYLE")
+START_MENU_STYLES = setting_choices("START_MENU_STYLE")
 TASKBAR_STYLE_HELP = "The Windows XP taskbar also switches tooltips and popups to the XP style."
 
 # The names, texts and logos the screens show, each edited on its own page and all together on Distro Setup.
 BRANDING_PICTURES = {
-    "START_LOGO": [("Classic flag", "flag"), ("Windows XP flag", "xp"), ("Penguin", "penguin")],
-    "LOGIN_LOGO": [
-        ("Same as the Start button", "start"),
-        ("Windows 2000 flag", "win2k-flag"),
-        ("Waving flag", "waving-flag"),
-        ("Classic flag", "flag"),
-        ("Windows XP flag", "xp"),
-        ("Windows 7 flag", "aero-flag"),
-        ("Penguin", "penguin"),
-    ],
-    "LOGIN_ICON": [("Keys", "keys"), ("Padlock", "padlock")],
-    "COMPANY_LOGO": [("The company's name in heavy italics", "text")],
+    **{key: setting_choices(key) for key in ("START_LOGO", "LOGIN_LOGO", "LOGIN_ICON", "COMPANY_LOGO")},
     "SPLASH_IMAGE": [("Chicago95 picture", "classic")],
 }
 
@@ -2439,7 +2422,14 @@ INSTALLED_SPLASH = Path.home() / ".local/share/plasma/look-and-feel/chicago95.sp
 def repo_of(values):
     """The checkout Setup ran from (REPO in setup.conf), or this program's own when it is run from one."""
     saved = values.get("REPO")
-    return Path(saved).resolve() if saved and (Path(saved) / "install.sh").exists() else REPO_DIR
+    if not saved:
+        return REPO_DIR
+    checkout = Path(saved).resolve()
+    if (checkout / "runtime/install.sh").is_file():
+        return checkout / "runtime"
+    if (checkout / "install.sh").is_file():
+        return checkout
+    return REPO_DIR
 
 
 def sddm_theme_of(values):
@@ -2715,7 +2705,7 @@ class LoginTestDialog(QDialog):
             self.status.setText(f"Simulated successful login for {user}, session {session + 1}.")
 
 
-MENU_STYLES = ("1995", "1998", "2000", "2001", "luna", "aero")
+MENU_STYLES = tuple(value for _, value in START_MENU_STYLES)
 LUNA_MENU_PREVIEW_WIDTH = 250
 LOOK_FACES = {
     "2000": "#D4D0C8",
@@ -4934,7 +4924,7 @@ def taskbar_style_and_size_fields(tab, settings):
     tab.choice(
         "QUICK_LAUNCH",
         "Quick Launch:",
-        [("From the look (1998 on)", "auto"), ("Always", "yes"), ("Never", "no")],
+        setting_choices("QUICK_LAUNCH"),
         default="auto",
     )
 
@@ -4967,11 +4957,7 @@ PREVIEW_CHOICES = [
 ]
 
 
-GROUPING_CHOICES = [
-    ("Always combine, hide labels", "always"),
-    ("Combine when taskbar is full", "full"),
-    ("Never combine", "never"),
-]
+*GROUPING_CHOICES, GROUPING_DEFAULT = setting_choices("TASK_GROUPING")
 
 
 def aero_taskbar_at_96_dpi():
@@ -5002,7 +4988,7 @@ class AeroTaskbarTab(SettingsTab):
             "TASK_GROUPING",
             "Taskbar &buttons:",
             78,
-            [*GROUPING_CHOICES, ("Use the taskbar style default", "auto")],
+            [*GROUPING_CHOICES, GROUPING_DEFAULT],
             "auto",
             combo_type=GroupingComboBox,
         )
@@ -5115,7 +5101,7 @@ def taskbar_options_tab(settings, actions):
         "TASK_GROUPING",
         "Taskbar buttons:",
         [
-            ("Use the taskbar style default" if aero else "From the taskbar style (Windows 7 combines)", "auto"),
+            GROUPING_DEFAULT if aero else ("From the taskbar style (Windows 7 combines)", GROUPING_DEFAULT[1]),
             *GROUPING_CHOICES,
         ],
         default="auto",
@@ -5308,12 +5294,7 @@ def log_on_tab(settings, actions):
     tab.radios(
         "LOGIN_STYLE",
         "Style",
-        [
-            ("Classic (1995 and 1998)", "classic"),
-            ("Windows 2000", "2000"),
-            ("Windows XP", "luna"),
-            ("Windows 7", "aero"),
-        ],
+        setting_choices("LOGIN_STYLE"),
         default="classic",
     )
     branding_field(tab, "LOGIN_TITLE", "Title bar:", settings)
@@ -5363,12 +5344,7 @@ def boot_screen_tab(settings, actions):
     tab.choice(
         "BOOT_STYLE",
         "Style",
-        [
-            ("Classic (1995 and 1998): a picture", "classic"),
-            ("Windows 2000: the page with its progress bar", "2000"),
-            ("Windows XP: the black screen with its sliding bar", "luna"),
-            *post_xp_boot.STYLES,
-        ],
+        setting_choices("BOOT_STYLE"),
         default=boot_style(settings),
     )
     tab.group("Classic picture")
@@ -5473,13 +5449,7 @@ def distro_setup_tab(settings, actions):
     return tab
 
 
-ICON_SETS = [
-    ("Chicago95 (1995)", "chicago95"),
-    ("SE98 (1998)", "se98"),
-    ("ClassicOS 2000", "classicos2000"),
-    ("Windows XP", "windowsxp"),
-    ("Windows 7", "windows7"),
-]
+ICON_SETS = setting_choices("ICONS")
 # The Appearance tab's items (Windows 98 lists every part of the screen; these are the ones this desktop
 # colours): its setting, and how many colours it takes (stops: the banner's base colour and its glows).
 APPEARANCE_ITEMS = (
@@ -6302,7 +6272,7 @@ def themes_tab(settings, actions):
     label.setWordWrap(True)
     tab.form.addRow(label)
     panel_style = tab.choice(
-        "CONTROL_PANEL_STYLE", "Control Panel style:", [("Follow desktop theme", "auto"), *COMPONENT_STYLES], "auto"
+        "CONTROL_PANEL_STYLE", "Control Panel style:", setting_choices("CONTROL_PANEL_STYLE"), "auto"
     )
     tab.outer.takeAt(tab.outer.count() - 1)  # give the preview the space below the two selectors
     tab.outer.addWidget(DesktopThemePreview(theme, settings), 1)
@@ -6358,13 +6328,7 @@ def sounds_tab(settings, actions):
 
 
 # The desktop icons the Effects tab offers; "auto" is the look's own (setup/steps.sh desktop_icon_defaults).
-DESKTOP_ICON_CHOICES = [
-    ("The look's own", "auto"),
-    ("None", ""),
-    ("My Computer, Inbox, Recycle Bin", "computer,inbox,recycle"),
-    ("My Computer, Network Neighborhood, Recycle Bin", "computer,network,recycle"),
-    ("Those and My Documents", "computer,documents,network,recycle"),
-]
+DESKTOP_ICON_CHOICES = setting_choices("DESKTOP_ICONS")
 
 
 EFFECTS_COLUMNS = 2  # the lists in two columns, each under its caption, so the tab fits Display Properties
@@ -6584,7 +6548,7 @@ def background_tab(settings, actions, *, colour_field=None):
     browse = chicago95ui.dialog_button("&Browse...")
     tab.pattern_button = chicago95ui.dialog_button("&Pattern...")
     tab.display = chicago95ui.classic_combo(QComboBox())
-    for label, value in (("Center", "center"), ("Tile", "tile"), ("Stretch", "stretch"), ("Cover", "cover")):
+    for label, value in setting_choices("BACKGROUND_FILL"):
         tab.display.addItem(label, value)
     side = QVBoxLayout()
     side.addWidget(browse)

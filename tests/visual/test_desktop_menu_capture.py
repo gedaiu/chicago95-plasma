@@ -14,8 +14,8 @@ def test_menu_crop_keeps_a_167x228_menu_smaller_than_its_167x229_capture():
 
 def test_windows_7_populated_bar_keeps_the_desktop_focused_because_its_button_is_the_unfocused_screenres_one():
     with (
-        Image.open(REPO / "tests/references/themes/win7/taskbar/populated.png") as populated,
-        Image.open(REPO / "tests/references/win7screenres.png") as unfocused,
+        Image.open(REPO.parent / "tests/references/themes/win7/taskbar/populated.png") as populated,
+        Image.open(REPO.parent / "tests/references/win7screenres.png") as unfocused,
     ):
         button = np.array(populated.convert("RGB").crop((244, 0, 306, 40)))
         # win7screenres.png: Screen Resolution runs while the desktop's menu has the focus.

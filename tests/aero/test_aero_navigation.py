@@ -34,7 +34,7 @@ def declarations(sheet, selector):
 
 
 def native_colours(points):
-    with Image.open(REPO / "tests/references/themes/win7/file-manager/navigation.png") as capture:
+    with Image.open(REPO.parent / "tests/references/themes/win7/file-manager/navigation.png") as capture:
         rgb = capture.convert("RGB")
         return [f"#{bytes(rgb.getpixel(point)).hex()}" for point in points]
 
@@ -114,7 +114,7 @@ def test_thunar_keeps_the_24px_history_faces_centred_at_columns_15_and_43_in_the
 @pytest.mark.parametrize("version", [4, 3])
 def test_the_address_fill_transmits_the_toolbar_glass_at_columns_380_and_450(navigation_styles, version):
     background = declarations(navigation_styles[version], FIELD[version])["background"]
-    with Image.open(REPO / "tests/references/themes/win7/file-manager/navigation.png") as capture:
+    with Image.open(REPO.parent / "tests/references/themes/win7/file-manager/navigation.png") as capture:
         native = capture.convert("RGB")
         glass = [native.getpixel((x, 0))[0] for x in (380, 450)]
         fill = [native.getpixel((x, 15))[0] for x in (380, 450)]
@@ -142,7 +142,7 @@ def test_switching_from_96_to_120_dpi_restores_both_navigation_styles(tmp_path):
 @pytest.mark.parametrize("version", [4, 3])
 def test_address_side_strokes_match_explorer_at_row_15(navigation_styles, version):
     # The 520px parity crop ends before the address field's right edge.
-    with Image.open(REPO / "tests/references/win7explorer1.png") as capture:
+    with Image.open(REPO.parent / "tests/references/win7explorer1.png") as capture:
         native = capture.convert("RGB")
         sides = [f"#{bytes(native.getpixel((7 + x, 31 + 15))).hex()}" for x in (71, 555)]
     field = declarations(navigation_styles[version], FIELD[version])

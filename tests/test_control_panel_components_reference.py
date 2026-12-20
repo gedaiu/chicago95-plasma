@@ -53,7 +53,7 @@ def dark_box(image, box):
 
 @pytest.fixture(scope="session")
 def original():
-    return Image.open(REPO / "tests/references/tweakui2000.jpg").convert("RGB")
+    return Image.open(REPO.parent / "tests/references/tweakui2000.jpg").convert("RGB")
 
 
 @pytest.fixture(scope="session")
@@ -153,7 +153,7 @@ def runs(flags):
 
 
 def reference_image(name):
-    return Image.open(REPO / f"tests/references/{name}.png").convert("RGB")
+    return Image.open(REPO.parent / f"tests/references/{name}.png").convert("RGB")
 
 
 def test_the_original_progress_bar_has_14_pixel_chunks_2_apart_in_a_21_row_bar():

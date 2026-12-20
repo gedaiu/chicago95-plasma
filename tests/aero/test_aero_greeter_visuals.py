@@ -43,7 +43,7 @@ def greeter(tmp_path_factory):
 
 
 def submit_images(qt_app, folder, state):
-    native = Image.open(REPO / f"tests/references/themes/win7/sign-in/submit/{state}.png").convert("RGB")
+    native = Image.open(REPO.parent / f"tests/references/themes/win7/sign-in/submit/{state}.png").convert("RGB")
     frame = render_aero_submit(qt_app, folder, (800, 600), "Reference", "Windows 7", state)
     return frame.crop((516, 407, 547, 438)), native
 
@@ -316,7 +316,7 @@ def ink_box(image, box, darkest):
 def test_sign_in_wordmark_covers_the_windows_7_professional_pixels_of_the_native_screen(qt_app, tmp_path):
     from login_theme import render_login
 
-    native = Image.open(REPO / "tests/references/themes/win7/sign-in.png")
+    native = Image.open(REPO.parent / "tests/references/themes/win7/sign-in.png")
     actual = render_login(
         qt_app,
         tmp_path,
@@ -337,7 +337,7 @@ def test_sign_in_wordmark_covers_the_windows_7_professional_pixels_of_the_native
 
 
 def password_images(qt_app, folder, state):
-    native = Image.open(REPO / f"tests/references/themes/win7/sign-in/password-{state}.png").convert("RGB")
+    native = Image.open(REPO.parent / f"tests/references/themes/win7/sign-in/password-{state}.png").convert("RGB")
     frame = render_aero_entry(qt_app, folder, (800, 600), "Reference", "Windows 7", state)
     return frame.crop((280, 402, 551, 445)), native
 
@@ -368,13 +368,13 @@ def test_submit_glass_reflection_turns_down_at_row_15_on_the_left(state, qt_app,
 
 def test_restart_highlight_has_the_native_pale_blue_at_row_11(qt_app, tmp_path):
     actual = render_aero_power_menu(qt_app, tmp_path, (800, 600), 1, "Reference", "Windows 7")
-    native = Image.open(REPO / "tests/references/themes/win7/sign-in/power-menu-restart.png")
+    native = Image.open(REPO.parent / "tests/references/themes/win7/sign-in/power-menu-restart.png")
     assert actual.getpixel((130, 11)) == native.convert("RGB").getpixel((130, 11)) == (237, 241, 246)
 
 
 def test_shut_down_highlight_rounds_its_corner_through_cedff4_at_column_3_row_56(qt_app, tmp_path):
     actual = render_aero_power_menu(qt_app, tmp_path, (800, 600), 3, "Reference", "Windows 7")
-    native = Image.open(REPO / "tests/references/themes/win7/sign-in/power-menu-shutdown.png").convert("RGB")
+    native = Image.open(REPO.parent / "tests/references/themes/win7/sign-in/power-menu-shutdown.png").convert("RGB")
     corner = (2, 55, 6, 58)
     spread = np.abs(np.asarray(actual.crop(corner), dtype=np.int16) - np.asarray(native.crop(corner), dtype=np.int16))
     assert (native.getpixel((3, 56)), int(spread.max()) <= 8) == ((206, 224, 245), True)
@@ -391,7 +391,7 @@ def test_four_selected_password_dots_fill_a_29_by_15_highlight(qt_app, tmp_path)
 
 def test_hibernate_label_ends_at_column_85_in_the_open_menu(qt_app, tmp_path):
     actual = render_aero_power_menu(qt_app, tmp_path, (800, 600), 0, "Reference", "Windows 7")
-    native = Image.open(REPO / "tests/references/themes/win7/sign-in/power-menu-open.png")
+    native = Image.open(REPO.parent / "tests/references/themes/win7/sign-in/power-menu-open.png")
 
     def last_ink_column(image):
         return ink_box(image, (0, 33, image.width, 55), lambda pixels: pixels.max(axis=2) < 100)[2]
@@ -433,7 +433,7 @@ def test_password_outer_edge_blends_white_to_138_203_248_at_mid_height(qt_app, t
 def test_unlock_submit_glass_darkens_12_rows_below_the_password_field_top(qt_app, tmp_path, size, field_top):
     width, height = size
     actual = render_aero_lock(qt_app, tmp_path, size, "Reference", "")
-    native = Image.open(REPO / f"tests/references/themes/win7/lock-screen/{width}x{height}.png")
+    native = Image.open(REPO.parent / f"tests/references/themes/win7/lock-screen/{width}x{height}.png")
 
     def reflection_edge(image):
         left_glass = width // 2 + 120

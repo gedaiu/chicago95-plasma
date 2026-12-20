@@ -2,7 +2,7 @@ import ast
 import re
 import sys
 
-from conftest import REPO
+from conftest import CHECKOUT as REPO
 
 PACKAGE_OF_MODULE = {"PIL": "pillow", "xdg": "pyxdg", "dbus": "dbus-python", "fontTools": "fonttools"}
 

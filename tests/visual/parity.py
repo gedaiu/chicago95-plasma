@@ -410,7 +410,7 @@ def live_gtk(installed, visual_output):
             directory = session.work / f"{component}-gtk-{version}"
             kind = "caption" if component.startswith("caption") else component
             command = (
-                f"{quote(sys.executable)} {quote(str(REPO / 'tests/gtk_showcase.py'))} "
+                f"{quote(sys.executable)} {quote(str(REPO.parent / 'tests/gtk_showcase.py'))} "
                 f"{version} {quote(theme)} {quote(str(directory))} --consistency --only {quote(kind)}"
             )
             if kind == "caption":
@@ -1292,7 +1292,7 @@ def aero_run_capture(tmp_path_factory):
     subprocess.run(
         [
             sys.executable,
-            str(REPO / "tests/aero/render_aero_dialogs.py"),
+            str(REPO.parent / "tests/aero/render_aero_dialogs.py"),
             str(output),
             str(metadata["run_scale"]),
             "--only-run",
@@ -2359,7 +2359,7 @@ def render_device_manager(
     subprocess.run(
         [
             sys.executable,
-            str(REPO / "tests/visual/render_device_manager.py"),
+            str(REPO.parent / "tests/visual/render_device_manager.py"),
             look,
             str(scale),
             str(output),
@@ -2751,7 +2751,7 @@ def test_device_manager_tree_branch_hover(device_manager_aero_branches, state, l
 def aero_start_search_strip(tmp_path_factory):
     output = tmp_path_factory.mktemp("aero-start-search")
     subprocess.run(
-        [sys.executable, str(REPO / "tests/aero/render_aero_dialogs.py"), str(output), "1", "--only-start"],
+        [sys.executable, str(REPO.parent / "tests/aero/render_aero_dialogs.py"), str(output), "1", "--only-start"],
         check=True,
         timeout=45,
     )
@@ -2830,7 +2830,7 @@ def start_menu_interactions(tmp_path_factory):
         subprocess.run(
             [
                 sys.executable,
-                str(REPO / "tests/visual/render_start_menu.py"),
+                str(REPO.parent / "tests/visual/render_start_menu.py"),
                 str(folder / "manifest.json"),
                 str(output),
             ],
@@ -2870,7 +2870,7 @@ def render_properties(folder, component, output, size, *, scale=None):
     subprocess.run(
         [
             sys.executable,
-            str(REPO / "tests/visual/render_properties.py"),
+            str(REPO.parent / "tests/visual/render_properties.py"),
             str(folder / "manifest.json"),
             component,
             str(output),
@@ -4099,7 +4099,7 @@ def session_screen_images(theme, component, state, tmp_path):
     subprocess.run(
         [
             sys.executable,
-            str(REPO / "tests/visual/render_session_screen.py"),
+            str(REPO.parent / "tests/visual/render_session_screen.py"),
             str(folder / "manifest.json"),
             component,
             state,

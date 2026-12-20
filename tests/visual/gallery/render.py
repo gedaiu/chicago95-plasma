@@ -25,7 +25,7 @@ native_path = Path("gallery-native.json")
 native = json.loads(native_path.read_text()) if native_path.is_file() else {}
 scale = float(os.environ.get("GALLERY_SCALE", "1"))
 
-REPO = Path(__file__).resolve().parents[3]
+REPO = Path(__file__).resolve().parents[3] / "runtime"
 
 
 def default_application_icon(look):

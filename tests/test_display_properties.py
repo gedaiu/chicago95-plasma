@@ -439,7 +439,7 @@ def test_display_tabs_fit_at_desktop_scales(tmp_path, scale, look):
 import sys
 from pathlib import Path
 root = Path.cwd()
-sys.path[:0] = [str(root / "tests"), str(root / "lib"), str(root / "luna/lib")]
+sys.path[:0] = [str(root.parent / "tests"), str(root / "lib"), str(root / "luna/lib")]
 import conftest
 import os
 os.environ["QT_SCALE_FACTOR"] = sys.argv[2]
@@ -649,7 +649,7 @@ def test_aero_resolution_flyout_focus_ring_alternates_0f0f0f_and_f0f0f0_pixels_u
     from conftest import REPO
     from PIL import Image
 
-    with Image.open(REPO / "tests/references/themes/win7/display-properties/resolution-picker.png") as sheet:
+    with Image.open(REPO.parent / "tests/references/themes/win7/display-properties/resolution-picker.png") as sheet:
         native = sheet.convert("RGB")
     assert native.getpixel((13, 29)) == (240, 240, 240) and native.getpixel((14, 29)) == (15, 15, 15)
     for edge in ((13, 29, 44, 30), (13, 29, 14, 283), (13, 282, 44, 283), (43, 29, 44, 283)):

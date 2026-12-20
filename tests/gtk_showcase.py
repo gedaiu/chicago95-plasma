@@ -32,13 +32,13 @@ NATIVE_CAPTION = AERO_CAPTION_CROPS or CLASSIC_CAPTION_CROPS or LUNA_CAPTION_CRO
 # A window that only carries the maximized class keeps a size the compositor has to stretch onto the screen.
 REALLY_MAXIMIZED = AERO_CAPTION_CROPS if V4 else CLASSIC_CAPTION_CROPS
 if AERO_CAPTION_CROPS:
-    sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
+    sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "runtime"))
     from aero.gtk.caption import FACE_HEIGHT, caption_widths, gtk4_caption_top, maximized_caption_top
 elif CLASSIC_CAPTION_CROPS:
-    sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
+    sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "runtime"))
     from lib.gtk_header import CAPTION_H, CAPTION_H_120, CAPTION_W, DEVICE_FACE_TOP_120, gtk3_caption_cells_120
 elif LUNA_CAPTION_CROPS:
-    sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "luna/aurorae"))
+    sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "runtime/luna/aurorae"))
     from make_luna_aurorae import BUTTON as LUNA_CAPTION_SIZE
     from make_luna_aurorae import LARGE_CAPTION as LUNA_CAPTION_PIXELS_120
 if V4:

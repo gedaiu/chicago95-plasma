@@ -1,5 +1,5 @@
 import QtQuick 2.15
-import "../../../luna/splash"
+import "../../../runtime/luna/splash"
 
 LunaSplash {
     width: 640

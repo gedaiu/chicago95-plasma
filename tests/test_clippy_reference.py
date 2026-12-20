@@ -38,7 +38,7 @@ def marks(image, left, top, width, height):
 
 @pytest.fixture(scope="session")
 def original():
-    return Image.open(REPO / "tests/references/clippy-letter.png").convert("RGBA")
+    return Image.open(REPO.parent / "tests/references/clippy-letter.png").convert("RGBA")
 
 
 @pytest.fixture(scope="session")

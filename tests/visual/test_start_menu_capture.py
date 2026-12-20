@@ -4,7 +4,7 @@ import sys
 import showcase
 from conftest import REPO
 
-sys.path.insert(0, str(REPO / "tests/luna"))
+sys.path.insert(0, str(REPO.parent / "tests/luna"))
 
 SP3_PROGRAMS = [
     "Internet Explorer",
@@ -18,7 +18,7 @@ SP3_PROGRAMS = [
 
 
 def test_windows_xp_manifest_names_the_captures_user_ref_its_chess_portrait_and_its_seven_programs():
-    manifest = json.loads((REPO / "tests/references/themes/winxp/manifest.json").read_text())
+    manifest = json.loads((REPO.parent / "tests/references/themes/winxp/manifest.json").read_text())
     described = {key: manifest.get(key) for key in ("start_menu_user", "start_menu_portrait", "start_menu_programs")}
 
     assert described == {

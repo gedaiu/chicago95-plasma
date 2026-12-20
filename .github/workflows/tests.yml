@@ -43,9 +43,9 @@ jobs:
           session="$HOME/.local/share/chicago95/session"
           upstream=https://raw.githubusercontent.com/aeroshell-desktop/aerothemeplasma/f51ca15f4668a81d908505b422e5d560f35fe241/plasma
           mkdir -p "$art/kvantum-f51ca15" "$icons/Windows-7" "$session"
-          bash aero/fetch-login-art.sh "$art/sddm-f51ca15"
+          bash runtime/aero/fetch-login-art.sh "$art/sddm-f51ca15"
           cp "$art/sddm-f51ca15/background" "$session/background"
-          bash aero/fetch-desktop-assets.sh cursors "$icons/Windows-7-Aero-Cursors_Default"
+          bash runtime/aero/fetch-desktop-assets.sh cursors "$icons/Windows-7-Aero-Cursors_Default"
           curl -fsSL --retry 2 "$upstream/look-and-feel/authui7/contents/images/100/Bitmap5002.png" -o "$session/spinner.png"
           curl -fsSL --retry 2 "$upstream/plasmoids/io.gitgud.wackyideas.SevenStart/contents/ui/orbs/orb.png" -o "$art/windows7-orb.png"
           echo "AERO_ORB_REFERENCE=$art/windows7-orb.png" >> "$GITHUB_ENV"

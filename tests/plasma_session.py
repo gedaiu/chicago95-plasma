@@ -26,7 +26,7 @@ from pathlib import Path
 
 from PIL import Image
 
-REPO = Path(__file__).resolve().parent.parent
+REPO = Path(__file__).resolve().parent.parent / "runtime"
 SCREEN = (640, 480)
 SCREENS = {"2001": (800, 600), "luna": (800, 600)}  # the originals' sizes, where they are not 640x480
 ICON_COLOUR = (0, 200, 0)  # in none of the originals: not the title bars, not the faces
@@ -458,7 +458,7 @@ def run_session(work, script, environment, screen, xwayland=False, scale=1, reco
     wrapper.write_text(
         "#!/bin/sh\nset -eu\n"
         f"kscreen-doctor output.Virtual-0.scale.{scale}\n"
-        f"kscreen-doctor -j | {quote(sys.executable)} {quote(str(REPO / 'tests/check_capture_scale.py'))} "
+        f"kscreen-doctor -j | {quote(sys.executable)} {quote(str(REPO.parent / 'tests/check_capture_scale.py'))} "
         f"{scale} {quote(str(verified))}\n"
         f"exec {quote(str(script))}\n"
     )
@@ -468,7 +468,7 @@ def run_session(work, script, environment, screen, xwayland=False, scale=1, reco
         "timeout",
         "240",
         "dbus-run-session",
-        *([sys.executable, str(REPO / "tests/eis_pointer.py"), "--with-pipewire"] if recording else []),
+        *([sys.executable, str(REPO.parent / "tests/eis_pointer.py"), "--with-pipewire"] if recording else []),
         "kwin_wayland",
         "--virtual",
         "--width",
@@ -563,7 +563,7 @@ def install(
     for toolkit, program in PROGRAMS.items():
         (work / f"{toolkit}.py").write_text(program)
     (work / "tray.py").write_text(TRAY_PROGRAM)
-    shutil.copy(REPO / "tests/eis_pointer.py", work / "eis_pointer.py")
+    shutil.copy(REPO.parent / "tests/eis_pointer.py", work / "eis_pointer.py")
 
     applications = home / ".local/share/applications"
     applications.mkdir(parents=True, exist_ok=True)

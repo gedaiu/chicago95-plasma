@@ -58,7 +58,7 @@ def test_dots_remain_one_physical_pixel_at_desktop_scaling(scale):
 
     program = """
 import sys, os
-sys.path.insert(0, str(__import__('pathlib').Path.cwd() / 'tests'))
+sys.path.insert(0, str(__import__('pathlib').Path.cwd().parent / 'tests'))
 import conftest
 os.environ['QT_SCALE_FACTOR'] = sys.argv[1]
 from PySide6.QtWidgets import QApplication

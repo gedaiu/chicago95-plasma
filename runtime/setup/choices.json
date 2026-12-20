@@ -1,0 +1,107 @@
+{
+  "WIDGET_STYLE": [
+    { "label": "Classic", "value": "classic" },
+    { "label": "Windows XP", "value": "luna" },
+    { "label": "Windows 7", "value": "aero" }
+  ],
+  "DECORATION": [
+    { "label": "Classic", "value": "classic" },
+    { "label": "Windows XP", "value": "luna" },
+    { "label": "Windows 7", "value": "aero" }
+  ],
+  "TASKBAR_STYLE": [
+    { "label": "Classic", "value": "classic" },
+    { "label": "Windows XP", "value": "luna" },
+    { "label": "Windows 7", "value": "aero" }
+  ],
+  "START_MENU_STYLE": [
+    { "label": "Windows 95", "value": "1995" },
+    { "label": "Windows 98", "value": "1998" },
+    { "label": "Windows 2000", "value": "2000" },
+    { "label": "Windows XP Classic", "value": "2001" },
+    { "label": "Windows XP", "value": "luna" },
+    { "label": "Windows 7", "value": "aero" }
+  ],
+  "ICONS": [
+    { "label": "Chicago95 (1995)", "value": "chicago95" },
+    { "label": "SE98 (1998)", "value": "se98" },
+    { "label": "ClassicOS 2000", "value": "classicos2000" },
+    { "label": "Windows XP", "value": "windowsxp" },
+    { "label": "Windows 7", "value": "windows7" }
+  ],
+  "DESKTOP_ICONS": [
+    { "label": "The look's own", "value": "auto" },
+    { "label": "None", "value": "" },
+    { "label": "My Computer, Inbox, Recycle Bin", "value": "computer,inbox,recycle" },
+    { "label": "My Computer, Network Neighborhood, Recycle Bin", "value": "computer,network,recycle" },
+    { "label": "Those and My Documents", "value": "computer,documents,network,recycle" }
+  ],
+  "START_LOGO": [
+    { "label": "Classic flag", "value": "flag" },
+    { "label": "Windows XP flag", "value": "xp" },
+    { "label": "Penguin", "value": "penguin" }
+  ],
+  "LOGIN_LOGO": [
+    { "label": "Same as the Start button", "value": "start" },
+    { "label": "Windows 2000 flag", "value": "win2k-flag" },
+    { "label": "Waving flag", "value": "waving-flag" },
+    { "label": "Classic flag", "value": "flag" },
+    { "label": "Windows XP flag", "value": "xp" },
+    { "label": "Windows 7 flag", "value": "aero-flag" },
+    { "label": "Penguin", "value": "penguin" }
+  ],
+  "LOGIN_ICON": [
+    { "label": "Keys", "value": "keys" },
+    { "label": "Padlock", "value": "padlock" }
+  ],
+  "COMPANY_LOGO": [{ "label": "The company's name in heavy italics", "value": "text" }],
+  "CONTROL_PANEL_STYLE": [
+    { "label": "Follow desktop theme", "value": "auto" },
+    { "label": "Classic", "value": "classic" },
+    { "label": "Windows XP", "value": "luna" },
+    { "label": "Windows 7", "value": "aero" }
+  ],
+  "QUICK_LAUNCH": [
+    { "label": "From the look (1998 on)", "value": "auto" },
+    { "label": "Always", "value": "yes" },
+    { "label": "Never", "value": "no" }
+  ],
+  "LOGIN_STYLE": [
+    { "label": "Classic (1995 and 1998)", "value": "classic" },
+    { "label": "Windows 2000", "value": "2000" },
+    { "label": "Windows XP", "value": "luna" },
+    { "label": "Windows 7", "value": "aero" }
+  ],
+  "BOOT_STYLE": [
+    { "label": "Classic (1995 and 1998): a picture", "value": "classic" },
+    { "label": "Windows 2000: the page with its progress bar", "value": "2000" },
+    { "label": "Windows XP: the black screen with its sliding bar", "value": "luna" },
+    { "label": "Windows Vista", "value": "vista" },
+    { "label": "Windows 7", "value": "7" },
+    { "label": "Windows 8", "value": "8" },
+    { "label": "Windows 8.1", "value": "8.1" },
+    { "label": "Windows 10", "value": "10" },
+    { "label": "Windows 11", "value": "11" }
+  ],
+  "TASK_GROUPING": [
+    { "label": "Always combine, hide labels", "value": "always" },
+    { "label": "Combine when taskbar is full", "value": "full" },
+    { "label": "Never combine", "value": "never" },
+    { "label": "Use the taskbar style default", "value": "auto" }
+  ],
+  "BACKGROUND_FILL": [
+    { "label": "Center", "value": "center" },
+    { "label": "Tile", "value": "tile" },
+    { "label": "Stretch", "value": "stretch" },
+    { "label": "Cover", "value": "cover" }
+  ],
+  "BACKGROUND_MODE": [
+    { "label": "Color", "value": "color" },
+    { "label": "Pattern", "value": "pattern" },
+    { "label": "Picture", "value": "image" }
+  ],
+  "BEVEL": [
+    { "label": "Windows 95", "value": "1995" },
+    { "label": "Windows 2000", "value": "2000" }
+  ]
+}

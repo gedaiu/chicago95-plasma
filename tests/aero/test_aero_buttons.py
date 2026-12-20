@@ -90,7 +90,7 @@ def test_vector_glyph_matches_its_96_dpi_sprite_over_glass_within_twelve_levels(
 def test_large_caption_glyph_matches_144_dpi_guest(qt_app, kind, left, width):
     import numpy as np
 
-    native = Image.open(REPO / "tests/references/win7-sp1-144dpi-caption.png").convert("RGB")
+    native = Image.open(REPO.parent / "tests/references/win7-sp1-144dpi-caption.png").convert("RGB")
     from PySide6.QtCore import QRectF, Qt
     from PySide6.QtGui import QImage, QPainter
     from PySide6.QtSvg import QSvgRenderer
@@ -108,7 +108,7 @@ def test_large_caption_glyph_matches_144_dpi_guest(qt_app, kind, left, width):
     expected = native.crop((left, 0, left + width, 30))
 
     if kind == "restore":
-        expected = Image.open(REPO / "tests/references/win7-sp1-144dpi-restore.png").convert("RGB")
+        expected = Image.open(REPO.parent / "tests/references/win7-sp1-144dpi-restore.png").convert("RGB")
         # The maximized caption clips the topmost row at the screen edge.
         actual = actual.crop((0, 1, width, 30))
         observed, guest = (np.asarray(im, dtype=int)[4:25, 7:33] for im in (actual, expected))
@@ -357,7 +357,7 @@ def test_maximize_sheen_matches_native_glass(qt_app, band):
     import numpy as np
 
     y = 30 * band
-    with Image.open(REPO / "tests/references/win7-sp1-144dpi-caption-mattes.png") as reference:
+    with Image.open(REPO.parent / "tests/references/win7-sp1-144dpi-caption-mattes.png") as reference:
         glass = reference.crop((1, y, 2, y + 30)).convert("RGB")
         # The sheet begins with the backdrop and glass columns, then the 45px Minimize cell.
         expected = reference.crop((47, y, 87, y + 30)).convert("RGB")
@@ -421,7 +421,7 @@ def test_144dpi_resting_caption_over_native_glass(qt_app, exact_original, kind, 
     import numpy as np
     from test_aero_imported_art import render
 
-    capture = Image.open(REPO / "tests/references/win7-sp1-144dpi-caption-mattes.png")
+    capture = Image.open(REPO.parent / "tests/references/win7-sp1-144dpi-caption-mattes.png")
     asset = REPO / f"aero/aurorae/theme/{kind}-large.svg"
     button = render(asset.read_bytes(), (width, 30), "active-center")
     glass = capture.crop((1, top, 2, top + 30)).resize(button.size, Image.Resampling.NEAREST).convert("RGBA")

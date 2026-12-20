@@ -9,19 +9,19 @@ QMLFORMAT ?= pyside6-qmlformat
 QMLLINT ?= pyside6-qmllint
 STRICT ?= 0
 
-SHELL_FILES := install.sh uninstall.sh $(wildcard setup/*.sh)
-QML_FILES := $(shell git ls-files '*.qml')
+SHELL_FILES := install.sh uninstall.sh runtime/install.sh runtime/uninstall.sh $(wildcard runtime/setup/*.sh)
+QML_FILES := $(shell find runtime themes -name '*.qml' -type f)
 # lockscreen/ and data/qml/ are KDE's own Breeze and Milou code with local patches: formatted, not linted.
-QML_LINT_FILES := $(filter-out lockscreen/% data/qml/%,$(QML_FILES))
+QML_LINT_FILES := $(filter-out runtime/lockscreen/% runtime/data/qml/%,$(QML_FILES))
 PLASMA_QML_DIR := $(firstword $(wildcard /usr/lib64/qt6/qml /usr/lib/qt6/qml /usr/lib/x86_64-linux-gnu/qt6/qml))
 # With the Plasma modules installed qmllint resolves every import, so any message at all fails the check.
 # Without them (CI) it can only vouch for syntax: unresolved Plasma types would flood it with false warnings.
-QMLLINT_FLAGS := $(if $(wildcard $(PLASMA_QML_DIR)/org/kde/plasma/core),-I $(PLASMA_QML_DIR) -I data/qml)
+QMLLINT_FLAGS := $(if $(wildcard $(PLASMA_QML_DIR)/org/kde/plasma/core),-I $(PLASMA_QML_DIR) -I runtime/data/qml)
 # QML JavaScript libraries start with ".pragma library", which prettier cannot parse on its own.
-PRAGMA_JS_FILES := $(shell git ls-files '*.js' | xargs grep -l '^\.pragma' 2>/dev/null)
-XML_FILES := $(shell git ls-files '*.xml')
-# config/desktop/trash.desktop carries KDE's EmptyIcon key, which the validator does not know.
-DESKTOP_FILES := $(filter-out config/desktop/trash.desktop,$(wildcard config/applications/*.desktop config/autostart/*.desktop config/desktop/*.desktop splash/*/metadata.desktop))
+PRAGMA_JS_FILES := $(shell rg -l --hidden --glob '*.js' '^\.pragma' runtime themes)
+XML_FILES := $(shell find runtime themes -name '*.xml' -type f)
+# runtime/config/desktop/trash.desktop carries KDE's EmptyIcon key, which the validator does not know.
+DESKTOP_FILES := $(filter-out runtime/config/desktop/trash.desktop,$(wildcard runtime/config/applications/*.desktop runtime/config/autostart/*.desktop runtime/config/desktop/*.desktop runtime/splash/*/metadata.desktop))
 PRETTIER_GLOB := "**/*.{js,json,jsonc,yml,yaml,css,scss,md}"
 
 # usable PROBE COMMAND: run COMMAND unless PROBE fails (tool missing); then skip, or fail under STRICT=1
@@ -36,7 +36,7 @@ endef
 check: format-check lint check-css
 
 .PHONY: build-css check-css
-SHEET_ROOT ?= .
+SHEET_ROOT ?= runtime
 build-css: node_modules
 	node tools/build-theme.ts themes/classic "$(SHEET_ROOT)" --setup-layout classic
 	node tools/build-theme.ts themes/luna "$(SHEET_ROOT)" --setup-layout luna
@@ -45,20 +45,20 @@ build-css: node_modules
 check-css: node_modules
 	node_modules/.bin/tsc --noEmit --allowImportingTsExtensions --strict --module nodenext --types node tools/build-theme.ts
 	node --test tests/theme-build.test.mjs
-	node tools/build-theme.ts themes/classic . --setup-layout classic --check
-	node tools/build-theme.ts themes/luna . --setup-layout luna --check
-	node tools/build-theme.ts themes/aero . --setup-layout aero --check
+	node tools/build-theme.ts themes/classic runtime --setup-layout classic --check
+	node tools/build-theme.ts themes/luna runtime --setup-layout luna --check
+	node tools/build-theme.ts themes/aero runtime --setup-layout aero --check
 	@out=$$(mktemp -d) && trap 'rm -rf "$$out"' EXIT && \
 	  $(MAKE) --no-print-directory build-css SHEET_ROOT="$$out" && \
-	  diff -ru config/gtk/css "$$out/config/gtk/css" && \
-	  diff -u kwin-tabbox/chicago95/contents/ui/classic/SwitcherStyle.qml "$$out/kwin-tabbox/chicago95/contents/ui/classic/SwitcherStyle.qml" && \
-	  diff -u kwin-tabbox/chicago95/contents/ui/aero/SwitcherStyle.qml "$$out/kwin-tabbox/chicago95/contents/ui/aero/SwitcherStyle.qml" && \
-	  diff -u plasmoids/org.chicago95.tasks/contents/ui/SeparatorStyle.qml "$$out/plasmoids/org.chicago95.tasks/contents/ui/SeparatorStyle.qml" && \
-	  diff -u luna/plasmoids/org.chicago95.tasks/contents/ui/luna/SeparatorStyle.qml "$$out/luna/plasmoids/org.chicago95.tasks/contents/ui/luna/SeparatorStyle.qml" && \
-	  diff -u luna/kwin-tabbox/SwitcherStyle.qml "$$out/luna/kwin-tabbox/SwitcherStyle.qml" && \
-	  diff -u data/plasmashell-menus.qss "$$out/data/plasmashell-menus.qss" && \
-	  diff -u data/plasmashell-menus-luna.qss "$$out/data/plasmashell-menus-luna.qss" && \
-	  diff -u aero/plasma-style/menus.qss "$$out/aero/plasma-style/menus.qss"
+	  diff -ru runtime/config/gtk/css "$$out/config/gtk/css" && \
+	  diff -u runtime/kwin-tabbox/chicago95/contents/ui/classic/SwitcherStyle.qml "$$out/kwin-tabbox/chicago95/contents/ui/classic/SwitcherStyle.qml" && \
+	  diff -u runtime/kwin-tabbox/chicago95/contents/ui/aero/SwitcherStyle.qml "$$out/kwin-tabbox/chicago95/contents/ui/aero/SwitcherStyle.qml" && \
+	  diff -u runtime/plasmoids/org.chicago95.tasks/contents/ui/SeparatorStyle.qml "$$out/plasmoids/org.chicago95.tasks/contents/ui/SeparatorStyle.qml" && \
+	  diff -u runtime/luna/plasmoids/org.chicago95.tasks/contents/ui/luna/SeparatorStyle.qml "$$out/luna/plasmoids/org.chicago95.tasks/contents/ui/luna/SeparatorStyle.qml" && \
+	  diff -u runtime/luna/kwin-tabbox/SwitcherStyle.qml "$$out/luna/kwin-tabbox/SwitcherStyle.qml" && \
+	  diff -u runtime/data/plasmashell-menus.qss "$$out/data/plasmashell-menus.qss" && \
+	  diff -u runtime/data/plasmashell-menus-luna.qss "$$out/data/plasmashell-menus-luna.qss" && \
+	  diff -u runtime/aero/plasma-style/menus.qss "$$out/aero/plasma-style/menus.qss"
 
 # Branch coverage of the programs, including the ones the tests start as subprocesses.
 coverage:

@@ -13,11 +13,23 @@ import shutil
 import subprocess
 import time
 from dataclasses import dataclass, field
+from functools import cache
 from pathlib import Path
 
 REPO = Path(__file__).resolve().parent.parent
 if not (REPO / "setup/settings.keys").exists():  # installed in ~/.local/lib/chicago95: the checkout Setup ran from
     REPO = Path(os.environ.get("REPO", REPO))
+
+
+@cache
+def _choice_lists():
+    installed = Path(__file__).with_name("choices.json")
+    path = installed if installed.exists() else REPO / "setup/choices.json"
+    return json.loads(path.read_text())
+
+
+def setting_choices(key):
+    return [(choice["label"], choice["value"]) for choice in _choice_lists()[key]]
 
 
 def settings_keys(repo):

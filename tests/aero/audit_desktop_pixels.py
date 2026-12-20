@@ -196,7 +196,7 @@ def button_outlines(image):
 
 
 def test_advanced_system_properties_actions(menu_renders):
-    with Image.open(REPO / "tests/references/win7-system-advanced-guide.jpg") as original:
+    with Image.open(REPO.parent / "tests/references/win7-system-advanced-guide.jpg") as original:
         expected = button_outlines(original.crop((0, 590, original.width, 625)))
     with Image.open(menu_renders / "system-advanced.png") as actual:
         observed = button_outlines(actual.crop((0, actual.height - 36, actual.width, actual.height - 6)))

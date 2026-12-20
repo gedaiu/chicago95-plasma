@@ -9,13 +9,16 @@ from pathlib import Path
 
 import pytest
 
-REPO = Path(__file__).resolve().parent.parent
+CHECKOUT = Path(__file__).resolve().parent.parent
+REPO = CHECKOUT / "runtime"
 os.environ["QT_QPA_PLATFORM"] = "offscreen"
 os.environ["QT_SCALE_FACTOR"] = "1"
 # An empty settings folder, set before our modules load: tests see the defaults, never the colour
 # scheme, look or icon set of whoever runs them (CI and every machine get the same results).
 test_config = tempfile.TemporaryDirectory(prefix="chicago95-tests-config-")
 os.environ["XDG_CONFIG_HOME"] = test_config.name
+sys.path.insert(0, str(CHECKOUT))
+sys.path.insert(0, str(REPO))
 sys.path.insert(0, str(REPO / "lib"))
 sys.path.insert(0, str(REPO / "luna/lib"))
 # The originals are 1x screenshots: the tools' font choice follows a 1x screen, whatever this machine's is,

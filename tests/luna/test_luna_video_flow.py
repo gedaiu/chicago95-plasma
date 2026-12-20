@@ -49,7 +49,7 @@ SCREENS = [
 
 @pytest.mark.parametrize("source,properties,reference,masks", SCREENS)
 def test_screen_backdrop_and_layout_match_video_frame(qt_app, tmp_path, source, properties, reference, masks):
-    expected = Image.open(REPO / "tests/references" / reference).convert("RGB")
+    expected = Image.open(REPO.parent / "tests/references" / reference).convert("RGB")
     with screen(qt_app, source, properties) as (view, actual):
         actual.save(tmp_path / "actual.png")
         # Text/font and user-avatar differences are explicit; screen geometry,
@@ -68,7 +68,7 @@ def test_screen_backdrop_and_layout_match_video_frame(qt_app, tmp_path, source, 
 
 
 def test_loading_tile_has_no_selected_background_and_has_dark_status(qt_app):
-    expected = Image.open(REPO / "tests/references/xp-video-welcome-68.png").convert("RGB")
+    expected = Image.open(REPO.parent / "tests/references/xp-video-welcome-68.png").convert("RGB")
     with screen(qt_app, "LunaWelcome.qml", {"userName": "Arnav Thorat"}) as (view, image):
         root = view.rootObject()
         caption = root.findChild(QObject, "welcomeCaption")
@@ -102,7 +102,7 @@ def test_loading_controls_keep_native_dimensions_at_each_resolution(qt_app, size
     ],
 )
 def test_status_wordmark_and_caption_match_reference_positions(qt_app, status, reference):
-    expected = Image.open(REPO / "tests/references" / reference).convert("RGB")
+    expected = Image.open(REPO.parent / "tests/references" / reference).convert("RGB")
     with screen(qt_app, "LunaStatus.qml", {"statusText": status}) as (view, actual):
         caption = view.rootObject().findChild(QObject, "screenStatus")
         assert caption.property("text") == status

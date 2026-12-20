@@ -61,8 +61,8 @@ def test_expanded_capture_shows_eight_rows_of_the_default_programs_icon(tmp_path
     subprocess.run(
         [
             sys.executable,
-            str(REPO / "tests/visual/render_start_menu.py"),
-            str(REPO / "tests/references/themes/win7/manifest.json"),
+            str(REPO.parent / "tests/visual/render_start_menu.py"),
+            str(REPO.parent / "tests/references/themes/win7/manifest.json"),
             str(tmp_path),
         ],
         check=True,

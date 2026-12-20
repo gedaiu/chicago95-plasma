@@ -14,7 +14,7 @@ from pathlib import Path
 
 from PIL import Image, ImageDraw
 
-REPO = Path(__file__).resolve().parents[1]
+REPO = Path(__file__).resolve().parents[1] / "runtime"
 
 
 def main():
@@ -25,7 +25,7 @@ def main():
     output.mkdir(parents=True, exist_ok=False)
     subprocess.run(
         [sys.executable, "-m", "pytest", "tests/test_classic_power_flows.py", "-q"],
-        cwd=REPO,
+        cwd=REPO.parent,
         env={**os.environ, "POWER_FLOW_OUTPUT": str(output)},
         check=True,
     )

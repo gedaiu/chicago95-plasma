@@ -19,7 +19,7 @@ import numpy as np  # noqa: E402
 from aero_sprites import part, sprite_dir, straight  # noqa: E402
 from PIL import Image  # noqa: E402
 
-REPO = Path(__file__).resolve().parents[2]
+REPO = Path(__file__).resolve().parents[2] / "runtime"
 OUTPUT = REPO / "aero/aurorae/stops.py"
 EDGE = 3
 # The duplicated outer column of a caption cell, then its three lines: the outline, the rim and the inner highlight.

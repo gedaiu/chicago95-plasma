@@ -26,7 +26,7 @@ spec = importlib.util.spec_from_file_location("chicago95lunadialogs", REPO / "lu
 luna_dialogs = importlib.util.module_from_spec(spec)
 spec.loader.exec_module(luna_dialogs)
 
-REFERENCES = REPO / "tests/references"
+REFERENCES = REPO.parent / "tests/references"
 PREVIEW_DIR = Path(
     "/tmp/claude-1000/-home-gedaiu-workspace-chicago95-plasma/6679116e-4ef6-4478-b441-c6cd1dc95f4a/scratchpad/luna-preview"
 )

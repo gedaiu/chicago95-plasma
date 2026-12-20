@@ -25,7 +25,7 @@ export function lunaPackage(input: string, output: string): PackageFile[] {
 
     // The existing vector renderers share GTK geometry and bevel functions with Classic.
     for (const folder of ["lib", "aurorae"]) {
-      symlinkSync(resolve(import.meta.dirname, "..", folder), join(stage, folder), "dir");
+      symlinkSync(resolve(import.meta.dirname, "../runtime", folder), join(stage, folder), "dir");
     }
 
     for (const script of GENERATORS) {

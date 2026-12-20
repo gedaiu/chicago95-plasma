@@ -1482,6 +1482,7 @@ step_tools_common() { # shared by every PySide6 component; idempotent
   for caption in minimize maximize close; do
     put_file "$REPO/luna/aurorae/theme/$caption.svg" "$HOME/.local/lib/chicago95/images/$caption.svg"
   done
+  put_file "$REPO/setup/choices.json" ~/.local/lib/chicago95/choices.json
   put_file "$REPO/setup/animations.conf" ~/.local/lib/chicago95/animations.conf
   put_file "$REPO/setup/post_xp_boot.script.in" ~/.local/share/chicago95/post_xp_boot.script.in
   put_tree "$REPO/data/qml" ~/.local/share/chicago95/qml

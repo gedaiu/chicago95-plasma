@@ -13,7 +13,7 @@ from conftest import REPO, load_script
 from js_library import call, load_js_library
 from test_install import dry_run_log, run_setup
 
-ICON_THEME = REPO.parent / "Chicago95/Icons/Chicago95"
+ICON_THEME = REPO.parent.parent / "Chicago95/Icons/Chicago95"
 
 
 def chosen(**overrides):
@@ -256,7 +256,7 @@ def test_aero_menu_selection_is_glass_that_shows_the_native_gutter_through(qt_ap
     from PySide6.QtGui import QColor, QImage, QPainter
     from PySide6.QtSvg import QSvgRenderer
 
-    with Image.open(REPO / "tests/references/themes/win7/desktop/context-menu.png") as reference:
+    with Image.open(REPO.parent / "tests/references/themes/win7/desktop/context-menu.png") as reference:
         native = reference.convert("RGB")
 
     def focused_over(backdrop):

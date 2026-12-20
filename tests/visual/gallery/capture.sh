@@ -20,7 +20,7 @@ for renderer in "${renderers[@]}"; do
         unset GTK_THEME
     fi
     rm -f "gallery-$renderer-select" "gallery-$renderer-selected" "gallery-$renderer-client.json" "gallery-$renderer-record" "gallery-$renderer-align"
-    python3 "$REPO/tests/visual/gallery/render.py" "$renderer" "${options[@]}" >"gallery-$renderer.log" 2>&1 &
+    python3 "$GALLERY_SOURCE/render.py" "$renderer" "${options[@]}" >"gallery-$renderer.log" 2>&1 &
     child=$!
     for state in "${states[@]}"; do
         cat >"arrange-$renderer-$state.js" <<EOF
@@ -82,7 +82,7 @@ PYALIGN
         if [ "$state" = interaction ]; then
             if [ "$renderer" = gtk4 ]; then
                 # Wayland requires a recent input serial to publish the primary selection.
-                entry=$(python3 "$REPO/tests/visual/gallery/registration.py" \
+                entry=$(python3 "$GALLERY_SOURCE/registration.py" \
                     "$WORK/gallery-$renderer-active.png" "$GALLERY_SCALE" entry/text)
                 python3 "$WORK/eis_pointer.py" "move:$entry" "click:left"
             fi
@@ -92,7 +92,7 @@ PYALIGN
                 sleep .1
             done
             test -f "gallery-$renderer-selected"
-            point=$(python3 "$REPO/tests/visual/gallery/registration.py" "$WORK/gallery-$renderer-active.png" "$GALLERY_SCALE")
+            point=$(python3 "$GALLERY_SOURCE/registration.py" "$WORK/gallery-$renderer-active.png" "$GALLERY_SCALE")
             python3 "$WORK/eis_pointer.py" "move:$point"
         fi
         sleep .8

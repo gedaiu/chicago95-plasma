@@ -1,18 +1,23 @@
 // Output names match the stylesheets read by Setup.
-import aeroAssets from "./aero-assets.json" with { type: "json" };
-import aeroTemplates from "./aero-templates.json" with { type: "json" };
-import { chmodSync, existsSync, mkdirSync, readFileSync, statSync, writeFileSync } from "node:fs";
+import { aeroPackage } from "./aero-package.ts";
+import { constants, chmodSync, existsSync, mkdirSync, readFileSync, statSync, writeFileSync } from "node:fs";
 import { dirname, join, resolve } from "node:path";
 import { compileString, type StringOptions } from "sass";
 import { parseArgs } from "node:util";
 import { lunaPackage } from "./luna-package.ts";
-import { packageAssets, packageTemplates, renderPreset, type PackageFile } from "./package-files.ts";
+import { packageAssets, packageTemplates, requireSources, type PackageFile } from "./package-files.ts";
 import components from "./shared-components.json" with { type: "json" };
 import templates from "./shared-templates.json" with { type: "json" };
 import screens from "./shared-screens.json" with { type: "json" };
 import { classicPackage } from "./classic-package.ts";
 import { renderQmlStyle } from "./qml-style.ts";
 import { renderSwitcher } from "./switcher-style.ts";
+
+// A theme author needs the reason the build stopped, not the compiler's stack.
+process.on("uncaughtException", (error) => {
+  console.error(error.message);
+  process.exit(1);
+});
 
 const GTK3 = 3;
 const GTK4 = 4;
@@ -77,14 +82,18 @@ const { positionals, values } = parseArgs({
 const [input, output, customMenu, customSwitcher] = positionals;
 
 if (!input || !output || !statSync(input).isDirectory()) {
-  throw new Error("Usage: node tools/build-theme.ts INPUT_THEME OUTPUT_DIR [--setup-layout classic|luna|aero] [--check]");
+  throw new Error(
+    "Usage: node tools/build-theme.ts INPUT_THEME OUTPUT_DIR [--setup-layout classic|luna|aero] [--check]",
+  );
 }
 
 const layout = values["setup-layout"];
-if (layout !== undefined && layout !== "classic" && layout !== "luna" && layout !== "aero")
-  throw new Error(`Unknown Setup layout: ${layout}`);
-const styles = {
-  aero: ["aero/plasma-style/menus.qss", "kwin-tabbox/chicago95/contents/ui/aero/SwitcherStyle.qml", "SeparatorStyle.qml"],
+const styles: Record<string, string[]> = {
+  aero: [
+    "aero/plasma-style/menus.qss",
+    "kwin-tabbox/chicago95/contents/ui/aero/SwitcherStyle.qml",
+    "SeparatorStyle.qml",
+  ],
   classic: [
     "data/plasmashell-menus.qss",
     "kwin-tabbox/chicago95/contents/ui/classic/SwitcherStyle.qml",
@@ -96,6 +105,7 @@ const styles = {
     "luna/plasmoids/org.chicago95.tasks/contents/ui/luna/SeparatorStyle.qml",
   ],
 };
+if (layout !== undefined && !Object.hasOwn(styles, layout)) throw new Error(`Unknown Setup layout: ${layout}`);
 const [menuPath, switcherPath, separatorPath] = layout
   ? styles[layout]
   : ["plasmashell-menus.qss", "SwitcherStyle.qml", "SeparatorStyle.qml"];
@@ -134,6 +144,23 @@ const gtkSheets: GtkSheet[] = [
   },
 ];
 
+const menu = "apps/plasmashell/widgets/menu";
+const setupStyles = {
+  aero: [menu, "widgets/window-switcher"],
+  classic: [
+    menu,
+    "widgets/window-switcher",
+    "widgets/taskbar-separator",
+    ...gtkSheets.flatMap((sheet) => sheet.components),
+  ],
+  luna: [menu, "widgets/window-switcher", "widgets/taskbar-separator"],
+};
+if (layout)
+  requireSources(
+    input,
+    setupStyles[layout as keyof typeof setupStyles].map((component) => `${component}/style.scss`),
+  );
+
 const supported = (layout && layout !== "classic" ? [] : gtkSheets)
   .map((sheet) => ({
     ...sheet,
@@ -146,7 +173,6 @@ const compiled: PackageFile[] = supported.map((sheet) => ({
   file: join(gtkOutput, sheet.output + ".css"),
   content: renderGtk(resolve(input), sheet),
 }));
-const menu = "apps/plasmashell/widgets/menu";
 
 if (existsSync(join(input, menu, "style.scss"))) {
   compiled.push({ file: menuOutput, content: render(resolve(input), [menu], { override: "qt" }) });
@@ -174,13 +200,7 @@ if (existsSync(join(separator, "style.scss"))) {
 if (layout === "classic") compiled.push(...classicPackage(input, output));
 if (layout === "luna") compiled.push(...lunaPackage(input, output));
 
-if (layout === "aero") {
-  compiled.push(
-    ...packageAssets(input, output, aeroAssets),
-    ...packageTemplates(input, output, aeroTemplates),
-    { file: join(output, "looks/aero.conf"), content: renderPreset(join(input, "presets/aero")) },
-  );
-}
+if (layout === "aero") compiled.push(...aeroPackage(input, output));
 
 if (layout) {
   const shared = resolve(import.meta.dirname, "../themes/shared");
@@ -190,20 +210,26 @@ if (layout) {
       "effects/minimize/main.js.in": "kwin-effects/chicago95aerominimize/contents/code/main.js",
       "effects/minimize/metadata.json": "kwin-effects/chicago95aerominimize/metadata.json",
     }),
-    {
-      file: join(output, "kwin-tabbox/chicago95/contents/ui/aero/SwitcherStyle.qml"),
-      content: renderSwitcher(join(aero, "widgets/window-switcher")),
-    },
     ...packageAssets(join(shared, "screens"), output, screens),
     ...packageAssets(shared, output, components),
     ...packageTemplates(shared, output, templates),
   );
 }
 
+if (layout === "classic" || layout === "luna") {
+  compiled.push({
+    file: join(output, "kwin-tabbox/chicago95/contents/ui/aero/SwitcherStyle.qml"),
+    content: renderSwitcher(resolve(import.meta.dirname, "../themes/aero/widgets/window-switcher")),
+  });
+}
+
 if (!compiled.length) throw new Error(`No supported widget styles found in ${input}`);
 
 const changes = compiled.filter(
-  ({ file, content, executable }) => !existsSync(file) || !readFileSync(file).equals(Buffer.from(content)) || (executable && !(statSync(file).mode & 0o100)),
+  ({ file, content, executable }) =>
+    !existsSync(file) ||
+    !readFileSync(file).equals(Buffer.from(content)) ||
+    (executable && !(statSync(file).mode & constants.S_IXUSR)),
 );
 if (values.check && changes.length)
   throw new Error("Theme outputs differ:\n" + changes.map(({ file }) => file).join("\n"));
@@ -211,5 +237,5 @@ if (values.check && changes.length)
 for (const { file, content, executable } of changes) {
   mkdirSync(dirname(file), { recursive: true });
   writeFileSync(file, content);
-  if (executable) chmodSync(file, 0o755);
+  if (executable) chmodSync(file, statSync(file).mode | constants.S_IXUSR | constants.S_IXGRP | constants.S_IXOTH);
 }

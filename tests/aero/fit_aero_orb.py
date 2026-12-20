@@ -19,7 +19,7 @@ import conftest  # noqa: E402, F401  (an offscreen Qt for drawing)
 from PIL import Image  # noqa: E402
 from reference import screenshot  # noqa: E402
 
-REPO = Path(__file__).resolve().parents[2]
+REPO = Path(__file__).resolve().parents[2] / "runtime"
 OUTPUT = REPO / "aero/plasma-style/orb.py"
 CENTRE = (27, 20)
 SHELL_FROM, RIM = 14, 18

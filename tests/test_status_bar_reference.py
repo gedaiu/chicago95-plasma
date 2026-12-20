@@ -52,7 +52,7 @@ def bottom_right(lines, width, height):
 @pytest.fixture(scope="session")
 def originals():
     return {
-        name: rows(Image.open(REPO / f"tests/references/{name}.png").convert("RGB"), box)
+        name: rows(Image.open(REPO.parent / f"tests/references/{name}.png").convert("RGB"), box)
         for name, box in (("win95controlpanel", WIN95_BAR), ("w2kadmin", W2K_BAR))
     }
 

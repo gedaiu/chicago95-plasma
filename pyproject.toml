@@ -3,10 +3,11 @@ testpaths = ["tests"]
 markers = ["in_a_process_of_its_own: run only by the test that starts a process for it"]
 
 [tool.ruff]
+src = [".", "runtime"]
 line-length = 120
 target-version = "py312"
-extend-include = ["bin/chicago95-*"]
-extend-exclude = ["data/clippy"]
+extend-include = ["runtime/bin/chicago95-*"]
+extend-exclude = ["runtime/data/clippy"]
 
 [tool.ruff.lint]
 select = ["E", "F", "I", "B", "UP", "PLW"]
@@ -16,13 +17,13 @@ quote-style = "double"
 
 [tool.ruff.lint.per-file-ignores]
 # These programs extend sys.path (or set Qt's environment) before importing chicago95ui and Qt.
-"bin/*" = ["E402"]
-"lib/chicago95ui.py" = ["E402"]
+"runtime/bin/*" = ["E402"]
+"runtime/lib/chicago95ui.py" = ["E402"]
 # The Plasma scripts and settings files it writes are one-line JavaScript strings.
-"lib/chicago95appliers.py" = ["E501"]
-"lib/chicago95apply.py" = ["E402"]
+"runtime/lib/chicago95appliers.py" = ["E501"]
+"runtime/lib/chicago95apply.py" = ["E402"]
 
 [tool.coverage.run]
 branch = true
 patch = ["subprocess"]
-source = ["lib", "bin", "setup", "aurorae", "plasma-style"]
+source = ["runtime/lib", "runtime/bin", "runtime/setup", "runtime/aurorae", "runtime/plasma-style"]

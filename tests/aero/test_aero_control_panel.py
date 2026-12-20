@@ -68,7 +68,7 @@ def test_control_panel_and_taskbar_against_windows_7(tmp_path, scale):
             region = (left, 97, left + 180, 127)
             assert heading_origin(home.crop(region)) == pytest.approx(heading_origin(glass_home.crop(region)), abs=5)
     else:
-        native_home = Image.open(REPO / "tests/references/themes/win7/control-panel.png").convert("RGB")
+        native_home = Image.open(REPO.parent / "tests/references/themes/win7/control-panel.png").convert("RGB")
         # Use native pixels for the compact toolbar used at 144 DPI.
         navigation = (0, 0, 830, 39)
         ours = np.asarray(home.crop(navigation), dtype=int)
@@ -402,7 +402,7 @@ def test_category_heading_is_its_text_cell_one_row_below_the_card_top_with_the_f
 def test_display_pages_fit_without_changing_pixels_when_scrollbars_are_hidden(tmp_path, scale):
     config = control_panel_config(tmp_path)
     subprocess.run(
-        [sys.executable, str(REPO / "tests/aero/render_display_pages.py"), str(tmp_path)],
+        [sys.executable, str(REPO.parent / "tests/aero/render_display_pages.py"), str(tmp_path)],
         env={
             **os.environ,
             "XDG_CONFIG_HOME": str(config),
@@ -518,8 +518,8 @@ def taskbar_capture(tmp_path_factory):
     subprocess.run(
         [
             sys.executable,
-            str(REPO / "tests/visual/render_properties.py"),
-            str(REPO / "tests/references/themes/win7/manifest.json"),
+            str(REPO.parent / "tests/visual/render_properties.py"),
+            str(REPO.parent / "tests/references/themes/win7/manifest.json"),
             "taskbar-properties",
             str(output),
             "398",
@@ -648,14 +648,14 @@ def test_taskbar_and_start_menu_tab_borders_reach_sp1_columns_59_and_122(taskbar
 
 
 def render_category_state(directory, state):
-    references = REPO / "tests/references/themes/win7"
+    references = REPO.parent / "tests/references/themes/win7"
     output = directory / f"{state}.png"
     with Image.open(references / "control-panel" / output.name) as native:
         width, height = native.size
     subprocess.run(
         [
             sys.executable,
-            str(REPO / "tests/visual/render_properties.py"),
+            str(REPO.parent / "tests/visual/render_properties.py"),
             str(references / "manifest.json"),
             f"control-panel-{state}",
             str(output),

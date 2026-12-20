@@ -19,8 +19,8 @@ import sys
 import time
 from pathlib import Path
 
-REPO = Path(__file__).resolve().parents[1]
-sys.path[:0] = [str(REPO / "lib"), str(REPO / "luna/lib"), str(REPO / "tests")]
+REPO = Path(__file__).resolve().parents[1] / "runtime"
+sys.path[:0] = [str(REPO / "lib"), str(REPO / "luna/lib"), str(REPO.parent / "tests")]
 
 
 def mark(work, name, **details):

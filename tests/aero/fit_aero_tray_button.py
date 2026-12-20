@@ -17,7 +17,7 @@ sys.path[:0] = [str(Path(__file__).resolve().parent), str(Path(__file__).resolve
 from fit_aero_stops import BAR_GLASS, TRAY_BUTTON_PARTS, TRAY_BUTTON_STATES, fit_state, stop, tray_button_image  # noqa: E402
 from PIL import Image  # noqa: E402
 
-REPO = Path(__file__).resolve().parents[2]
+REPO = Path(__file__).resolve().parents[2] / "runtime"
 OUTPUT = REPO / "aero/plasma-style/traybutton.py"
 CLEAR_COLUMN = 3  # the face's first column clear of the glyph and its shadow; the face is level from here to 17
 SHADOW_START = [(0.5, 0.75, 0.25), (1.5, 1.0, 0.1)]

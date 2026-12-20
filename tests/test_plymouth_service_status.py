@@ -4,7 +4,7 @@ from pathlib import Path
 
 
 def test_footer_tracks_running_service_jobs_and_clears_between_jobs(tmp_path):
-    helper = Path(__file__).resolve().parents[1] / "plymouth/Chicago95-2000/service-status.sh"
+    helper = Path(__file__).resolve().parents[1] / "runtime/plymouth/Chicago95-2000/service-status.sh"
     for name, body in {
         "plymouth": 'if [ "$1" = --ping ]; then [ -f "jobs-$(cat tick)" ]; else echo "$*" >> messages; fi',
         "systemctl": 'cat "jobs-$(cat tick)"',

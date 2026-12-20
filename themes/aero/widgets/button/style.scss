@@ -1,3 +1,5 @@
+$corner-radius: 3.6px;
+
 window,
 dialog,
 headerbar,
@@ -7,7 +9,7 @@ toolbar {
 }
 button {
   border: 1px solid transparent;
-  border-radius: 3.6px;
+  border-radius: $corner-radius;
   background-clip: padding-box;
   background-image: linear-gradient(to bottom, #f7f7f7, #e8e8e8 49%, #dcdcdc 50%, #cfcfcf);
   box-shadow:
