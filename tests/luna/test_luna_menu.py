@@ -28,7 +28,6 @@ lunamenu = importlib.util.module_from_spec(spec)
 spec.loader.exec_module(lunamenu)
 
 PALETTE = lunamenu.START_MENU_PALETTE
-REFERENCE_BOX = (0, 93, 380, 570)
 TOLERANCE = 12
 PREVIEW_DIR = Path(
     "/tmp/claude-1000/-home-gedaiu-workspace-chicago95-plasma/6679116e-4ef6-4478-b441-c6cd1dc95f4a/scratchpad/luna-preview"
@@ -139,7 +138,7 @@ def grab(menu):
 
 @pytest.fixture(scope="module")
 def reference():
-    return screenshot("xpdesktop").crop(REFERENCE_BOX)
+    return screenshot("xp-sp3-start-menu")
 
 
 def hover(widget, point):
@@ -596,8 +595,8 @@ def test_my_documents_label_is_unsmoothed_0a246a_ink_on_d3e5fa_like_both_guests_
     def colours(image):
         return {colour for _count, colour in image.convert("RGB").crop(label).getcolors()}
 
-    guests = [screenshot("xp-sp3-start-menu"), screenshot("xpdesktop").crop(REFERENCE_BOX)]
-    assert [colours(image) for image in (grab[0], *guests)] == [{(10, 36, 106), (211, 229, 250)}] * 3
+    guest = screenshot("xp-sp3-start-menu")
+    assert [colours(image) for image in (grab[0], guest)] == [{(10, 36, 106), (211, 229, 250)}] * 2
 
 
 def test_start_menu_chrome_against_installed_sp3_guest(grab):

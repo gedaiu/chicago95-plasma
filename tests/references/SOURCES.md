@@ -5,63 +5,15 @@ with. All are from Nathan's Toasty Technology page, http://toastytech.com/guis/ 
 
 | File | Source |
 | --- | --- |
-| `w2kadmin.png` | http://toastytech.com/guis/w2kadmin.png |
 | `win2000-boot-bar.png` | Windows 2000 Professional English OEM CD, native 640×480 boot screen. Nine of eighteen blocks filled, cropped at (273, 436), 165×10. |
-| `w2kboot.png` | http://toastytech.com/guis/w2kboot.png |
-| `w2kfilebrowser.png` | http://toastytech.com/guis/w2kfilebrowser.png |
-| `w2klogon.png` | http://toastytech.com/guis/w2klogon.png |
-| `w2kshutdown.png` | http://toastytech.com/guis/w2kshutdown.png |
-| `w2kstartmenu.png` | http://toastytech.com/guis/w2kstartmenu.png |
-| `win95bootsm.png` | http://toastytech.com/guis/win95bootsm.png |
-| `win95controlpanel.png` | https://www.versionmuseum.com/images/operating-systems/microsoft-windows/microsoft-windows%5E1995%5Ewindows-95-control-panel.png (Version Museum, not Toasty Technology) |
-| `win95desktop3.png` | http://toastytech.com/guis/win95desktop3.png |
-| `win95helpbutton.png` | http://toastytech.com/guis/win95helpbutton.png |
-| `win95shutdownsm.png` | http://toastytech.com/guis/win95shutdownsm.png |
-| `win95startmenu.png` | http://toastytech.com/guis/win95startmenu.png |
-| `win98desksm.png` | http://toastytech.com/guis/win98desksm.png |
-| `win98logosm.png` | http://toastytech.com/guis/win98logosm.png |
-| `win98notepad.png` | http://toastytech.com/guis/win98notepad.png |
-| `win98shutsm.png` | http://toastytech.com/guis/win98shutsm.png |
-| `win98start.png` | http://toastytech.com/guis/win98start.png |
-| `win98controlpanel.png` | https://hackaday.com/wp-content/uploads/2024/08/microsoft-windows_1998_windows-98-control-panel-denoise.png (Hackaday, not Toasty Technology) |
-| `tweakui2000.jpg` | https://www.zisman.ca/tweakui/tui_W2k.jpg (Tweak UI on Windows 2000: multi-row tabs, slider, spin boxes, check boxes, group frames) |
-| `ie4.png` | https://statetechmagazine.com/sites/default/files/uploads/internet_explorer_4.png (Internet Explorer 4: the header the Windows 98 Explorer and Control Panel derive from) |
-| `messagebox-yesnocancel.png` | https://www.viksoe.dk/code/images/stupidbox.jpg (a Yes/No/Cancel message box) |
-| `listbox-selected.png` | https://www.functionx.com/visualc/controls/dlgdesign/listbox6.gif (a list box with a selected row) |
-| `listbox-formats.png` | https://www.functionx.com/dlgboxes/datetime2.gif (a tall list box) |
-| `progressbar.png` | https://www.functionx.com/visualc/controls/dlgdesign/pledge2b.gif (segmented progress bars) |
-| `win98mycomputer.png` | https://www.tech2u.com.au/training/tech2u/win98_1/images/windows01.gif (Windows 98 My Computer: status bar and scroll bar) |
-| `win98disabled.png` | https://lh5.googleusercontent.com/-EwK5RTt01Jk/UjpSq5mLldI/AAAAAAAAAL8/w-Ru2tMOKGM/s759/Win98VM2.jpg (Windows 98 Multimedia Properties: disabled controls) |
 
 System Properties, from other pages:
 
 | File | Source |
 | --- | --- |
-| `win95sysprops.png` | https://computerforumz.wordpress.com/wp-content/uploads/2014/07/windows_95.png (the dialog inside a virtual machine's window) |
-| `win98sysprops.png` | https://screenshots.modemhelp.net/screenshots/Windows_98/System/General.jpg (a JPEG, saved as PNG: its compression noise stays) |
-| `w2ksysprops.png` | https://i.imgur.com/xBf5N4e.png (the dialog at the lower right, over an About box) |
-| `combo-open.png` | screenshot supplied by the project owner (Windows 9x open drop-down list, about 2x) |
-| `win98dialing.png` | http://www.kwom.com/images/Win98/W98setupD3.gif (the Dialing Properties dialog: check boxes, radio buttons, an open drop-down, fields, a group box; a palette GIF, saved as PNG) |
-| `win98newconnection.png` | http://www.kwom.com/images/Win98/W98setupA6.gif (the Make New Connection wizard's last page: a text field with its text selected; a palette GIF, saved as PNG) |
-| `win98disabledgroup.png` | screenshot supplied by the project owner (a disabled "User profile settings" group: engraved caption, disabled check boxes and labels; scaled and smoothed, so rules only, not exact pixels) |
-| `win98finddate.png` | https://www.tech2u.com.au/training/tech2u/win98_2/images/finddate01.gif (Find: All Files, Date tab: disabled drop-downs, spin boxes and a disabled push button; a palette GIF, saved as PNG) |
-| `win98propertysheet.png` | https://www.tech2u.com.au/training/tech2u/win98_2/images/language01.gif (Windows 98 Regional Settings Properties: a property sheet with its button row and a focused drop-down) |
-| `win98datetime01.png` | https://www.tech2u.com.au/training/tech2u/win98_2/images/date01.gif (Windows 98 Date/Time Properties: the Date & Time tab: spin boxes, a focused drop-down, group frames) |
-| `win98datetime02.png` | https://www.tech2u.com.au/training/tech2u/win98_2/images/date02.gif (Windows 98 Date/Time Properties: the Time Zone tab with its check box) |
-| `win98datetime03.png` | https://www.tech2u.com.au/training/tech2u/win98_2/images/date03.gif (Windows 98 Date/Time Properties: an open drop-down list at 1:1) |
-| `win98datetime04.png` | https://www.tech2u.com.au/training/tech2u/win98_2/images/date04.gif (Windows 98 Date/Time Properties: a disabled check box and an enabled Apply) |
-| `win98screensaver.png` | https://www.tech2u.com.au/training/tech2u/win98_2/desktop04.gif (Windows 98: Display Properties, Screen Saver tab: monitor preview, grouped combo with Settings and Preview, Wait spin box) |
-| `win98flowerbox.png` | https://www.tech2u.com.au/training/tech2u/win98_2/desktop05.gif (Windows 98: 3D FlowerBox Setup: radio buttons, check boxes, sliders with end labels, group frames) |
-| `win98effects.png` | https://www.tech2u.com.au/training/tech2u/win98_2/desktop07.gif (Windows 98: Display Properties, Effects tab: grouped check boxes) |
-| `win98viewmenu.png` | https://www.tech2u.com.au/training/tech2u/win98_1/appear01.gif (Windows 98: an open View menu at 1:1: check marks, a bullet, submenu arrows, separators) |
-| `win98mouse.png` | https://www.tech2u.com.au/training/tech2u/win98_2/mouse01.gif (Windows 98: Mouse Properties: radio buttons, a slider with Slow and Fast labels) |
 | `win98-se-shutdown-dialog.png` | Installed English Windows 98 SE guest, 640×480 VGA. Alt+F4 from the desktop opened the shutdown dialog. |
 | `win98-se-shutdown-vm.png` | Same guest, shutdown wordmark captured at 640×400, 0.877 seconds after confirming. Box-filtered to 160×120 to compare with the 4:3 Plymouth composition. |
 | `win98-se-shutdown-preview.png` | Windows 98 Second Edition CD, installed LOGOW.SYS (320×400 indexed bitmap), corrected to 4:3 and box-filtered to 160×120 for the composition test. |
-| `win98shutdown2.png` | https://www.tech2u.com.au/training/tech2u/win98_1/shutdown02.gif (Windows 98: Shut Down Windows: radio buttons and a Help button) |
-| `win98copying.png` | https://www.tech2u.com.au/training/tech2u/win98_1/copying03.gif (Windows 98: the Copying dialog: a progress bar with Cancel) |
-| `win98changeicon.png` | https://www.tech2u.com.au/training/tech2u/win98_2/desktop08.gif (Windows 98 Change Icon: a focused text field with selected text, an icon list with a horizontal scroll bar) |
-| `clippy-letter.png` | https://en.wikipedia.org/wiki/File:Clippy-letter.PNG (Office Assistant "It looks like you're writing a letter": the unsmoothed balloon with stepped corners, its tail and Clippy's Idle1_1 frame under it; exact pixels with transparency) |
 
 Desktop icons, Run, and the taskbar's menu:
 
@@ -92,33 +44,11 @@ x=4, y=4 of that Start button capture, with the button face made transparent.
 
 | File | Source |
 | --- | --- |
-| `win95emptydesktop.png` | https://guidebookgallery.org/pics/gui/desktop/empty/win95.png (GUIdebook: the Windows 95 desktop with its icons down the left) |
-| `win98emptydesktop.png` | https://guidebookgallery.org/pics/gui/desktop/empty/win98.png (GUIdebook: the Windows 98 desktop with its icons down the left) |
-| `win95run.png` | https://guidebookgallery.org/pics/gui/system/features/run/win95.png (GUIdebook: the Windows 95 Run dialog) |
-| `win98run.png` | https://guidebookgallery.org/pics/gui/system/features/run/win98.png (GUIdebook: the Windows 98 Run dialog) |
-| `win98taskbarmenu.png` | https://www.tech2u.com.au/training/tech2u/win98_1/images/view03.gif (Windows 98: the taskbar's right-click menu; a palette GIF, saved as PNG) |
-| `win98cascade.png` | https://www.tech2u.com.au/training/tech2u/win98_1/images/view04.gif (Windows 98: three windows after Cascade Windows; a palette GIF, saved as PNG) |
-| `win98tilev.png` | https://www.tech2u.com.au/training/tech2u/win98_1/images/view05.gif (Windows 98: three windows after Tile Windows Vertically; a palette GIF, saved as PNG) |
-| `win98tileh.png` | https://www.tech2u.com.au/training/tech2u/win98_1/images/view06.gif (Windows 98: three windows after Tile Windows Horizontally; a palette GIF, saved as PNG) |
-| `win95alttab.png` | screenshot supplied by the project owner (Windows 95 Alt+Tab with four windows: smoothed and scaled 4.625x, so rules and positions, not exact pixels) |
-| `win8classicalttab.png` | https://i.sstatic.net/a6lrf.png (the classic Alt+Tab box on Windows 8: seven icons per row at a fixed width, further rows below) |
 
 Windows XP (Luna and XP Classic), from Toasty Technology, GUIdebook, Wikipedia and a project-owner capture:
 
 | File | Source |
 | --- | --- |
-| `xptaskbar-1x.png` | https://i.redd.it/xpwr0merodxd1.png (supplied by the project owner: the bottom 30 rows of a lossless 3000x1774 Windows XP capture, cropped, not resampled; the Luna taskbar at 1:1: gradient, Start button, tray, clock) |
-| `xpdisplayprop-1x.png` | https://i.redd.it/xpwr0merodxd1.png (supplied by the project owner: the Display Properties window cut from the lossless 3000x1774 capture at x 242..645, y 319..773, not resampled; Luna decoration, caption buttons, tabs, group boxes, slider, drop-down, buttons) |
-| `xpdesktop.png` | http://toastytech.com/guis/wxpdefaultdesk.png (Toasty Technology, Windows XP: the Luna desktop with the two-column Start menu and a balloon tip) |
-| `xpclassic.png` | http://toastytech.com/guis/wxpclassic.png (Toasty Technology, Windows XP: the XP Classic desktop, Start menu, three windows and taskbar) |
-| `xpshutdown.png` | http://toastytech.com/guis/wxpshutdown.png (Toasty Technology, Windows XP: the Turn off computer dialog over the dimmed desktop) |
-| `xpshutdowndialog.png` | https://guidebookgallery.org/pics/gui/startupshutdown/shutdownwindow/winxppro.png (GUIdebook, Marcin Wichary, https://guidebookgallery.org/screenshots/winxppro: Windows XP, the Turn off computer dialog) |
-| `xplogoff.png` | https://guidebookgallery.org/pics/gui/startupshutdown/logout/winxppro.png (GUIdebook, Marcin Wichary, https://guidebookgallery.org/screenshots/winxppro: Windows XP, the Log Off dialog) |
-| `xpnotepad.png` | https://guidebookgallery.org/pics/gui/applications/office/notepad/winxppro.png (GUIdebook, Marcin Wichary, https://guidebookgallery.org/screenshots/winxppro: Windows XP, Notepad: Luna decoration with three caption buttons, a menu bar and scroll bars) |
-| `xprunning.png` | https://guidebookgallery.org/pics/gui/system/managers/running/winxppro.png (GUIdebook, Marcin Wichary, https://guidebookgallery.org/screenshots/winxppro: Windows XP, the taskbar with normal and pressed task buttons and the tray) |
-| `xpfulldesktop.png` | https://guidebookgallery.org/pics/gui/desktop/full/winxppro.png (GUIdebook, Marcin Wichary, https://guidebookgallery.org/screenshots/winxppro: Windows XP, the desktop with inactive and active windows) |
-| `xpemptydesktop.png` | https://guidebookgallery.org/pics/gui/desktop/empty/winxppro.png (GUIdebook, Marcin Wichary, https://guidebookgallery.org/screenshots/winxppro: Windows XP, the Bliss desktop with its icons and taskbar) |
-| `xplogin.png` | https://guidebookgallery.org/pics/gui/startupshutdown/login/winxppro.png (GUIdebook, Marcin Wichary, https://guidebookgallery.org/screenshots/winxppro: Windows XP, the Welcome screen) |
 | `xp-sp3-device-manager-bands.png` | Windows XP Professional SP3 English, GRTMPVOL_EN. First 74 client rows of Device Manager at (75, 72), 800×600 desktop, default theme and font size. |
 | `xp-sp3-boot-bar.png` | English Windows XP Professional SP3 x86 volume CD (GRTMPVOL_EN), captured in an offline KVM guest at native 640×480. Eighteen consecutive states of the fully illuminated loading bar, cropped at (255, 351), 126×15 each. Matching states repeated about 1.69 seconds apart. |
 | `win95-osr2-120dpi-run-icon.png`, `win98-se-120dpi-run-icon.png` | Installed Cirrus drivers at 120 DPI and 256 colours. Capture coordinates (22, 580) at 1024×768 on 95 and (22, 836) at 1280×1024 on 98 SE, both 32×32. |
@@ -150,31 +80,7 @@ Windows XP (Luna and XP Classic), from Toasty Technology, GUIdebook, Wikipedia a
 | `xp-sp3-start-menu.png`, `xp-sp3-taskbar-band.png` | English XP SP3 guest, 800×600 Luna desktop. Root menu at (0, 93), 380×477. Empty taskbar at (398, 570), 8×30. |
 | `win95-osr2-device-actions.png` | Windows 95 OSR2 System Properties, Device Manager tab. Four-button action row at (28, 365), 353×23. |
 | `win95-osr2-display-radios.png` | Windows 95 OSR2 English, 640×480 Standard VGA desktop. Off and on radio buttons from Display Properties, Background tab, cropped at (357, 370) and (410, 370), each 12×12. |
-| `xpsplash.png` | https://guidebookgallery.org/pics/gui/startupshutdown/splash/winxppro.png (GUIdebook, Marcin Wichary, https://guidebookgallery.org/screenshots/winxppro: Windows XP, the boot splash) |
-| `xpshuttingdown.png` | https://guidebookgallery.org/pics/gui/startupshutdown/shuttingdown/winxppro.png (GUIdebook, Marcin Wichary, https://guidebookgallery.org/screenshots/winxppro: Windows XP, the shutting-down screen) |
-| `xpappearance.png` | https://guidebookgallery.org/pics/gui/settings/appearance/winxppro-1-1.png (GUIdebook, Marcin Wichary, https://guidebookgallery.org/screenshots/winxppro: Windows XP, Display Properties, Appearance tab) |
-| `xpmouse.png` | https://guidebookgallery.org/pics/gui/settings/mouse/winxppro-1-1.png (GUIdebook, Marcin Wichary, https://guidebookgallery.org/screenshots/winxppro: Windows XP, Mouse Properties) |
-| `xptimedate.png` | https://guidebookgallery.org/pics/gui/settings/timedate/winxppro-1-1.png (GUIdebook, Marcin Wichary, https://guidebookgallery.org/screenshots/winxppro: Windows XP, Date and Time Properties) |
-| `xpmenu.png` | https://guidebookgallery.org/pics/gui/settings/menu/winxppro-1-1.png (GUIdebook, Marcin Wichary, https://guidebookgallery.org/screenshots/winxppro: Windows XP, the taskbar and Start menu properties) |
-| `xpopenfile.png` | https://guidebookgallery.org/pics/gui/interface/dialogs/openfile/winxppro.png (GUIdebook, Marcin Wichary, https://guidebookgallery.org/screenshots/winxppro: Windows XP, the Open dialog) |
-| `xpfont.png` | https://guidebookgallery.org/pics/gui/interface/dialogs/font/winxppro.png (GUIdebook, Marcin Wichary, https://guidebookgallery.org/screenshots/winxppro: Windows XP, the Font dialog) |
-| `xpcolour.png` | https://guidebookgallery.org/pics/gui/interface/dialogs/colourselector/winxppro.png (GUIdebook, Marcin Wichary, https://guidebookgallery.org/screenshots/winxppro: Windows XP, the Color dialog) |
-| `xpaboutgui.png` | https://guidebookgallery.org/pics/gui/interface/dialogs/aboutgui/winxppro.png (GUIdebook, Marcin Wichary, https://guidebookgallery.org/screenshots/winxppro: Windows XP, an About box) |
 | `xprun.png` | https://guidebookgallery.org/pics/gui/system/features/run/winxppro.png (GUIdebook, Marcin Wichary, https://guidebookgallery.org/screenshots/winxppro: Windows XP, the Run dialog) |
-| `xpsearch.png` | https://guidebookgallery.org/pics/gui/system/features/search/winxppro.png (GUIdebook, Marcin Wichary, https://guidebookgallery.org/screenshots/winxppro: Windows XP, the Search Results window) |
-| `xphelp.png` | https://guidebookgallery.org/pics/gui/system/features/help/winxppro.png (GUIdebook, Marcin Wichary, https://guidebookgallery.org/screenshots/winxppro: Windows XP, Help and Support Center) |
-| `xptrashcan.png` | https://guidebookgallery.org/pics/gui/system/features/trashcan/winxppro.png (GUIdebook, Marcin Wichary, https://guidebookgallery.org/screenshots/winxppro: Windows XP, the Recycle Bin window) |
-| `xpfilemanager.png` | https://guidebookgallery.org/pics/gui/system/managers/filemanager/winxppro.png (GUIdebook, Marcin Wichary, https://guidebookgallery.org/screenshots/winxppro: Windows XP, an Explorer window) |
-| `xpbrowser.png` | https://guidebookgallery.org/pics/gui/applications/internet/browser/winxppro.png (GUIdebook, Marcin Wichary, https://guidebookgallery.org/screenshots/winxppro: Windows XP, Internet Explorer) |
-| `xpstartmenu.png` | https://en.wikipedia.org/wiki/File:Windows_XP_Start_menu.png (https://en.wikipedia.org/wiki/Windows_XP: the Luna Start menu, 282x354 RGBA: real alpha in its rounded corners) |
-| `xptaskgrouping.png` | https://en.wikipedia.org/wiki/File:Windows_XP_task_grouping_(Luna).png (https://en.wikipedia.org/wiki/Windows_XP: a grouped task button on the Luna taskbar) |
-| `xpmycomputer.png` | http://toastytech.com/guis/wxpmycomputer.png (Toasty Technology, Windows XP: My Computer maximized) |
-| `xpcontrolpanel.png` | http://toastytech.com/guis/wxpcontrolpanel.png (Toasty Technology, Windows XP: Control Panel) |
-| `xpdisplayprop.png` | http://toastytech.com/guis/wxpdisplayprop.png (Toasty Technology, Windows XP: Display Properties) |
-| `xpsilver.png` | http://toastytech.com/guis/wxpsilver.png (Toasty Technology, Windows XP: the Silver variant) |
-| `xpcrash.png` | http://toastytech.com/guis/wxpcrash.png (Toasty Technology, Windows XP: an error dialog) |
-| `xpquicklaunch.png` | http://hitanykey.x10host.com/images/quick-launch-bar-win-xp.png (a Windows XP Quick Launch bar screenshot, 492x241 true colour at 2x: every pixel doubled, so the 30px taskbar is rows 181..240; downscale by 2 for 1x. Used for the grip, icon pitch and band gaps) |
-| `xpquicklaunchchevron.png` | https://avatars.dzeninfra.ru (a Windows XP Quick Launch overflow chevron and menu, 334x233, from a palette-quantised GIF: geometry only, not for colours) |
 
 Additional shell audit references (2026-11-12):
 
@@ -182,7 +88,6 @@ Additional shell audit references (2026-11-12):
 | --- | --- |
 | `themes/win95/sign-in.png` | https://www.guidebookgallery.org/pics/gui/startupshutdown/login/win95.png (640×480, Windows 95 Welcome to Windows dialog) |
 | `themes/win98/sign-in.png` | https://www.guidebookgallery.org/pics/gui/startupshutdown/login/win98.png (640×480, Windows 98 Welcome to Windows dialog) |
-| `win98boot.png` | https://www.guidebookgallery.org/pics/gui/startupshutdown/splash/win98-1-1.png (640×400 DOS pixel aspect ratio; displayed at 4:3) |
 
 The shipped `sddm/Chicago95Plasma/key-9x.png` is the isolated 45×48 key icon at
 (115, 122) in `themes/win95/sign-in.png`, with the face colour made transparent.
@@ -283,7 +188,6 @@ adjacent label and releases occurred outside the control to preserve selection.
 
 | File | Source |
 | --- | --- |
-| `xpclassiclogin.png` | https://1.bp.blogspot.com/-gGn3zA_2-pI/T-FDJMwAATI/AAAAAAAAAFs/YWVIkH_q6Iw/s1600/user_account_24b.png (published at https://mann4world.blogspot.com/2012/12/how-to-disableenable-windows-xp-welcome.html; classic logon form with Luna window decoration) |
 
 `data/xp-logon-banner.png` is only the 411×93 banner at (71, 131) in that capture.
 It validates the XP banner, not the Classic window frame or the Linux session controls.
@@ -302,13 +206,6 @@ and `xp-log-off-buttons.bmp` are unchanged copies of `src/res/to_buttons.bmp` an
 and continuous gradients at the display resolution instead of scaling these bitmaps.
 Its `src/FriendlyDialog.cpp` documents the normal/pressed/hot frame mapping,
 with keyboard focus using the hot frame and disabled Stand By using frame 9.
-
-Flow references `xp-video-welcome-68.png`, `xp-video-logoff-37.png` and
-`xp-video-shutdown-42.png` are unscaled 1920×1080 frames at 68s, 37s and 42s from
-[Windows XP Normal vs. Classic Welcome Screens!](https://www.youtube.com/watch?v=2JeE3LsmIdY),
-provided by the user. They establish screen content/layout, not animation durations:
-the video includes editorial zooms/cuts. Account name/avatar and font rasterization
-are excluded from whole-frame colour comparisons and checked separately by layout/state.
 
 Boot flow videos supplied by the user:
 - https://www.youtube.com/watch?v=SQC1Wb-susU — MiSTer/ao486 Windows 95. Firmware/FreeDOS menu at 2–4s is platform-specific; bitmap at 6–26s, black at 28s, plain desktop 30–36s, shell at 38s, shutdown dialog at 44s. No password prompt in this recording.
@@ -330,21 +227,11 @@ captures at 96 DPI over the plain blue background, so the glass tint is measured
 | --- | --- |
 | `win7screenres.png` | http://toastytech.com/guis/win7screenres.png (Screen Resolution: the active glass frame and caption buttons at 1:1, an Explorer address bar, buttons and drop-downs, a context menu, the superbar with the orb, pinned and active tasks, the tray and two-line clock) |
 | `win7dragedge.png` | http://toastytech.com/guis/win7dragedge.png (Notepad in the active glass frame with its red Close button, menu bar and scroll bar, beside the Aero Snap preview and its glass streaks) |
-| `win7peek.png` | http://toastytech.com/guis/win7peek.png (Aero Peek over the desktop) |
-| `win7gadgets.png` | http://toastytech.com/guis/win7gadgets.png (desktop gadgets) |
-| `win7allprograms.png` | http://toastytech.com/guis/win7allprograms.png (the Start menu open on All Programs: the white program list, the glass right column, the search box and the Shut down button) |
-| `win7shutdown.png` | http://toastytech.com/guis/win7shutdown.png (the Start menu with the Shut down arrow's menu open) |
-
-`win7startmenu-techrepublic.jpg` is https://assets.techrepublic.com/uploads/2010/09/467791.png (446x671, a JPEG
-despite its name): the Start menu's front page with pinned and recent programs and their jump-list arrows. It is lossy,
-so it is for layout and behaviour only, never for colours.
 
 The Windows 7 exact-pixel audit also uses these original-size captures.
 
 | File | Original |
 | --- | --- |
-| `win7controlpanel.png` | [Toasty Technology, Control Panel category and icon views](https://toastytech.com/guis/win7controlpanel.png) |
-| `win7explorer1.png` | [Toasty Technology, Windows Explorer](https://toastytech.com/guis/win7explorer1.png) |
 
 The `file-manager/navigation.png` images in the Windows 95 OSR2, 98 SE,
 2000 Professional and both XP SP3 theme folders are native 120-DPI QEMU
@@ -415,26 +302,22 @@ The Quick Launch images and XP Notepad use the shell image list’s 5-bit
 color channels. The Windows 2000 Notepad frame retains its source palette.
 
 The Windows 7 desktop reference uses the unoccupied top 220 rows of the
-1024×768 SP1 Aero Start capture. Its populated taskbar, desktop popup and
-22-row hover band come from `win7screenres.png` at 96 DPI.
+1024×768 SP1 Aero Start capture. Its populated taskbar comes from
+`win7screenres.png` at 96 DPI. The desktop popup `desktop/context-menu.png`
+is the 167×229 crop at (341, 256) of the Windows 7 Professional SP1 x86 QEMU
+guest at 1024×768 and 96 DPI, standard VGA adapter, with the desktop set to
+the plain colour 67 149 209. A right-click at (341, 256) opened the menu and
+three Up presses selected Screen resolution, the pointer parked at (700, 500).
+`desktop/hover-band.png` is the 1×22 column at (147, 159) of that crop.
 
 `data/wallpapers/Bliss.png` is a lossless PNG conversion of
 `WINDOWS/Web/Wallpaper/Bliss.bmp` from the XP SP3 guest. The Windows 7
 wallpaper retains the installed guest's `Windows/Web/Wallpaper/Windows/img0.jpg`
 bytes. Setup stretches Bliss and scales the Windows 7 image to cover the display.
-| `win7-update-balloon.png` | [Windows Update balloon](https://learn.microsoft.com/en-us/windows/win32/uxguide/images/mess-notif-image10.png) in [Microsoft’s notification design guide](https://learn.microsoft.com/en-us/windows/win32/uxguide/mess-notif) |
-
-`win7-flip-guide.png` is the six-window Alt+Tab panel in the [Microsoft Windows 7 Product Guide, PDF page 32](https://core-docs.s3.amazonaws.com/documents/asset/uploaded_file/607323/OS_Windows7ProductGuide.pdf#page=32).
-It is the rectangle (126, 128)–(342, 165), exclusive, of the 468 × 293 embedded image (object 555). The guide reduces the desktop. Use the panel for proportional layout only.
 
 Two JPEG figures supply layout references for application dialogs. Their compression excludes them from RGB comparisons.
 
-- `win7-system-advanced-guide.jpg` is the embedded System Properties screenshot (object 59) on [page 15 of Avid's HP Z230 configuration guide](https://resources.avid.com/SupportFiles/attach/AVIDHPZ230WorkstationTowerSFFConfigguideRevA.pdf#page=15).
-- `win7-run-guide.jpg` is the embedded Run dialog (object 44) on [page 4 of SIL's Running Phonology Assistant under Parallels](https://software.sil.org/phonologyassistant/wp-content/uploads/sites/42/2016/11/RunningPAUnderParallels.pdf#page=4). The administrator notice affects the dialog height. The audit compares horizontal button placement.
 
-`win7-login-guide.png` is the password screen in [Cengage’s Windows 7 Unit A, PDF page 3](https://www.cengage.com/gpms/websites/1285105281/Windows%207%2C%20Unit%20A%20and%20B.pdf#page=3), image object 9. The 246 × 184 figure was converted from the embedded CMYK JPEG to RGB by pdfimages. It gives approximate positions at a 4:3 aspect ratio.
-
-`win7-taskbar-sheet-chrome.png` contains the top and bottom 32 rows of the 398 × 424 Taskbar property sheet client in [DePaul’s Windows 7 Taskbar QuickGuide, PDF page 3](https://offices.depaul.edu/information-services/services/technology-training/operatingsystems/windows7-taskbar.pdf#page=3). The client begins at (8, 30) in image object 33. The crops exclude the guide’s callouts.
 
 `win7-sp1-basic-device-manager.png` and `win7-sp1-basic-category.png` are
 lossless, full-screen captures from a clean, offline Windows 7 Professional
@@ -790,9 +673,15 @@ The XP Classic fixture uses client origin (52, 28) for the button in a
 and measures 632 × 52. The band comparison samples the unobstructed
 columns 240 through 619 and the two columns along each outer edge.
 
-The Windows 2000 and XP Classic Start menu files use
-the rectangles (2, 113, 206, 456) in `w2kstartmenu.png` and (2, 233, 193, 576) in `xpclassic.png`.
-Every channel in the archived Windows 2000 crop uses five-bit levels (RGB555).
+The Windows 2000 Start menu file is the 176 × 279 crop at (2, 716) of the
+Windows 2000 Professional QEMU guest at 1280 × 1024, RGB565, with the guest
+overlay set to 96 DPI and the service pack's Set Program Access and Defaults
+shortcut removed. A click on Start opened the menu, the pointer rested on
+Programs and then moved into its cascade, outside the crop. The XP Classic
+Start menu file is the 198 × 343 crop at (2, 657) of the Windows XP
+Professional SP3 Classic guest at 1280 × 1024, RGB565, with the overlay set to
+96 DPI, the Classic Start menu enabled and the same shortcut removed. A click
+on Start opened it for the account `ref`, the pointer parked at (700, 300).
 The 120-DPI interaction frames below use the guest's separate RGB565 mode.
 The Windows 7 Start menu file contains the opaque search area at (8, 675, 260, 721) in
 `win7-sp1-aero-start.png`. These rectangles use exclusive right and bottom edges.

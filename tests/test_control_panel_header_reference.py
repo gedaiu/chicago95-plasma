@@ -1,36 +1,22 @@
-"""Pixel tests: the Control Panel's header against Windows 98's (tests/references/win98controlpanel.png).
+"""Pixel tests: the Control Panel's header, laid out as Windows 98's (sizes from a second-hand screenshot).
 
 The header is a stack of bands: the menu bar, the toolbar and the Address box, each under an etched line
 (a shadow row over a white row) with a raised grip at its left. In the original the menu bar and the Address
 box are each 22 rows between etched lines 24 rows apart, and the Address box is a sunken white field with
-18 white rows inside its frame. Ours is rendered at 1x and measured the same way.
+18 white rows inside its frame. Ours is rendered at 1x and measured.
 """
 
 import pytest
 from conftest import load_script
-from reference import qimage_to_pil, screenshot
+from reference import qimage_to_pil
 
 PROBE_X = 300  # clear of the menu text, the toolbar buttons and the grips
-TITLE_BAR_BOTTOM = 22  # the original's rows above this are its title bar
 BAND_PITCH = 24  # 22 rows of band and the 2 of etched line above it
 ADDRESS_WHITE_ROWS = 18  # inside the Address box's 2px frame, which is 22 rows high
 
 
-def is_original_shadow(colour):
-    return all(100 <= channel <= 150 for channel in colour)
-
-
 def is_white(colour, floor=250):
     return all(channel >= floor for channel in colour)
-
-
-def original_etched_rows(image, top, bottom):
-    """Rows where a shadow row is followed by a white one, at PROBE_X."""
-    return [
-        row
-        for row in range(top, bottom)
-        if is_original_shadow(image.getpixel((PROBE_X, row))) and is_white(image.getpixel((PROBE_X, row + 1)), 240)
-    ]
 
 
 def white_rows_from(image, row):
@@ -38,11 +24,6 @@ def white_rows_from(image, row):
     while is_white(image.getpixel((PROBE_X, row + count))):
         count += 1
     return count
-
-
-@pytest.fixture(scope="session")
-def original():
-    return screenshot("win98controlpanel")
 
 
 @pytest.fixture(scope="module")
@@ -64,18 +45,6 @@ def our_etched_rows(image, shadow):
         for row in range(image.height - 1)
         if image.getpixel((PROBE_X, row)) == shadow and image.getpixel((PROBE_X, row + 1)) == (255, 255, 255)
     ]
-
-
-def test_the_original_menu_bar_and_address_box_are_bands_of_22_rows_between_etched_lines(original):
-    rows = original_etched_rows(original, TITLE_BAR_BOTTOM, 76)
-
-    assert [after - before for before, after in zip(rows, rows[1:], strict=False)] == [BAND_PITCH, BAND_PITCH]
-
-
-def test_the_originals_address_box_has_18_white_rows_inside_its_frame(original):
-    rows = original_etched_rows(original, TITLE_BAR_BOTTOM, 76)
-
-    assert white_rows_from(original, rows[1] + 4) == ADDRESS_WHITE_ROWS
 
 
 def test_our_menu_bar_and_address_box_are_bands_of_22_rows_between_etched_lines(ours):
@@ -105,17 +74,7 @@ def test_our_drop_down_button_is_16_by_18_in_the_address_box(ours):
 
 
 TOOLBAR_HEIGHT = 40
-TOOLBAR_PITCH = 42  # 40 rows of toolbar between etched lines, in Internet Explorer 4 (tests/references/ie4.png)
-
-
-def test_internet_explorer_4s_toolbar_band_is_40_rows_between_etched_lines():
-    rows = original_etched_rows(screenshot("ie4"), TITLE_BAR_BOTTOM, 120)
-
-    assert [after - before for before, after in zip(rows, rows[1:], strict=False)] == [
-        BAND_PITCH,
-        TOOLBAR_PITCH,
-        BAND_PITCH,
-    ]
+TOOLBAR_PITCH = 42  # 40 rows of toolbar between etched lines, in Internet Explorer 4
 
 
 def test_our_toolbar_band_is_40_rows_between_etched_lines(ours):
@@ -230,16 +189,6 @@ def test_address_drop_down_arrow_is_a_centred_7_5_3_1_triangle_and_nothing_else(
 
 
 MENU_TEXT_ROW = 8  # the menu captions' first ink row below the band's etched shadow row, in the original (23 -> 31)
-
-
-def test_the_original_menu_captions_start_8_rows_below_the_bands_etched_line(original):
-    etched = original_etched_rows(original, TITLE_BAR_BOTTOM, 60)[0]
-    file_rows = [
-        y
-        for y in range(etched, etched + BAND_PITCH)
-        if any(sum(original.getpixel((x, y))) < 200 for x in range(23, 40))
-    ]
-    assert file_rows[0] == etched + MENU_TEXT_ROW, (etched, file_rows)
 
 
 def test_our_menu_captions_start_8_rows_below_the_bands_etched_line_like_the_originals(ours):

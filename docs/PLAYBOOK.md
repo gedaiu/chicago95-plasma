@@ -81,8 +81,7 @@ python3 -m pytest tests -q -p no:cacheprovider --ignore=tests/test_plasma_taskba
 
 and the desktop sessions separately when the taskbar, tray, windows or Setup's taskbar script changed.
 `make check` runs every formatter and linter (tools missing locally are skipped). Regenerate the showcase
-pictures after a visible change: `python3 tests/render_report.py docs/compare` (it empties the folder
-first; if it crashes, run it again).
+pictures after a visible change: `python3 tests/render_report.py docs/compare`.
 
 ## Conventions worth knowing
 

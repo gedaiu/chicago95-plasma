@@ -81,12 +81,12 @@ def test_control_panel_and_taskbar_against_windows_7(tmp_path, scale):
     device_sheet = render("taskbar", ["--page", "taskbar"])
     assert device_sheet.size == (round(398 * scale), round(424 * scale))
     sheet = device_sheet.resize((398, 424), Image.Resampling.LANCZOS)
-    original = screenshot("win7-taskbar-sheet-chrome")
+    native_sheet = screenshot("win7-sp1-aero-taskbar-properties").convert("RGB")
     # Compare both bands and locate the long top outlines of all three action buttons.
-    for top, source_y in ((0, 0), (392, 32)):
-        actual = np.asarray(sheet.crop((0, top, 398, top + 32)), dtype=float)
-        expected = np.asarray(original.crop((0, source_y, 398, source_y + 32)))
-        assert np.abs(actual - expected).mean() < 32
+    for top in (0, 392):
+        band = (0, top, 398, top + 32)
+        actual = np.asarray(sheet.convert("RGB").crop(band), dtype=float)
+        assert np.abs(actual - np.asarray(native_sheet.crop(band))).mean() < 32
 
     def action_centres(band, band_scale=1):
         for row in np.asarray(band.convert("L"))[: round(9 * band_scale)]:
@@ -102,8 +102,6 @@ def test_control_panel_and_taskbar_against_windows_7(tmp_path, scale):
 
     # A disabled outline is one device pixel wide, so it is located before the sheet is scaled down.
     ours = action_centres(device_sheet.crop((0, round(392 * scale), device_sheet.width, device_sheet.height)), scale)
-    assert ours == pytest.approx(action_centres(original.crop((0, 32, 398, 64))), abs=3)
-    native_sheet = screenshot("win7-sp1-aero-taskbar-properties")
     assert ours == pytest.approx(action_centres(native_sheet.crop((0, 392, 398, 424))), abs=3)
 
 

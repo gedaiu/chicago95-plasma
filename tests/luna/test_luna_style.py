@@ -1,6 +1,5 @@
 import importlib.util
 import json
-from pathlib import Path
 
 import pytest
 from conftest import REPO
@@ -36,20 +35,13 @@ from PySide6.QtWidgets import (
 )
 from reference import qimage_to_pil, rgb565
 
-from .luna_gallery import BUTTON_LEFT, BUTTON_ROW_TOP, BUTTON_SIZE, GALLERY_SIZE, luna_gallery, style_tree
+from .luna_gallery import GALLERY_SIZE, luna_gallery, style_tree
 
 spec = importlib.util.spec_from_file_location("chicago95luna", REPO / "luna/lib/chicago95luna.py")
 luna_style = importlib.util.module_from_spec(spec)
 spec.loader.exec_module(luna_style)
 
 REFERENCES = REPO.parent / "tests/references"
-PREVIEW_DIR = Path(
-    "/tmp/claude-1000/-home-gedaiu-workspace-chicago95-plasma/6679116e-4ef6-4478-b441-c6cd1dc95f4a/scratchpad/luna-preview"
-)
-OK_BUTTON_IN_DISPLAY_PROPERTIES = (158, 422, 233, 445)
-OK_LABEL_MASK = (18, 5, 58, 18)
-COLOUR_TOLERANCE = 12
-PIXEL_BUDGET = 0.05
 WINDOW_FACE = "#ECE9D8"
 
 
@@ -113,16 +105,6 @@ def paint_menu_item(style, state, item_type=QStyleOptionMenuItem.MenuItemType.No
     return painted(160, 23, lambda painter: style.drawControl(QStyle.CE_MenuItem, option, painter))
 
 
-def comparison_pixels(reference, ours, mask):
-    differing = 0
-    for y in range(reference.height):
-        for x in range(reference.width):
-            inside_mask = mask[0] <= x < mask[2] and mask[1] <= y < mask[3]
-            channels = zip(reference.getpixel((x, y)), ours.getpixel((x, y)), strict=False)
-            differing += not inside_mask and any(abs(a - b) > COLOUR_TOLERANCE for a, b in channels)
-    return differing
-
-
 @pytest.mark.parametrize(
     "metric, expected",
     [
@@ -184,9 +166,9 @@ def lightness(image, x, y):
 
 
 def test_push_button_halo_fades_into_the_window_at_its_top_left_corner(style):
-    # Cancel's rim in xpdisplayprop-1x.png starts at 239,422: #E0DCC9 above the button (244,422), #E2DECB beside
-    # it (239,427..439; ours is one green level short, see test_luna_push_button_bevel.py), and towards the corner
-    # #E4DFCE at 240,422 then #E9E7D5 at 239,422, short of the window's #ECE9D8.
+    # Cancel's rim in themes/winxp/run.png starts at 177,143: #E0DCC9 above the button (182,143), #E2DECB beside
+    # it (177,148..160; ours is one green level short, see test_luna_push_button_bevel.py), and towards the corner
+    # #E4DFCE at 178,143 then #E9E7D5 at 177,143, short of the window's #ECE9D8.
     image = paint_button_option(style, QStyle.State_None)
 
     assert [hex_at(image, 5, 0), hex_at(image, 0, 11)] == ["#E0DCC9", "#E2DDCB"]
@@ -1071,33 +1053,6 @@ def test_gallery_grab_is_one_to_one_with_requested_size(gallery):
     image = gallery.grab().toImage()
 
     assert (image.width(), image.height(), image.devicePixelRatio()) == (*GALLERY_SIZE, 1.0)
-
-
-def test_ok_button_bevel_matches_display_properties_reference(gallery):
-    reference = Image.open(REFERENCES / "xpdisplayprop-1x.png").convert("RGB").crop(OK_BUTTON_IN_DISPLAY_PROPERTIES)
-    ours = qimage_to_pil(gallery.grab().toImage()).crop(
-        (BUTTON_LEFT, BUTTON_ROW_TOP, BUTTON_LEFT + BUTTON_SIZE[0], BUTTON_ROW_TOP + BUTTON_SIZE[1])
-    )
-
-    assert comparison_pixels(reference, ours, OK_LABEL_MASK) <= PIXEL_BUDGET * reference.width * reference.height
-
-
-def test_previews_are_written(gallery):
-    PREVIEW_DIR.mkdir(parents=True, exist_ok=True)
-    ours = qimage_to_pil(gallery.grab().toImage())
-    ours.resize((ours.width * 2, ours.height * 2), Image.NEAREST).save(PREVIEW_DIR / "gallery.png")
-    display = Image.open(REFERENCES / "xpdisplayprop-1x.png").convert("RGB")
-    time_date = Image.open(REFERENCES / "xptimedate.png").convert("RGB")
-    crops = [display.crop((0, 30, 404, 130)), display.crop((0, 300, 404, 455)), time_date.crop((0, 60, 404, 130))]
-    sheet = Image.new("RGB", (404, ours.height + sum(crop.height for crop in crops)), WINDOW_FACE)
-    sheet.paste(ours, (0, 0))
-    offset = ours.height
-    for crop in crops:
-        sheet.paste(crop, (0, offset))
-        offset += crop.height
-    sheet.save(PREVIEW_DIR / "controls-compare.png")
-
-    assert (PREVIEW_DIR / "gallery.png").exists() and (PREVIEW_DIR / "controls-compare.png").exists()
 
 
 @pytest.mark.parametrize("enabled", (True, False))

@@ -1,7 +1,7 @@
 """The resting Luna push button against XP's own: Cancel in the Run dialog, tests/references/themes/winxp/run.png.
 
 Its rim spans x=177..251, y=143..165 of the capture (75x23); the tests below name pixels inside that box, so
-column 0 is x=177 and row 0 is y=143. The same pixels are at 239..313, 422..444 of xpdisplayprop-1x.png.
+column 0 is x=177 and row 0 is y=143.
 """
 
 import numpy as np
@@ -48,8 +48,7 @@ def test_push_button_first_two_face_columns_are_the_one_level_lighter_xp_colours
 
 
 def test_push_button_left_rim_is_e2ddcb_on_rows_5_to_18_one_green_level_under_xp_e2decb(cancel, xp_cancel):
-    # Qt rounds 233 x 226 / 255 down to 206 where XP rounds it up, so the rim that is exact over the Turn Off band
-    # and the tab page (the next test) is one level of green short here.
+    # Qt rounds 233 x 226 / 255 down to 206 where XP rounds it up, so the rim is one level of green short here.
     assert {tuple(pixel) for pixel in xp_cancel[5:19, 0].tolist()} == {(0xE2, 0xDE, 0xCB)}
     assert {tuple(pixel) for pixel in cancel[5:19, 0].tolist()} == {(0xE2, 0xDD, 0xCB)}
 
@@ -72,10 +71,6 @@ def test_push_button_rim_is_within_four_levels_of_xp_round_each_corner(cancel, x
     [
         # Cancel in tests/references/themes/winxp/run.png: 214,143 then 177,154, 251,154 and 214,165.
         ("#ECE9D8", "#E0DCC9", "#E2DECB", "#F0EEE0", "#F8F7F0"),
-        # Cancel on the Turn Off band, tests/references/xpshutdowndialog.png: 255,168 then 243,178, 302,178, 255,187.
-        ("#003399", "#133D92", "#113C94", "#375FAF", "#9DB1D8"),
-        # Apply on the tab page, tests/references/xpdisplayprop-1x.png: 240,381 then 202,392, 290,392 and 240,403.
-        ("#F4F3EE", "#E7E5DC", "#E9E6DF", "#F6F6F2", "#FBFAF8"),
     ],
 )
 def test_push_button_rim_is_the_xp_colour_on_each_side_over_the_window_behind_it(
@@ -101,8 +96,8 @@ def test_push_button_rim_is_the_xp_colour_on_each_side_over_the_window_behind_it
 
 @pytest.mark.parametrize(
     ("file", "left", "row"),
-    [("themes/winxp/run.png", 177, 153), ("themes/winxp/run.png", 258, 153), ("xpdisplayprop-1x.png", 239, 432)],
-    ids=["Run Cancel", "Run Browse", "Display Properties Cancel"],
+    [("themes/winxp/run.png", 177, 153), ("themes/winxp/run.png", 258, 153)],
+    ids=["Run Cancel", "Run Browse"],
 )
 def test_face_at_row_10_goes_from_f5f5f1_to_f4f4f0_then_f3f3ef_efeee8_e9e6e0(cancel, file, left, row):
     columns = [2, 3, 5, 70, 71, 72]

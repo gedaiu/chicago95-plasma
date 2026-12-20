@@ -36,7 +36,7 @@ TEXT_FREE_COLUMNS = {
     "middle band": (range(15, 25), range(46, 156)),
     "bottom band": (range(15, 25), range(157, 199)),
 }
-HORIZONTAL_PROFILES = {"highlight": [44, 45], "middle band": list(range(50, 76))}
+HORIZONTAL_PROFILES = {"middle band": list(range(50, 76))}
 TURN_OFF_MASKS = [
     (10, 12, 170, 36),
     (266, 4, 312, 41),
@@ -44,14 +44,6 @@ TURN_OFF_MASKS = [
     (140, 80, 175, 115),
     (225, 80, 260, 115),
     (40, 119, 270, 136),
-    (250, 171, 297, 184),
-]
-LOG_OFF_MASKS = [
-    (10, 12, 170, 36),
-    (266, 4, 312, 41),
-    (83, 80, 118, 115),
-    (198, 80, 233, 115),
-    (60, 119, 240, 136),
     (250, 171, 297, 184),
 ]
 BODY_POINTS = {"yellow": (59, 97), "red": (145, 97), "green": (230, 97)}
@@ -113,7 +105,7 @@ def test_power_chooser_geometry_matches_the_guest_at_both_dpis(qt_app, commands,
     assert physical_size == reference(f"themes/winxp/{capture}").size
 
 
-DIALOGS = [("turn off", "xpshutdowndialog.png"), ("log off", "xplogoff.png")]
+DIALOGS = [("turn off", "themes/winxp/shutdown-96dpi.png")]
 
 
 @pytest.mark.parametrize("name, file", DIALOGS)
@@ -157,7 +149,7 @@ def test_switch_user_icon_is_green_and_log_off_icon_orange(qt_app):
     assert (100 <= switch_hue <= 140, 25 <= log_off_hue <= 45) == (True, True)
 
 
-MASKED_DIALOGS = [("turn off", "xpshutdowndialog.png", TURN_OFF_MASKS), ("log off", "xplogoff.png", LOG_OFF_MASKS)]
+MASKED_DIALOGS = [("turn off", "themes/winxp/shutdown-96dpi.png", TURN_OFF_MASKS)]
 
 
 @pytest.mark.parametrize("name, file, masks", MASKED_DIALOGS)
@@ -333,38 +325,6 @@ def test_disabled_stand_by_uses_disabled_artwork_and_ignores_mnemonic(turn_off, 
     assert calls == []
 
 
-def test_preview_compares_dialogs_with_references(qt_app):
-    PREVIEW_DIR.mkdir(parents=True, exist_ok=True)
-    pairs = [
-        (drawn(qt_app, "turn off"), reference("xpshutdowndialog.png")),
-        (drawn(qt_app, "log off"), reference("xplogoff.png")),
-    ]
-    sheet = Image.new("RGB", (314 * 4, 200 * 4), "#808080")
-    for row, (ours, expected) in enumerate(pairs):
-        sheet.paste(ours.resize((628, 400), Image.NEAREST), (0, row * 400))
-        sheet.paste(expected.resize((628, 400), Image.NEAREST), (628, row * 400))
-    sheet.save(PREVIEW_DIR / "dialogs-compare.png")
-    assert sheet.size == (1256, 800)
-
-
-def test_turn_off_cancel_rim_runs_up_to_its_corners_like_the_xp_capture(turn_off):
-    # tests/references/xpshutdowndialog.png, Cancel's rim at 243..302, 168..187: the pixels beside its four
-    # corners are #0D3994 at 244,168 and 301,168, #2E58AB at 244,187 and #A1B4D9 at 301,187, not the band's blue.
-    ours, native = qimage_to_pil(luna_dialogs.grab_image(turn_off)).convert("RGB"), reference("xpshutdowndialog.png")
-    beside_corners = [(244, 168), (301, 168), (244, 187), (301, 187)]
-
-    assert [native.getpixel(point) for point in beside_corners] == [
-        (0x0D, 0x39, 0x94),
-        (0x0D, 0x39, 0x94),
-        (0x2E, 0x58, 0xAB),
-        (0xA1, 0xB4, 0xD9),
-    ]
-    assert [
-        max(abs(a - b) for a, b in zip(ours.getpixel(point), native.getpixel(point), strict=True))
-        for point in beside_corners
-    ] == pytest.approx([0, 0, 0, 0], abs=24)
-
-
 @pytest.mark.parametrize("state", ["normal", "hover", "focus", "pressed", "disabled"])
 @pytest.mark.parametrize("scale", [1, 1.5, 2])
 def test_log_off_cancel_rounded_corners_leave_blue_background(log_off, state, scale):
@@ -415,13 +375,6 @@ def test_turn_off_lettering_after_alt_at_96_dpi_matches_the_guest_capture_pixel_
     assert ink(qimage_to_pil(luna_dialogs.grab_image(turn_off)), box) == ink(
         reference("themes/winxp/shutdown-96dpi.png"), box
     )
-
-
-@pytest.mark.parametrize("edge", ["top", "left", "right", "bottom"])
-def test_turn_off_cancel_wears_the_stock_buttons_outer_ring_from_the_guest_capture(qt_app, edge):
-    # The 24-bit capture rules the button's 60x20 box, x=243..302 y=168..187, with one ring colour per edge.
-    x, y = {"top": (272, 168), "left": (243, 177), "right": (302, 177), "bottom": (272, 187)}[edge]
-    assert drawn(qt_app, "turn off").getpixel((x, y)) == reference("xpshutdowndialog.png").getpixel((x, y))
 
 
 def test_turn_off_cancel_without_keyboard_focus_has_the_guests_white_top_row_instead_of_the_default_ring(turn_off):
@@ -582,7 +535,7 @@ def test_turn_off_footer_divider_is_lighter_under_the_panel_glow(qt_app):
 @pytest.mark.parametrize("centre", [71, 157, 242], ids=["stand-by", "turn-off", "restart"])
 def test_power_button_gloss_reaches_the_left_face_below_the_symbol(turn_off, centre):
     box = (centre - 13, 99, centre - 10, 102)
-    native = ImageStat.Stat(reference("xpshutdowndialog.png").crop(box)).mean
+    native = ImageStat.Stat(reference("themes/winxp/shutdown-96dpi.png").crop(box)).mean
     luna_dialogs.QApplication.processEvents()
     turn_off.buttons["stand_by"].setFocus()
     image = qimage_to_pil(luna_dialogs.grab_image(turn_off))

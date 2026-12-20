@@ -1,17 +1,16 @@
-"""Pixel tests: each kind of control against Tweak UI on Windows 2000 (tests/references/tweakui2000.jpg).
+"""Pixel tests: each kind of control the Control Panel draws, by the structure the Windows originals gave it.
 
-The screenshot is a JPEG, so colours are classed, not compared: W white, K black, S the shadow grey, f the face.
-A control keeps the original's structure: a field's edge reads shadow, black, white; a group frame is a shadow
-row over a white one; the slider's groove is shadow, black, face, white; a check box is a 10 pixel dark square.
+Colours are classed, not compared: W white, K black, S the shadow grey, f the face. The structures were read from
+second-hand screenshots of Windows 95, 98 and 2000, which are no longer compared; each section names what it holds
+ours to.
 """
 
 import os
 
 import pytest
 from conftest import REPO, load_script
-from PIL import Image
 from PySide6.QtCore import Qt
-from PySide6.QtWidgets import QCheckBox, QGroupBox, QLineEdit, QPushButton, QSlider
+from PySide6.QtWidgets import QCheckBox, QLineEdit, QPushButton, QSlider
 from reference import qimage_to_pil
 
 
@@ -44,18 +43,6 @@ def contains(sequence, wanted):
     return any(sequence[start : start + len(wanted)] == wanted for start in range(len(sequence)))
 
 
-def dark_box(image, box):
-    left, top, right, bottom = box
-    dark = [(x, y) for y in range(top, bottom) for x in range(left, right) if classify(image.getpixel((x, y))) == "K"]
-    xs, ys = [x for x, _ in dark], [y for _, y in dark]
-    return (max(xs) - min(xs) + 1, max(ys) - min(ys) + 1)
-
-
-@pytest.fixture(scope="session")
-def original():
-    return Image.open(REPO.parent / "tests/references/tweakui2000.jpg").convert("RGB")
-
-
 @pytest.fixture(scope="session")
 def control_panel():
     return load_script("chicago95-control-panel")
@@ -63,54 +50,6 @@ def control_panel():
 
 def render(widget):
     return qimage_to_pil(widget.grab().toImage())
-
-
-def test_a_text_field_has_a_shadow_black_white_edge_in_the_original_and_in_ours(original, qt_app):
-    field = QLineEdit("0")
-    field.resize(60, 22)
-
-    assert (
-        contains(column(original, 155, 366, 396), ["S", "K", "W"]),
-        contains(column(render(field), 30, 0, 22), ["S", "K", "W"]),
-    ) == (True, True)
-
-
-def test_a_group_frame_is_a_shadow_row_over_a_white_row_in_the_original_and_in_ours(original, qt_app):
-    group = QGroupBox("Menu speed")
-    group.resize(200, 60)
-
-    assert (
-        contains(column(original, 150, 92, 118), ["S", "W"]),
-        contains(column(render(group), 150, 0, 20), ["S", "W"]),
-    ) == (True, True)
-
-
-def test_a_slider_groove_is_shadow_black_face_white_in_the_original_and_in_ours(original, qt_app):
-    slider = QSlider()
-    slider.setOrientation(slider.orientation().Horizontal)
-    slider.setRange(0, 10)
-    slider.setValue(0)
-    slider.resize(200, 30)
-
-    assert (
-        contains(column(original, 60, 125, 165), ["S", "K", "f", "W"]),
-        contains(column(render(slider), 150, 0, 30), ["S", "K", "f", "W"]),
-    ) == (True, True)
-
-
-def test_a_check_box_is_a_10_pixel_dark_square_in_the_original_and_in_ours(original, qt_app):
-    box = QCheckBox("")
-    box.resize(16, 16)
-
-    assert (dark_box(original, (30, 256, 46, 272)), dark_box(render(box), (0, 0, 16, 16))) == ((10, 10), (10, 10))
-
-
-def test_a_default_button_is_23_rows_with_a_black_frame_in_the_original_and_in_ours(original, qt_app):
-    button = QPushButton("OK")
-    button.setDefault(True)
-    button.resize(75, 23)
-
-    assert (dark_box(original, (110, 440, 200, 474))[1], dark_box(render(button), (0, 0, 75, 23))[1]) == (23, 23)
 
 
 def test_our_slider_has_tick_marks_below_its_groove(control_panel, qt_app):
@@ -133,8 +72,7 @@ def test_our_slider_draws_its_tick_marks(control_panel, qt_app):
     assert below_groove.count("K") > 8
 
 
-# ---- the originals measured: tests/references/progressbar.png, listbox-selected.png,
-# messagebox-yesnocancel.png, win98mycomputer.png
+# ---- a progress bar, a list box's selected line, a message box's buttons and a scroll bar's track
 
 
 def navy(colour):
@@ -150,21 +88,6 @@ def runs(flags):
             found.append((start, position - 1))
             start = None
     return found
-
-
-def reference_image(name):
-    return Image.open(REPO.parent / f"tests/references/{name}.png").convert("RGB")
-
-
-def test_the_original_progress_bar_has_14_pixel_chunks_2_apart_in_a_21_row_bar():
-    image = reference_image("progressbar")
-    chunks = runs([navy(image.getpixel((x, 117))) for x in range(300, 460)])
-
-    assert (
-        {right - left + 1 for left, right in chunks},
-        {after[0] - before[1] - 1 for before, after in zip(chunks, chunks[1:], strict=False)},
-        runs([navy(image.getpixel((330, y))) for y in range(100, 135)])[0],
-    ) == ({14}, {2}, (6, 26))
 
 
 def test_our_progress_bar_draws_14_pixel_chunks_2_apart_in_a_21_row_bar(control_panel, qt_app):
@@ -213,15 +136,6 @@ def test_apply_progress_shows_a_classic_bar_that_moves_while_setup_runs(control_
     ) == (True, True, True)
 
 
-def test_the_original_list_box_highlights_the_whole_13_row_line_of_the_selected_entry():
-    image = reference_image("listbox-selected")
-    first, last = runs([navy(image.getpixel((100, y))) for y in range(50, 150)])[0]
-    top_row = 50 + first
-    across = runs([navy(image.getpixel((x, top_row))) for x in range(0, 130)])
-
-    assert (last - first + 1, across[0][0] <= 23, across[-1][1] >= 118) == (13, True, True)
-
-
 def test_our_launcher_list_highlights_the_whole_13_row_line_of_the_selected_entry(control_panel, qt_app):
     field = control_panel.LauncherList(lambda *_: "")
     field.set_value("applications:a.desktop,applications:b.desktop,applications:c.desktop")
@@ -234,17 +148,6 @@ def test_our_launcher_list_highlights_the_whole_13_row_line_of_the_selected_entr
     across = runs([navy(image.getpixel((x, row.top() + 1))) for x in range(image.width)])
 
     assert (row.height(), across[0][0] <= 1, across[-1][1] >= image.width - 2) == (13, True, True)
-
-
-def test_the_original_message_box_centres_75_by_23_buttons_18_rows_under_the_text():
-    image = reference_image("messagebox-yesnocancel")
-    edges = [x for x in range(60, 340) if sum(image.getpixel((x, 74))) // 3 < 140]
-    left, right = edges[0], edges[-1]
-    top = next(y for y in range(50, 90) if sum(image.getpixel((118, y))) // 3 < 60)
-    bottom = next(y for y in range(90, 50, -1) if sum(image.getpixel((118, y))) // 3 < 60)
-    text_bottom = max(y for y in range(30, 60) if any(sum(image.getpixel((x, y))) // 3 < 60 for x in range(20, 370)))
-
-    assert (bottom - top + 1, abs(left - (image.width - 1 - right)) <= 6, top - text_bottom) == (23, True, 18)
 
 
 def test_our_apply_question_centres_75_by_23_buttons_6_apart_18_rows_under_the_text(control_panel, qt_app):
@@ -271,21 +174,6 @@ def test_apply_question_answers_yes_no_or_cancel(control_panel, qt_app, name, an
     assert question.answer == answer
 
 
-def test_the_original_scroll_bar_is_16_wide_with_a_dithered_track():
-    """Date/Time Properties' open list (tests/references/win98datetime03.png) shows the track at 1:1."""
-    image = reference_image("win98datetime03")
-    row = [image.getpixel((x, 150)) for x in range(360, 390)]
-    black = next(position for position, colour in enumerate(row) if colour == (0, 0, 0))
-    track = row[black - 16 : black]
-
-    assert (len(set(track)), track[0] == track[2], track[1] == track[3], set(track)) == (
-        2,
-        True,
-        True,
-        {(192, 192, 192), (255, 255, 255)},
-    )
-
-
 def test_our_icon_views_scroll_bar_is_16_wide_with_a_dithered_track(control_panel, qt_app, tmp_path):
 
     window = control_panel.ControlPanel(settings_path=tmp_path / "setup.conf")
@@ -306,13 +194,6 @@ def test_our_icon_views_scroll_bar_is_16_wide_with_a_dithered_track(control_pane
     )
 
 
-def test_the_original_progress_chunks_leave_a_face_pixel_inside_the_frame():
-    image = reference_image("progressbar")
-    row = [classify(image.getpixel((x, 117))) for x in range(318, 323)]
-
-    assert (row[1], row[2], row[3], navy(image.getpixel((322, 117)))) == ("S", "K", "f", True)
-
-
 def test_our_progress_chunks_leave_a_face_pixel_inside_the_frame(control_panel, qt_app):
     bar = control_panel.ClassicProgressBar()
     bar.setRange(0, 100)
@@ -329,7 +210,7 @@ def test_our_progress_chunks_leave_a_face_pixel_inside_the_frame(control_panel, 
     ) == (["S", "K", "f"], True, ["S", "K", "f"], True)
 
 
-# ---- disabled controls: tests/references/win98disabled.png. A disabled field takes the window colour instead of
+# ---- disabled controls. A disabled field takes the window colour instead of
 # white, and disabled text is engraved: shadow grey over a white copy one pixel down and right, never black.
 
 
@@ -346,18 +227,6 @@ def disabled(widget, width=None):
     widget.setEnabled(False)
     widget.resize(width or widget.sizeHint().width(), widget.sizeHint().height())
     return widget
-
-
-def test_the_originals_disabled_combo_field_is_face_coloured_with_engraved_text_and_no_white():
-    counts = class_counts(reference_image("win98disabled"), (118, 208, 340, 224))
-
-    assert (counts.get("W", 0), counts["S"] > 100, counts["f"] > 2000) == (0, True, True)
-
-
-def test_the_originals_disabled_button_caption_is_shadow_over_white_and_never_black():
-    counts = class_counts(reference_image("win98disabled"), (262, 249, 360, 262))
-
-    assert (counts.get("K", 0), counts["S"] > 100, counts["W"] > 100) == (0, True, True)
 
 
 def test_our_disabled_combo_field_is_face_coloured_with_engraved_text_and_no_white(qt_app):
@@ -393,17 +262,7 @@ def test_our_disabled_check_box_label_is_engraved(qt_app):
     assert (counts.get("K", 0), counts["S"] > 100, counts["W"] > 100) == (0, True, True)
 
 
-# ---- an open drop-down list: tests/references/combo-open.png (a smoothed capture at about twice the size, so it
-# gives the structure: a 1px black border, rows highlighted edge to edge up to a scroll bar, eight rows shown).
-
-
-def test_the_original_drop_down_list_has_a_black_border_and_highlights_a_row_up_to_its_scroll_bar():
-    image = reference_image("combo-open")
-    border_row = next(y for y in range(55, 70) if image.getpixel((200, y)) == (0, 0, 0))
-    highlight = runs([navy(image.getpixel((x, 145))) for x in range(image.width)])
-    scroll_bar_edge = next(x for x in range(340, image.width) if image.getpixel((x, 200)) == (0, 0, 0))
-
-    assert (border_row < 70, highlight[0][0] < 30, scroll_bar_edge - highlight[-1][1] < 50) == (True, True, True)
+# ---- an open drop-down list: a 1px black border, rows highlighted edge to edge up to a scroll bar, eight rows shown.
 
 
 def open_combo(control_panel, qt_app, count=9):
@@ -492,12 +351,6 @@ def test_our_pressed_button_moves_its_caption_a_pixel_down_and_right(qt_app):
     assert (pressed[0] - released[0], pressed[1] - released[1]) == (1, 1)
 
 
-def test_the_originals_closed_drop_down_field_is_white():
-    image = reference_image("combo-open")
-
-    assert image.getpixel((300, 30)) == (255, 255, 255)
-
-
 def test_our_enabled_drop_down_field_is_white_and_a_disabled_one_takes_the_window_colour(control_panel, qt_app):
     import chicago95ui
     from PySide6.QtWidgets import QComboBox
@@ -517,29 +370,8 @@ def test_our_enabled_drop_down_field_is_white_and_a_disabled_one_takes_the_windo
     assert fields == [("W", "W"), ("f", "f")]
 
 
-# ---- a property sheet: tests/references/win98propertysheet.png (Regional Settings Properties). The dialog's border is
-# 3px on every side (light, white, face; black, shadow, face), so its client area is the picture less 3 each side,
-# less the 18px title bar at the top.
-
-DIALOG_BORDER = 3
-
-
-def test_the_original_property_sheet_has_6_pixel_side_margins_and_buttons_7_above_the_bottom_6_under_the_page():
-    image = reference_image("win98propertysheet")
-    column = [y for y in range(400, image.height) if sum(image.getpixel((195, y))) // 3 < 60]
-    page_bottom, button_top, button_bottom = column[0], column[1], column[-2]
-    edges = [x for x in range(150, 400) if image.getpixel((x, 425)) == (0, 0, 0)]
-    client_right, client_bottom = image.width - 1 - DIALOG_BORDER, image.height - 1 - DIALOG_BORDER
-    frame_left = next(x for x in range(DIALOG_BORDER, 20) if image.getpixel((x, 200)) == (255, 255, 255))
-
-    assert (
-        button_top - page_bottom - 1,
-        button_bottom - button_top + 1,
-        client_bottom - button_bottom,
-        client_right - edges[-1],
-        frame_left - DIALOG_BORDER,
-        edges[0],
-    ) == (6, 23, 7, 6, 6, 158)
+# ---- a property sheet (Windows 98's Regional Settings Properties): 6 pixel side margins, the buttons 7 above the
+# bottom and 6 under the page.
 
 
 def test_our_property_page_has_the_originals_margins(control_panel, qt_app, tmp_path):
@@ -564,16 +396,6 @@ def test_our_property_page_has_the_originals_margins(control_panel, qt_app, tmp_
     ) == ((75, 23), 81, 81, 6, 7, 6, 6, 6)
 
 
-def test_the_originals_focused_drop_down_fills_its_field_navy_inside_a_white_line():
-    image = reference_image("win98propertysheet")
-
-    assert (
-        [image.getpixel((200, y)) for y in (108, 109, 110)],
-        navy(image.getpixel((200, 118))),
-        navy(image.getpixel((330, 118))),
-    ) == ([(128, 128, 128), (0, 0, 0), (255, 255, 255)], True, True)
-
-
 def test_our_focused_drop_down_fills_its_field_navy_inside_a_white_line(control_panel, qt_app):
     import chicago95ui
     from PySide6.QtWidgets import QComboBox
@@ -594,26 +416,7 @@ def test_our_focused_drop_down_fills_its_field_navy_inside_a_white_line(control_
     ) == ([(128, 128, 128), (0, 0, 0), (255, 255, 255)], True, True, True)
 
 
-# ---- the same open list at 1:1 (tests/references/win98datetime03.png) and a disabled check box (win98datetime04.png,
-# enabled in win98datetime02.png): a disabled box is filled with the window colour and its check is shadow grey.
-
-
-def test_the_original_open_list_at_1_to_1_has_13_pixel_rows_a_black_border_and_a_highlight_touching_it():
-    image = reference_image("win98datetime03")
-    first, last = runs([navy(image.getpixel((300, y))) for y in range(100, 250)])[0]
-    highlight_left = runs([navy(image.getpixel((x, 100 + first))) for x in range(image.width)])[0][0]
-    border_left = next(x for x in range(10, 30) if image.getpixel((x, 150)) == (0, 0, 0))
-
-    assert (last - first + 1, highlight_left - border_left, image.getpixel((200, 79))) == (13, 1, (0, 0, 0))
-
-
-def test_the_originals_disabled_check_box_is_face_filled_with_a_shadow_check_and_the_enabled_one_white_with_black():
-    disabled = reference_image("win98datetime04")
-    enabled = reference_image("win98datetime02")
-    disabled_inside = {disabled.getpixel((x, 287)) for x in range(23, 33)}
-    enabled_inside = {enabled.getpixel((x, 287)) for x in range(24, 33)}
-
-    assert (disabled_inside, enabled_inside) == ({(192, 192, 192), (128, 128, 128)}, {(255, 255, 255), (0, 0, 0)})
+# ---- a check box: a disabled box is filled with the window colour and its check is shadow grey.
 
 
 def check_box_inside(qt_app, enabled):
@@ -641,32 +444,7 @@ def test_our_enabled_check_box_is_white_with_a_black_check(qt_app):
     assert inside == {(255, 255, 255), (0, 0, 0)}
 
 
-# ---- radio buttons: tests/references/win98shutdown2.png (and win98flowerbox.png, win98mouse.png). The 12px circle:
-# a shadow arc top-left, black inside it, white at the bottom right, and a 4-2 black dot when checked.
-
-
-def black_mask(image, left, top, size=12):
-    return [
-        "".join("K" if classify(image.getpixel((x, y))) == "K" else "." for x in range(left, left + size))
-        for y in range(top, top + size)
-    ]
-
-
-def our_radio(qt_app, checked):
-    from PySide6.QtWidgets import QRadioButton
-
-    button = QRadioButton("Shut down")
-    button.setChecked(checked)
-    button.resize(button.sizeHint())
-    return render(button)
-
-
-@pytest.mark.parametrize("checked, original_top", [(True, 65), (False, 85)])
-def test_our_radio_button_is_the_originals_circle_pixel_for_pixel(qt_app, checked, original_top):
-    original = black_mask(reference_image("win98shutdown2"), 61, original_top)
-
-    guest = black_mask(reference_image("win98-se-shutdown-dialog"), 219, original_top + 100)
-    assert black_mask(our_radio(qt_app, checked), 0, 0) == original == guest
+# ---- an exclusive menu item is marked as a radio button is, with a dot.
 
 
 def test_our_exclusive_menu_item_is_marked_with_a_bullet_not_a_tick(control_panel, qt_app, tmp_path):
@@ -685,21 +463,8 @@ def test_our_exclusive_menu_item_is_marked_with_a_bullet_not_a_tick(control_pane
     assert (inked, inked == inked[::-1]) == ([2, 4, 4, 2], True)
 
 
-# ---- the Screen Saver tab: tests/references/win98screensaver.png. A monitor drawing at the top shows a 152 by 112
+# ---- the Screen Saver tab. A monitor drawing at the top shows a 152 by 112
 # screen; the Screen Saver group holds the saver list with its Preview button on the same line, then Wait.
-
-
-def test_the_originals_screen_saver_monitor_shows_a_152_by_112_screen():
-    image = reference_image("win98screensaver")
-    teal = [
-        (x, y)
-        for x in range(60, 300)
-        for y in range(40, 200)
-        if image.getpixel((x, y))[1] > 100 and image.getpixel((x, y))[0] < 60
-    ]
-    xs, ys = [x for x, _ in teal], [y for _, y in teal]
-
-    assert (max(xs) - min(xs) + 1, max(ys) - min(ys) + 1) == (152, 112)
 
 
 def screen_saver_tab(control_panel):
@@ -755,77 +520,6 @@ def test_our_button_width_slider_has_narrow_and_wide_labels_at_its_ends_like_the
     assert ("Narrow" in labels, "Wide" in labels) == (True, True)
 
 
-MONITOR_ORIGIN = (110, 60)  # the case's top-left corner in tests/references/win98screensaver.png
-
-
-def monitor_classes(image, points, face):
-    names = {(255, 255, 255): "W", (0, 0, 0): "K", (128, 128, 128): "S", face: ".", (0, 128, 128): "t"}
-    return "".join(names.get(image.getpixel(point)[:3], "?") for point in points)
-
-
-def our_monitor(control_panel, qt_app):
-    monitor = control_panel.MonitorPreview("#008080")
-    monitor.show()
-    qt_app.processEvents()
-    return monitor, render(monitor), monitor.palette().window().color().getRgb()[:3]
-
-
-@pytest.mark.parametrize(
-    "line", ["column through the middle", "row through the middle", "row through the stand", "column through the stand"]
-)
-def test_our_monitor_matches_the_originals_drawing_pixel_class_for_pixel_class(control_panel, qt_app, line):
-    left, top = MONITOR_ORIGIN
-    monitor, image, face = our_monitor(control_panel, qt_app)
-    original = reference_image("win98screensaver")
-    lines = {
-        "column through the middle": [(90, y) for y in range(156)],
-        "row through the middle": [(x, 60) for x in range(184)],
-        "row through the stand": [(x, 149) for x in range(40, 150)],
-        "column through the stand": [(110, y) for y in range(140, 156)],
-    }
-
-    assert monitor_classes(image, lines[line], face) == monitor_classes(
-        original, [(x + left, y + top) for x, y in lines[line]], (192, 192, 192)
-    )
-
-
-def test_our_monitors_power_light_is_green_like_the_originals(control_panel, qt_app):
-    _monitor, image, _face = our_monitor(control_panel, qt_app)
-    original = reference_image("win98screensaver")
-    left, top = MONITOR_ORIGIN
-
-    assert [image.getpixel((x, y)) for x in (105, 106) for y in (149, 150)] == [
-        original.getpixel((x + left, y + top)) for x in (105, 106) for y in (149, 150)
-    ]
-
-
-def test_our_whole_monitor_drawing_is_the_originals_pixel_for_pixel(control_panel, qt_app):
-    left, top = MONITOR_ORIGIN
-    monitor, image, face = our_monitor(control_panel, qt_app)
-    original = reference_image("win98screensaver")
-    guest = reference_image("win98-se-display-monitor")
-    assert guest.size == (monitor.width(), monitor.height())
-    assert original.crop((left, top, left + guest.width, top + guest.height)).tobytes() == guest.tobytes()
-    ours = [monitor_classes(image, [(x, y) for x in range(monitor.width())], face) for y in range(monitor.height())]
-    theirs = [
-        monitor_classes(original, [(x + left, y + top) for x in range(monitor.width())], (192, 192, 192))
-        for y in range(monitor.height())
-    ]
-    differing = [(y, ours[y], theirs[y]) for y in range(len(ours)) if ours[y] != theirs[y]]
-
-    assert differing == []
-
-
-def test_the_originals_monitor_sits_11_rows_under_the_page_frame_and_centred_on_it():
-    image = reference_image("win98screensaver")
-    frame_top = next(y for y in range(40, 60) if image.getpixel((380, y)) == (255, 255, 255))
-    frame_left = next(x for x in range(5, 15) if image.getpixel((x, 200)) == (255, 255, 255))
-    frame_right = next(x for x in range(image.width - 5, 380, -1) if image.getpixel((x, 200)) == (0, 0, 0))
-    left, top = MONITOR_ORIGIN
-
-    assert (top - frame_top, abs((left + 92) - (frame_left + frame_right) / 2) <= 1) == (11, True)
-
-
 def test_our_monitor_sits_11_rows_under_the_page_frame_and_centred_on_it(control_panel, qt_app, tmp_path):
     actions = control_panel.Actions(list_screensavers=lambda: [("maze", "Maze")], lock_timeout_minutes=lambda: 60)
     window = control_panel.ControlPanel(settings_path=tmp_path / "setup.conf", actions=actions)
@@ -839,16 +533,6 @@ def test_our_monitor_sits_11_rows_under_the_page_frame_and_centred_on_it(control
     pane = page.tabs.pane.rect()
 
     assert (monitor_top_left.y(), abs(monitor_top_left.x() + 92 - pane.center().x()) <= 1) == (11, True)
-
-
-def test_the_originals_groups_run_from_15_to_14_pixels_inside_the_page_frames_outer_edges():
-    image = reference_image("win98screensaver")
-    row = [image.getpixel((x, 260)) for x in range(image.width)]
-    frame_left, frame_right = 9, 394
-    group_left = next(x for x in range(frame_left + 3, 60) if row[x] == (128, 128, 128))
-    group_right = next(x for x in range(frame_right - 3, 340, -1) if row[x] == (255, 255, 255))
-
-    assert (group_left - frame_left, frame_right - group_right) == (15, 14)
 
 
 def test_our_groups_run_from_15_to_14_pixels_inside_the_page_frames_outer_edges(control_panel, qt_app, tmp_path):
@@ -873,36 +557,7 @@ def test_our_groups_run_from_15_to_14_pixels_inside_the_page_frames_outer_edges(
     assert (group_left, image.width - 1 - group_right) == (15, 14)
 
 
-# ---- a slider: the Double-click speed slider of tests/references/win98mouse.png, 1:1. The groove spans the whole
-# 137px control and the thumb travels inside it (left edge from x=72 to x=198), sitting at 135; a tick marks each end.
-
-SLIDER_ORIGIN, SLIDER_SIZE = (72, 287), (137, 24)
-
-
-def slider_classes(image, left, top, face):
-    names = {(255, 255, 255): "W", (0, 0, 0): "K", (128, 128, 128): "S", face: "."}
-    return [
-        "".join(names.get(image.getpixel((left + x, top + y))[:3], "?") for x in range(SLIDER_SIZE[0]))
-        for y in range(SLIDER_SIZE[1])
-    ]
-
-
-def test_our_slider_is_the_originals_pixel_for_pixel(qt_app):
-    from PySide6.QtCore import Qt
-
-    slider = QSlider(Qt.Horizontal)
-    slider.setRange(0, SLIDER_SIZE[0] - 11)
-    slider.setValue(135 - SLIDER_ORIGIN[0])
-    slider.setTickPosition(QSlider.TicksBelow)
-    slider.setTickInterval(SLIDER_SIZE[0] - 11)
-    slider.resize(*SLIDER_SIZE)
-    slider.show()
-    qt_app.processEvents()
-    face = slider.palette().window().color().getRgb()[:3]
-    ours = slider_classes(render(slider), 0, 0, face)
-    theirs = slider_classes(reference_image("win98mouse"), *SLIDER_ORIGIN, (192, 192, 192))
-
-    assert [(row, ours[row], theirs[row]) for row in range(len(ours)) if ours[row] != theirs[row]] == []
+# ---- a slider: the groove spans the whole control and the thumb travels inside it.
 
 
 def test_our_slider_without_ticks_is_as_tall_as_its_thumb(qt_app):
@@ -913,7 +568,7 @@ def test_our_slider_without_ticks_is_as_tall_as_its_thumb(qt_app):
     assert slider.sizeHint().height() == 21
 
 
-# ---- a group box's title, from three originals (win98screensaver.png, win98effects.png, win98mouse.png): the top line
+# ---- a group box's title, as three of Windows 98's property sheets draw it: the top line
 # stops 7 pixels in, the title's ink starts 10 pixels in, and the line runs 4 rows under the top of the capitals.
 
 
@@ -931,13 +586,6 @@ def group_title_metrics(image, frame_left, frame_top, shadow):
         if image.getpixel((x, y))[:3] == (0, 0, 0)
     ]
     return line_end, min(x for x, _ in ink), -min(y for _, y in ink)
-
-
-@pytest.mark.parametrize("name, frame_top", [("win98screensaver", 241), ("win98effects", 65), ("win98mouse", 68)])
-def test_the_originals_group_titles_sit_10_pixels_in_with_the_line_stopping_at_6_and_running_4_rows_under_the_capitals(
-    name, frame_top
-):
-    assert group_title_metrics(reference_image(name), 24, frame_top, (128, 128, 128)) == (6, 10, 4)
 
 
 def test_our_group_titles_sit_where_the_originals_do(qt_app):
@@ -971,14 +619,6 @@ def caption_ink(image, left, top, width=75, height=23):
     return min(xs) - left, max(xs) - left
 
 
-@pytest.mark.parametrize("name", ["win98propertysheet", "win98screensaver", "win98mouse", "win98effects"])
-def test_the_originals_button_captions_are_centred_on_their_ink(name):
-    image = reference_image(name)
-    centres = [sum(caption_ink(image, left, 415)) / 2 for left in (158, 239, 320)]
-
-    assert [abs(centre - 37) <= 0.5 for centre in centres] == [True, True, True]
-
-
 @pytest.mark.parametrize(
     "caption, enabled", [("OK", True), ("Cancel", True), ("&Apply", False), ("Preview", True), ("Browse...", True)]
 )
@@ -992,13 +632,6 @@ def test_our_button_captions_are_centred_on_their_ink(qt_app, caption, enabled):
     assert abs(sum(caption_ink(render(button), 0, 0)) / 2 - 37) <= 0.5
 
 
-def test_the_originals_apply_button_underlines_its_a(qt_app):
-    image = reference_image("win98propertysheet")
-    first_run = runs([image.getpixel((x, 431)) == (128, 128, 128) for x in range(320, 395)])[0]
-
-    assert first_run == (24, 30)
-
-
 def test_our_property_pages_apply_button_is_ampersand_apply(control_panel, qt_app, tmp_path):
     window = control_panel.ControlPanel(settings_path=tmp_path / "setup.conf")
     window.open_applet("Taskbar")
@@ -1006,45 +639,10 @@ def test_our_property_pages_apply_button_is_ampersand_apply(control_panel, qt_ap
     assert window.pages.currentWidget().apply_button.text() == "&Apply"
 
 
-# ---- a spin box: the year box of tests/references/win98datetime01.png, 1:1 (79x21 from x=115, y=79). Windows 98 put a
-# 16x20 up-down control beside a 63x21 sunken edit field, outside its border; each arrow button is 16x10.
+# ---- a spin box (Date/Time Properties' year, 79x21): Windows 98 put a 16x20 up-down control beside a 63x21 sunken
+# edit field, outside its border; each arrow button is 16x10.
 
-SPIN_ORIGIN, SPIN_SIZE, SPIN_DIGITS = (115, 79), (79, 21), (4, 4, 30, 16)  # the digits' box is left out: other glyphs
-
-
-# The tech2u captures are 16-colour GIFs: Windows' 3D light, DFDFDF, is not in that palette and shows as C0C0C0, the
-# face. So against them our light edges count as face; the true-colour captures pin the light itself (below).
-SIXTEEN_COLOUR_LIGHT = (223, 223, 223)
-
-
-def spin_classes(image, left, top, face):
-    names = {(255, 255, 255): "W", (0, 0, 0): "K", (128, 128, 128): "S", face: ".", SIXTEEN_COLOUR_LIGHT: "."}
-    digits_left, digits_top, digits_right, digits_bottom = SPIN_DIGITS
-    return [
-        "".join(
-            "-"
-            if digits_left <= x < digits_right and digits_top <= y < digits_bottom
-            else names.get(image.getpixel((left + x, top + y))[:3], "?")
-            for x in range(SPIN_SIZE[0])
-        )
-        for y in range(SPIN_SIZE[1])
-    ]
-
-
-def test_our_spin_box_is_the_originals_edit_field_and_up_down_control_pixel_for_pixel(qt_app):
-    from PySide6.QtWidgets import QSpinBox
-
-    spin = QSpinBox()
-    spin.setRange(0, 3000)
-    spin.setValue(1999)
-    spin.setFocusPolicy(spin.focusPolicy().NoFocus)
-    spin.resize(*SPIN_SIZE)
-    spin.show()
-    qt_app.processEvents()
-    ours = spin_classes(render(spin), 0, 0, spin.palette().window().color().getRgb()[:3])
-    theirs = spin_classes(reference_image("win98datetime01"), *SPIN_ORIGIN, (192, 192, 192))
-
-    assert [(row, ours[row], theirs[row]) for row in range(SPIN_SIZE[1]) if ours[row] != theirs[row]] == []
+SPIN_SIZE = (79, 21)
 
 
 def test_our_spin_box_is_21_rows_tall_like_the_originals(qt_app):
@@ -1053,70 +651,11 @@ def test_our_spin_box_is_21_rows_tall_like_the_originals(qt_app):
     assert QSpinBox().sizeHint().height() == 21
 
 
-# ---- a closed drop-down, 1:1: unfocused in win98datetime02.png (x=22, y=59), focused in win98datetime04.png (x=21,
-# y=58), both 362x21. The text is left out (other glyphs); the focus rectangle's dots are compared as dark or light.
-
-COMBO_SIZE = (362, 21)
+COMBO_SIZE = (362, 21)  # Date/Time Properties' closed drop-down
 
 
-def combo_classes(image, left, top, face, highlight):
-    def kind(colour):
-        names = {
-            (255, 255, 255): "W",
-            (0, 0, 0): "K",
-            (128, 128, 128): "S",
-            face: ".",
-            highlight: "n",
-            SIXTEEN_COLOUR_LIGHT: ".",
-        }
-        return names.get(colour[:3], "?")
-
-    width, height = COMBO_SIZE
-    return [
-        "".join(
-            "-" if 5 <= x < width - 30 and 4 <= y < 17 else kind(image.getpixel((left + x, top + y)))
-            for x in range(width)
-        )
-        for y in range(height)
-    ]
-
-
-@pytest.mark.parametrize(
-    "focused, reference, origin", [(False, "win98datetime02", (22, 59)), (True, "win98datetime04", (21, 58))]
-)
-def test_our_closed_drop_down_is_the_originals_pixel_for_pixel(control_panel, qt_app, focused, reference, origin):
-    import chicago95ui
-    from PySide6.QtWidgets import QComboBox, QWidget
-
-    holder = QWidget()
-    combo = chicago95ui.classic_combo(QComboBox(holder))
-    combo.addItem("(GMT+10:00) Canberra, Melbourne, Sydney")
-    combo.setGeometry(0, 0, *COMBO_SIZE)
-    holder.resize(COMBO_SIZE[0] + 10, 40)
-    holder.show()
-    if focused:
-        combo.setFocus()
-    else:
-        combo.setFocusPolicy(Qt.NoFocus)
-    qt_app.processEvents()
-    face, highlight = combo.palette().window().color().getRgb()[:3], combo.palette().highlight().color().getRgb()[:3]
-    ours = combo_classes(render(combo), 0, 0, face, highlight)
-    theirs = combo_classes(reference_image(reference), *origin, (192, 192, 192), (0, 0, 128))
-
-    assert [(row, ours[row], theirs[row]) for row in range(COMBO_SIZE[1]) if ours[row] != theirs[row]] == []
-
-
-# ---- the 3D light on sunken fields and raised arrow buttons, from the true-colour captures: Windows 95's and 98's
-# Control Panel list views (tests/references/win95controlpanel.png, win98controlpanel.png) draw their sunken frame's
-# inner bottom and right edges in DFDFDF, not the face.
-
-
-@pytest.mark.parametrize(
-    "name, point",
-    [("win95controlpanel", (200, 411)), ("win95controlpanel", (438, 200)), ("win98controlpanel", (200, 440))],
-)
-def test_the_true_colour_originals_draw_a_sunken_frames_inner_light_edge_in_dfdfdf(name, point):
-    assert all(abs(channel - 223) <= 2 for channel in reference_image(name).getpixel(point))
+# ---- the 3D light on sunken fields and raised arrow buttons: Windows 95's and 98's list views draw their sunken
+# frame's inner bottom and right edges in DFDFDF, not the face.
 
 
 def light_edges(qt_app, widget, inner_bottom, inner_right, button_top_left=None):

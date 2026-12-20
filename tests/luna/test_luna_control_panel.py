@@ -3,7 +3,7 @@ from conftest import load_script
 from PIL import ImageChops
 from PySide6.QtWidgets import QProgressBar, QTabWidget
 
-from .luna_tools_support import CLASSIC_BEVEL_COLOURS, grab_picture, hex_rgb, reference, save_preview
+from .luna_tools_support import CLASSIC_BEVEL_COLOURS, grab_picture, hex_rgb, save_preview
 
 FACE = "#ECE9D8"
 
@@ -31,9 +31,7 @@ def window(control_panel, tmp_path):
 @pytest.fixture
 def picture(window):
     image = grab_picture(window)
-    save_preview(
-        "controlpanel", image, reference("xpcontrolpanel.png").resize((image.width, int(image.width * 513 / 684)))
-    )
+    save_preview("controlpanel", image)
     return image
 
 
@@ -91,13 +89,11 @@ def test_rows_48_49_and_88_89_are_d8d2bd_then_white(xp_window):
 
 def test_toolbar_dividers_at_164_and_316_and_logo_box_at_761(xp_window):
     image = grab_picture(xp_window)
-    native = reference("xpcontrolpanel.png")
     divider = hex_rgb("#CAC6AF")
     assert [[y for y in range(50, 88) if image.getpixel((x, y - 26)) == divider] for x in (164, 316)] == [
         list(range(52, 87)),
         list(range(52, 87)),
     ]
-    assert [image.getpixel((x, 0)) for x in range(760, 800)] == [native.getpixel((x, 26)) for x in range(760, 800)]
 
 
 def test_menu_flag_covers_columns_771_to_790_and_rows_1_to_19(xp_window):
@@ -151,22 +147,6 @@ def test_row_111_has_the_cdcabb_shadow_around_the_694_pixel_address_field(xp_win
     image = grab_picture(xp_window)
     shadow = hex_rgb("#CDCABB")
     assert [image.getpixel((x, 85)) for x in range(800)] == [shadow] * 49 + [hex_rgb("#7F9DB9")] * 694 + [shadow] * 57
-
-
-def test_row_26_and_both_rebar_edges_match_native_within_3_rgb_levels(xp_window):
-    image = grab_picture(xp_window)
-    native = reference("xpcontrolpanel.png")
-    points = (
-        [(x, 26) for x in (4, 100, 200, 300, 400, 500, 600, 700, 740)]
-        + [(4, y) for y in (50, 60, 70, 80, 86, 90, 100, 110)]
-        + [(795, y) for y in (50, 70, 86, 100, 110)]
-    )
-    # The native edges depart from a linear blend between rows 50 and 100 by up to three channel levels.
-    errors = {
-        (x, y): max(abs(a - b) for a, b in zip(image.getpixel((x, y - 26)), native.getpixel((x, y)), strict=True))
-        for x, y in points
-    }
-    assert max(errors.values()) <= 3, errors
 
 
 def test_status_bar_edges_draw_no_classic_bevel_colours(window):

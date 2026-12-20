@@ -1,5 +1,5 @@
-"""The Start orb's glow (aero/LogoGlow.qml). In win7allprograms.png, with the Start menu open, the logo's colours
-bloom out over the orb and past its panes; in win7dragedge.png, at rest, there is none."""
+"""The Start orb's glow (aero/LogoGlow.qml). In Windows 7, with the Start menu open, the logo's colours
+bloom out over the orb and past its panes; at rest there is none."""
 
 from conftest import REPO
 from PIL import Image

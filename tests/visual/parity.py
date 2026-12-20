@@ -38,7 +38,6 @@ from reference import (
     bounding_box,
     qimage_to_pil,
     render_start_menu,
-    rgb555,
     rgb565,
     screenshot,
     sixteen_colours,
@@ -2807,9 +2806,9 @@ def test_start_menu(theme, qt_app, tmp_path, visual_output, monkeypatch, request
             active=metadata.get("start_menu_active"),
             extra_top=MENU_EXTRA_TOP.get(look, ()),
         )
-        if metadata.get("start_menu_rgb555"):
-            assert rgb555(expected).tobytes() == expected.tobytes()
-            actual = rgb555(actual)
+        if metadata.get("start_menu_rgb565"):
+            assert rgb565(expected).tobytes() == expected.tobytes()
+            actual = rgb565(actual)
     exact(expected, actual, directory, scale=1)
 
 

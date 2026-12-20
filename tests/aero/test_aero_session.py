@@ -1,10 +1,8 @@
-"""The Aero superbar in a real nested KWin and Plasma session, over Windows 7's plain desktop, against
-win7screenres.png pixel for pixel."""
+"""The Aero superbar in a real nested KWin and Plasma session, over Windows 7's plain desktop."""
 
 import pytest
 from aero_model import reference_session
 from plasma_session import missing_programs
-from reference import screenshot
 
 pytestmark = pytest.mark.skipif(bool(missing_programs()), reason=f"needs {', '.join(missing_programs())}")
 
@@ -16,42 +14,6 @@ def desktop(desktops):
 
 def bar(image):
     return image.crop((0, image.height - 40, image.width, image.height))
-
-
-WINDOWS_7_BAR = screenshot("win7screenres").crop((0, 728, 1024, 768))
-
-
-def test_empty_superbar_is_windows_7s_with_its_streaks_within_a_level_and_a_half_on_average(desktop):
-    # Both screens are 1024 wide, so DWM's streaks, stretched over the screen, fall on the same columns; a band's
-    # sharp edge can land a pixel or two off (tests/aero/test_aero_taskbar.py).
-    ours, theirs = bar(desktop), WINDOWS_7_BAR
-    columns = [
-        x
-        for x in range(320, 800)
-        if all(
-            sum(abs(a - b) for a, b in zip(theirs.getpixel((x, y)), theirs.getpixel((x, 20)), strict=True)) < 25
-            for y in range(4, 37)
-        )
-    ]
-    differences = [
-        max(abs(a - b) for a, b in zip(ours.getpixel((x, y)), theirs.getpixel((x, y)), strict=True))
-        for x in columns
-        for y in range(40)
-    ]
-
-    assert (sum(differences) / len(differences) <= 1.5, max(differences) <= 8) == (True, True)
-
-
-def test_start_orb_glass_and_the_bar_behind_it_are_windows_7s_within_six_levels_on_average(desktop):
-    # The orb's glass and rim, without its logo (the logo is Setup's choice, not Windows 7's).
-    ours, theirs = bar(desktop).crop((0, 0, 58, 40)), WINDOWS_7_BAR.crop((0, 0, 58, 40))
-    cx, cy = 27, 20
-    ring = [(x, y) for x in range(58) for y in range(40) if 14**2 <= (x + 0.5 - cx) ** 2 + (y + 0.5 - cy) ** 2 <= 20**2]
-    differences = [
-        abs(a - b) for x, y in ring for a, b in zip(ours.getpixel((x, y)), theirs.getpixel((x, y)), strict=True)
-    ]
-
-    assert sum(differences) / len(differences) <= 6
 
 
 def icon_columns(image, task_area=420):
@@ -79,67 +41,12 @@ def icon_rows(image, x):
 
 
 def test_pinned_programs_and_the_task_button_sit_on_windows_7s_62_pixel_pitch(desktop):
-    # win7screenres.png: slots from x 59 every 62 pixels, each button 60 wide; Explorer's 32-pixel icon spans
+    # Windows 7: slots from x 59 every 62 pixels, each button 60 wide; Explorer's 32-pixel icon spans
     # 135..166, centred in its slot, and the focused Control Panel button spans 245..304.
     assert (icon_columns(desktop), icon_rows(desktop, 150)) == (
         [(73, 104), (135, 166), (197, 228), (259, 290)],
         (4, 35),
     )
-
-
-def test_focused_task_button_spans_windows_7s_columns(desktop):
-    ours, theirs = bar(desktop), WINDOWS_7_BAR
-    edges = [ours.getpixel((x, 20)) for x in (244, 245, 304, 305)]
-    windows_7 = [theirs.getpixel((x, 20)) for x in (244, 245, 304, 305)]
-
-    assert max(abs(a - b) for p, q in zip(edges, windows_7, strict=True) for a, b in zip(p, q, strict=True)) <= 6
-
-
-def test_pinned_programs_at_rest_show_only_their_icons_on_windows_7s_bar(desktop):
-    # Between and around the 32-pixel icons (x 59..243, win7screenres.png's pinned slots) there is no separator,
-    # grip or button face: the bar's glass, darkened behind the orb as Windows 7's is. DWM lays screen-anchored
-    # streaks over its glass, whole columns a few levels lighter or darker, which a stretched Plasma panel cannot
-    # draw: the bound is how far Windows 7's own bar strays from its plain row there, plus two.
-    icons = [(73, 104), (135, 166), (197, 228)]
-    outside = [
-        (x, y)
-        for x in range(59, 244)
-        for y in range(40)
-        if not any(left - 4 <= x <= right + 4 for left, right in icons)
-    ]
-    ours, theirs = bar(desktop), WINDOWS_7_BAR
-    differences = [
-        max(abs(a - b) for a, b in zip(ours.getpixel(pixel), theirs.getpixel(pixel), strict=True)) for pixel in outside
-    ]
-
-    streaks = max(
-        abs(a - b)
-        for x in range(110, 244)
-        for y in (12, 20)
-        if not any(left - 4 <= x <= right + 4 for left, right in icons)
-        for a, b in zip(theirs.getpixel((x, y)), theirs.getpixel((600, y)), strict=True)
-    )
-
-    assert max(differences) <= streaks + 2
-
-
-def test_running_task_button_outside_its_icon_is_windows_7s_within_six_levels(desktop):
-    # win7screenres.png's Control Panel button (x 245..304) is running but not focused: its context menu has the focus.
-    ours, theirs = bar(desktop), WINDOWS_7_BAR
-    face = [(x, y) for x in range(245, 305) for y in range(40) if not (255 <= x <= 294 and 0 <= y <= 39)]
-    differences = [
-        max(abs(a - b) for a, b in zip(ours.getpixel(pixel), theirs.getpixel(pixel), strict=True)) for pixel in face
-    ]
-
-    assert sum(differences) / len(differences) <= 6
-
-
-def test_show_desktop_strip_ends_at_the_screens_edge_as_windows_7s(desktop):
-    # win7screenres.png: the strip is the bar's last 15 columns, x 1009..1023, with nothing after it.
-    ours, theirs = bar(desktop), WINDOWS_7_BAR
-    strip = [(ours.getpixel((ours.width - 15 + x, 20)), theirs.getpixel((1009 + x, 20))) for x in range(15)]
-
-    assert max(abs(a - b) for p, q in strip for a, b in zip(p, q, strict=True)) <= 6
 
 
 SUPERBAR = {"settings": [("DECORATION", "aero")], "taskbar_style": "aero", "launchers": 0}
@@ -254,39 +161,12 @@ def test_down_arrow_shows_the_last_two_windows_from_the_first_slot_with_only_the
     )
 
 
-HIDDEN_ICONS = {"hidden_applets": ["org.kde.plasma.notifications"], "tray_icons": 3}  # as win7peek.png's three
+HIDDEN_ICONS = {"hidden_applets": ["org.kde.plasma.notifications"], "tray_icons": 3}  # as Aero Peek's three
 
 
 @pytest.fixture(scope="module")
 def hidden_tray_icons(desktops):
     return desktops("luna", **reference_session(**HIDDEN_ICONS))
-
-
-def test_show_hidden_icons_button_is_win7peeks_before_the_flag_within_six_levels_on_average(hidden_tray_icons):
-    # win7peek.png: the triangle's tip at (850, 747), the 21 by 20 button at x 840 and y 739.
-    box = (840, 739, 861, 759)
-    ours, theirs = hidden_tray_icons.crop(box), screenshot("win7peek").convert("RGB").crop(box)
-    differences = [
-        max(abs(a - b) for a, b in zip(ours.getpixel((x, y)), theirs.getpixel((x, y)), strict=True))
-        for x in range(21)
-        for y in range(20)
-    ]
-
-    assert sum(differences) / len(differences) <= 6
-
-
-def test_bar_before_the_show_hidden_icons_button_darkens_as_win7peeks_within_two_levels_on_average(hidden_tray_icons):
-    # Windows 7's darkening at the notification area starts the button's 21 pixels further left while it shows.
-    box = (770, 731, 838, 766)
-    ours, theirs = hidden_tray_icons.crop(box), screenshot("win7peek").convert("RGB").crop(box)
-    differences = [
-        abs(a - b)
-        for x in range(ours.width)
-        for y in range(ours.height)
-        for a, b in zip(ours.getpixel((x, y)), theirs.getpixel((x, y)), strict=True)
-    ]
-
-    assert sum(differences) / len(differences) <= 2
 
 
 def test_tray_icons_start_at_win7peeks_866_890_and_914(hidden_tray_icons):
@@ -360,14 +240,6 @@ def test_restored_pinned_window_occupies_its_saved_slot(desktops):
         **reference_session(windows_first=True, windows=[("Pinned window", "qt", "minimized", "c95-launcher-1")]),
     )
     assert icon_columns(image) == [(73, 104), (135, 166), (197, 228)]
-    # Only the middle pin has the running-window frame, even when its window precedes Plasma.
-    reference = bar(screenshot("win7screenres").convert("RGB"))
-    taskbar = bar(image)
-    for x in (59, 121, 183):
-        expected_x = 245 if x == 121 else x
-        actual = tuple(taskbar.getpixel((x, 20)))
-        expected = tuple(reference.getpixel((expected_x, 20)))
-        assert max(abs(a - b) for a, b in zip(actual, expected, strict=True)) <= 12
 
 
 def test_tray_tooltip_is_legible_after_hovering_a_glass_task_preview(desktops, tmp_path):

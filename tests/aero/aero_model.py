@@ -8,10 +8,10 @@ REFERENCE_DESKTOP = "#4395D1"
 
 
 def reference_session(**options):
-    """plasma_session's options for the Luna look with the Aero frames and superbar, laid out as win7screenres.png
-    is (three pinned programs and Control Panel running without the focus, there its context menu's, here
-    minimized) over the plain blue desktop of Windows 7's references, so its glass shows what theirs does; with
-    any further options."""
+    """plasma_session's options for the Luna look with the Aero frames and superbar, laid out as Windows 7's Screen
+    Resolution desktop is (three pinned programs and Control Panel running without the focus, there its context
+    menu's, here minimized) over the plain blue desktop of Windows 7's references, so its glass shows what theirs does;
+    with any further options."""
     return {
         "settings": [("DECORATION", "aero"), ("BACKGROUND_MODE", "color"), ("BACKGROUND_COLOR", REFERENCE_DESKTOP)],
         "components": ["background"],
@@ -28,26 +28,6 @@ class AeroWindow(Window):
 
     def __init__(self, width, height, active=True, caption="", left="M", right="IAX", pressed=()):
         super().__init__(AERO_THEME, width, height, active, caption, left, right, pressed)
-
-
-def plain_bar(name):
-    """Windows 7's bar without DWM's streaks: each of its 40 rows' median over the columns no icon, button or tray
-    reaches (x 320..999 where rows 4..36 stay within 25 levels of the middle row), in reference <name>."""
-    import statistics
-
-    from reference import screenshot
-
-    image = screenshot(name)
-
-    def pixel(x, y):
-        return image.getpixel((x, 728 + y))
-
-    empty = [
-        x
-        for x in range(320, 1000)
-        if all(sum(abs(a - b) for a, b in zip(pixel(x, y), pixel(x, 20), strict=True)) < 25 for y in range(4, 37))
-    ]
-    return [tuple(round(statistics.median(pixel(x, y)[c] for x in empty)) for c in range(3)) for y in range(40)]
 
 
 def bar_under_streaks(name, streaks):

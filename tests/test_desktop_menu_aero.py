@@ -1,4 +1,4 @@
-"""Desktop context-menu geometry at 96 DPI, measured in win7screenres.png."""
+"""Desktop context-menu geometry at 96 DPI, measured in a second-hand Windows 7 desktop screenshot."""
 
 import shutil
 from pathlib import Path

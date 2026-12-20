@@ -46,10 +46,7 @@ assert group("Text fields") == group("Drop-down and spin box") == "Inputs"
 assert group("Table view and headers") == "Tables"
 assert group("Tabs (Qt's own tab widget)") == "Tabs"
 
-# A missing original must never call the placeholder renderer or allocate a second column.
-def forbidden(*args):
-    raise AssertionError("placeholder was rendered")
-report.no_reference = forbidden
+# A missing original must never allocate a second column.
 ours = Image.new("RGB", (100, 20), "red")
 report.compose_showcase("Only ours", [("Control", None, ours)], out / "ours.png")
 report.compose_showcase("Pair", [("Control", Image.new("RGB", (100, 20), "blue"), ours)], out / "pair.png")
@@ -263,9 +260,7 @@ print(sheet.width >= 1600 + 4 * report.GAP, sheet.getpixel((2 * report.GAP + 159
     assert result.stdout.strip().splitlines()[-1:] == ["True (255, 0, 0)"], result.stderr[-2000:]
 
 
-def test_aero_showcase_shows_frames_beside_windows_7_every_button_state_the_2x_caption_and_superbar_close_ups(
-    tmp_path,
-):
+def test_aero_showcase_shows_two_frames_every_button_state_the_2x_caption_and_three_close_ups_without_originals():
     program = r"""
 import sys
 from pathlib import Path
@@ -276,16 +271,17 @@ from showcase import aero_panels
 
 app = chicago95ui.make_app("aero-showcase-test")
 panels = aero_panels(app, desktop=None)
-print(len([name for name, original, _ in panels if "frame" in name and original is not None]))
+print(len([name for name, _, _ in panels if name.startswith("Window frame")]))
 print(len([name for name, _, _ in panels if name.startswith("Caption button")]))
 print(any("2x" in name for name, _, _ in panels), all(image.width and image.height for _, _, image in panels))
-print(len([name for name, original, _ in panels if name.startswith("Superbar close-up") and original is not None]))
+print(len([name for name, _, _ in panels if name.startswith("Superbar close-up")]))
+print([name for name, original, _ in panels if original is not None])
 """
     result = subprocess.run(
         [sys.executable, "-c", program], cwd=REPO, capture_output=True, text=True, check=False, timeout=120
     )
 
-    assert result.stdout.split() == ["2", "4", "True", "True", "3"], result.stderr[-2000:]
+    assert result.stdout.split() == ["2", "4", "True", "True", "3", "[]"], result.stderr[-2000:]
 
 
 def test_readme_shows_the_windows_7_showcase_and_the_image_exists():
@@ -298,32 +294,6 @@ def test_readme_shows_the_windows_7_showcase_and_the_image_exists():
         True,
         True,
     )
-
-
-def test_comparison_report_omits_the_luna_taskbar_and_says_so_where_ksvg_is_not_installed():
-    program = r"""
-import sys
-from pathlib import Path
-sys.path[:0] = [str(Path.cwd().parent / "tests"), str(Path.cwd().parent / "tests/luna")]
-import render_report as report
-import luna_render
-
-luna_render.QML_ROOTS = []
-print(report.luna_taskbar_section(None, None, Path(sys.argv[1])))
-"""
-    result = subprocess.run(
-        [sys.executable, "-c", program, str(REPO / "unused")],
-        cwd=REPO,
-        capture_output=True,
-        text=True,
-        check=False,
-        timeout=60,
-    )
-
-    assert (result.returncode, result.stdout.splitlines()) == (
-        0,
-        ["luna: taskbar omitted: KSvg's QML module is not installed", "{}"],
-    ), result.stderr
 
 
 def test_shell_modules_missing_from_the_import_paths_are_named(tmp_path):

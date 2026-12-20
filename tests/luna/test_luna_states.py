@@ -110,8 +110,7 @@ def test_radio_button_state_pixel(style, palette, checked, state, x, y, colour):
 
 @pytest.mark.parametrize(
     ("state", "y", "colour"),
-    # The resting face under its top edge is #CEDBFD at 361,323 of xpdisplayprop-1x.png.
-    [("normal", 3, "#CEDBFD"), ("hover", 2, "#FFC73C"), ("pressed", 3, "#B7C9F3"), ("disabled", 3, "#F5F4EA")],
+    [("hover", 2, "#FFC73C"), ("pressed", 3, "#B7C9F3"), ("disabled", 3, "#F5F4EA")],
 )
 def test_combo_drop_button_state_pixel(style, palette, state, y, colour):
     assert near(luna_states.combo(style, palette, state), 110, y, colour, 4)
@@ -124,8 +123,7 @@ def test_combo_arrow_is_grey_when_disabled_and_slate_when_enabled(style, palette
 
 @pytest.mark.parametrize(
     ("state", "y", "colour"),
-    # The resting face under its top edge is #D0DEFC at 185,88 of xptimedate.png.
-    [("normal", 3, "#D0DEFC"), ("hover", 2, "#FFC73C"), ("pressed", 3, "#B7C9F3"), ("disabled", 3, "#F5F4EA")],
+    [("hover", 2, "#FFC73C"), ("pressed", 3, "#B7C9F3"), ("disabled", 3, "#F5F4EA")],
 )
 def test_spin_up_button_state_pixel(style, palette, state, y, colour):
     assert near(luna_states.spin(style, palette, state), 70, y, colour, 4)

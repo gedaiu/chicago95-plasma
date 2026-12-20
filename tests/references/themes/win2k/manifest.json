@@ -3,7 +3,7 @@
   "radio_rgb565": true,
   "widget_gallery_rgb565": true,
   "start_menu_interaction": {"scale": 1.25, "rgb565": true},
-  "start_menu_rgb555": true,
+  "start_menu_rgb565": true,
   "look": "2000",
   "motion": {"title_strip": "motion/title-strip.json"},
   "desktop_samples": {"screen": [1280, 1024], "scale": 1.25, "launchers": ["user-desktop", "web-browser", "mail-client"], "cursor": [640, 512, 662, 536]},
@@ -44,7 +44,7 @@
     "scale": 1.25,
     "cursor": [[16, 11, 27, 25], [15, 11, 27, 25]]
   },
-  "start_menu_active": 4,
+  "start_menu_active": 2,
   "properties_scale": 1.25,
   "control_panel_icons": {
     "display": [672, 87, 706, 121],

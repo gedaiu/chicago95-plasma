@@ -3,12 +3,9 @@ from conftest import load_script
 from PySide6.QtCore import Qt
 from PySide6.QtTest import QTest
 
-from .luna_tools_support import differing_fraction, grab_picture, hex_rgb, reference, save_preview
+from .luna_tools_support import grab_picture, hex_rgb
 
-BALLOON_BOX = (416, 487, 741, 564)
-BALLOON_SIZE = (325, 77)
 CREAM = "#FFFFE1"
-TEXT_MASKS = [(10, 4, 296, 24), (8, 24, 320, 72)]
 CLASSIC_BEVEL = {(0x80, 0x80, 0x80), (0x40, 0x40, 0x40), (0xDF, 0xDF, 0xDF), (0xC0, 0xC0, 0xC0)}
 TITLE = "Take a tour of Windows XP"
 BODY = "To learn about the exciting new features in XP now, click here. To take the tour later, click All Programs."
@@ -120,27 +117,8 @@ def test_balloon_has_no_content_icon_column_only_the_small_info_icon(popup):
     assert not popup.icon_label.isVisible()
 
 
-CORNER_PIXEL_BUDGET = 0.20
-CORNER_MASK_BOXES = [(8, 0, 320, 24)]
-
-
-def test_balloon_top_left_corner_matches_the_xp_tour_balloon_within_antialiasing(popup_picture):
-    expected = reference("xpdesktop.png").crop(BALLOON_BOX)
-    save_preview("notifyd", popup_picture, expected)
-    assert (
-        differing_fraction(popup_picture.crop((0, 0, 320, 24)), expected.crop((0, 0, 320, 24)), CORNER_MASK_BOXES)
-        < CORNER_PIXEL_BUDGET
-    )
-
-
 def test_balloon_title_is_the_summary_and_the_summary_row_is_gone(popup):
     assert (popup.title_bar.title_label.text(), popup.summary_label.isVisible()) == (TITLE, False)
-
-
-def test_balloon_left_column_below_the_icon_matches_the_reference_border(popup_picture):
-    expected = reference("xpdesktop.png").crop(BALLOON_BOX)
-    rows = range(14, 40)
-    assert [popup_picture.getpixel((0, y)) for y in rows] == [expected.getpixel((0, y)) for y in rows]
 
 
 def test_title_text_starts_where_the_reference_title_does(popup, notifyd):

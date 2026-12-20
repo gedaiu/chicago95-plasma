@@ -10,7 +10,7 @@ from conftest import REPO
 from PIL import Image
 from PySide6.QtCore import QTimer, QUrl
 from PySide6.QtQuick import QQuickItem, QQuickView
-from reference import close, qimage_to_pil, screenshot
+from reference import qimage_to_pil
 from screencast_stubs import write_stubs
 
 sys.path.insert(0, str(REPO / "luna"))
@@ -18,8 +18,6 @@ from palette import PALETTE  # noqa: E402
 
 PANEL_HEIGHT = 30
 BACKGROUND = (255, 0, 255)
-PIXEL_BUDGET = 0.03
-START_PIXEL_BUDGET = 0.02
 OFF_POINTER = 40
 QML_ROOTS = [Path("/usr/lib64/qt6/qml"), Path("/usr/lib/qt6/qml"), Path("/usr/lib/x86_64-linux-gnu/qt6/qml")]
 PACKAGES = ["org.chicago95.start", "org.chicago95.tasks", "org.chicago95.trayframe"]
@@ -161,69 +159,19 @@ def test_start_button_widens_for_a_longer_name_and_keeps_the_letters_inside_the_
     )
 
 
-FLAG_SHADOW_BAND = [(x, 23) for x in range(16, 26)] + [(28, y) for y in range(12, 22)]
-
-
-def mean_green(image, points):
-    return sum(image.getpixel(point)[1] for point in points) / len(points)
-
-
-def test_start_flag_casts_the_originals_dark_green_shadow_below_and_right_within_15(
-    qt_app, qml_root, installed, tmp_path, running
-):
-    image, _width = render_natural_start(qt_app, qml_root, installed, tmp_path, "start")
-
-    assert abs(mean_green(image, FLAG_SHADOW_BAND) - mean_green(running.convert("RGB"), FLAG_SHADOW_BAND)) <= 15
-
-
 def test_start_button_keeps_the_originals_98_pixels_for_start(qt_app, qml_root, installed, tmp_path):
     _image, width = render_natural_start(qt_app, qml_root, installed, tmp_path, "start")
 
     assert width == 98
 
 
-def column(image, x, rows):
-    return [image.getpixel((x, row)) for row in rows]
-
-
-def columns_close(ours, expected):
-    return all(close(a, b) for a, b in zip(ours, expected, strict=True))
-
-
 def brightness(colour):
     return sum(colour)
-
-
-def pixels_outside_masks_not_close(ours, original, masks):
-    count = 0
-    for x in range(ours.width):
-        for y in range(ours.height):
-            if any(left <= x < right and top <= y < bottom for left, top, right, bottom in masks):
-                continue
-            count += not close(ours.getpixel((x, y)), original.getpixel((x, y)))
-    return count
-
-
-@pytest.fixture(scope="module")
-def running():
-    return screenshot("xprunning")
-
-
-@pytest.fixture(scope="module")
-def taskbar():
-    return screenshot("xptaskbar-1x")
 
 
 def test_start_button_is_98_by_30_with_a_transparent_top_right_corner(qt_app, qml_root, installed, tmp_path):
     image = render_start(qt_app, qml_root, installed, tmp_path, text="")
     assert (image.size, image.getpixel((97, 0))) == ((98, 30), panel_colour(0))
-
-
-def test_start_button_centre_column_x_30_equals_the_xptaskbar_pill_within_12(
-    qt_app, qml_root, installed, tmp_path, taskbar
-):
-    image = render_start(qt_app, qml_root, installed, tmp_path, text="")
-    assert columns_close(column(image, 30, range(30)), column(taskbar, 30, range(30)))
 
 
 def test_start_button_pressed_is_darker_than_normal_at_mid_height(qt_app, qml_root, installed, tmp_path):
@@ -232,16 +180,7 @@ def test_start_button_pressed_is_darker_than_normal_at_mid_height(qt_app, qml_ro
     assert brightness(pressed.getpixel((30, 15))) < brightness(normal.getpixel((30, 15)))
 
 
-def test_start_button_body_rows_6_to_24_masked_against_xprunning_stay_in_the_start_pixel_budget(
-    qt_app, qml_root, installed, tmp_path, running
-):
-    image = render_start(qt_app, qml_root, installed, tmp_path, text="")
-    pill = running.crop((0, 0, 98, PANEL_HEIGHT))
-    masks = [(0, 0, 98, 6), (0, 25, 98, 30), (6, 4, 34, 27), (33, 6, 78, 25)]
-    assert pixels_outside_masks_not_close(image, pill, masks) <= START_PIXEL_BUDGET * 98 * PANEL_HEIGHT
-
-
-def test_start_button_letters_and_flag_put_ink_where_the_xp_pill_has_it(qt_app, qml_root, installed, tmp_path, taskbar):
+def test_start_button_letters_and_flag_put_ink_where_the_xp_pill_has_it(qt_app, qml_root, installed, tmp_path):
     with_ink = render_start(qt_app, qml_root, installed, tmp_path, text="Start")
     without = render_start(qt_app, qml_root, installed, tmp_path, text="")
     ink = [(x, y) for x in range(98) for y in range(30) if with_ink.getpixel((x, y)) != without.getpixel((x, y))]

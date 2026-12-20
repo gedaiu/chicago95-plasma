@@ -1,5 +1,5 @@
-"""Display opens as its own window, as Windows 98's Display Properties did (tests/references/win98propertysheet.png,
-the tech2u Display Properties pictures): a fixed property sheet titled "Display Properties" with the title bar's
+"""Display opens as its own window, as Windows 98's Display Properties did (the tech2u
+Display Properties pictures): a fixed property sheet titled "Display Properties" with the title bar's
 ? and close buttons only, the original's tabs, and OK, Cancel and Apply; the Control Panel stays where it was."""
 
 import pytest

@@ -5,12 +5,11 @@ from conftest import REPO, run_bash_with_steps
 from PySide6.QtCore import QObject, Qt, QTimer, QUrl, Signal, Slot
 from PySide6.QtQuick import QQuickView
 from PySide6.QtTest import QTest
-from reference import bounding_box, qimage_to_pil, screenshot
+from reference import bounding_box, qimage_to_pil
 from test_install import dry_run_log
 
-from .luna_profile import horizontal_profile, vertical_profile
 from .luna_qml import HARNESS, garbage_collection_paused, render_qml
-from .test_luna_login import ALL_COLUMNS, FIELD_AREA, TEXT_FREE_COLUMNS, is_frame_colour, is_white, tolerated
+from .test_luna_login import is_white
 
 PREVIEW_DIR = Path(
     "/tmp/claude-1000/-home-gedaiu-workspace-chicago95-plasma/6679116e-4ef6-4478-b441-c6cd1dc95f4a/scratchpad/luna-preview"
@@ -29,11 +28,6 @@ class Authenticator(QObject):
     @Slot(str)
     def respond(self, password):
         self.responses.append(password)
-
-
-@pytest.fixture(scope="module")
-def welcome_reference():
-    return screenshot("xplogin")
 
 
 @pytest.fixture(scope="module")
@@ -68,44 +62,6 @@ def typed_screen(qt_app, keys):
         image = qimage_to_pil(view.grabWindow())
         view.close()
     return authenticator, image
-
-
-def test_screen_bands_match_the_welcome_reference_in_text_free_columns(
-    welcome_reference,
-    ours,
-):
-    rows = range(600)
-    assert all(
-        tolerated(vertical_profile(welcome_reference, [x], rows), vertical_profile(ours, [x], rows))
-        for x in TEXT_FREE_COLUMNS
-    )
-
-
-@pytest.mark.parametrize(
-    "rows", [[78], [79], [504], [505]], ids=["top rule 78", "top rule 79", "bottom 504", "bottom 505"]
-)
-def test_rule_rows_match_the_welcome_reference_within_12(welcome_reference, ours, rows):
-    assert tolerated(
-        horizontal_profile(welcome_reference, ALL_COLUMNS, rows), horizontal_profile(ours, ALL_COLUMNS, rows)
-    )
-
-
-def test_divider_profile_matches_the_welcome_reference_within_12(welcome_reference, ours):
-    rows = range(80, 504)
-    assert tolerated(vertical_profile(welcome_reference, [398], rows), vertical_profile(ours, [398], rows))
-
-
-def test_tile_frame_box_is_within_2_pixels_of_the_reference(welcome_reference, ours):
-    expected, actual = (
-        bounding_box(image, is_frame_colour, (420, 500), (240, 340)) for image in (welcome_reference, ours)
-    )
-    assert all(abs(a - e) <= 2 for a, e in zip(actual, expected, strict=True)), (actual, expected)
-
-
-def test_password_field_box_is_the_reference_white_box(welcome_reference, ours):
-    assert (
-        bounding_box(ours, is_white, *FIELD_AREA) == bounding_box(welcome_reference, is_white, *FIELD_AREA) == FIELD_BOX
-    )
 
 
 def test_typing_a_password_and_enter_hands_it_to_the_authenticator(qt_app):

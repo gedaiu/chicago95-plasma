@@ -43,7 +43,8 @@
     620,
     48
   ],
-  "start_menu_user": "Classic",
+  "start_menu_user": "ref",
+  "start_menu_rgb565": true,
   "properties_scale": 1.25,
   "control_panel_icons": {
     "date-and-time": [292, 183, 328, 220],

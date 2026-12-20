@@ -1,7 +1,5 @@
-"""The Qt controls our style draws (tests/controls_gallery.py renders them) against the originals:
-the 1998 Dialing Properties dialog (win98dialing.png, a palette GIF: exact pixels, its greys 123/189/222
-against our 128/192/223) for the check box and radio button indicators, and rules the originals follow
-for tabs and drop-downs.
+"""The Qt controls our style draws (tests/controls_gallery.py renders them): the rules the originals follow for
+indicators, fields, tabs and drop-downs, and the guests' own captures.
 """
 
 import pytest
@@ -10,9 +8,6 @@ from reference import LOOK_2000_KDEGLOBALS, close, installed_look, screenshot
 
 pytestmark = needs_ui_font
 
-CHECK_BOX_ON, CHECK_BOX_OFF = (36, 247, 49, 260), (36, 312, 49, 325)  # 13x13, in win98dialing.png
-RADIOS = (95, 276, 200, 296)  # the "Tone dial" and "Pulse dial" radios, on then off
-READ_ONLY_FIELD = (152, 66, 427, 89)  # win98newconnection.png: "KWOM" selected, on the window colour
 TOLERANCE = 12
 
 
@@ -40,41 +35,11 @@ def indicator_crops(image, region, face, count):
     return crops
 
 
-def same_pixels(ours, theirs):
-    return ours.size == theirs.size and all(
-        close(ours.getpixel((x, y)), theirs.getpixel((x, y)), TOLERANCE)
-        for x in range(ours.width)
-        for y in range(ours.height)
-    )
-
-
 @pytest.fixture(scope="module")
 def gallery(qt_app):
     import controls_gallery
 
     return controls_gallery
-
-
-def test_check_box_indicators_are_the_originals_13px_boxes_with_its_tick(gallery, qt_app):
-    """Off and on: shadow and black top-left lines, light and white bottom-right, a 9x9 white inside,
-    the tick's seven rows."""
-    image = gallery.render_control(qt_app, gallery.check_boxes)
-    off, on = indicator_crops(image, (0, 0, image.width, image.height), image.getpixel((2, 2)), 2)
-    original = screenshot("win98dialing")
-    assert same_pixels(off, original.crop(CHECK_BOX_OFF)) and same_pixels(on, original.crop(CHECK_BOX_ON)), (
-        off.size,
-        on.size,
-    )
-
-
-def test_radio_button_indicators_are_the_originals_12px_circles(gallery, qt_app):
-    image = gallery.render_control(qt_app, gallery.radio_buttons)
-    off, on = indicator_crops(image, (0, 0, image.width, image.height), image.getpixel((2, 2)), 2)
-    original = screenshot("win98dialing")
-    their_on, their_off = indicator_crops(original, RADIOS, original.getpixel((96, 277)), 2)
-    # The originals' boxes run into their labels' focus dots and letters: compared on the circles' own 11x12.
-    their_on, their_off = (crop.crop((0, 0, on.width, on.height)) for crop in (their_on, their_off))
-    assert same_pixels(off, their_off) and same_pixels(on, their_on), (off.size, on.size)
 
 
 @pytest.mark.parametrize("right_to_left, inside, before, after", [(False, 44, 43, 67), (True, 101, 102, 78)])
@@ -156,57 +121,6 @@ def test_drop_down_field_is_white_inside_its_frame_when_enabled_and_the_window_c
             )
 
 
-def test_read_only_field_shows_its_selected_text_on_the_window_colour(gallery, qt_app):
-    """The 1998 wizard's field: a 2px sunken frame (shadow and black, light and white), the window colour
-    inside instead of white, the selection navy with white letters."""
-    from PySide6.QtWidgets import QLineEdit
-
-    boxes = []
-    gallery_image = gallery.render_control(
-        qt_app,
-        gallery.text_fields,
-        inspect=lambda patch: boxes.extend(
-            (
-                edit.mapTo(patch, edit.rect().topLeft()).x(),
-                edit.mapTo(patch, edit.rect().topLeft()).y(),
-                edit.width(),
-                edit.height(),
-            )
-            for edit in patch.findChildren(QLineEdit)
-            if edit.isReadOnly()
-        ),
-    )
-    ((x, y, width, height),) = boxes
-    face = gallery_image.getpixel((2, 2))
-    theirs = screenshot("win98newconnection").crop(READ_ONLY_FIELD)
-    ours = gallery_image.crop((x, y, x + width, y + height))
-
-    def structure(image):
-        return (
-            image.getpixel((5, 0)),
-            image.getpixel((5, 1)),
-            image.getpixel((image.width - 2, 5)),
-            image.getpixel((image.width - 1, 5)),
-            image.getpixel((5, image.height - 2)),
-            image.getpixel((5, image.height - 1)),
-        )
-
-    assert all(close(a, b, TOLERANCE) for a, b in zip(structure(ours), structure(theirs), strict=False)), (
-        structure(ours),
-        structure(theirs),
-    )
-    inside = {ours.getpixel((px, py)) for px in range(2, ours.width - 2) for py in range(2, ours.height - 2)}
-    assert any(close(colour, face, 8) for colour in inside) and not any(
-        close(colour, (255, 255, 255), 8) and False for colour in inside
-    )
-    assert any(close(colour, (0, 0, 128), 16) for colour in inside) and (255, 255, 255) in inside, (
-        inside
-    )  # the selection and its letters
-    assert not any(close(colour, (255, 255, 255), 8) for colour in {ours.getpixel((px, 3)) for px in range(2, 6)}), (
-        "the field's own background is not white"
-    )
-
-
 def test_open_drop_down_list_marks_its_selected_row_with_a_plain_highlight_and_no_focus_dots(qt_app):
     """The originals' open list: the selected row is one solid highlight block from edge to edge."""
     import chicago95ui
@@ -250,7 +164,7 @@ def test_focused_drop_down_shows_its_value_in_white_on_the_highlight(qt_app):
 
 @pytest.mark.parametrize("make", ["check_boxes", "radio_buttons"])
 def test_disabled_indicator_keeps_its_white_outer_edge_around_a_window_coloured_inside(gallery, qt_app, make):
-    """win98disabledgroup.png: a disabled box is the enabled one's frame, white bottom-right edge
+    """A disabled box is the enabled one's frame, white bottom-right edge
     included, with only its inside turned to the window colour."""
     from PySide6.QtWidgets import QAbstractButton
 
@@ -272,9 +186,6 @@ def test_disabled_indicator_keeps_its_white_outer_edge_around_a_window_coloured_
     ) == ((255, 255, 255), (255, 255, 255), face)
 
 
-DISABLED_DROP_DOWN_BUTTON = (195, 104, 217, 125)  # win98finddate.png: the "Modified" list's right end, frame to frame
-
-
 def drop_down_image(qt_app, enabled):
     import chicago95ui
     from PySide6.QtWidgets import QComboBox
@@ -289,19 +200,6 @@ def drop_down_image(qt_app, enabled):
     image = qimage_to_pil(combo.grab().toImage())
     combo.close()
     return image
-
-
-def in_sixteen_colours(image):
-    """Ours as a 16-colour palette GIF would record it: the 3D light (DFDFDF) has no entry and lands on the face."""
-    return image.point(lambda value: 192 if value == 223 else value)
-
-
-def test_disabled_drop_down_ends_in_the_originals_arrow_button_with_an_engraved_arrow(qt_app):
-    """The Find window's disabled list: 21px tall, its button's 7-5-3-1 arrow grey with a white copy
-    a pixel down and right."""
-    ours = in_sixteen_colours(drop_down_image(qt_app, enabled=False))
-    theirs = screenshot("win98finddate").crop(DISABLED_DROP_DOWN_BUTTON)
-    assert same_pixels(ours.crop((ours.width - theirs.width, 0, ours.width, ours.height)), theirs), ours.size
 
 
 def test_enabled_drop_down_arrow_is_a_black_7_5_3_1_triangle(qt_app):
@@ -384,8 +282,8 @@ def test_disabled_scroll_bar_has_engraved_arrows_a_dithered_trough_and_no_thumb(
 
 
 def test_2000_push_button_edges_are_the_2000_originals_white_face_shadow_and_dark(gallery, qt_app):
-    """w2kshutdown.png's Cancel: white left and top, the face inside them (no lighter line), #808080 then
-    #404040 right and bottom; ours in the 2000 look, column by column."""
+    """Windows 2000 Setup's Back: white at the top, then the face (no lighter line), #808080 then #404040 at the
+    bottom; ours in the 2000 look, row by row."""
     from PySide6.QtWidgets import QPushButton
 
     boxes = {}
@@ -410,10 +308,6 @@ def test_2000_push_button_edges_are_the_2000_originals_white_face_shadow_and_dar
     assert bevel_roles([image.getpixel((x + 5, y + row)) for row in range(height)]) == bevel_roles(
         [wizard.getpixel((5, row)) for row in range(height)]
     )
-    middle = y + height // 2
-    ours = [image.getpixel((x + offset, middle)) for offset in (0, 1, width - 2, width - 1)]
-    theirs = [screenshot("w2kshutdown").getpixel((column, 313)) for column in (359, 360, 432, 433)]
-    assert all(close(mine, original, TOLERANCE) for mine, original in zip(ours, theirs, strict=False)), (ours, theirs)
 
 
 def test_display_properties_radios_match_windows_95_osr2(gallery, qt_app):

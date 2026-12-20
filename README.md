@@ -57,8 +57,7 @@ decoration and glass effect before applying the preset. [Native build instructio
 ![The Windows 7 Aero frames and superbar showcase](docs/compare/showcase-aero.jpg)
 
 The controls of each look (Qt, GTK 3, GTK 4, Plasma and the window
-decoration), beside the originals' where a screenshot shows them, are in
-`docs/compare/showcase-controls-<look>.jpg`.
+decoration) are in `docs/compare/showcase-controls-<look>.jpg`.
 
 ### Looks are presets of components
 
@@ -328,7 +327,7 @@ at the next login (Setup offers to log out). The Run dialog is the 1995 original
 (`tests/test_run_reference.py`), with a twist: as you type, programs, commands on the PATH, folders and files that
 match are listed under the field; Enter runs the first, or the typed line as it is.
 
-Alt+Tab is our KWin switcher layout, measured from a Windows 95 capture (`tests/references/win95alttab.png`): a
+Alt+Tab is our KWin switcher layout, measured from Windows 95: a
 379px grey box with the windows' icons in 48px cells, seven to a row and further rows below, the chosen one in a
 1px navy frame, and its title in bold in a sunken field under them. Taskbar > Taskbar Options' "Window previews"
 (Off, Small, Medium, Large) switches both it and the task buttons' tooltips to live previews of the windows at

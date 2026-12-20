@@ -4,27 +4,6 @@ import numpy as np
 import pytest
 from aero_model import reference_session
 from plasma_session import built_for_kwin, missing_programs
-from reference import screenshot
-
-
-def windows_glass_edge_width():
-    # Where Notepad crosses the Snap outline, sample the same backdrop through and below the frame.
-    image = np.asarray(screenshot("win7dragedge"), dtype=float)
-    xs = np.arange(473, 510)
-    observed = image[575:580, xs, 1].mean(axis=0)
-    background = image[640, :, 1]
-    offsets = np.arange(-32, 33)
-
-    def fit_error(sigma):
-        kernel = np.exp(-0.5 * (offsets / sigma) ** 2)
-        blurred = np.convolve(background, kernel / kernel.sum(), mode="same")[xs]
-        # Allow for glass tint, transmission, and a local slope in the reflection.
-        model = np.column_stack([np.ones(len(xs)), blurred, xs - xs.mean()])
-        coefficients = np.linalg.lstsq(model, observed, rcond=None)[0]
-        return np.mean((model @ coefficients - observed) ** 2)
-
-    sigma = min(np.arange(0.25, 10, 0.1), key=fit_error)
-    return 2.563 * sigma  # distance between the tenth and ninetieth percentiles of a Gaussian
 
 
 @pytest.mark.skipif(bool(missing_programs()), reason=f"needs {', '.join(missing_programs())}")
@@ -122,12 +101,10 @@ def test_moving_glass_blurs_stripes_within_the_wobbling_frame(desktops, tmp_path
     moving.save(tmp_path / "moving-glass.png")
     screen.save(tmp_path / "stationary-glass.png")
     # Above the fourth task slot, the hosted preview frame must transmit the wallpaper once.
-    # In win7peek.png the preview header transmits about 42 percent of a red-channel step.
     desktop = np.asarray(screen, dtype=int)
     bright, dark = 300, 340
     transmission = (desktop[570, bright, 0] - desktop[570, dark, 0]) / (desktop[90, bright, 0] - desktop[90, dark, 0])
     assert 0.37 <= transmission <= 0.47
-    reference_width = windows_glass_edge_width()
     for capture in (screen, moving):
         pixels = np.asarray(capture, dtype=int)
         colours, counts = np.unique(pixels[300], axis=0, return_counts=True)
@@ -148,18 +125,6 @@ def test_moving_glass_blurs_stripes_within_the_wobbling_frame(desktops, tmp_path
         profile = pixels[top - 6, xs, 0]
         contrast = np.percentile(profile, 95) - np.percentile(profile, 5)
         assert 0.38 < contrast / np.ptp(pixels[90, xs, 0]) < 0.60
-        midpoint = (profile.max() + profile.min()) / 2
-        widths = []
-        for edge in np.flatnonzero(np.diff(profile > midpoint)):
-            if edge < 16 or edge + 16 >= len(profile):
-                continue
-            step = profile[edge - 16 : edge + 17]
-            start, end = np.mean(step[:3]), np.mean(step[-3:])
-            progress = np.maximum.accumulate((step - start) / (end - start))
-            low, high = np.interp([0.1, 0.9], progress, np.arange(len(step)))
-            widths.append(high - low)
-        # The edge beneath Notepad in win7dragedge.png spreads across about 8–9 pixels.
-        assert widths and abs(np.median(widths) - reference_width) < 3.8
         outside = left[:, None] - np.arange(20, 120)
         rows = np.arange(230, 365)[:, None]
         assert np.median(np.ptp(pixels[rows, outside, 0], axis=1)) >= 140

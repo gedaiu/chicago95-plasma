@@ -4,29 +4,20 @@ from xml.etree import ElementTree
 
 import pytest
 from conftest import REPO
-from PIL import Image
 from PySide6.QtCore import Qt
 from PySide6.QtGui import QImage, QPainter
 from PySide6.QtSvg import QSvgRenderer
-from reference import close, qimage_to_pil, screenshot
+from reference import close, qimage_to_pil
 
 from . import luna_sprites
-from .luna_model import LunaWindow, build_luna_theme, differing_fraction
+from .luna_model import LunaWindow, build_luna_theme
 
 sys.path.insert(0, str(REPO / "luna"))
 from palette import PALETTE  # noqa: E402
 
 WIDTH, HEIGHT = 300, 200
 TITLE_ROWS = 30
-ICON_COLUMN = 7
-TEXT_FREE_X = (160, 520)
-CORNER_COLUMNS, CORNER_ROWS = 8, 12
-CORNER_BUDGET, BUTTON_BUDGET, CLOSE_BUTTON_BUDGET = 0.16, 0.08, 0.15
-FACE_BUDGET, BLURRED_BUTTON_BUDGET = 0.125, 0.045
-HELP_WINDOW = (66, 53)
-GLYPH_BOX = (4, 4, 17, 17)
 BUTTON_CELL = 24
-BUTTONS = {"minimize": (527, 6), "maximize": (550, 6), "close": (573, 6)}
 
 
 def rgb(hex_colour):
@@ -71,12 +62,6 @@ def white_column_groups(image, y_range):
     return [(group[0], group[-1]) for group in groups]
 
 
-def over_white(image):
-    background = Image.new("RGBA", image.size, (255, 255, 255, 255))
-    background.alpha_composite(image)
-    return background.convert("RGB")
-
-
 @pytest.fixture(scope="module")
 def theme(tmp_path_factory):
     return build_luna_theme(tmp_path_factory.mktemp("luna-theme"))
@@ -90,11 +75,6 @@ def active(theme):
 @pytest.fixture(scope="module")
 def inactive(theme):
     return LunaWindow(WIDTH, HEIGHT, theme=theme, active=False).render_rgba()
-
-
-@pytest.fixture(scope="module")
-def notepad(theme):
-    return LunaWindow(600, 404, theme=theme).render_rgba()
 
 
 def test_top_corners_are_transparent_and_the_top_edge_opaque_from_the_eighth_pixel(active):
@@ -117,26 +97,6 @@ def test_bottom_corners_are_square(active):
 def test_title_column_at_x_150_equals_the_palette_rows_within_12(active):
     title = column(active, 150, range(TITLE_ROWS))
     assert all(close(ours, rgb(expected)) for ours, expected in zip(title, PALETTE["title_active"], strict=True))
-
-
-def moving_average(colours, radius=1):
-    def window(index):
-        part = colours[max(0, index - radius) : index + radius + 1]
-        return tuple(sum(colour[channel] for colour in part) / len(part) for channel in range(3))
-
-    return [window(index) for index in range(len(colours))]
-
-
-def averaged_column(image, xs, rows):
-    return [tuple(sum(image.getpixel((x, row))[channel] for x in xs) / len(xs) for channel in range(3)) for row in rows]
-
-
-def test_title_averaged_over_x_160_to_329_equals_xpdisplayprop_within_12_after_a_3_row_moving_average(theme):
-    window = over_white(LunaWindow(404, 455, theme=theme).render_rgba())
-    rows, xs = range(25), range(160, 330)
-    ours = moving_average(averaged_column(window, xs, rows))
-    reference = moving_average(averaged_column(screenshot("xpdisplayprop-1x"), xs, rows))
-    assert all(close(got, want) for got, want in zip(ours, reference, strict=True))
 
 
 def test_inactive_title_column_at_x_150_equals_the_inactive_palette_rows_within_12(inactive):
@@ -175,100 +135,8 @@ def test_inactive_borders_are_paler_than_active(active, inactive):
     assert saturation(inactive.getpixel((0, 100))[:3]) < saturation(active.getpixel((0, 100))[:3])
 
 
-def test_title_rows_match_xpnotepad_row_averages_within_12(notepad):
-    reference = screenshot("xpnotepad")
-    x_range = range(*TEXT_FREE_X)
-    ours = over_white(notepad)
-
-    def row_average(image, row):
-        pixels = [image.getpixel((x, row)) for x in x_range]
-        return tuple(sum(pixel[channel] for pixel in pixels) / len(pixels) for channel in range(3))
-
-    assert all(close(row_average(ours, row), row_average(reference, row)) for row in range(TITLE_ROWS))
-
-
-def coverage_by_row(alphas):
-    """Rows of per-pixel coverage (0..1) summed along each row."""
-    return [sum(row) for row in alphas]
-
-
-def reference_coverage(reference, columns):
-    return [[0 if reference.getpixel((x, y)) == (255, 255, 255) else 1 for x in columns] for y in range(CORNER_ROWS)]
-
-
-def rendered_coverage(window, columns):
-    return [[window.getpixel((x, y))[3] / 255 for x in columns] for y in range(CORNER_ROWS)]
-
-
-@pytest.mark.parametrize(
-    "columns", [range(CORNER_COLUMNS), range(600 - CORNER_COLUMNS, 600)], ids=["top-left", "top-right"]
-)
-def test_corner_coverage_per_row_is_within_15_percent_of_the_reference_stair(notepad, columns):
-    expected = coverage_by_row(reference_coverage(screenshot("xpnotepad"), columns))
-    ours = coverage_by_row(rendered_coverage(notepad, columns))
-    assert all(abs(got - want) <= 0.15 * CORNER_COLUMNS for got, want in zip(ours, expected, strict=True))
-
-
-@pytest.mark.parametrize(
-    "columns", [range(CORNER_COLUMNS), range(600 - CORNER_COLUMNS, 600)], ids=["top-left", "top-right"]
-)
-def test_corner_total_coverage_is_within_5_percent_of_the_reference_stair(notepad, columns):
-    expected = sum(coverage_by_row(reference_coverage(screenshot("xpnotepad"), columns)))
-    ours = sum(coverage_by_row(rendered_coverage(notepad, columns)))
-    assert abs(ours - expected) <= 0.05 * expected
-
-
-def test_top_left_corner_piece_matches_xpnotepad_apart_from_the_window_icon_within_the_corner_budget(notepad, tmp_path):
-    box = (0, 0, 8, TITLE_ROWS)
-    ours, reference = over_white(notepad).crop(box), screenshot("xpnotepad").crop(box)
-    assert differing_fraction(reference, ours, [(ICON_COLUMN, 9, 8, 25)], tmp_path / "top-left.png") <= CORNER_BUDGET
-
-
-def test_top_right_corner_piece_matches_xpnotepad_apart_from_the_close_button_columns_within_the_corner_budget(
-    notepad, tmp_path
-):
-    box = (594, 0, 600, TITLE_ROWS)
-    ours, reference = over_white(notepad).crop(box), screenshot("xpnotepad").crop(box)
-    assert differing_fraction(reference, ours, [], tmp_path / "top-right.png") <= CORNER_BUDGET
-
-
-def button_crop(image, name):
-    left, top = BUTTONS[name]
-    return image.crop((left, top, left + 21, top + 21))
-
-
-@pytest.mark.parametrize("name", ["minimize", "maximize"])
-def test_blue_caption_button_matches_xpnotepad_raw_within_the_button_budget(notepad, tmp_path, name):
-    ours, reference = button_crop(over_white(notepad), name), button_crop(screenshot("xpnotepad"), name)
-    assert differing_fraction(reference, ours, [], tmp_path / f"{name}.png") <= BUTTON_BUDGET
-
-
-def test_close_button_matches_xpnotepad_raw_within_the_close_button_budget(notepad, tmp_path):
-    ours, reference = button_crop(over_white(notepad), "close"), button_crop(screenshot("xpnotepad"), "close")
-    assert differing_fraction(reference, ours, [], tmp_path / "close.png") <= CLOSE_BUTTON_BUDGET
-
-
-@pytest.mark.parametrize("name", list(BUTTONS))
-def test_caption_button_matches_xpnotepad_blurred_within_the_blurred_budget(notepad, tmp_path, name):
-    ours, reference = button_crop(over_white(notepad), name), button_crop(screenshot("xpnotepad"), name)
-    assert differing_fraction(reference, ours, [], tmp_path / f"{name}-blurred.png", blur=True) <= BLURRED_BUTTON_BUDGET
-
-
-@pytest.mark.parametrize("name", list(BUTTONS))
-def test_caption_button_face_outside_the_glyph_box_matches_xpnotepad_within_the_face_budget(notepad, tmp_path, name):
-    ours, reference = button_crop(over_white(notepad), name), button_crop(screenshot("xpnotepad"), name)
-    assert differing_fraction(reference, ours, [GLYPH_BOX], tmp_path / f"{name}-face.png") <= FACE_BUDGET
-
-
 def white_glyph_box(button):
     return bounding_box(button.convert("RGBA"), lambda pixel: min(pixel[:3]) > 200 and pixel[3] > 0, (2, 19), (2, 19))
-
-
-@pytest.mark.parametrize("name", list(BUTTONS))
-def test_caption_glyph_bounding_box_equals_the_xpnotepad_glyph_within_a_pixel(notepad, name):
-    ours = white_glyph_box(button_crop(over_white(notepad), name))
-    reference = white_glyph_box(button_crop(screenshot("xpnotepad"), name))
-    assert all(abs(got - want) <= 1 for got, want in zip(ours, reference, strict=True))
 
 
 def rendered_button_state(theme, kind, index=0):
@@ -307,43 +175,6 @@ def test_committed_theme_equals_the_generator_output(theme):
     assert {path.name: path.read_text() for path in committed.iterdir()} == {
         path.name: path.read_text() for path in theme.iterdir()
     }
-
-
-def white_glyph_pixels(button):
-    """The near-white pixels of a 21x21 title bar button, inside its 13x13 glyph box."""
-    return {(x, y) for x in range(4, 17) for y in range(4, 17) if min(button.getpixel((x, y))[:3]) > 235}
-
-
-def test_close_glyph_white_pixels_equal_the_xpnotepad_x_pixel_for_pixel(notepad):
-    ours = button_crop(over_white(notepad), "close")
-    reference = button_crop(screenshot("xpnotepad"), "close")
-    assert white_glyph_pixels(ours) == white_glyph_pixels(reference)
-
-
-def test_inactive_left_border_columns_equal_xpfulldesktop_help_window_border(theme):
-    window = over_white(LunaWindow(400, 402, theme=theme, active=False).render_rgba())
-    reference = screenshot("xpfulldesktop")
-    left, top = HELP_WINDOW
-    assert [window.getpixel((x, 100)) for x in range(4)] == [reference.getpixel((left + x, 100)) for x in range(4)]
-
-
-def test_inactive_title_rows_match_xpfulldesktop_help_window_row_averages_within_12(theme):
-    window = over_white(LunaWindow(400, 402, theme=theme, active=False).render_rgba())
-    reference = screenshot("xpfulldesktop")
-    left, top = HELP_WINDOW
-    columns = range(185, 240)
-    ours = averaged_column(window, columns, range(TITLE_ROWS))
-    expected = averaged_column(reference.crop((left, top, left + 400, top + TITLE_ROWS)), columns, range(TITLE_ROWS))
-    assert all(close(got, want) for got, want in zip(ours, expected, strict=True))
-
-
-def test_inactive_top_left_corner_matches_xpfulldesktop_help_window_within_the_corner_budget(theme, tmp_path):
-    window = over_white(LunaWindow(400, 402, theme=theme, active=False).render_rgba())
-    left, top = HELP_WINDOW
-    reference = screenshot("xpfulldesktop").crop((left, top, left + 8, top + TITLE_ROWS))
-    box, desktop_behind_the_corner = (0, 0, 8, TITLE_ROWS), (0, 0, 6, 6)
-    masks = [desktop_behind_the_corner, (ICON_COLUMN, 9, 8, 25)]
-    assert differing_fraction(reference, window.crop(box), masks, tmp_path / "inactive-corner.png") <= CORNER_BUDGET
 
 
 DRAWN_TAGS = {"path", "rect", "use"}

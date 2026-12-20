@@ -433,9 +433,11 @@ def scenes(app, look, scratch):
 
 def luna_start_menu_apps(programs=None):
     """The showcase's programs, or a capture's own names for them: the browser, the mail client, the most used."""
-    from luna_render import sample_apps
-
-    apps = sample_apps()
+    names = ("Firefox", "Thunderbird", *(f"Tool {index}" for index in range(8)))
+    apps = [
+        {"name": name, "icon": name, "categories": ["Utility"], "path": f"/apps/{index}.desktop"}
+        for index, name in enumerate(names)
+    ]
     apps[0].update(icon="internet-web-browser", categories=["WebBrowser"])
     apps[1].update(icon="internet-mail", categories=["Email"])
     for entry, name, icon in zip(
@@ -523,31 +525,13 @@ def controls(app, look, scratch):
     rows.extend(
         ("Shell · Qt Quick · " + name, ref, image) for name, ref, image in taskbars(app, look, scratch / "shell")
     )
-    from reference import screenshot
-    from test_window_reference import WINDOWS
-
     for active in (True, False):
-        counterpart = None
-        if look != "luna":
-            match = next((value for value in WINDOWS.values() if value[0] == look and value[3] == active), None)
-            if match:
-                _, filename, (_, top, right, _), _, _, _ = match
-                try:
-                    counterpart = screenshot(filename).crop((right - 69, top, right + 1, top + 26))
-                except FileNotFoundError:
-                    pass
-        elif active:
-            try:
-                original = screenshot("xpnotepad")
-                counterpart = original.crop((original.width - 80, 0, original.width, 32))
-            except FileNotFoundError:
-                pass
         ours = frame(look, scratch, 340, 80, active)
         caption_buttons = (260 if look == "luna" else 270, 0, 340, 32 if look == "luna" else 26)
         rows.append(
             (
                 f"Windows · Aurorae · {'active' if active else 'inactive'} caption buttons",
-                counterpart,
+                None,
                 ours.crop(tuple(edge * device_scale(app) for edge in caption_buttons)),
             )
         )
@@ -741,19 +725,7 @@ def gtk_controls(look, scratch, audit=False, audit_kinds=(), scale=1):
                 image = Image.open(output / filename).convert("RGBA")
                 background = Image.new("RGBA", image.size, "#ece9d8" if look == "luna" else "#c0c0c0")
                 background.alpha_composite(image)
-                from controls_gallery import original_control
-
-                reference_name = {
-                    "Push buttons": "Push buttons (default, plain, disabled, pressed)",
-                    "Check boxes": "Check boxes",
-                    "Radio buttons": "Radio buttons",
-                    "Text fields": "Text fields",
-                    "Progress bar": "Progress bar",
-                    "Sliders": "Sliders (plain, ticks, disabled, vertical)",
-                    "Tabs": "Tabs (Qt's own tab widget)",
-                }.get(label.split(":")[0])
-                counterpart = original_control(look, reference_name)
-                rows.append((f"{group(label)} · GTK {version} · {label}", counterpart, background.convert("RGB")))
+                rows.append((f"{group(label)} · GTK {version} · {label}", None, background.convert("RGB")))
     return rows
 
 
@@ -795,7 +767,7 @@ CLOSE_UP = 4
 
 
 def aero_part_image(app, scene, size):
-    """A QML scene drawn with the Aero plasmoid parts (orb, glows), as Plasma draws them, on the bar's glass."""
+    """A QML scene drawn with the Aero plasmoid parts (orb, glows), as Plasma draws them."""
     import tempfile
 
     with tempfile.TemporaryDirectory(prefix="c95-aero-part-") as folder:
@@ -805,14 +777,13 @@ def aero_part_image(app, scene, size):
 
 
 def aero_orb_close_up(app, glowing):
-    from reference import screenshot
+    from aero_model import REFERENCE_DESKTOP
 
-    bar = screenshot("win7dragedge").getpixel((600, 748))
     scene = f"""
 import QtQuick
 import "file://{AERO_PARTS}/org.chicago95.start/contents/ui/aero"
 Rectangle {{
-    color: "#{bytes(bar).hex()}"
+    color: "{REFERENCE_DESKTOP}"
     Image {{ source: "file://{AERO_STYLE}/startbutton.svg"; width: 58; height: 40 }}
     LogoGlow {{ source: "file://{DEFAULT_LOGO}"; active: {str(glowing).lower()} }}
     Image {{ x: 17.5; y: 10; width: 20; height: 20; source: "file://{DEFAULT_LOGO}"; smooth: true }}
@@ -824,12 +795,11 @@ Rectangle {{
 def aero_hover_close_up(app):
     import tempfile
 
+    from aero_model import REFERENCE_DESKTOP
     from PySide6.QtCore import QRectF
     from PySide6.QtGui import QColor, QImage, QPainter
     from PySide6.QtSvg import QSvgRenderer
-    from reference import screenshot
 
-    bar = screenshot("win7peek").getpixel((300, 748))
     with tempfile.TemporaryDirectory(prefix="c95-aero-face-") as folder:
         face = Path(folder) / "launcher-hover.png"
         image = QImage(60, 40, QImage.Format_ARGB32)
@@ -843,7 +813,7 @@ import QtQuick
 import org.kde.kirigami as Kirigami
 import "file://{AERO_PARTS}/org.chicago95.tasks/contents/ui/aero"
 Rectangle {{
-    color: "#{bytes(bar).hex()}"
+    color: "{REFERENCE_DESKTOP}"
     Image {{ source: "file://{face}"; anchors.fill: parent }}
     Kirigami.ImageColors {{ id: colours; source: "folder"; Component.onCompleted: update() }}
     HoverGlow {{ anchors.fill: parent; tint: colours.dominant; pointerX: 30 }}
@@ -858,9 +828,8 @@ def enlarged(image):
 
 
 def aero_close_ups(app):
-    """The orb at rest and glowing and a hovered superbar button, beside Windows 7's, four times their size."""
+    """The orb at rest and glowing and a hovered superbar button, four times their size."""
     from PySide6.QtGui import QIcon
-    from reference import screenshot
 
     previous_icons = QIcon.themeName()
     QIcon.setThemeName("Windows-XP")  # the hovered button's folder, as the other scenes show icons
@@ -871,43 +840,30 @@ def aero_close_ups(app):
 
     return [
         (
-            "Superbar close-up: the Start orb at rest, its rim white glass (Windows 7: win7dragedge.png)",
-            enlarged(screenshot("win7dragedge").crop((0, 728, 58, 768))),
+            "Superbar close-up: the Start orb at rest, its rim white glass",
+            None,
             enlarged(aero_orb_close_up(app, glowing=False)),
         ),
         (
-            "Superbar close-up: the orb glowing in its logo's colours (Windows 7: win7allprograms.png, menu open)",
-            enlarged(screenshot("win7allprograms").crop((0, 728, 58, 768))),
+            "Superbar close-up: the orb glowing in its logo's colours, as while the menu is open",
+            None,
             enlarged(aero_orb_close_up(app, glowing=True)),
         ),
-        (
-            "Superbar close-up: a hovered button lit in its icon's colour (Windows 7: win7peek.png)",
-            enlarged(screenshot("win7peek").crop((118, 728, 182, 768))),
-            enlarged(hovered),
-        ),
+        ("Superbar close-up: a hovered button lit in its icon's colour", None, enlarged(hovered)),
     ]
 
 
 def aero_panels(app, desktop=None):
-    """The Windows 7 glass decoration beside Windows 7 (tests/references/win7*.png), its buttons and its 2x caption."""
+    """The Windows 7 glass decoration, its buttons, its 2x caption and the superbar."""
     from aero_model import REFERENCE_DESKTOP, AeroWindow
     from PySide6.QtGui import QColor
-    from reference import screenshot
 
     behind = QColor(REFERENCE_DESKTOP)
     active = AeroWindow(600, 360, caption="").render(background=behind)
     inactive = AeroWindow(791, 540, active=False).render(background=behind)
     panels = [
-        (
-            "Window frame, active (Windows 7: Notepad in win7dragedge.png)",
-            screenshot("win7dragedge").crop((223, 219, 523, 339)),
-            active.crop((300, 0, 600, 120)),
-        ),
-        (
-            "Window frame, inactive (Windows 7: win7screenres.png; its left side is under the desktop menu)",
-            screenshot("win7screenres").crop((152, 100, 943, 640)),
-            inactive,
-        ),
+        ("Window frame, active", None, active.crop((300, 0, 600, 120))),
+        ("Window frame, inactive", None, inactive),
         *(
             (f"Caption button: {button}, its 8 states ({', '.join(AERO_STATES)})", None, aero_button_strip(button))
             for button in ("minimize", "maximize", "restore", "close")
@@ -920,18 +876,7 @@ def aero_panels(app, desktop=None):
     ]
     panels += aero_close_ups(app)
     if desktop is not None:
-        panels.append(
-            (
-                "Taskbar: the superbar (Windows 7: win7screenres.png)",
-                screenshot("win7screenres").crop((0, 728, 1024, 768)),
-                desktop.crop((0, desktop.height - 40, desktop.width, desktop.height)),
-            )
-        )
-        panels.append(
-            (
-                "Real KWin desktop: the Windows 7 superbar laid out as win7screenres.png, its running task minimized",
-                None,
-                desktop,
-            )
-        )
+        superbar = desktop.crop((0, desktop.height - 40, desktop.width, desktop.height))
+        panels.append(("Taskbar: the superbar", None, superbar))
+        panels.append(("Real KWin desktop: the Windows 7 superbar, its running task minimized", None, desktop))
     return panels

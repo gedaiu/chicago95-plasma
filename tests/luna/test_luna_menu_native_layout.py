@@ -1,8 +1,6 @@
-"""The Luna Start menu's 96-DPI layout against the two native captures it shares its programs with.
+"""The Luna Start menu's 96-DPI layout against the installed XP SP3 guest's capture, themes/winxp/start-menu.png.
 
-xpdesktop.png (XP RTM, box (0,93)-(380,570)) and themes/winxp/start-menu.png (XP SP3) agree pixel for pixel on the
-left column, the header and the footer; the RTM capture is used there where the SP3 one underlines its mnemonics.
-The right column is the SP3 capture's: eleven rows at pitch 30 where RTM has ten at pitch 32.
+The capture is the root menu at (0, 93) of the 800x600 desktop, 380x477. Its right column has eleven rows at pitch 30.
 """
 
 import importlib.util
@@ -21,7 +19,6 @@ spec = importlib.util.spec_from_file_location("chicago95lunamenu", REPO / "luna/
 lunamenu = importlib.util.module_from_spec(spec)
 spec.loader.exec_module(lunamenu)
 
-RTM_BOX = (0, 93, 380, 570)
 RTM_PROGRAMS = [
     ("Internet Explorer", ["WebBrowser"]),
     ("Outlook Express", ["Email"]),
@@ -49,11 +46,6 @@ def menus_deleted(qt_app):
         widget.close()
         widget.deleteLater()
     QApplication.sendPostedEvents(None, QEvent.DeferredDelete)
-
-
-@pytest.fixture(scope="module")
-def rtm():
-    return np.asarray(screenshot("xpdesktop").crop(RTM_BOX))
 
 
 @pytest.fixture(scope="module")
@@ -96,21 +88,13 @@ def not_white(pixels):
     return (pixels != 255).any(axis=2)
 
 
-def test_pinned_titles_and_subtitles_equal_the_rtm_capture_pixel_for_pixel(ours, rtm):
-    assert differing(ours, rtm, (46, 66, 190, 154)) == 0
+def test_pinned_titles_and_subtitles_equal_the_rtm_capture_pixel_for_pixel(ours, sp3):
+    assert differing(ours, sp3, (46, 66, 190, 154)) == 0
 
 
-def test_most_used_titles_sit_on_baseline_row_181_plus_40_and_wrap_to_two_lines_like_the_rtm_capture(ours, rtm):
-    assert differing(ours, rtm, (46, 158, 190, 399)) == 0
-
-
-def test_all_programs_title_inks_rows_414_to_424_like_the_rtm_capture(ours, rtm):
-    assert differing(ours, rtm, (46, 404, 120, 434)) == 0
-
-
-def test_all_programs_arrow_spans_columns_129_to_144_as_in_both_captures(ours, rtm, sp3):
+def test_all_programs_arrow_spans_columns_129_to_144_as_in_both_captures(ours, sp3):
     box = (120, 404, 189, 434)
-    assert [ink_columns(image, box, not_white) for image in (ours, rtm, sp3)] == [(129, 144)] * 3
+    assert [ink_columns(image, box, not_white) for image in (ours, sp3)] == [(129, 144)] * 2
 
 
 SP3_RIGHT_ROWS = {
@@ -179,21 +163,12 @@ def test_right_column_is_plain_d3e5fa_from_row_416_to_435_below_run_like_the_sp3
     assert differing(ours, sp3, (192, 416, 372, 436)) == 0
 
 
-def test_footer_titles_are_plain_white_ink_at_the_rtm_captures_pixels(ours, rtm):
-    boxes = (200, 447, 250, 464), (276, 447, 372, 464)
-
-    def white(image):
-        return [(image[top:bottom, left:right] == 255).all(axis=2) for left, top, right, bottom in boxes]
-
-    assert all((mine == native).all() for mine, native in zip(white(ours), white(rtm), strict=True))
-
-
-def test_footer_titles_cast_no_shadow_darker_than_the_footer_gradient(ours, rtm):
-    darkest = [int(image[447:464, 200:372].astype(int).sum(axis=2).min()) for image in (ours, rtm)]
+def test_footer_titles_cast_no_shadow_darker_than_the_footer_gradient(ours, sp3):
+    darkest = [int(image[447:464, 200:372].astype(int).sum(axis=2).min()) for image in (ours, sp3)]
     assert darkest[0] >= darkest[1]
 
 
-def test_footer_icons_start_at_columns_176_and_251_as_in_both_captures(qt_app, rtm, sp3):
+def test_footer_icons_start_at_columns_176_and_251_as_in_both_captures(qt_app, sp3):
     def red_icon(_item):
         pixmap = QPixmap(24, 24)
         pixmap.fill(QColor("#FF0000"))
@@ -201,11 +176,8 @@ def test_footer_icons_start_at_columns_176_and_251_as_in_both_captures(qt_app, r
 
     menu = lunamenu.LunaMenu([], [], lambda _item: None, red_icon, None, None, user_name="Nathan")
     footer = [row.rect.left() for row in menu.rows if row.look is lunamenu.FOOTER_LOOK]
-    native = [
-        [ink_columns(image, box, warm)[0] - 1 for box in ((170, 444, 210, 468), (245, 444, 280, 468))]
-        for image in (rtm, sp3)
-    ]
-    assert [footer, *native] == [[176, 251]] * 3
+    native = [ink_columns(sp3, box, warm)[0] - 1 for box in ((170, 444, 210, 468), (245, 444, 280, 468))]
+    assert [footer, native] == [[176, 251]] * 2
 
 
 def test_left_separator_rows_155_and_400_follow_the_sp3_bitmap_within_2_levels(ours, sp3):
@@ -247,22 +219,12 @@ def test_footer_side_lines_darken_downwards_within_8_levels_of_the_capture(ours,
     assert int(np.abs(ours[437:477, column].astype(int) - sp3[437:477, column].astype(int)).max()) <= 8
 
 
-def bright_box(image):
-    rows, columns = np.nonzero((image[14:50, 62:160] > 240).all(axis=2))
-    return (62 + int(columns.min()), 14 + int(rows.min()), 62 + int(columns.max()), 14 + int(rows.max()))
-
-
-def test_user_name_is_smoothed_in_grey_levels_without_a_red_fringe_on_the_blue_header(ours, rtm):
+def test_user_name_is_smoothed_in_grey_levels_without_a_red_fringe_on_the_blue_header(ours, sp3):
     def redder_than_blue(image):
         name = image[14:50, 62:160].astype(int)
         return int((name[..., 0] > name[..., 2]).sum())
 
-    assert [redder_than_blue(ours), redder_than_blue(rtm)] == [0, 0]
-
-
-def test_user_name_nathan_inks_columns_68_to_122_and_rows_24_to_36_within_a_pixel(ours, rtm):
-    mine, native = bright_box(ours), bright_box(rtm)
-    assert native == (68, 24, 122, 36) and max(abs(a - b) for a, b in zip(mine, native, strict=True)) <= 1
+    assert [redder_than_blue(ours), redder_than_blue(sp3)] == [0, 0]
 
 
 def test_orange_rule_row_64_leaves_at_most_10_pixels_more_than_2_levels_off_the_capture(ours, sp3):

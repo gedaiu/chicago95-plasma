@@ -1,6 +1,6 @@
 """The taskbar menu's Cascade, Tile and Minimize All (kwin-scripts/chicago95windows), against the originals'
-arrangements: in tests/references/win98cascade.png four 486px-wide windows step 22 right and 21 down from (4, 4) on
-a 623x445 work area; win98tilev.png and win98tileh.png split that area into three equal columns and rows."""
+arrangements, measured in second-hand Windows 98 screenshots: four 486px-wide windows step 22 right and 21 down
+from (4, 4) on a 623x445 work area; the tiled ones split that area into three equal columns and rows."""
 
 import pytest
 from conftest import REPO
@@ -12,7 +12,7 @@ WORK_AREA = {
     "y": 4,
     "width": 619,
     "height": 441,
-}  # tests/references/win98cascade.png, right of the 4px desktop edge
+}  # the cascade screenshot, right of the 4px desktop edge
 STUBS = """
 var KWin = { WorkArea: 3 };
 var windows = [];

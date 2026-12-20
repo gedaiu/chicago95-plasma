@@ -1,5 +1,5 @@
 """The taskbar's right-click menu (plasmoids/org.chicago95.tasks), as the Windows 98 original's
-(tests/references/win98taskbarmenu.png): the toolbar, Cascade Windows, Tile Windows Horizontally, Tile Windows
+(a second-hand screenshot): the toolbar, Cascade Windows, Tile Windows Horizontally, Tile Windows
 Vertically, Minimize All Windows with an Undo of the last arrangement, and Properties."""
 
 import re

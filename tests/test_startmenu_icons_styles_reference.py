@@ -1,12 +1,10 @@
-"""The 1998 and 2000 Start menus' icons against the originals' (win98start.png, w2kstartmenu.png).
+"""The 1998 Start menu's icons against the Windows 98 guest's.
 
-Both styles use the SE98 icon set, whose pictures match the originals' (bin/chicago95-startmenu
-ROOT_ICON_SETS). For each item both menus are measured the same way: the icon's left edge, size and
-height against its row's text, and its picture. The 1998 screenshot has Help highlighted, so ours is
-drawn with Help highlighted too; it stops above Shut Down.
+The style uses the SE98 icon set (bin/chicago95-startmenu ROOT_ICON_SETS). For each item both menus are measured
+the same way: the icon's left edge, size and height against its row's text. Ours is drawn with Help highlighted;
+it stops above Shut Down.
 """
 
-import numpy as np
 import pytest
 from conftest import needs_se98_icons
 from reference import render_start_menu, screenshot
@@ -28,29 +26,14 @@ ROWS = {
         32,
         7,
     ),
-    "2000": (
-        {
-            "documents": (141, 141),
-            "settings": (172, 172),
-            "search": (204, 204),
-            "help": (237, 237),
-            "run": (268, 268),
-            "shut_down": (308, 308),
-        },
-        32,
-        None,
-    ),
 }
-ORIGINAL_ROWS = [(style, item) for style in sorted(ROWS) for item in sorted(ROWS[style][0])]
-MEAN_DIFFERENCE = 8  # per channel, out of 255: the screenshots' palettes are tinted
+ORIGINAL_ROWS = [("1998", item) for item in sorted(ROWS["1998"][0])]
 
 
-@pytest.fixture(scope="module", params=sorted(ROWS))
+@pytest.fixture(scope="module", params=["1998"])
 def menus(request, startmenu, qt_app, tmp_path_factory):
     style = STYLES[request.param]
-    reference = (
-        screenshot("win98-se-start") if request.param == "1998" else screenshot(style["screenshot"]).crop(style["menu"])
-    )
+    reference = screenshot("win98-se-start")
     active = ROWS[request.param][2]
     ours = render_start_menu(
         startmenu,
@@ -108,34 +91,3 @@ def test_icon_and_text_sit_where_the_original_puts_them(menus, item):
             assert (actual[key], expected[key]) == (22, 24)
         else:
             assert abs(actual[key] - expected[key]) <= 1, (actual, expected)
-
-
-@needs_se98_icons
-@pytest.mark.parametrize(("menus", "item"), ORIGINAL_ROWS, indirect=["menus"])
-def test_icon_picture_matches_the_original(menus, item):
-    style, reference, ours = menus
-    rows, height, _ = ROWS[style]
-    original_top = rows[item][0]
-    if style == "1998":
-        # SE98 supplies the high-colour artwork, while the local VM runs in 16-colour VGA.
-        published = STYLES["1998"]
-        reference = screenshot(published["screenshot"]).crop(published["menu"])
-        original_top = {"programs": 157, "documents": 229, "settings": 265, "find": 301, "help": 337, "run": 373}[item]
-        original_top += 2  # centre a 32-pixel crop on each 36-pixel row in this capture
-    (left, top, right, bottom), _, _ = row_parts(reference, original_top, height)
-    target = np.asarray(reference.crop((left, top, right + 1, bottom + 1)), dtype=float)
-    (our_left, our_top, _, _), _, _ = row_parts(ours, rows[item][1], height)
-    difference = min(
-        np.abs(
-            target
-            - np.asarray(
-                ours.crop(
-                    (our_left + dx, our_top + dy, our_left + dx + right - left + 1, our_top + dy + bottom - top + 1)
-                ),
-                dtype=float,
-            )
-        ).mean()
-        for dx in (-1, 0, 1)
-        for dy in (-1, 0, 1)
-    )
-    assert difference <= MEAN_DIFFERENCE, f"{item}: mean difference {difference:.1f}"

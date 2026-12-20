@@ -140,16 +140,6 @@ def test_switching_from_96_to_120_dpi_restores_both_navigation_styles(tmp_path):
 
 
 @pytest.mark.parametrize("version", [4, 3])
-def test_address_side_strokes_match_explorer_at_row_15(navigation_styles, version):
-    # The 520px parity crop ends before the address field's right edge.
-    with Image.open(REPO.parent / "tests/references/win7explorer1.png") as capture:
-        native = capture.convert("RGB")
-        sides = [f"#{bytes(native.getpixel((7 + x, 31 + 15))).hex()}" for x in (71, 555)]
-    field = declarations(navigation_styles[version], FIELD[version])
-    assert [field["border-left-color"], field["border-right-color"]] == sides
-
-
-@pytest.mark.parametrize("version", [4, 3])
 def test_band_has_no_shade_below_the_field_where_explorer_keeps_5dabe9_at_column_300(navigation_styles, version):
     assert native_colours([(300, row) for row in range(27, 32)]) == ["#5dabe9"] * 5
     assert "rgba(0, 0, 0" not in declarations(navigation_styles[version], TOOLBAR[version])["background-image"]

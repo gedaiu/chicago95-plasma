@@ -1,27 +1,23 @@
-"""Our System Properties (bin/chicago95-sysprops) against the originals' dialogs, General page, for the
-three looks: win95sysprops.png, win98sysprops.png (a JPEG: colours within 40) and w2ksysprops.png.
+"""Our System Properties (bin/chicago95-sysprops), General page, laid out as the originals' dialogs for the looks.
 
-The three share one layout, measured here with the dialogs aligned on their title bars: a 410px dialog,
-3px frame, 18px title with help and close buttons, a tab strip whose selected tab stands 2px taller and
-wider, a page frame from x 9 to 400, the computer picture at the left, the facts in two columns at the
-right, and 75x23 buttons at the bottom right (OK and Cancel; 2000 adds Apply, and is 13px taller).
-Ours is drawn with the same facts' wording, in the classic greys the 2000 original also uses.
+The looks share one layout: a 410px dialog, 3px frame, 18px title with help and close buttons, a tab strip whose
+selected tab stands 2px taller and wider, a page frame from x 9 to 400, the computer picture at the left, the
+facts in two columns at the right, and 75x23 buttons at the bottom right (OK and Cancel; 2000 adds Apply, and is
+13px taller).
 """
 
 import pytest
 from conftest import needs_ui_font
-from reference import close, qimage_to_pil, screenshot
+from reference import qimage_to_pil
 
 pytestmark = needs_ui_font
 
-# look: reference, its dialog's top-left in the screenshot, size, tab captions and their natural boxes
+# look: the dialog's size, tab captions and their natural boxes
 # (left white column to right black column, each starting after the last; the selected one grows 2px
 # each side, over its neighbour's left edge), the General page's
 # heading column and rows, the icon's box, and the buttons' left edges.
 LOOKS = {
     "1995": dict(
-        reference="win95sysprops",
-        origin=(232, 60),
         size=(410, 448),
         tabs=["General", "Device Manager", "Hardware Profiles", "Performance"],
         tab_boxes=[(11, 59), (60, 150), (151, 245), (246, 317)],
@@ -33,8 +29,6 @@ LOOKS = {
         buttons_top=415,
     ),
     "1998": dict(
-        reference="win98sysprops",
-        origin=(0, 0),
         size=(410, 448),
         tabs=["General", "Device Manager", "Hardware Profiles", "Performance"],
         tab_boxes=[(11, 59), (60, 150), (151, 245), (246, 317)],
@@ -47,8 +41,6 @@ LOOKS = {
     ),
     # 2000's third group is a manufacturer's, with a logo: its text is compared above it.
     "2000": dict(
-        reference="w2ksysprops",
-        origin=(434, 205),
         size=(410, 461),
         tabs=["General", "Hardware", "User Profiles", "Advanced"],
         tab_boxes=[(11, 59), (60, 117), (118, 188), (189, 249)],
@@ -60,7 +52,7 @@ LOOKS = {
         buttons_top=428,
     ),
 }
-# 2001 (XP Classic) has no original of its own: it is compared against 2000's, tab strip aside.
+# 2001 (XP Classic) has no original of its own: it takes 2000's table, tab strip aside.
 LOOKS["2001"] = {
     **LOOKS["2000"],
     "tabs": ["General", "Computer Name", "Hardware", "Advanced", "System Restore", "Automatic Updates", "Remote"],
@@ -69,16 +61,7 @@ STRIP_LOOKS = [look for look in LOOKS if look != "2001"]
 FRAME, TITLE = 3, 18
 SELECTED_TAB_TOP, TAB_TOP, PAGE_TOP = 29, 31, 49  # white rows: the selected tab, the others, the page frame
 PAGE_LEFT, PAGE_RIGHT = 9, 400  # the page frame's white left column, black right column
-VALUE_INDENT, ROW_PITCH = 18, 18
 BUTTON_SIZE = (75, 23)
-TOLERANCE = {
-    "1995": 12,
-    "1998": 70,
-    "2000": 70,
-    "2001": 70,
-}  # 1998: JPEG ringing beside its white lines; 2000: the original's classic greys against the look's #404040 lines
-WATERMARK = {"1998": (355, 440, 410, 448)}  # the site's copyright, printed over the 1998 screenshot's corner
-SLACK = {"1995": 1, "1998": 2, "2000": 1, "2001": 1}  # JPEG noise moves an edge or a glyph's first column
 
 
 def is_dark(colour):
@@ -97,13 +80,6 @@ def runs(values, gap=1):
         else:
             out.append([value, value])
     return [tuple(run) for run in out]
-
-
-def original(look):
-    settings = LOOKS[look]
-    left, top = settings["origin"]
-    width, height = settings["size"]
-    return screenshot(settings["reference"]).crop((left, top, left + width, top + height))
 
 
 @pytest.fixture(scope="module")
@@ -168,15 +144,6 @@ def tab_edges(image):
     return runs(white), runs(dark)
 
 
-def ink_box(image, box):
-    points = [(x, y) for x in range(box[0], box[2]) for y in range(box[1], box[3]) if is_dark(image.getpixel((x, y)))]
-    return (
-        (min(p[0] for p in points), min(p[1] for p in points), max(p[0] for p in points), max(p[1] for p in points))
-        if points
-        else None
-    )
-
-
 def text_rows(image, x_from, y_from, y_to):
     """[(first row, last row, first ink column)] of each line of text right of x_from."""
     rows = runs(
@@ -215,42 +182,8 @@ def button_bottoms(image, y_from):
     return {(left, right, y) for (left, right), y in lowest.items()}
 
 
-def coloured_box(image, region):
-    left, top, right, bottom = region
-    points = [
-        (x, y)
-        for x in range(left, right)
-        for y in range(top, bottom)
-        if max(image.getpixel((x, y))) - min(image.getpixel((x, y))) > 40
-    ]
-    return (
-        (min(p[0] for p in points), min(p[1] for p in points), max(p[0] for p in points), max(p[1] for p in points))
-        if points
-        else None
-    )
-
-
 def within(actual, expected, slack):
     return actual is not None and all(abs(a - e) <= slack for a, e in zip(actual, expected, strict=False))
-
-
-# --- the originals are where the table says (the crops' alignment) -----------------------------------
-
-
-@pytest.mark.parametrize("look", LOOKS)
-def test_the_original_dialog_has_the_tables_frame_tabs_page_and_buttons(look):
-    image, settings = original(look), LOOKS[look]
-    white_columns, white_rows = long_lines(image, is_white)
-    dark_columns, dark_rows = long_lines(image, is_dark)
-    assert (white_columns, dark_columns) == ([1, PAGE_LEFT], [PAGE_RIGHT, image.width - 1])
-    assert PAGE_TOP in white_rows and image.height - 1 in dark_rows
-    bottom = settings["buttons_top"] + BUTTON_SIZE[1] - 1
-    assert button_bottoms(image, bottom - 2) == {
-        (left, left + BUTTON_SIZE[0] - 1, bottom) for left in settings["buttons"].values()
-    }
-
-
-# --- ours -------------------------------------------------------------------------------------------
 
 
 @pytest.mark.parametrize("look", LOOKS)
@@ -258,51 +191,16 @@ def test_dialog_is_410_wide_and_as_tall_as_the_original(ours, look):
     assert ours[look].size == LOOKS[look]["size"]
 
 
-@pytest.mark.parametrize("look", LOOKS)
-def test_frame_title_buttons_match_the_original(ours, look):
-    """The 3px frame all round, and the help and close buttons' faces (16x14, 2px below the title's top,
-    close 2px from the title's right, help 2px left of it)."""
-    mine, theirs = ours[look], original(look)
-    w, h = theirs.size
-    left, top, right, bottom = WATERMARK.get(look, (0, 0, 0, 0))
-    ring = [
-        (x, y)
-        for x in range(w)
-        for y in range(h)
-        if min(x, y, w - 1 - x, h - 1 - y) < FRAME and not (left <= x < right and top <= y < bottom)
-    ]
-    close_left = w - FRAME - 2 - 16
-    buttons = [
-        (x, y)
-        for left in (close_left, close_left - 18)
-        for x in range(left, left + 16)
-        for y in range(FRAME + 2, FRAME + 16)
-    ]
-    # 1998's JPEG smears the title's navy into the buttons' black edges: that look is compared in grey.
-    alike = (
-        (lambda a, b: abs(sum(a) - sum(b)) <= 3 * TOLERANCE[look])
-        if look == "1998"
-        else (lambda a, b: close(a, b, TOLERANCE[look]))
-    )
-    differing = [
-        (point, mine.getpixel(point), theirs.getpixel(point))
-        for point in ring + buttons
-        if not alike(mine.getpixel(point), theirs.getpixel(point))
-    ]
-    assert differing == [], differing[:12]
-
-
 @pytest.mark.parametrize("look", STRIP_LOOKS)
 def test_tab_strip_has_the_originals_tabs_with_the_selected_one_standing_out(ours, look):
     """Each tab: a white left edge and a black right edge (a shadow inside it); the selected first tab 2px
     taller and 2px wider each side, covering its neighbour's left edge; the page frame's white top line
     runs from the selected tab's right edge to the frame's right."""
-    mine, theirs = ours[look], original(look)
+    mine = ours[look]
     boxes = LOOKS[look]["tab_boxes"]
     selected = (boxes[0][0] - 2, boxes[0][1] + 2)
     expected_white = [(1, 1), (selected[0], selected[0])] + [(left, left) for left, _right in boxes[2:]]
     expected_dark = [(right, right) for _left, right in [selected] + boxes[1:]] + [(mine.width - 1, mine.width - 1)]
-    assert tab_edges(theirs) == (expected_white, expected_dark)
 
     # Ours within 2px: our font's captions are a pixel or two narrower or wider than the originals'.
     def near(ours_runs, expected_runs):
@@ -324,88 +222,14 @@ def test_tab_strip_has_the_originals_tabs_with_the_selected_one_standing_out(our
     assert near(top_line(mine, PAGE_TOP), [(selected[1] + 1, PAGE_RIGHT - 1)])
 
 
-@pytest.mark.parametrize("look", STRIP_LOOKS)
-def test_tab_captions_are_the_originals_words_where_the_original_puts_them(ours, look):
-    """The caption's ink inside each tab, within a column or two (the selected one's rises with its tab;
-    its focus rectangle is left out)."""
-    mine, theirs = ours[look], original(look)
-    for index, (left, right) in enumerate(LOOKS[look]["tab_boxes"]):
-        inset = (
-            (4, SELECTED_TAB_TOP + 4) if index == 0 else (2, TAB_TOP + 2)
-        )  # inside the selected tab's focus rectangle
-        box = (left + inset[0], inset[1], right - inset[0] + 1, PAGE_TOP - 3)
-        mine_box, theirs_box = ink_box(mine, box), ink_box(theirs, box)
-        # Left and rows within a column or two; the right edge within 4: our font runs a little narrower.
-        assert (
-            within(mine_box[:2] + mine_box[3:], theirs_box[:2] + theirs_box[3:], SLACK[look] + 1)
-            and abs(mine_box[2] - theirs_box[2]) <= 4
-        ), (LOOKS[look]["tabs"][index], mine_box, theirs_box)
-
-
 @pytest.mark.parametrize("look", LOOKS)
 def test_page_frame_runs_from_the_tabs_to_above_the_buttons(ours, look):
-    mine, theirs = ours[look], original(look)
-    white_columns, white_rows = long_lines(mine, is_white)
+    white_columns, white_rows = long_lines(ours[look], is_white)
     assert (white_columns, PAGE_TOP in white_rows, set(white_rows) <= {1, TAB_TOP, PAGE_TOP}) == (
         [1, PAGE_LEFT],
         True,
         True,
     ), white_rows
-
-    def below_title(lines):
-        return (
-            lines[0],
-            [row for row in lines[1] if row > FRAME + TITLE],
-        )  # the originals' title gradients are not dark all along
-
-    assert below_title(long_lines(mine, is_dark)) == below_title(long_lines(theirs, is_dark))
-
-
-@pytest.mark.parametrize("look", LOOKS)
-def test_general_page_text_sits_in_the_originals_columns_and_rows(ours, look):
-    """Each heading on the original's row, flush with its column; each value a row (18px) under the last,
-    indented 18px; lines are compared by their first row and first ink column."""
-    mine, theirs = ours[look], original(look)
-    settings = LOOKS[look]
-    x_from = settings["text_from"]
-    our_lines, their_lines = (
-        text_rows(mine, x_from, PAGE_TOP + 2, settings["text_rows_to"]),
-        text_rows(theirs, x_from, PAGE_TOP + 2, settings["text_rows_to"]),
-    )
-    theirs_at = {top: x for top, _bottom, x in their_lines}
-    assert all(abs(theirs_at.get(row, -99) - x) <= SLACK[look] for x, row in settings["headings"]), (
-        settings["headings"],
-        their_lines,
-    )
-    ours_at = {top: x for top, _bottom, x in our_lines}
-    for top, _bottom, x in their_lines:
-        matches = [candidate for candidate in ours_at if abs(candidate - top) <= SLACK[look]]
-        assert matches and abs(ours_at[matches[0]] - x) <= SLACK[look] + 1, (top, x, sorted(ours_at.items()))
-
-
-def picture_box(image, region, face):
-    left, top, right, bottom = region
-    points = [
-        (x, y)
-        for x in range(left, right)
-        for y in range(top, bottom)
-        if max(abs(a - b) for a, b in zip(image.getpixel((x, y)), face, strict=False)) > 24
-    ]
-    return (
-        (min(p[0] for p in points), min(p[1] for p in points), max(p[0] for p in points), max(p[1] for p in points))
-        if points
-        else None
-    )
-
-
-@pytest.mark.parametrize("look", LOOKS)
-def test_computer_picture_is_centred_on_the_originals(ours, look):
-    """The picture (anything but the page's face) is centred where the original's is, within 4px, and at
-    least 90px wide; its art, and so its exact size, is the icon set's."""
-    region = (20, PAGE_TOP + 4, 190, 220)
-    boxes = [picture_box(image, region, image.getpixel((30, PAGE_TOP + 6))) for image in (ours[look], original(look))]
-    centres = [((box[0] + box[2]) / 2, (box[1] + box[3]) / 2) for box in boxes]
-    assert within(centres[0], centres[1], 4) and boxes[0][2] - boxes[0][0] >= 90, boxes
 
 
 @pytest.mark.parametrize("look", LOOKS)

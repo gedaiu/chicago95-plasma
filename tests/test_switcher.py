@@ -1,7 +1,7 @@
-"""Alt+Tab (kwin-tabbox/chicago95) against the 1995 original (tests/references/win95alttab.png, a smoothed 4.625x
+"""Alt+Tab (kwin-tabbox/chicago95) against the 1995 original (a second-hand, smoothed 4.625x
 capture, so its rules and positions are measured, not its pixels): a 379px box with a raised 2px frame, 48px cells
 seven to a row with 32px icons, a single row centred, the chosen window in a 1px navy frame, and a 27px sunken field
-16px in from the sides with the title in bold. Further rows wrap as the classic box did (win8classicalttab.png).
+16px in from the sides with the title in bold. Further rows wrap as the classic box did.
 With a preview size chosen in the Control Panel the cells hold window previews instead. The box is rendered offscreen
 with stubs for KWin's thumbnail and Kirigami's icon (plain coloured squares)."""
 

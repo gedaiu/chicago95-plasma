@@ -1,14 +1,14 @@
-"""Clippy against Office's own balloon (tests/references/clippy-letter.png, "It looks like you're writing a letter").
+"""Clippy's balloon, as Office drew "It looks like you're writing a letter" (sizes from a second-hand capture).
 
-The original is exact pixels: K black, F the balloon's #FFFFCC, a space for transparent. Its balloon is drawn
-without smoothing, with 8 pixel stepped corners and a 15 row tail on the left that drops onto Clippy, whose
-frame sits 7 pixels in from the balloon's left and 6 rows under its bottom edge.
+The balloon is drawn without smoothing: K black, F the balloon's #FFFFCC, a space for transparent. It has 8 pixel
+stepped corners and a 15 row tail on the left that drops onto Clippy, whose frame sits 7 pixels in from the
+balloon's left and 6 rows under its bottom edge.
 """
 
 import io
 
 import pytest
-from conftest import REPO, load_script, needs_ui_font
+from conftest import REPO, load_script
 from PIL import Image
 from PySide6.QtCore import QBuffer, QIODevice, QPoint, QSize
 from PySide6.QtGui import QPixmap
@@ -37,11 +37,6 @@ def marks(image, left, top, width, height):
 
 
 @pytest.fixture(scope="session")
-def original():
-    return Image.open(REPO.parent / "tests/references/clippy-letter.png").convert("RGBA")
-
-
-@pytest.fixture(scope="session")
 def clippy():
     return load_script("chicago95-clippy")
 
@@ -64,14 +59,6 @@ def test_our_balloon_is_as_wide_as_the_original(balloon):
     assert balloon.width() == ORIGINAL_WIDTH
 
 
-def test_our_balloon_corners_match_the_originals_pixel_for_pixel(original, balloon, clippy):
-    ours, height = rgba(balloon), body_height(balloon, clippy)
-    corners = [(0, 0), (ORIGINAL_WIDTH - 8, 0), (0, -8), (ORIGINAL_WIDTH - 8, -8)]
-    assert [marks(ours, x, y if y >= 0 else height + y, 8, 8) for x, y in corners] == [
-        marks(original, x, y if y >= 0 else ORIGINAL_BODY_HEIGHT + y, 8, 8) for x, y in corners
-    ]
-
-
 def test_our_balloon_edges_are_one_black_pixel_round_a_yellow_body(balloon, clippy):
     ours, height = rgba(balloon), body_height(balloon, clippy)
     edges = {
@@ -86,28 +73,6 @@ def test_our_balloon_edges_are_one_black_pixel_round_a_yellow_body(balloon, clip
     }
 
 
-def test_our_balloon_tail_matches_the_originals_pixel_for_pixel(original, balloon, clippy):
-    ours, height = rgba(balloon), body_height(balloon, clippy)
-    assert marks(ours, 30, height - 1, 20, 16) == marks(original, 30, ORIGINAL_BODY_HEIGHT - 1, 20, 16)
-
-
-@needs_ui_font
-def test_our_balloon_text_ink_starts_where_the_originals_does(original, balloon):
-    def first_ink(image):
-        def inside_corners(x, y):
-            return y < 8 and (x < 8 or x >= ORIGINAL_WIDTH - 8)
-
-        ink = [
-            (x, y)
-            for y in range(1, 30)
-            for x in range(1, ORIGINAL_WIDTH - 1)
-            if mark(image.getpixel((x, y))) == "K" and not inside_corners(x, y)
-        ]
-        return (min(x for x, _ in ink), min(y for _, y in ink))
-
-    assert first_ink(rgba(balloon)) == first_ink(original)
-
-
 def test_balloon_opens_with_clippy_7_pixels_in_and_6_rows_under_its_body(balloon, clippy):
     balloon.show_tip(LETTER_TEXT, QPoint(500, 400))
     bottom_row = balloon.y() + body_height(balloon, clippy) - 1
@@ -115,25 +80,6 @@ def test_balloon_opens_with_clippy_7_pixels_in_and_6_rows_under_its_body(balloon
         ORIGINAL_ASSISTANT_AT[0],
         ORIGINAL_ASSISTANT_AT[1] - (ORIGINAL_BODY_HEIGHT - 1),
     )
-
-
-def test_clippy_draws_the_originals_idle_frame_pixel_for_pixel(original, clippy, qt_app):
-    animations = clippy.parse_agent_js((REPO / "data/clippy/agent.js").read_text())
-    sprites = clippy.SpriteSheet(QPixmap(str(REPO / "data/clippy/map.png")), QSize(124, 93))
-    window = clippy.ClippyWindow(animations, sprites, clippy.SoundPlayer({}, True), qt_app.font())
-    window.current_frame = animations["Idle1_1"].frames[1]
-    ours = rgba(window)
-    left, top = ORIGINAL_ASSISTANT_AT
-    differing = [
-        (x, y)
-        for y in range(min(93, original.height - top))
-        for x in range(min(124, original.width - left))
-        if ours.getpixel((x, y))[3] >= 128
-        and ours.getpixel((x, y))[:3] != original.getpixel((left + x, top + y))[:3]
-        or ours.getpixel((x, y))[3] < 128
-        and mark(original.getpixel((left + x, top + y))) == "?"
-    ]
-    assert differing == []
 
 
 def test_right_click_menu_offers_hide_options_choose_assistant_and_animate_like_office(clippy, qt_app):

@@ -81,11 +81,6 @@ The native session uses the test account; account switching is simulated separat
 If these checks pass but installed startup still fails, reproduce it in a disposable
 VM with a real boot and SDDM login before changing transition timings.
 
-`tests/test_startmenu_reference.py` renders the Start menu at 1x and compares it with a
-screenshot of the 1995 original:
-size, bevel, separator, highlight, arrows and text positions must match; outside the icons and
-the letter shapes, not a pixel may differ. The screenshots are in `tests/references` (sources in `SOURCES.md` there).
-
 `tests/test_plasma_taskbar_reference.py`, `tests/test_plasma_window_reference.py` and `tests/test_plasma_desktop_reference.py` run the real
 desktop: Setup installs into a throwaway home, then KWin and plasmashell run headless at 640x480 (800x600 for 2001 and Luna) with
 each original's windows (Qt, GTK 3, GTK 4 and X11), Quick Launch entries and tray icons, and the
@@ -97,7 +92,7 @@ Plasma style and taskbar QML, the widget style, the Start menu, the Turn Off dia
 Plymouth screens, and `test_flat_looks_unchanged.py`, which pins the flat looks' files byte for byte.
 
 `python3 tests/render_report.py docs/compare [LOOK ...]` writes two images per look
-(1995, 1998, 2000, 2001, luna):
+(1995, 1998, 2000, 2001, luna) and `showcase-aero.jpg` for Windows 7. Every panel is our own render:
 
 - `showcase-<look>.jpg`: boot, login, a populated desktop preview, and seven taskbar variants, including overflow and chevron states.
 - `showcase-controls-<look>.jpg`: controls grouped by type and labelled by toolkit and state.
@@ -108,8 +103,7 @@ Plymouth screens, and `test_flat_looks_unchanged.py`, which pins the flat looks'
   labels, window decorations and taskbars. Every look uses the same Qt catalogue in
   `controls_gallery.py`; GTK3 and GTK4 use `tests/gtk_showcase.py` in separate processes.
 
-Scenes and controls render independently of reference screenshots. Missing reference files are
-omitted. GTK rendering needs PyGObject, the corresponding GTK runtimes, KWin and D-Bus;
+Scenes and controls read no reference screenshot. GTK rendering needs PyGObject, the corresponding GTK runtimes, KWin and D-Bus;
 it runs in a disposable home and compositor session. Missing optional runtimes/assets are
 reported on stdout, while rendering failures stop generation. Classic boot previews need the
 upstream Chicago95 Plymouth assets (`CHICAGO95_SRC`, default `~/src/Chicago95`).
@@ -172,10 +166,6 @@ Visual consistency checks:
   distinction; restoring functional GTK4 steppers requires application/toolkit changes.
 - `tests/test_showcase.py` checks asset loading and taskbar geometry, including the
   narrower tray without a chevron and the 2001 login banner and boot logo.
-
-Add `--details` to also generate `report-<look>-<part>.png` and `.txt` historical pixel
-comparisons. Those diagnostic reports still require their reference screenshots and use the
-original test scenes, masks and pixel differences.
 
 ## Folder-driven pixel parity
 

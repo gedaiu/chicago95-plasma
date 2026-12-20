@@ -76,11 +76,11 @@ CONTENT = {
         launchers=0,
         tray=0,
     ),
-    "luna": dict(  # xprunning.png: three task buttons, the last (Windows XP Tour) active
+    "luna": dict(  # three task buttons, the last (Windows XP Tour) active
         windows=[
             ("Control Panel", "gtk4", "minimized"),
             ("My Computer", "x11", "minimized"),
-            ("Windows XP Tour", "qt", (100, 50, 699, 453)),  # xpnotepad.png's size
+            ("Windows XP Tour", "qt", (100, 50, 699, 453)),
         ],
         active="Windows XP Tour",
         launchers=0,

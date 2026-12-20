@@ -1,7 +1,6 @@
 """Every control our theme draws, rendered one by one at 1x in a look's colours, for the controls
 showcase (tests/render_report.py). Each is a Qt widget as the tools make it (chicago95ui's style and
-palette), on a patch of the window colour; next to it the report shows the same control cropped from an
-original screenshot where one shows it (ORIGINALS), and omits the reference where none exists.
+palette), on a patch of the window colour.
 """
 
 from PySide6.QtCore import Qt
@@ -407,44 +406,6 @@ CONTROLS = [
     ("Labels", labels),
 ]
 
-# look: {control: (screenshot, box)} where an original screenshot shows the control.
-ORIGINALS = {
-    "1995": {
-        "Push buttons (default, plain, disabled, pressed)": (
-            "win95sysprops",
-            (232 + 239, 60 + 409, 232 + 407, 60 + 444),
-        ),
-        "Radio buttons": ("win95shutdownsm", (90, 84, 246, 136)),
-        "Scroll bar, horizontal": ("win95desktop3", (216, 404, 637, 420)),
-        "Status bar": ("win95desktop3", (216, 423, 637, 441)),
-    },
-    "1998": {
-        "Push buttons (default, plain, disabled, pressed)": ("win98dialing", (138, 430, 384, 462)),
-        "Check boxes": ("win98dialing", (30, 243, 200, 264)),
-        "Radio buttons": ("win98dialing", (92, 274, 250, 296)),
-        "Text fields": ("win98newconnection", (148, 62, 431, 93)),
-        "Drop-down lists": ("win98dialing", (32, 71, 166, 100)),
-        "Group box": ("win98dialing", (20, 148, 374, 374)),
-        "Sliders (plain, ticks, disabled, vertical)": ("win98mouse", (28, 282, 250, 312)),
-        "Disabled drop-down and spin box": ("win98finddate", (110, 100, 225, 182)),
-        "Tabs (Qt's own tab widget)": ("win98dialing", (4, 26, 200, 60)),
-        "Explorer toolbar buttons (plain, under the pointer, held, disabled)": ("ie4", (10, 49, 320, 91)),
-        "Scroll bar, horizontal": ("win98notepad", (7, 342, 392, 360)),
-        "Scroll bar, vertical": ("win98notepad", (389, 47, 406, 188)),  # down to the alert that covers the rest
-    },
-    "luna": {
-        "Push buttons (default, plain, disabled, pressed)": ("xpdisplayprop-1x", (150, 415, 404, 452)),
-    },
-    "2000": {
-        "Push buttons (default, plain, disabled, pressed)": ("w2kshutdown", (272, 297, 520, 330)),
-        "Check boxes": ("w2klogon", (194, 258, 330, 279)),
-        "Text fields": ("w2klogon", (196, 202, 443, 226)),
-        "Drop-down lists": ("w2kshutdown", (178, 200, 442, 225)),
-        "Progress bar": ("w2kboot", (190, 425, 460, 455)),
-    },
-}
-HALF_SIZE = {"win95shutdownsm", "win98shutsm"}  # thumbnails: shown doubled
-
 
 def render_control(app, make, inspect=None):
     """The control on a patch of the window colour, at 1x; inspect(patch) sees it laid out, before the grab."""
@@ -472,26 +433,6 @@ def render_control(app, make, inspect=None):
     return image
 
 
-def original_control(look, name):
-    """Only an explicitly mapped crop; absence never prevents native rendering."""
-    from PIL import Image
-    from reference import screenshot
-
-    counterpart = ORIGINALS.get(look, {}).get(name)
-    if counterpart is None:
-        return None
-    reference, box = counterpart
-    try:
-        image = screenshot(reference).crop(box)
-    except FileNotFoundError:
-        return None
-    if reference in HALF_SIZE:
-        image = image.resize((image.width * 2, image.height * 2), Image.NEAREST)
-    return image
-
-
 def controls(app, look):
-    """Every control in the same order for each look; only mapped, available reference crops."""
-    return [
-        (name, original_control(look, name), render_control(app, make)) for name, make in [*CONTROLS, *extra_controls()]
-    ]
+    """(name, no reference, our render) of every control, in the same order for each look."""
+    return [(name, None, render_control(app, make)) for name, make in [*CONTROLS, *extra_controls()]]

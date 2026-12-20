@@ -23,12 +23,9 @@ spec = importlib.util.spec_from_file_location("make_luna_plasmastyle", GENERATOR
 generator = importlib.util.module_from_spec(spec)
 spec.loader.exec_module(generator)
 
-TASK_ROWS = range(3, 28)
-PILL_BUDGET, BLURRED_PILL_BUDGET, START_BUDGET, BUTTON_BUDGET, BLURRED_BUTTON_BUDGET = 0.015, 0.01, 0.05, 0.16, 0.09
-ICON_AND_LABEL = [(4, 5, 129, 24)]
+BUTTON_BUDGET, BLURRED_BUTTON_BUDGET = 0.16, 0.09
 BUTTON_TEXT = [(20, 5, 56, 18)]
-START_FLAG_AND_TEXT = [(6, 4, 78, 26)]
-NORMAL_TEXT_FREE_X, PRESSED_TEXT_FREE_X = 250, 560
+CANCEL_IN_RUN = (177, 143, 252, 166)
 
 
 def rgb(hex_colour):
@@ -73,10 +70,6 @@ def column(image, x, rows):
     return [pixel(image, x, row) for row in rows]
 
 
-def reference_column(image, x, rows):
-    return [image.getpixel((x, row)) for row in rows]
-
-
 def columns_close(ours, expected):
     return all(close(a, b) for a, b in zip(ours, expected, strict=True))
 
@@ -90,16 +83,6 @@ def theme(tmp_path_factory):
     out = tmp_path_factory.mktemp("luna-plasma-style") / "theme"
     generator.write_theme(out, FLAT)
     return out
-
-
-@pytest.fixture(scope="module")
-def running():
-    return screenshot("xprunning")
-
-
-@pytest.fixture(scope="module")
-def taskbar():
-    return screenshot("xptaskbar-1x")
 
 
 def test_committed_theme_equals_the_generator_output(theme):
@@ -121,26 +104,6 @@ def element_image(theme, svg_name, element, width, height):
     QSvgRenderer(str(theme / svg_name)).render(painter, element, QRectF(0, 0, width, height))
     painter.end()
     return image
-
-
-def differing_from(ours, original):
-    points = [(x, y) for x in range(original.width) for y in range(original.height)]
-    return sum(not close(ours.getpixel(point), original.getpixel(point), 16) for point in points) / len(points)
-
-
-STEPPER_BUDGET, THUMB_BUDGET = 0.25, 0.12
-
-
-def test_scrollbar_up_button_matches_the_xpappearance_list_scrollbar_within_the_stepper_budget(theme):
-    ours = qimage_to_pil(element_image(theme, "widgets/scrollbar.svg", "arrow-up", 17, 17))
-    original = screenshot("xpappearance").crop((277, 265, 294, 282))
-    assert differing_from(ours, original) < STEPPER_BUDGET
-
-
-def test_scrollbar_thumb_matches_the_xpappearance_list_scrollbar_within_the_thumb_budget(theme):
-    ours = qimage_to_pil(rendered(theme, "widgets/scrollbar.svg", "slider-", 17, 15))
-    original = screenshot("xpappearance").crop((277, 282, 294, 297))
-    assert differing_from(ours, original) < THUMB_BUDGET
 
 
 def test_scrollbar_track_is_f9f9f7_between_eeede5_lines(theme):
@@ -250,11 +213,6 @@ def test_panel_column_x_400_of_an_800_by_30_panel_equals_the_palette_taskbar(the
     assert columns_close(column(panel, 400, range(30)), [rgb(colour) for colour in PALETTE["taskbar"]])
 
 
-def test_panel_column_equals_xptaskbar_column_x_1500(theme, taskbar):
-    panel = rendered(theme, "widgets/panel-background.svg", "", 800, 30)
-    assert columns_close(column(panel, 400, range(30)), reference_column(taskbar, 1500, range(30)))
-
-
 def test_panel_is_opaque_at_the_corners(theme):
     panel = rendered(theme, "widgets/panel-background.svg", "", 800, 30)
     assert [alpha(panel, 0, 0), alpha(panel, 799, 29)] == [255, 255]
@@ -268,21 +226,6 @@ def test_normal_task_button_leaves_its_top_left_corner_pixel_almost_transparent(
 def test_normal_task_button_is_opaque_on_its_left_edge_and_middle(theme):
     button = rendered(theme, "widgets/tasks.svg", "normal-", 160, 25)
     assert [alpha(button, 0, 12), alpha(button, 80, 12), alpha(button, 159, 12)] == [255, 255, 255]
-
-
-def test_normal_task_button_column_x_80_equals_the_xprunning_column_x_250_within_12(theme, running):
-    button = rendered(theme, "widgets/tasks.svg", "normal-", 160, 25)
-    assert columns_close(column(button, 80, range(25)), reference_column(running, NORMAL_TEXT_FREE_X, TASK_ROWS))
-
-
-def test_normal_task_button_left_outline_equals_the_xprunning_outline_within_12(theme, running):
-    button = rendered(theme, "widgets/tasks.svg", "normal-", 160, 25)
-    assert columns_close(column(button, 0, range(5, 22)), reference_column(running, 106, range(8, 25)))
-
-
-def test_pressed_task_button_column_x_80_equals_the_xprunning_column_x_560_within_12(theme, running):
-    button = rendered(theme, "widgets/tasks.svg", "focus-", 160, 25)
-    assert columns_close(column(button, 80, range(25)), reference_column(running, PRESSED_TEXT_FREE_X, TASK_ROWS))
 
 
 def test_focus_task_button_is_darker_than_normal_at_mid_height(theme):
@@ -316,76 +259,6 @@ def test_task_button_label_starts_25_pixels_from_the_left(theme):
 def test_start_button_is_opaque_on_its_flat_left_edge_and_transparent_past_its_round_right_end(theme):
     button = rendered(theme, "widgets/startbutton.svg", "normal-", 98, 30)
     assert [alpha(button, 0, 15), alpha(button, 97, 0), alpha(button, 97, 29)] == [255, 0, 0]
-
-
-def test_start_button_centre_column_equals_the_xptaskbar_column_x_30_within_12(theme, taskbar):
-    button = rendered(theme, "widgets/startbutton.svg", "normal-", 98, 30)
-    assert columns_close(column(button, 30, range(30)), reference_column(taskbar, 30, range(30)))
-
-
-def test_start_button_over_the_taskbar_matches_xptaskbar_outside_the_flag_and_text_within_the_start_budget(
-    theme, taskbar, tmp_path
-):
-    ours, reference = over_panel(theme, "widgets/startbutton.svg", "normal-", 98, 30), taskbar.crop((0, 0, 98, 30))
-    assert differing_fraction(reference, ours, START_FLAG_AND_TEXT, tmp_path / "start.png") <= START_BUDGET
-
-
-def test_start_button_right_end_over_the_taskbar_matches_xptaskbar_columns_78_to_97_within_the_start_budget(
-    theme, taskbar, tmp_path
-):
-    ours = over_panel(theme, "widgets/startbutton.svg", "normal-", 98, 30).crop((78, 0, 98, 30))
-    assert differing_fraction(taskbar.crop((78, 0, 98, 30)), ours, [], tmp_path / "start-end.png") <= START_BUDGET
-
-
-def test_normal_task_button_over_the_taskbar_matches_xprunning_outside_the_icon_and_label_within_the_pill_budget(
-    theme, running, tmp_path
-):
-    ours = over_panel(theme, "widgets/tasks.svg", "normal-", 160, 25, top=3, panel_height=30)
-    assert (
-        differing_fraction(running.crop((106, 0, 266, 30)), ours, ICON_AND_LABEL, tmp_path / "normal.png")
-        <= PILL_BUDGET
-    )
-
-
-def test_normal_task_button_matches_xprunning_blurred_within_the_blurred_pill_budget(theme, running, tmp_path):
-    ours = over_panel(theme, "widgets/tasks.svg", "normal-", 160, 25, top=3, panel_height=30)
-    reference = running.crop((106, 0, 266, 30))
-    assert differing_fraction(reference, ours, ICON_AND_LABEL, tmp_path / "normal-blurred.png", blur=True) <= (
-        BLURRED_PILL_BUDGET
-    )
-
-
-def test_pressed_task_button_over_the_taskbar_matches_xprunning_outside_the_icon_and_label_within_the_pill_budget(
-    theme, running, tmp_path
-):
-    ours = over_panel(theme, "widgets/tasks.svg", "focus-", 160, 25, top=3, panel_height=30)
-    assert (
-        differing_fraction(running.crop((426, 0, 586, 30)), ours, ICON_AND_LABEL, tmp_path / "pressed.png")
-        <= PILL_BUDGET
-    )
-
-
-def smoothed(colours, radius=1):
-    def window(index):
-        part = colours[max(0, index - radius) : index + radius + 1]
-        return tuple(sum(colour[channel] for colour in part) / len(part) for channel in range(3))
-
-    return [window(index) for index in range(len(colours))]
-
-
-def test_panel_over_xprunning_label_free_columns_matches_rows_0_to_29_after_a_3_row_moving_average(theme, running):
-    panel = rendered(theme, "widgets/panel-background.svg", "", 800, 30)
-    xs = range(600, 700)
-    ours = smoothed([tuple(sum(pixel(panel, x, row)[c] for x in xs) / len(xs) for c in range(3)) for row in range(30)])
-    reference = smoothed(
-        [tuple(sum(running.getpixel((x, row))[c] for x in xs) / len(xs) for c in range(3)) for row in range(30)]
-    )
-    assert columns_close(ours, reference)
-
-
-def test_panel_matches_xptaskbar_slices_of_the_same_width_within_the_pill_budget(theme, taskbar, tmp_path):
-    panel = qimage_to_pil(rendered(theme, "widgets/panel-background.svg", "", 800, 30))
-    assert differing_fraction(taskbar.crop((1000, 0, 1800, 30)), panel, [], tmp_path / "panel.png") <= PILL_BUDGET
 
 
 def test_start_button_hover_is_lighter_and_pressed_darker_than_normal(theme):
@@ -441,7 +314,7 @@ def test_button_has_a_003c74_border_inside_a_transparent_ring_and_a_cut_corner(t
 def test_button_at_75_by_23_matches_the_xpdisplayprop_cancel_button_outside_its_text_within_the_button_budget(
     theme, tmp_path
 ):
-    reference = screenshot("xpdisplayprop-1x").crop((239, 422, 314, 445))
+    reference = screenshot("themes/winxp/run").crop(CANCEL_IN_RUN)
     ours = qimage_to_pil(rendered(theme, "widgets/button.svg", "normal-", 75, 23, background="#ECE9D8"))
     assert differing_fraction(reference, ours, BUTTON_TEXT, tmp_path / "button.png") <= BUTTON_BUDGET
 
@@ -449,7 +322,7 @@ def test_button_at_75_by_23_matches_the_xpdisplayprop_cancel_button_outside_its_
 def test_button_at_75_by_23_matches_the_xpdisplayprop_cancel_button_blurred_within_the_blurred_button_budget(
     theme, tmp_path
 ):
-    reference = screenshot("xpdisplayprop-1x").crop((239, 422, 314, 445))
+    reference = screenshot("themes/winxp/run").crop(CANCEL_IN_RUN)
     ours = qimage_to_pil(rendered(theme, "widgets/button.svg", "normal-", 75, 23, background="#ECE9D8"))
     assert differing_fraction(reference, ours, BUTTON_TEXT, tmp_path / "button-blurred.png", blur=True) <= (
         BLURRED_BUTTON_BUDGET

@@ -541,7 +541,7 @@ def test_boxes_guest_titlebar_uses_vector_faces_and_fades(aero_gtk_home, tmp_pat
     assert normal.height <= 40 * density
     assert boxes["back"][2] <= 32
     x, y, w, h = boxes["close"]
-    # The atlas cells DWM draws at 96 DPI abut: win7dragedge.png's outline at 412 and seams at 441 and 468.
+    # The atlas cells DWM draws at 96 DPI abut: Notepad's outline at 412 and seams at 441 and 468.
     assert (boxes["minimize"][2], boxes["maximize"][2], w) == (29, 27, 49)
     assert boxes["minimize"][0] + 29 == boxes["maximize"][0]
     assert boxes["maximize"][0] + 27 == x

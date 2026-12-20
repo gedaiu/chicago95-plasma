@@ -463,7 +463,7 @@ def within(colour, reference, tolerance=2):
     return all(abs(int(colour[i : i + 2], 16) - int(reference[i : i + 2], 16)) <= tolerance for i in (1, 3, 5))
 
 
-@pytest.mark.parametrize("reference", ["xprun.png", "xpfont.png", "xpcolour.png"])
+@pytest.mark.parametrize("reference", ["xprun.png"])
 def test_message_dialog_frame_is_the_three_pixel_frame_of_xp_fixed_dialogs(reference):
     frame = frame_bands(rule_bodies(css("3.0"), "messagedialog .dialog-vbox")[0])
     expected = reference_frame(reference)

@@ -1,6 +1,6 @@
 """The superbar's hover light (aero/HoverGlow.qml): Windows 7 lights a hovered button in its icon's colour.
 
-win7peek.png's hovered Explorer button is washed in the folder's yellow: about 85% at its foot under the pointer,
+Windows 7's hovered Explorer button is washed in the folder's yellow: about 85% at its foot under the pointer,
 about half at its sides."""
 
 import pytest
@@ -36,7 +36,7 @@ def glow(qt_app, tint, pointer_x):
 
 
 def test_hover_glow_under_the_pointer_at_the_foot_is_the_icon_colour_lightened_at_eighty_five_percent(qt_app):
-    # An olive icon colour lights the button pale yellow, as the folder's does win7peek.png's: (249, 243, 223).
+    # An olive icon colour lights the button pale yellow, as the folder's does Explorer's: (249, 243, 223).
     red, green, blue, alpha = glow(qt_app, "#9A9040", 30).getpixel((30, 39))
 
     assert (red >= 250, red > green > blue, blue >= 150, abs(alpha - 217) <= 15) == (True, True, True, True)
