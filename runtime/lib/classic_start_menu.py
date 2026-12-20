@@ -51,7 +51,7 @@ STYLES = {
     },
     "2001": {
         "row": 32,
-        "native_extra_width": 9,
+        "native_extra_width": 16,
         "text_gap": 4,
         "text_drop": 1,
         "icon_x": 30,

@@ -15,3 +15,21 @@ native/2000/professional-banner.png	win2k	WINNT/explorer.exe	RT_BITMAP	1033	157	
 native/2001/professional-banner.png	winxp	WINDOWS/explorer.exe	RT_BITMAP	1033	167	21	233	4
 native/2001/catalog.png	winxp	WINDOWS/system32/moricons.dll	group-108	1033	221	32	32	32
 native/2001/update.png	winxp	WINDOWS/system32/shell32.dll	group-47	1033	358	32	32	32
+native/2001-classic/catalog.png	winxp-classic	Documents and Settings/ref/Local Settings/Application Data/IconCache.db	large-imagelist		67	32	32	32
+native/2001-classic/update.png	winxp-classic	Documents and Settings/ref/Local Settings/Application Data/IconCache.db	large-imagelist		46	32	32	32
+native/2001-classic/programs.png	winxp-classic	Documents and Settings/ref/Local Settings/Application Data/IconCache.db	large-imagelist		111	32	32	32
+native/2001-classic/documents.png	winxp-classic	Documents and Settings/ref/Local Settings/Application Data/IconCache.db	large-imagelist		112	32	32	32
+native/2001-classic/settings.png	winxp-classic	Documents and Settings/ref/Local Settings/Application Data/IconCache.db	large-imagelist		113	32	32	32
+native/2001-classic/find.png	winxp-classic	Documents and Settings/ref/Local Settings/Application Data/IconCache.db	large-imagelist		114	32	32	32
+native/2001-classic/help.png	winxp-classic	Documents and Settings/ref/Local Settings/Application Data/IconCache.db	large-imagelist		115	32	32	32
+native/2001-classic/run.png	winxp-classic	Documents and Settings/ref/Local Settings/Application Data/IconCache.db	large-imagelist		116	32	32	32
+native/2001-classic/log_off.png	winxp-classic	Documents and Settings/ref/Local Settings/Application Data/IconCache.db	large-imagelist		117	32	32	32
+native/2001-classic/shut_down.png	winxp-classic	Documents and Settings/ref/Local Settings/Application Data/IconCache.db	large-imagelist		118	32	32	32
+native/2000-classic/update.png	win2k	Start menu capture, pixels unchanged by the row highlight	row-3			32	32	24
+native/2000-classic/programs.png	win2k	Start menu capture, pixels unchanged by the row highlight	row-44			24	24	24
+native/2000-classic/documents.png	win2k	Start menu capture, pixels unchanged by the row highlight	row-76			24	24	24
+native/2000-classic/settings.png	win2k	Start menu capture, pixels unchanged by the row highlight	row-108			24	24	24
+native/2000-classic/find.png	win2k	Start menu capture, pixels unchanged by the row highlight	row-140			24	24	24
+native/2000-classic/help.png	win2k	Start menu capture, pixels unchanged by the row highlight	row-172			24	24	24
+native/2000-classic/run.png	win2k	Start menu capture, pixels unchanged by the row highlight	row-204			24	24	24
+native/2000-classic/shut_down.png	win2k	Start menu capture, pixels unchanged by the row highlight	row-244			24	24	24

@@ -116,7 +116,6 @@ from PySide6.QtGui import (
     QAction,
     QColor,
     QFont,
-    QFontDatabase,
     QFontMetrics,
     QIcon,
     QImage,
@@ -245,24 +244,26 @@ SHUT_DOWN_COMMAND = [SHUTDOWN_TOOL]
 COMPACT_SEPARATOR_POINT_SIZE = 1
 
 
-def xp_menu_pixmap(pixmap, background):
-    """Composite XP's root menu icons using its eight-bit ImageList channel arithmetic."""
-    if pixmap.isNull():
-        return pixmap
-    key = f"chicago95-xp-menu-{pixmap.cacheKey()}-{background.rgb()}"
+def xp_menu_pixmap(icon, background):
+    """Composite an XP root menu icon's pixels as its ImageList does: each premultiplied channel is one
+    level above the rounded product, and the backdrop is scaled by AlphaBlend's rounded division by 255."""
+    if icon.isNull():
+        return QPixmap()
+    key = f"chicago95-xp-menu-{icon.cacheKey()}-{background.rgb()}"
     cached = QPixmapCache.find(key)
     if cached is not None:
         return cached
-    image = pixmap.toImage().convertToFormat(QImage.Format_RGBA8888)
+    image = icon.convertToFormat(QImage.Format_RGBA8888)
     pixels = image.bits()
     channels = background.getRgb()[:3]
     for index in range(0, len(pixels), 4):
         alpha = pixels[index + 3]
         if alpha:
             for channel, backdrop in enumerate(channels):
-                source = pixels[index + channel]
-                foreground = (source * alpha + 128) >> 8
-                pixels[index + channel] = min(255, foreground + backdrop - ((backdrop * alpha) >> 8))
+                premultiplied = 1 + ((pixels[index + channel] * alpha + 128) >> 8)
+                covered = backdrop * alpha + 128
+                covered = (covered + (covered >> 8)) >> 8
+                pixels[index + channel] = min(255, premultiplied + backdrop - covered)
             pixels[index + 3] = 255
     result = QPixmap.fromImage(image)
     QPixmapCache.insert(key, result)
@@ -272,9 +273,8 @@ def xp_menu_pixmap(pixmap, background):
 class RetroMenuStyle(chicago95ui.ClassicStyle):
     """The classic style with classic menu metrics: bigger root icons, roomier rows, small submenu arrows."""
 
-    underline_shortcuts = True  # 2000 hides the shortcut letters' underlines until Alt is pressed
+    underline_shortcuts = True  # 2000 and XP hide the shortcut letters' underlines until Alt is pressed
     look = "1995"
-    xp_menu_font = None
     native_font = False
 
     def styleHint(self, hint, option=None, widget=None, returnData=None):
@@ -319,8 +319,6 @@ class RetroMenuStyle(chicago95ui.ClassicStyle):
                 result.setHeight(max(ROOT_ICON + 2, height))
                 style = style_of(widget)
                 margin = style["native_extra_width"] if self.native_font else style.get("extra_width", 20)
-                if self.xp_menu_font is not None:
-                    margin += 7
                 result.setWidth(result.width() + round(margin * UI_SCALE))
             else:
                 result.setWidth(result.width() + round(16 * UI_SCALE))
@@ -377,12 +375,15 @@ class RetroMenuStyle(chicago95ui.ClassicStyle):
                 # The root icon goes where the original puts it, drawn after Qt (which fills the row
                 # background); Qt lays out only the text.
                 action = widget.actionAt(option.rect.center())
+                cell = ROOT_CELLS.get(option.icon.cacheKey())
                 size = (action.property("rootIconSize") if action else None) or ROOT_ICON
+                if cell is not None:
+                    size = cell.width()
                 pixmap = option.icon.pixmap(size, size)
                 if self.look == "2001":
                     highlighted = self.drawing_selected_row and option.state & QStyle.State_Enabled
                     background = QPalette.Highlight if highlighted else QPalette.Window
-                    pixmap = xp_menu_pixmap(pixmap, option.palette.color(background))
+                    pixmap = xp_menu_pixmap(cell or pixmap.toImage(), option.palette.color(background))
                 root_icon = (
                     pixmap,
                     round(style_of(widget)["icon_x"] * UI_SCALE) + (ROOT_ICON - size) // 2,
@@ -392,9 +393,7 @@ class RetroMenuStyle(chicago95ui.ClassicStyle):
                 style = style_of(widget)
                 # Qt positions the native faces two pixels below Explorer's root-menu baseline.
                 drop = round((style["text_drop"] - (2 if self.native_font else 0)) * UI_SCALE)
-                gap = style["text_gap"] + (1 if self.native_font and self.look == "2001" else 0)
-                if self.xp_menu_font is not None:
-                    gap -= 2
+                gap = style["text_gap"] - (1 if self.native_font and self.look == "2001" else 0)
                 option.rect = option.rect.adjusted(ITEM_LEFT_PAD + round(gap * UI_SCALE), drop, 0, drop)
             else:
                 option.rect = option.rect.adjusted(ITEM_LEFT_PAD, 0, 0, 0)
@@ -444,9 +443,6 @@ class RetroMenu(QMenu):
         super().__init__(title, parent)
         self.banner = banner_settings() if banner else None  # also answers "is this the root menu?"
         self.banner_pixmap = original_banner(self.banner) if banner else QPixmap()
-        style = self.style()
-        if banner and isinstance(style, RetroMenuStyle) and style.xp_menu_font is not None:
-            self.setFont(style.xp_menu_font)
         if parent is not None and parent.property("lunaStartMenuCascade"):
             self.setProperty("lunaStartMenuCascade", True)
         self.setContentsMargins(
@@ -659,6 +655,7 @@ ROOT_ICONS = {
         "shut_down": ("system-shutdown",),
     },
     "2000": {
+        "update": ("system-software-update", "web-browser"),
         "programs": ("applications-all", "folder-open"),
         "documents": ("folder-home", "folder-documents"),
         "settings": ("open-menu", "preferences-desktop"),
@@ -769,9 +766,24 @@ def native_menu_icon(style, item):
     return chicago95ui.bitmap_icon(path) if path else QIcon()
 
 
+ROOT_CELLS = {}  # by icon cache key: the cells' own pixels, which a QPixmap rounds through premultiplied alpha
+
+
+def root_cell(item, style):
+    """The cell Explorer draws for a root item at 96 DPI, taken from the Windows 2000 or XP Classic guest."""
+    path = native_menu_asset(f"{style}-classic", item) if UI_SCALE == 1 else None
+    if path is None:
+        return QIcon()
+    icon = QIcon(str(path))
+    ROOT_CELLS[icon.cacheKey()] = QImage(str(path))
+    return icon
+
+
 def root_icon(item, style):
     """The item's icon from the style's matched icon set, or from the desktop's icon theme."""
-    native = native_menu_icon(style, item)
+    native = root_cell(item, style)
+    if native.isNull():
+        native = native_menu_icon(style, item)
     if not native.isNull():
         return native
     if style == "1995" and item == "suspend":
@@ -816,7 +828,7 @@ ROOT_LABELS = {
         "favorites": "F&avorites",
         "log_off": "&Log Off {user}...",
     },
-    "2000": {**CLASSIC_ROOT_LABELS, "find": "S&earch"},
+    "2000": {**CLASSIC_ROOT_LABELS, "update": "Windows Update", "find": "S&earch"},
     "2001": {
         **CLASSIC_ROOT_LABELS,
         "catalog": "Windows Catalog",
@@ -827,7 +839,7 @@ ROOT_LABELS = {
         "shut_down": "T&urn Off Computer...",
     },
 }
-TOP_ROOT_ITEMS = {"1998": ("update",), "2001": ("catalog", "update")}
+TOP_ROOT_ITEMS = {"1998": ("update",), "2000": ("update",), "2001": ("catalog", "update")}
 SOFTWARE_CENTRE_COMMANDS = {"catalog": ["plasma-discover"], "update": ["plasma-discover", "--mode", "update"]}
 PROJECT_URL = "https://github.com/gedaiu/chicago95-plasma"
 
@@ -1135,22 +1147,12 @@ def build_menu():
 def apply_classic_menu_look(app):
     style = RetroMenuStyle("Windows")
     style.look = banner_settings()["style"]
-    style.underline_shortcuts = style.look != "2000"
+    style.underline_shortcuts = style.look not in ("2000", "2001")
     chicago95ui.set_application_style(app, style)
     app.setPalette(chicago95ui.retro_palette(chicago95ui.read_scheme()))
     menu_font = chicago95ui.classic_ui_font(style.look, round(11 * UI_SCALE))
-    if style.look == "2001" and app.devicePixelRatio() == 1:
-        # The 96-DPI Classic root menu uses the 8-point MS Sans Serif bitmap strike.
-        for family in ("Chicago95 Windows XP MS Sans Serif", "Chicago95 Windows 98", "Chicago95 Windows 95"):
-            if QFontDatabase.hasFamily(family):
-                font = QFont(family)
-                font.setPixelSize(11)
-                font.setHintingPreference(QFont.PreferNoHinting)
-                chicago95ui.font_rendering(font, QFont.NoAntialias)
-                style.xp_menu_font = font
-                break
     chicago95ui.font_rendering(menu_font, QFont.NoAntialias)
-    style.native_font = style.xp_menu_font is not None or menu_font.family() not in (
+    style.native_font = menu_font.family() not in (
         chicago95ui.UI_FONT_FAMILY,
         "Noto Sans",
     )

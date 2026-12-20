@@ -50,9 +50,6 @@ MENU_SETTINGS = {
         LOOK_2000_KDEGLOBALS,
     ),
 }
-MENU_EXTRA_TOP = {  # the entries Windows 2000's menu shows above Programs
-    "2000": ("Windows Update",),
-}
 KDEGLOBALS = {  # the colours each look's Setup writes
     "1995": "",
     "1998": "[WM]\nactiveBackground=0,0,128\nactiveBlend=16,132,208\n",

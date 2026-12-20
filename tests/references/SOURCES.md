@@ -673,15 +673,30 @@ The XP Classic fixture uses client origin (52, 28) for the button in a
 and measures 632 × 52. The band comparison samples the unobstructed
 columns 240 through 619 and the two columns along each outer edge.
 
-The Windows 2000 Start menu file is the 176 × 279 crop at (2, 716) of the
-Windows 2000 Professional QEMU guest at 1280 × 1024, RGB565, with the guest
-overlay set to 96 DPI and the service pack's Set Program Access and Defaults
-shortcut removed. A click on Start opened the menu, the pointer rested on
-Programs and then moved into its cascade, outside the crop. The XP Classic
-Start menu file is the 198 × 343 crop at (2, 657) of the Windows XP
-Professional SP3 Classic guest at 1280 × 1024, RGB565, with the overlay set to
-96 DPI, the Classic Start menu enabled and the same shortcut removed. A click
-on Start opened it for the account `ref`, the pointer parked at (700, 300).
+The Windows 2000 Start menu file is the 176 × 279 crop at (2, 464) of the
+Windows 2000 Professional QEMU guest at 1024 × 768 in 24-bit colour, with the
+guest overlay set to 96 DPI and the service pack's Set Program Access and
+Defaults shortcut removed. A click on Start opened the menu and the pointer
+then parked at (600, 300), so no row is selected. The eight icons in
+`data/start-menu/native/2000-classic/` come from the same session. Each row was
+captured again under the pointer, and a cell keeps the pixels the highlight
+left unchanged. Windows Update is a 32 × 32 cell at (26, 3) of the crop. The
+others are 24 × 24 cells at x=30, four rows below their row's top. The XP Classic
+Start menu file is the 198 × 343 crop at (2, 401) of the Windows XP
+Professional SP3 Classic guest at 1024 × 768 in 24-bit colour, with the overlay
+set to 96 DPI, the Classic Start menu enabled and the same shortcut removed. A
+click on Start opened it for the account `ref`, the pointer parked at
+(600, 300). The guest's 16-bit mode dithers the menu's icons and reduces their
+alpha to a mask, so this one frame uses true colour. The same guest at
+800 × 600 in 32-bit colour on QEMU's standard VGA adapter gives identical
+pixels.
+
+The ten 32 × 32 icons in `data/start-menu/native/2001-classic/` are the cells
+Explorer draws in that menu. Explorer builds six of them at run time, so they
+come from the large ImageList in the same account's `IconCache.db` after that
+capture. `sources.tsv` records each cell's index. The cache holds
+premultiplied channels one level above the rounded product. Each PNG stores
+the lowest straight value that premultiplies back to the cached one.
 The 120-DPI interaction frames below use the guest's separate RGB565 mode.
 The Windows 7 Start menu file contains the opaque search area at (8, 675, 260, 721) in
 `win7-sp1-aero-start.png`. These rectangles use exclusive right and bottom edges.

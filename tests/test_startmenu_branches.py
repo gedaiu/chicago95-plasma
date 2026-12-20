@@ -499,13 +499,13 @@ def test_style_menu_item_size_is_row_height_and_wider_for_root_and_only_wider_fo
     ]
 
 
-def test_underline_shortcuts_hidden_for_2000_and_shown_for_other_styles(startmenu, retro_look, qt_app):
+def test_underline_shortcuts_hidden_for_2000_and_2001_and_shown_for_1995(startmenu, retro_look, qt_app):
     results = {}
-    for style in ("2000", "1995"):
+    for style in ("2000", "2001", "1995"):
         retro_look(style)
         results[style] = qt_app.style().styleHint(QStyle.SH_UnderlineShortcut)
 
-    assert results == {"2000": 0, "1995": 1}
+    assert results == {"2000": 0, "2001": 0, "1995": 1}
 
 
 def test_root_menu_show_rereads_banner_settings_without_sliding(startmenu, retro_look):
@@ -700,7 +700,7 @@ def test_xp_menus_prefer_original_artwork_to_theme_approximations(startmenu, qt_
         image.fill(QColor(colour))
         image.save(str(folder / "system-log-out.png"))
     # Exercise icon-pack lookup when there is no packaged VM resource for the item.
-    monkeypatch.setattr(startmenu, "native_menu_icon", lambda *_: startmenu.QIcon())
+    monkeypatch.setattr(startmenu, "native_menu_asset", lambda *_: None)
     monkeypatch.setattr(startmenu, "ICON_SET_DIRS", [tmp_path])
     icon = startmenu.luna_icon("system-log-out") if style == "luna" else startmenu.root_icon("log_off", style)
     assert icon.pixmap(24, 24).toImage().pixelColor(12, 12).name() == "#ffd000"
@@ -711,3 +711,42 @@ def test_luna_icon_keeps_theme_fallback_when_original_is_absent(startmenu, qt_ap
     monkeypatch.setattr(startmenu, "native_menu_icon", lambda *_: startmenu.QIcon())
     monkeypatch.setattr(startmenu, "ICON_SET_DIRS", [tmp_path])
     assert startmenu.luna_icon("system-log-out").name() == startmenu.themed_icon("system-log-out").name()
+
+
+def test_xp_root_icon_pixels_blend_over_212_208_200_as_the_guest_draws_them(startmenu, qt_app):
+    from PySide6.QtGui import QColor, QImage
+
+    icon = QImage(3, 1, QImage.Format_RGBA8888)
+    for column, pixel in enumerate(((255, 255, 255, 95), (230, 186, 119, 255), (0, 0, 0, 0))):
+        icon.setPixelColor(column, 0, QColor(*pixel))
+
+    drawn = startmenu.xp_menu_pixmap(icon, QColor(212, 208, 200)).toImage()
+
+    assert [drawn.pixelColor(column, 0).getRgb() for column in range(3)] == [
+        (229, 227, 221, 255),
+        (230, 186, 120, 255),
+        (0, 0, 0, 0),
+    ]
+
+
+def test_xp_root_menu_draws_the_guests_32_pixel_cell_for_each_of_its_ten_items(startmenu, retro_look):
+    retro_look("2001")
+    items = ("catalog", "update", "programs", "documents", "settings", "find", "help", "run", "log_off", "shut_down")
+
+    cells = {item: startmenu.ROOT_CELLS.get(startmenu.root_icon(item, "2001").cacheKey()) for item in items}
+
+    assert {item: cell and (cell.width(), cell.height()) for item, cell in cells.items()} == dict.fromkeys(
+        items, (32, 32)
+    )
+
+
+def test_2000_root_menu_draws_the_guests_cells_with_a_32_pixel_windows_update(startmenu, retro_look):
+    retro_look("2000")
+    items = ("update", "programs", "documents", "settings", "find", "help", "run", "shut_down")
+
+    cells = {item: startmenu.ROOT_CELLS.get(startmenu.root_icon(item, "2000").cacheKey()) for item in items}
+
+    assert {item: cell and (cell.width(), cell.height()) for item, cell in cells.items()} == {
+        **dict.fromkeys(items, (24, 24)),
+        "update": (32, 32),
+    }

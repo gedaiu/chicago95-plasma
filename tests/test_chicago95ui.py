@@ -83,10 +83,8 @@ start_menu = runpy.run_path("bin/chicago95-startmenu")
 start_menu["apply_classic_menu_look"](app)
 assert QFontInfo(QMenu("Programs").font()).family() == sys.argv[1]
 if sys.argv[2] == "2001":
-    families = ("Chicago95 Windows XP MS Sans Serif", "Chicago95 Windows 98", "Chicago95 Windows 95")
-    root_family = next((family for family in families if QFontDatabase.hasFamily(family)), "Tahoma")
     root = start_menu["RetroMenu"](banner=True)
-    assert QFontInfo(root.font()).family() == root_family
+    assert QFontInfo(root.font()).family() == "Tahoma"
     submenu = start_menu["RetroMenu"]("Programs", root)
     assert QFontInfo(submenu.font()).family() == "Tahoma"
 """

@@ -2766,8 +2766,8 @@ def aero_start_search_strip(tmp_path_factory):
 
 @pytest.mark.parametrize("theme", THEMES)
 def test_start_menu(theme, qt_app, tmp_path, visual_output, monkeypatch, request):
-    # TODO: every look but 1995 and 1998 is approved with shell icon art, search text and cascade overlap residue.
-    from render_report import MENU_EXTRA_TOP, MENU_SETTINGS
+    # TODO: Luna and Windows 7 are approved with shell icon art and search text residue.
+    from render_report import MENU_SETTINGS
 
     folder, metadata = THEMES[theme]
     look = metadata["look"]
@@ -2804,7 +2804,6 @@ def test_start_menu(theme, qt_app, tmp_path, visual_output, monkeypatch, request
             colours,
             without=("&Log Off...",),
             active=metadata.get("start_menu_active"),
-            extra_top=MENU_EXTRA_TOP.get(look, ()),
         )
         if metadata.get("start_menu_rgb565"):
             assert rgb565(expected).tobytes() == expected.tobytes()

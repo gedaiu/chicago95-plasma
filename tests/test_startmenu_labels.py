@@ -70,8 +70,11 @@ def test_1998_has_aligned_update_and_favorites_rows_with_its_log_off_user(root_i
     ]
 
 
-def test_2000_calls_its_find_menu_search(root_items):
-    assert labels(root_items("2000")) == ["Search" if label == "Find" else label for label in ROOT_LABELS_CLASSIC]
+def test_2000_has_windows_update_above_programs_and_calls_its_find_menu_search(root_items):
+    assert labels(root_items("2000")) == [
+        "Windows Update",
+        *("Search" if label == "Find" else label for label in ROOT_LABELS_CLASSIC),
+    ]
 
 
 def test_1998_update_and_favorites_open_the_project_links(startmenu, qt_app, tmp_path, monkeypatch):
