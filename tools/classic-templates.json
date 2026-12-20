@@ -1,0 +1,52 @@
+{
+  "widgets/start-button/StartButton.qml.in": [
+    "widgets/start-button/style",
+    "plasmoids/org.chicago95.start/contents/ui/StartButton.qml"
+  ],
+  "widgets/task-button/TaskButton.qml.in": [
+    "widgets/task-button/style",
+    "plasmoids/org.chicago95.tasks/contents/ui/TaskButton.qml"
+  ],
+  "widgets/clock/ClassicClockText.qml.in": [
+    "widgets/clock/style",
+    "plasmoids/org.chicago95.clock/contents/ui/ClassicClockText.qml"
+  ],
+  "widgets/system-tray/TrayBox.qml.in": [
+    "widgets/system-tray/style",
+    "plasmoids/org.chicago95.trayframe/contents/ui/TrayBox.qml"
+  ],
+  "widgets/quick-launch/QuickLaunchButton.qml.in": [
+    "widgets/quick-launch/style",
+    "plasmoids/org.chicago95.tasks/contents/ui/QuickLaunchButton.qml"
+  ],
+  "widgets/chevron/Chevron.qml.in": ["widgets/chevron/style", "plasmoids/org.chicago95.tasks/contents/ui/Chevron.qml"],
+  "widgets/tooltip/TaskToolTip.qml.in": [
+    "widgets/tooltip/style",
+    "plasmoids/org.chicago95.tasks/contents/ui/TaskToolTip.qml"
+  ],
+  "screens/login/widgets/button/ClassicButton.qml.in": [
+    "screens/login/widgets/button/style",
+    "sddm/Chicago95Plasma/ClassicButton.qml"
+  ],
+  "screens/login/widgets/titlebar/ClassicTitleBar.qml.in": [
+    "screens/login/widgets/titlebar/style",
+    "sddm/Chicago95Plasma/ClassicTitleBar.qml"
+  ],
+  "screens/login/widgets/entry/ClassicField.qml.in": [
+    "screens/login/widgets/entry/style",
+    "sddm/Chicago95Plasma/ClassicField.qml"
+  ],
+  "screens/login/widgets/label/ClassicText.qml.in": [
+    "screens/login/widgets/label/style",
+    "sddm/Chicago95Plasma/ClassicText.qml"
+  ],
+  "widgets/window-frame/make_chicago95_aurorae.py.in": [
+    "widgets/window-frame/kwin",
+    "aurorae/make_chicago95_aurorae.py"
+  ],
+  "widgets/panel/make_chicago95_plasmastyle.py.in": [
+    "widgets/panel/style",
+    "plasma-style/make_chicago95_plasmastyle.py"
+  ],
+  "widgets/classic-controls/classic_theme.py.in": ["widgets/classic-controls/style", "lib/classic_theme.py"]
+}

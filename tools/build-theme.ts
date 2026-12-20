@@ -1,8 +1,9 @@
 // Output names match the stylesheets read by Setup.
-import { existsSync, mkdirSync, statSync, writeFileSync } from "node:fs";
+import { existsSync, mkdirSync, readFileSync, statSync, writeFileSync } from "node:fs";
 import { dirname, join, resolve } from "node:path";
 import { compileString, type StringOptions } from "sass";
 import { parseArgs } from "node:util";
+import { classicPackage, type PackageFile } from "./classic-package.ts";
 import { renderQmlStyle } from "./qml-style.ts";
 import { renderSwitcher } from "./switcher-style.ts";
 
@@ -64,18 +65,24 @@ function renderGtk(folder: string, sheet: GtkSheet): string {
 
 const { positionals, values } = parseArgs({
   allowPositionals: true,
-  options: { "separator-output": { type: "string" } },
+  options: { "separator-output": { type: "string" }, "setup-layout": { type: "string" }, check: { type: "boolean" } },
 });
-const [
-  input,
-  output,
-  menuOutput = join(output ?? ".", "plasmashell-menus.qss"),
-  switcherOutput = join(output ?? ".", "SwitcherStyle.qml"),
-] = positionals;
+const [input, output, customMenu, customSwitcher] = positionals;
 
 if (!input || !output || !statSync(input).isDirectory()) {
-  throw new Error("Usage: node tools/build-theme.ts INPUT_THEME OUTPUT_DIR [MENU_QSS [SWITCHER_QML]]");
+  throw new Error("Usage: node tools/build-theme.ts INPUT_THEME OUTPUT_DIR [--setup-layout classic] [--check]");
 }
+
+const layout = values["setup-layout"];
+if (layout && layout !== "classic") throw new Error(`Unknown Setup layout: ${layout}`);
+const gtkOutput = layout ? join(output, "config/gtk/css") : output;
+const menuOutput = customMenu ?? join(output, layout ? "data/plasmashell-menus.qss" : "plasmashell-menus.qss");
+const switcherOutput =
+  customSwitcher ??
+  join(output, layout ? "kwin-tabbox/chicago95/contents/ui/classic/SwitcherStyle.qml" : "SwitcherStyle.qml");
+const separatorOutput =
+  values["separator-output"] ??
+  join(output, layout ? "plasmoids/org.chicago95.tasks/contents/ui/SeparatorStyle.qml" : "SeparatorStyle.qml");
 
 const caption = "widgets/titlebar/caption-button";
 const gtkSheets: GtkSheet[] = [
@@ -115,20 +122,20 @@ const supported = gtkSheets
   .filter((sheet) => sheet.components.length > 0);
 
 // Finish Sass compilation before publishing any sheet.
-const compiled = supported.map((sheet) => ({
-  file: join(output, sheet.output + ".css"),
-  css: renderGtk(resolve(input), sheet),
+const compiled: PackageFile[] = supported.map((sheet) => ({
+  file: join(gtkOutput, sheet.output + ".css"),
+  content: renderGtk(resolve(input), sheet),
 }));
 const menu = "apps/plasmashell/widgets/menu";
 
 if (existsSync(join(input, menu, "style.scss"))) {
-  compiled.push({ file: menuOutput, css: render(resolve(input), [menu], { override: "qt" }) });
+  compiled.push({ file: menuOutput, content: render(resolve(input), [menu], { override: "qt" }) });
 }
 
 const switcher = join(resolve(input), "widgets/window-switcher");
 
 if (existsSync(join(switcher, "style.scss"))) {
-  compiled.push({ file: switcherOutput, css: renderSwitcher(switcher) });
+  compiled.push({ file: switcherOutput, content: renderSwitcher(switcher) });
 }
 
 const separator = join(resolve(input), "widgets/taskbar-separator");
@@ -141,12 +148,19 @@ if (existsSync(join(separator, "style.scss"))) {
 
     return { colors, pixels: ["line-height", "grip-height", "grip-top", "grip-left"] };
   });
-  compiled.push({ file: values["separator-output"] ?? join(output, "SeparatorStyle.qml"), css });
+  compiled.push({ file: separatorOutput, content: css });
 }
 
+if (layout) compiled.push(...classicPackage(input, output));
 if (!compiled.length) throw new Error(`No supported widget styles found in ${input}`);
 
-for (const { file, css } of compiled) {
+const changes = compiled.filter(
+  ({ file, content }) => !existsSync(file) || !readFileSync(file).equals(Buffer.from(content)),
+);
+if (values.check && changes.length)
+  throw new Error("Theme outputs differ:\n" + changes.map(({ file }) => file).join("\n"));
+
+for (const { file, content } of changes) {
   mkdirSync(dirname(file), { recursive: true });
-  writeFileSync(file, css);
+  writeFileSync(file, content);
 }

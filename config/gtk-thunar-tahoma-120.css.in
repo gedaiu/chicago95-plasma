@@ -2,9 +2,11 @@
 .thunar menubar {
   padding-left: ${leading}px;
 }
+
 .thunar menubar > menuitem {
   padding: 0 ${right}px 0 ${left}px;
 }
+
 .thunar menubar > menuitem > label {
   font-size: ${size}em;
   margin-top: ${top}px;

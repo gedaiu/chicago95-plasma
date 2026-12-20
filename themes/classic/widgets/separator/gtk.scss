@@ -1,0 +1,16 @@
+@use "../../shared/gtk-colors" as gtk;
+
+/* The etched line ends with a highlight that meets its bottom edge. */
+separator.horizontal {
+  min-height: 2px;
+  border: none;
+  background-image: linear-gradient(gtk.$border-bright, gtk.$border-bright),
+    linear-gradient(to bottom, gtk.$border-shade 0, gtk.$border-shade 1px, gtk.$border-bright 1px);
+  background-size:
+    1px 100%,
+    100% 100%;
+  background-position:
+    right top,
+    left top;
+  background-repeat: no-repeat;
+}

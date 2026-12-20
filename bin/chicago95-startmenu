@@ -95,6 +95,7 @@ sys.path[:0] = [
 import chicago95animations
 import chicago95ui  # after the environment above, so its defaults do not override it
 from chicago95recent import recent_documents
+from classic_start_menu import STYLES
 from PySide6.QtCore import (
     ClassInfo,
     QEasingCurve,
@@ -134,81 +135,10 @@ CACHE_FILE = Path(os.environ.get("XDG_CACHE_HOME", Path.home() / ".cache")) / "c
 BANNER_WIDTH = round(21 * UI_SCALE)
 SETTINGS_FILE = Path(os.environ.get("XDG_CONFIG_HOME", Path.home() / ".config")) / "chicago95rc"
 ITEM_LEFT_PAD = round(6 * UI_SCALE)
+
+
 # The originals draw the root menu's icons at 24x24, centred in their rows (measured on all three).
 # Root menu measurements per style, taken from screenshots of the originals by tests/test_*_reference.py.
-# row: row height; text_gap/text_drop: text offset; icon_x: icon position; banner_*: lettering size and
-# place (banner_stretch condenses it, in percent); light/dark: the bevel's outer top-left and
-# bottom-right ("face" means the face colour).
-STYLES = {
-    "1995": dict(
-        row=32,
-        native_extra_width=19,
-        text_gap=5,
-        text_drop=1,
-        icon_x=34,
-        banner_font=21,
-        banner_stretch=100,
-        banner_start=6,
-        banner_inset=2,
-        light=None,
-        dark="#000000",
-    ),
-    "1998": dict(
-        row=32,
-        text_gap=4,
-        text_drop=2,
-        extra_width=16,
-        native_extra_width=16,
-        icon_x=30,
-        banner_font=18,
-        banner_stretch=100,
-        banner_start=5,
-        banner_inset=2,
-        light=None,
-        dark="#000000",
-    ),
-    "2000": dict(
-        row=32,
-        extra_width=19,
-        native_extra_width=16,
-        text_gap=4,
-        text_drop=2,
-        icon_x=30,
-        banner_font=18,
-        banner_stretch=110,
-        banner_spacing=-1,
-        banner_start=2,
-        banner_inset=2,
-        banner_embolden=1,
-        banner_smooth=True,
-        banner_number_font=15,
-        banner_number_stretch=115,
-        banner_number_spacing=-2,
-        banner_gap=3,
-        light="face",
-        dark="#404040",
-    ),
-}
-
-
-def inherit(base, **changes):
-    return {**base, **changes}
-
-
-STYLES["2001"] = inherit(
-    STYLES["2000"],
-    banner_font=15,
-    banner_stretch=100,
-    banner_spacing=0,
-    banner_start=10,
-    banner_embolden=0,
-    text_drop=1,
-    extra_width=21,
-    native_extra_width=9,
-    separator_offset=3,
-)
-
-
 def style_of(widget):
     return STYLES.get(widget.banner.get("style", "1995"), STYLES["1995"])
 

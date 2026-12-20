@@ -16,7 +16,7 @@ from pathlib import Path
 
 # bevel.py sits next to this file once installed, and in ../aurorae in the repository.
 sys.path[:0] = [str(Path(__file__).resolve().parent), str(Path(__file__).resolve().parent.parent / "aurorae")]
-from bevel import hidden, nine_slice, rect, ring_color, run_length_rows, svg  # noqa: E402
+from bevel import artwork_writer, hidden, nine_slice, rect, ring_color, run_length_rows, svg  # noqa: E402
 
 HOME = Path.home()
 parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
@@ -34,6 +34,7 @@ parser.add_argument(
 parser.add_argument("--panel-top-inset", choices=("32", "33"), help="Native 120-DPI panel height in device pixels")
 args = parser.parse_args()
 OUT = args.out
+write_artwork = artwork_writer(OUT)
 
 FACE, LIGHT, SHADOW, DARK, HILIGHT = args.face, args.light, args.shadow, args.dark, "#FFFFFF"
 GLYPH = "#000000"
@@ -347,21 +348,21 @@ if args.base:
 """)
 for folder in ("widgets", "dialogs", "solid/widgets", "solid/dialogs"):
     (OUT / folder).mkdir(parents=True, exist_ok=True)
-(OUT / "widgets/tasks.svg").write_text(tasks_svg())
+write_artwork("widgets/tasks.svg", tasks_svg())
 for variant in ("widgets", "solid/widgets"):
-    (OUT / variant / "panel-background.svg").write_text(panel_svg())
-(OUT / "widgets/viewitem.svg").write_text(viewitem_svg())
-(OUT / "widgets/background.svg").write_text(popup_background_svg(True))
-(OUT / "dialogs/background.svg").write_text(popup_background_svg(False))
-(OUT / "widgets/line.svg").write_text(line_svg())
-(OUT / "widgets/tooltip.svg").write_text(tooltip_svg())
-(OUT / "solid/widgets/tooltip.svg").write_text(tooltip_svg())
-(OUT / "solid/widgets/background.svg").write_text(popup_background_svg(True))
-(OUT / "solid/dialogs/background.svg").write_text(popup_background_svg(False))
-(OUT / "widgets/plasmoidheading.svg").write_text(heading_svg())
-(OUT / "widgets/button.svg").write_text(button_svg())
-(OUT / "widgets/lineedit.svg").write_text(lineedit_svg())
-(OUT / "widgets/scrollbar.svg").write_text(scrollbar_svg())
+    write_artwork(f"{variant}/panel-background.svg", panel_svg())
+write_artwork("widgets/viewitem.svg", viewitem_svg())
+write_artwork("widgets/background.svg", popup_background_svg(True))
+write_artwork("dialogs/background.svg", popup_background_svg(False))
+write_artwork("widgets/line.svg", line_svg())
+write_artwork("widgets/tooltip.svg", tooltip_svg())
+write_artwork("solid/widgets/tooltip.svg", tooltip_svg())
+write_artwork("solid/widgets/background.svg", popup_background_svg(True))
+write_artwork("solid/dialogs/background.svg", popup_background_svg(False))
+write_artwork("widgets/plasmoidheading.svg", heading_svg())
+write_artwork("widgets/button.svg", button_svg())
+write_artwork("widgets/lineedit.svg", lineedit_svg())
+write_artwork("widgets/scrollbar.svg", scrollbar_svg())
 if (OUT / "colors").exists():
     (OUT / "colors").write_text(with_face((OUT / "colors").read_text(), FACE))
 print("wrote", OUT)

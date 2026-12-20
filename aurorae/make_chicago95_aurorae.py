@@ -18,6 +18,7 @@ from pathlib import Path
 
 from bevel import (
     CAPTION_120_GLYPHS,
+    artwork_writer,
     caption_face,
     caption_glyph,
     disabled_caption_glyph,
@@ -51,6 +52,7 @@ parser.add_argument(
 args = parser.parse_args()
 
 OUT = args.out
+write_artwork = artwork_writer(OUT)
 OUT.mkdir(parents=True, exist_ok=True)
 
 FACE, LIGHT, SHADOW, DARK, HILIGHT = args.face, args.light, args.shadow, args.dark, "#FFFFFF"
@@ -147,7 +149,8 @@ def maximized_pieces(prefix, title_colors, x0):
     )
 
 
-(OUT / "decoration.svg").write_text(
+write_artwork(
+    "decoration.svg",
     svg(
         4 * (FRAME + 8),
         FRAME,
@@ -159,14 +162,15 @@ def maximized_pieces(prefix, title_colors, x0):
                 maximized_pieces("decoration-maximized-inactive-", INACTIVE_TITLE, 3 * (FRAME + 8)),
             ]
         ),
-    )
+    ),
 )
 
 
 # At 125% KSvg scales the frame's pieces off the output's pixel grid. The decoration paints these instead: the
 # four-pixel bevel, the 23-row title and the face row under it, one unit to a device pixel.
 DEVICE_FRAME_120 = dict(border=4, title_height=23, top_height=28)
-(OUT / "decoration-120.svg").write_text(
+write_artwork(
+    "decoration-120.svg",
     svg(
         2 * (FRAME + 8),
         FRAME,
@@ -176,7 +180,7 @@ DEVICE_FRAME_120 = dict(border=4, title_height=23, top_height=28)
                 frame_pieces("decoration-inactive-", INACTIVE_TITLE, FRAME + 8, **DEVICE_FRAME_120),
             ]
         ),
-    )
+    ),
 )
 
 
@@ -228,9 +232,9 @@ def button_svg(kind, high_dpi=False):
 
 
 for name in ["close", "minimize", "maximize", "restore", "help", "alldesktops", "keepabove", "keepbelow", "shade"]:
-    (OUT / f"{name}.svg").write_text(button_svg(name))
+    write_artwork(f"{name}.svg", button_svg(name))
     if name in CAPTION_120_GLYPHS:
-        (OUT / f"{name}-120.svg").write_text(button_svg(name, high_dpi=True))
+        write_artwork(f"{name}-120.svg", button_svg(name, high_dpi=True))
 
 # KWin centres the caption in a box TitleEdgeTop down and TitleHeight tall: a pixel lower and shorter
 # than the title band puts it on the originals' rows, with the buttons where they were (TitleEdgeTop +

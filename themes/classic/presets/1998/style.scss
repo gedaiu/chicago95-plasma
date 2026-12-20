@@ -1,0 +1,16 @@
+@use "sass:map";
+@use "../classic";
+
+$settings: map.merge(
+  classic.$settings,
+  (
+    "START_MENU_STYLE": "1998",
+    "TITLE_ACTIVE": "#000080,#1084D0",
+    "TITLE_INACTIVE": "#808080,#C0C0C0",
+    "BANNER_BG": "#00007B,#00007B@95,#0000B0@70,#0000F8@45,#0000EE@20,#0000A9@0",
+    "BANNER_FG": "#FFFFFF",
+    "ICONS": "se98",
+    "SPLASH_IMAGE": "splash/chicago95.splashscreen/contents/splash/images/windows98.png",
+    "SOUND_THEME": "Windows98",
+  )
+);

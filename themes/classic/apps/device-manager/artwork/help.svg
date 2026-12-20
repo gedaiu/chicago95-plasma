@@ -1,0 +1,23 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 16 16">
+  <defs>
+    <linearGradient id="binding" gradientUnits="userSpaceOnUse" x1="0" y1="1.5" x2="0" y2="14.5">
+      <stop stop-color="#2d60d1"/><stop offset=".23" stop-color="#3052be"/>
+      <stop offset=".46" stop-color="#314eb1"/><stop offset=".77" stop-color="#384984"/>
+    </linearGradient>
+    <linearGradient id="cover" x2=".4" y2="1">
+      <stop stop-color="#7894e4"/><stop offset=".35" stop-color="#8aa2f3"/>
+      <stop offset="1" stop-color="#4770d9"/>
+    </linearGradient>
+    <path id="hook" d="M5.33 3.47q1.24 0.38 2.17 -0.96 3.92 0.91 2.96 2.09 0.19 1.39 -1.04 1.97 -2.52 2.48 -1.54 3.21"/>
+  </defs>
+  <rect x="1" width="13" height="16" fill="url(#binding)"/>
+  <rect x="1" width="12" height="1" fill="#2f4fbd"/>
+  <rect x="4" y="1" width="9" height="14" fill="url(#cover)"/>
+  <rect x="1" y="15" width="13" height="1" fill="#3e4660"/>
+  <g xmlns:xlink="http://www.w3.org/1999/xlink" fill="none" stroke-linecap="round" stroke-width="1.45">
+    <use xlink:href="#hook" transform="translate(1 1)" stroke="#50608b"/>
+    <use xlink:href="#hook" stroke="white"/>
+  </g>
+  <rect x="8.44" y="12.92" width="1.7" height="1.5" rx=".4" fill="#3b4a7a"/>
+  <rect x="7.1" y="11.57" width="2.11" height="1.84" rx=".3" fill="white"/>
+</svg>

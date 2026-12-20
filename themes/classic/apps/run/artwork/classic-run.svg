@@ -1,0 +1,41 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="32" height="32" viewBox="0 0 32 32">
+  <title>Run</title>
+  <defs>
+    <g id="caption-button"><rect width="3" height="3"/><rect width="2" height="2" fill="#c0c0c0"/></g>
+    <g id="rail">
+      <rect width="12" height="1" fill="#800000"/>
+      <rect x="1" width="11" height="1" fill="#ff0000"/>
+      <rect x="2" width="4" height="1" fill="#c0c0c0"/>
+      <rect x="2" width="1" height="1" fill="white"/>
+    </g>
+  </defs>
+  <rect x="4" width="28" height="26"/>
+  <path fill="#808080" d="M4 0h28v1H5v24H4z"/>
+  <rect x="5" y="1" width="26" height="24" fill="#808080"/>
+  <path fill="#c0c0c0" d="M5 1h26v1h-1v22H5z"/>
+  <rect x="6" y="2" width="24" height="4" fill="#000080"/>
+  <use href="#caption-button" x="21" y="3"/><use href="#caption-button" x="24" y="3"/><use href="#caption-button" x="27" y="3"/>
+  <rect x="6" y="7" width="23" height="16" fill="#808080"/>
+  <rect x="7" y="8" width="22" height="15" fill="#ffffff"/>
+  <path fill="#0000ff" d="M9 4h-1v1h-1v1h2z"/>
+  <path fill="#008000" d="M11 4h-1v1h-1v1h2z"/>
+  <path fill="#00ff00" d="M10 4v1h-1v-1z"/>
+  <path fill="#00ffff" d="M8 4v1h-1v-1z"/>
+  <path fill="#800000" d="M9 2h-1v1h-1v1h2z"/>
+  <path fill="#808000" d="M11 2h-1v1h-1v1h2z"/>
+  <path fill="#ff0000" d="M8 2v1h-1v-1z"/>
+  <path fill="#ffff00" d="M10 2v1h-1v-1z"/>
+  <!-- The pinched glass, its silver edge, highlights and sand. -->
+  <path d="M1 18h1v1h1v1h1v2h-1v1h-1v1h-1v5h11v-5h-1v-1h-1v-1h-1v-2h1v-1h1v-1h1v-5h-11z"/>
+  <path d="M1 18h1v1h1v1h1v2h-1v1h-1v1h-1v5h10v-5h-1v-1h-1v-1h-1v-2h1v-1h1v-1h1v-5h-10z" fill="#808080"/>
+  <path d="M2 18h1v1h1v1h1v2h-1v1h-1v1h-1v5h7v-1h-1v-1h1v-4h-1v-1h-1v-2h1v-1h1v-1h-1v-1h1v-4h-7z" fill="#c0c0c0"/>
+  <path d="M3 17h3v-3h-1v-1h-2zM5 18h-1v1h1zM6 19h-1v4h-1v1h-1v4h1v-1h1v-1h1zM5 28h1v-1h-1zM5 28h-1v1h1z" fill="#ffffff"/>
+  <path d="M4 18h1v-1h-1zM4 28h1v-1h-1zM3 29h1v-1h-1zM5 29h1v-1h-1z" fill="#808080"/>
+  <path d="M6 17v1h1v-1zM6 19v-1h-1v1zM6 19v1h1v-1zM7 24v-1h-1v1zM6 26h1v-1h-1zM6 26h-1v1h1zM7 28v-1h-1v1zM8 18h1v-1h-1zM8 18h-1v1h1zM8 27v-1h-1v1zM8 27v1h1v-1zM8 28h-1v1h1zM10 28h-1v1h1z"/>
+  <rect y="10" width="13" height="2"/>
+  <rect y="10" width="12" height="1" fill="#800000"/>
+  <rect x="1" y="12" width="11" height="1"/>
+  <rect x="1" y="29" width="11" height="1"/>
+  <rect y="30" width="13" height="2"/>
+  <use href="#rail" y="11"/><use href="#rail" y="30"/>
+</svg>

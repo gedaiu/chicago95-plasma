@@ -38,13 +38,14 @@ check: format-check lint check-css
 .PHONY: build-css check-css
 SHEET_ROOT ?= .
 build-css: node_modules
-	node tools/build-theme.ts themes/classic "$(SHEET_ROOT)/config/gtk/css" "$(SHEET_ROOT)/data/plasmashell-menus.qss" "$(SHEET_ROOT)/kwin-tabbox/chicago95/contents/ui/classic/SwitcherStyle.qml" --separator-output "$(SHEET_ROOT)/plasmoids/org.chicago95.tasks/contents/ui/SeparatorStyle.qml"
+	node tools/build-theme.ts themes/classic "$(SHEET_ROOT)" --setup-layout classic
 	node tools/build-theme.ts themes/luna "$(SHEET_ROOT)/luna/kwin-tabbox" "$(SHEET_ROOT)/data/plasmashell-menus-luna.qss" --separator-output "$(SHEET_ROOT)/luna/plasmoids/org.chicago95.tasks/contents/ui/luna/SeparatorStyle.qml"
 	node tools/build-theme.ts themes/aero "$(SHEET_ROOT)/aero/plasma-style" "$(SHEET_ROOT)/aero/plasma-style/menus.qss" "$(SHEET_ROOT)/kwin-tabbox/chicago95/contents/ui/aero/SwitcherStyle.qml"
 
 check-css: node_modules
 	node_modules/.bin/tsc --noEmit --allowImportingTsExtensions --strict --module nodenext --types node tools/build-theme.ts
 	node --test tests/theme-build.test.mjs
+	node tools/build-theme.ts themes/classic . --setup-layout classic --check
 	@out=$$(mktemp -d) && trap 'rm -rf "$$out"' EXIT && \
 	  $(MAKE) --no-print-directory build-css SHEET_ROOT="$$out" && \
 	  diff -ru config/gtk/css "$$out/config/gtk/css" && \

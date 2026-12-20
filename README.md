@@ -389,6 +389,29 @@ follow neither, so Setup also sets Wine's own DPI (`LogPixels` in the default
 `~/.config/environment.d/chicago95-scale.conf`. Run `winecfg` (Graphics,
 Screen resolution) for any other Wine prefix.
 
+## Building the Classic theme for Setup
+
+Edit the input folder at `themes/classic/`. Each preset in `presets/{1995,1998,2000,2001}/style.scss` inherits shared settings from `presets/_classic.scss`. Setup reads the generated `looks/<year>.conf` files.
+
+| To change                                             | Edit inside the Classic folder                                                     |
+| ----------------------------------------------------- | ---------------------------------------------------------------------------------- |
+| A shared widget or KWin window element                | `widgets/<widget>/`, including `titlebar/<button>/` and `window-frame/`            |
+| An application-specific widget                        | `apps/<application>/widgets/<widget>/`, for example `apps/thunar/widgets/toolbar/` |
+| Desktop icons, toolbar buttons or quick-launch images | `icons/desktop/`, `icons/toolbar/` or `icons/quick-launch/`                        |
+| Desktop palette, shortcuts and fonts                  | `desktop/`                                                                         |
+| Login, lock, boot, shutdown or splash artwork         | `screens/<screen>/`                                                                |
+| Bundled sound schemes                                 | `sounds/`                                                                          |
+
+For palette-aware Plasma and Aurorae widgets, the shipped `*.base.svg` is the initial artwork. Setup redraws it when applying the palette. To keep custom artwork across palette changes, add a sibling with the same name minus `.base`, for example `widgets/task-button/plasma.svg`. Keep the stock SVG element IDs so the desktop can find each state.
+
+Run `npm ci` once with Node 22.18 or later, then `npm run build:css` to update the repository files consumed by Setup. Run `make check-css` to verify those files against a fresh build. To inspect just the Classic package in an empty directory:
+
+```sh
+node tools/build-theme.ts themes/classic /tmp/classic-package --setup-layout classic
+```
+
+This emits the theme files at their Setup-relative paths. Run `./install.sh --plain --yes --dry-run --look=1998` from the checkout to preview a preset. Setup continues to obtain the upstream Chicago95 GTK theme, cursor set, base icons, and release-specific icon packs through its existing installation steps.
+
 ## Editing GTK, Plasma, and KWin widgets
 
 Classic GTK widget sources live in `themes/classic/`. Edit `widgets/button/style.scss` for push buttons, `widgets/titlebar/caption-button/style.scss` for window buttons, and `apps/thunar/widgets/toolbar/style.scss` for the Thunar toolbar used by the 2000 and 2001 looks. The Thunar selectors are scoped with `.thunar`. Shared ring geometry lives in `shared/_bevel.scss`.

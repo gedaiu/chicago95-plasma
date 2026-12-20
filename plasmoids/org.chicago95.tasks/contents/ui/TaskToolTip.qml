@@ -36,7 +36,7 @@ Item {
     Rectangle {
         anchors.fill: parent
         visible: !tip.previews
-        color: "#FFFFE1"
+        color: "#ffffe1"
         border.width: 1
         border.color: "#000000"
     }

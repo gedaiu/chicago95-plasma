@@ -11,6 +11,19 @@ RAISED_2 = [(HILIGHT, DARK), (FACE, SHADOW)]
 SUNKEN_2 = [(DARK, HILIGHT), (SHADOW, LIGHT)]
 
 
+def artwork_writer(folder):
+    """Keep author-supplied SVGs while regenerating the palette- and DPI-dependent stock artwork."""
+    manifest = folder / "fixed-artwork.list"
+    fixed = set(manifest.read_text().splitlines()) if manifest.is_file() else set()
+
+    def write(relative, svg_text):
+        if relative in fixed:
+            return
+        (folder / relative).write_text(svg_text)
+
+    return write
+
+
 def rect(x, y, w, h, fill, extra=""):
     return f'<rect x="{x}" y="{y}" width="{w}" height="{h}" fill="{fill}" shape-rendering="crispEdges"{extra}/>'
 

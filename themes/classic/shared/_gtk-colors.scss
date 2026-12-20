@@ -1,0 +1,7 @@
+@use "sass:string";
+
+$bg-color: string.unquote("@bg_color");
+$border-bright: string.unquote("@border_bright");
+$border-shade: string.unquote("@border_shade");
+$menu-bg-color: string.unquote("@menu_bg_color");
+$selected-bg-color: string.unquote("@selected_bg_color");

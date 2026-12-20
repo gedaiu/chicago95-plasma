@@ -5,6 +5,7 @@ progressbar {
   background-image: none;
   box-shadow: none;
 }
+
 progressbar > trough {
   min-width: 0;
   min-height: 0;
@@ -14,10 +15,9 @@ progressbar > trough {
   border-radius: 0;
   background-color: @bg_color;
   background-image: none;
-  box-shadow:
-    inset 1px 1px @border_shade,
-    inset -1px -1px @border_bright;
+  box-shadow: inset 1px 1px @border_shade, inset -1px -1px @border_bright;
 }
+
 progressbar > trough > progress {
   min-width: 0;
   min-height: 0;
@@ -30,38 +30,32 @@ progressbar > trough > progress {
   background-repeat: repeat;
   background-position: left top;
 }
+
 progressbar.horizontal > trough,
 progressbar.horizontal > trough > progress {
   min-height: 14px;
 }
+
 progressbar.vertical > trough,
 progressbar.vertical > trough > progress {
   min-width: 14px;
 }
+
 progressbar.horizontal > trough > progress {
-  background-image: linear-gradient(
-    to right,
-    @selected_bg_color 0px,
-    @selected_bg_color 9px,
-    transparent 9px,
-    transparent 11px
-  );
+  background-image: linear-gradient(to right, @selected_bg_color 0px, @selected_bg_color 9px, transparent 9px, transparent 11px);
   background-size: 11px 100%;
 }
+
 progressbar.vertical > trough > progress {
-  background-image: linear-gradient(
-    to top,
-    @selected_bg_color 0px,
-    @selected_bg_color 9px,
-    transparent 9px,
-    transparent 11px
-  );
+  background-image: linear-gradient(to top, @selected_bg_color 0px, @selected_bg_color 9px, transparent 9px, transparent 11px);
   background-size: 100% 11px;
   background-position: left bottom;
 }
+
 progressbar:disabled > trough > progress {
   background-color: transparent;
 }
+
 progressbar > trough > progress.pulse {
   background-image: none;
   background-color: @selected_bg_color;

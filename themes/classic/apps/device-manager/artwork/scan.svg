@@ -1,0 +1,54 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 16 16">
+  <defs>
+    <linearGradient id="case" x2="1" y2=".8">
+      <stop stop-color="#d8d6d2"/><stop offset="1" stop-color="#ceccbf"/>
+    </linearGradient>
+    <linearGradient id="shadow" x2=".4" y2="1">
+      <stop stop-color="#cac9c4"/><stop offset="1" stop-color="#a3a2a1"/>
+    </linearGradient>
+    <linearGradient id="tower" x2="0" y2="1">
+      <stop stop-color="#c2c2c2"/><stop offset=".35" stop-color="#aaaaaa"/><stop offset=".9" stop-color="#a3a3a3"/>
+      <stop offset="1" stop-color="#888888"/>
+    </linearGradient>
+    <linearGradient id="rim" x2="1" y2="1">
+      <stop offset=".16" stop-color="#a1a1a0"/><stop offset=".58" stop-color="#bfbeba"/>
+    </linearGradient>
+    <linearGradient id="indicator">
+      <stop offset=".25" stop-color="#9df271"/><stop offset=".75" stop-color="#53e908"/>
+    </linearGradient>
+    <radialGradient id="display" cx="0.85" cy="0.2" r="0.72">
+      <stop stop-color="#e9f0ff"/><stop offset=".28" stop-color="#a5c0ff"/>
+      <stop offset=".56" stop-color="#c1d2ff"/><stop offset=".72" stop-color="#032feb"/>
+      <stop offset=".89" stop-color="#0009b7"/><stop offset="1" stop-color="#0f1ca8"/>
+    </radialGradient>
+    <linearGradient id="glass" x2=".15" y2="1">
+      <stop stop-color="#f6fff5"/><stop offset=".25" stop-color="#c3e1f7"/>
+      <stop offset=".56" stop-color="#b9d3f7"/><stop offset=".78" stop-color="#dff0e7"/>
+      <stop offset="1" stop-color="#9ba8c8"/>
+    </linearGradient>
+    <radialGradient id="refraction" cx="0.91" cy="0.405" r="0.51">
+      <stop stop-color="#1d68c1" stop-opacity="0.53"/><stop offset="1" stop-color="#1d68c1" stop-opacity="0"/>
+    </radialGradient>
+    <linearGradient id="lens" x1=".4" x2=".6" y2="1">
+      <stop stop-color="#8b8ea0"/><stop offset=".5" stop-color="#475e60"/><stop offset="1" stop-color="#64615b"/>
+    </linearGradient>
+    <linearGradient id="stand">
+      <stop stop-color="#c2c2bc"/><stop offset="1" stop-color="#9d9c97"/>
+    </linearGradient>
+  </defs>
+  <rect y="4" width="5" height="10" rx="1.14" fill="url(#tower)"/>
+  <rect x="1" y="5" width="3" height="8" fill="#c3c3c3"/>
+  <rect x="2" y="5" width="1" height="7" fill="#939393"/>
+  <path d="M1 5H3V7H1Z" fill="#9a9b9d"/>
+  <path d="M2 5H3V7H2Z" fill="#4e4f53"/>
+  <path d="M1 7H3V8H1Z" fill="url(#indicator)"/>
+  <path d="M7.8 10H10.55V11.5L12.8 12.65V14H6V12.85L8.7 12.4Z" fill="url(#stand)"/>
+  <rect x="3" width="13" height="11" rx=".78" fill="url(#shadow)"/>
+  <rect x="3" width="12" height="10" rx=".4" fill="url(#case)"/>
+  <rect x="4" y="1" width="10" height="8" fill="url(#rim)"/>
+  <rect x="5" y="2" width="9" height="7" fill="url(#display)"/>
+  <path d="M11.05 9.65L14.55 14" stroke="#5a5a5e" stroke-width="1.95" stroke-linecap="round"/>
+  <path d="M12.25 10.4L14.8 13.9" stroke="#e2e1e3" stroke-width="1.06" stroke-linecap="round"/>
+  <circle cx="9.75" cy="8.45" r="3.2" fill="url(#glass)"/>
+  <circle cx="9.75" cy="8.45" r="3.2" fill="url(#refraction)" stroke="url(#lens)" stroke-width="1"/>
+</svg>

@@ -1,0 +1,68 @@
+@use "sass:map";
+
+$base: (
+  "row": 32,
+  "native_extra_width": 19,
+  "text_gap": 5,
+  "text_drop": 1,
+  "icon_x": 34,
+  "banner_font": 21,
+  "banner_stretch": 100,
+  "banner_start": 6,
+  "banner_inset": 2,
+  "light": null,
+  "dark": "#000000",
+);
+
+$look-1998: map.merge(
+  $base,
+  (
+    "text_gap": 4,
+    "text_drop": 2,
+    "extra_width": 16,
+    "native_extra_width": 16,
+    "icon_x": 30,
+    "banner_font": 18,
+    "banner_start": 5,
+  )
+);
+
+$look-2000: map.merge(
+  $look-1998,
+  (
+    "extra_width": 19,
+    "banner_stretch": 110,
+    "banner_spacing": -1,
+    "banner_start": 2,
+    "banner_embolden": 1,
+    "banner_smooth": true,
+    "banner_number_font": 15,
+    "banner_number_stretch": 115,
+    "banner_number_spacing": -2,
+    "banner_gap": 3,
+    "light": "face",
+    "dark": "#404040",
+  )
+);
+
+$look-2001: map.merge(
+  $look-2000,
+  (
+    "extra_width": 21,
+    "native_extra_width": 9,
+    "text_drop": 1,
+    "banner_font": 15,
+    "banner_stretch": 100,
+    "banner_spacing": 0,
+    "banner_start": 10,
+    "banner_embolden": 0,
+    "separator_offset": 3,
+  )
+);
+
+$styles: (
+  "1995": $base,
+  "1998": $look-1998,
+  "2000": $look-2000,
+  "2001": $look-2001,
+);

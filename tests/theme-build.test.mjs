@@ -96,3 +96,32 @@ $shadow: black;
   assert.match(style, /readonly property int dotCount: 3\b/);
   assert.match(style, /readonly property int dotSize: 4\b/);
 });
+
+it("builds all four Classic presets and their desktop icons into the paths read by Setup", (test) => {
+  const root = mkdtempSync(join(tmpdir(), "classic-package-"));
+  test.after(() => rmSync(root, { force: true, recursive: true }));
+  const output = join(root, "setup");
+  execFileSync(process.execPath, ["tools/build-theme.ts", "themes/classic", output, "--setup-layout", "classic"]);
+  for (const year of ["1995", "1998", "2000", "2001"]) {
+    const preset = `looks/${year}.conf`;
+    const icon = `data/desktop-icons/native/${year}/computer.png`;
+    assert.equal(readFileSync(join(output, preset), "utf8"), readFileSync(preset, "utf8"));
+    assert.deepEqual(readFileSync(join(output, icon)), readFileSync(icon));
+  }
+});
+
+it("keeps supplied task button artwork when Setup redraws the Plasma palette", (test) => {
+  const root = mkdtempSync(join(tmpdir(), "classic-task-art-"));
+  test.after(() => rmSync(root, { force: true, recursive: true }));
+  const theme = join(root, "theme");
+  const button = join(theme, "widgets/task-button");
+  const output = join(root, "setup");
+  const art =
+    '<svg xmlns="http://www.w3.org/2000/svg"><rect id="normal-center" width="8" height="8" fill="#334455"/></svg>\n';
+  mkdirSync(button, { recursive: true });
+  writeFileSync(join(button, "plasma.svg"), art);
+  execFileSync(process.execPath, ["tools/build-theme.ts", theme, output, "--setup-layout", "classic"]);
+  const plasma = join(output, "plasma-style/theme");
+  execFileSync("python3", ["plasma-style/make_chicago95_plasmastyle.py", "--out", plasma, "--face", "#abcdef"]);
+  assert.equal(readFileSync(join(plasma, "widgets/tasks.svg"), "utf8"), art);
+});
