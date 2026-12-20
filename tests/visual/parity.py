@@ -1361,14 +1361,12 @@ def run_dialog_images(theme, qt_app, svg_themes, request, monkeypatch):
             actual = qimage_to_pil(dialog.grab().toImage())
         finally:
             dialog.close()
-    if look == "2000":
-        actual = rgb565(actual)
     return expected, on_capture_display(theme, "run.png", actual)
 
 
 @reference_parameters("theme", feature_themes("run_scale", default=1))
 def test_run_dialog(theme, run_dialog_images, visual_output):
-    # TODO: win2k and winxp-classic marked in tolerance-policy.json: 16-bit title dither and the Run icon art.
+    # TODO: winxp-classic marked in tolerance-policy.json: 16-bit title dither and the Run icon art.
     # TODO: winxp marked too: Run icon art, the banded combo arrow bitmap and button corner pixels.
     exact(*run_dialog_images, visual_output / theme / "run" / "qt", scale=THEMES[theme][1].get("run_scale", 1))
 

@@ -4,7 +4,7 @@ guests' own Run dialogs; Setup installs it with the originals' keys.
 
 import pytest
 from conftest import REPO
-from reference import qimage_to_pil, rgb565, screenshot
+from reference import qimage_to_pil, screenshot
 from test_install import dry_run_log, kwriteconfig
 
 SIZE = (347, 163)
@@ -107,9 +107,8 @@ def test_nt_classic_run_matches_guest(qt_app, tmp_path, monkeypatch, style, gues
         dialog.close()
     assert image.size == native.size
     if style == "2000":
-        image = rgb565(image)
-        icon = image.crop((14, 40, 46, 72))
-        assert icon.tobytes() == screenshot("win2000-pro-120dpi-run-icon").tobytes()
+        icon = (14, 40, 46, 72)
+        assert image.crop(icon).tobytes() == native.crop(icon).tobytes()
     for x in (75, 190, 266):
         for y in (81, 82, 83, 84, 100, 101, 102, 103):
             assert image.getpixel((x, y)) == native.getpixel((x, y)), (x, y)

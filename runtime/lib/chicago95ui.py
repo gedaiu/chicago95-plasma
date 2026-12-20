@@ -4056,9 +4056,9 @@ class ClassicDialog(QDialog):
         )  # only the active window's title is in the active colours
         blend = scheme[f"title_{state}"], scheme[f"title_{state}_blend"]
         if not large:
-            # GradientFill holds its end colour behind the buttons; XP's runs right up to the help button.
-            xp_help = self.help_button and self.style == "2001"
-            blend_end = help_face.left() if xp_help else gradient_end
+            # GradientFill holds its end colour behind the buttons; 2000's and XP's run right up to a help button.
+            nt_help = self.help_button and self.style in NT_CLASSIC_FONT_FAMILIES
+            blend_end = help_face.left() if nt_help else gradient_end
             painter.fillRect(title, blend[1])
             blended = QRect(title.left(), title.top(), blend_end - title.left(), title.height())
             painter.drawImage(blended, gdi_blend_row(*blend, blended.width()))
