@@ -9,7 +9,6 @@ from reference import (
     LOOK_2000_KDEGLOBALS,
     REFERENCES,
     bounding_box,
-    close,
     installed_look,
     qimage_to_pil,
     screenshot,
@@ -100,24 +99,18 @@ def test_xp_classic_dialog_matches_its_own_vm_geometry(whole_2001, native_2001):
 
 
 def test_xp_classic_button_and_dropdown_frames_align_with_the_guest(whole_2001, native_2001):
-    from reference import rgb565
-
-    rendered = rgb565(whole_2001)
     button_rows = range(207, 233)
-    assert button_frames(rendered, button_rows) == button_frames(native_2001, button_rows)
+    assert button_frames(whole_2001, button_rows) == button_frames(native_2001, button_rows)
 
     def combo_frame(image):
-        return bounding_box(image, lambda colour: colour == (132, 130, 132), (66, 332), (130, 154))
+        return bounding_box(image, lambda colour: colour == (128, 128, 128), (66, 332), (130, 154))
 
-    assert combo_frame(rendered) == combo_frame(native_2001)
+    assert combo_frame(whole_2001) == combo_frame(native_2001)
 
 
 def test_xp_classic_banner_uses_the_guest_blue_and_orange_palette(whole_2001, native_2001):
-    from reference import rgb565
-
-    rendered = rgb565(whole_2001)
     for point in ((10, 29), (280, 30), (220, 97)):
-        assert close(rendered.getpixel(point), native_2001.getpixel(point), 10), point
+        assert whole_2001.getpixel(point) == native_2001.getpixel(point), point
 
 
 @pytest.mark.parametrize("style", ["1995", "1998"])
@@ -245,13 +238,10 @@ def test_xp_classic_keyboard_updates_the_selected_action_and_its_help(shutdown, 
 
 
 def test_installed_windows_2000_shutdown_frame(whole_2000):
-    from reference import rgb565
-
     original = screenshot("win2000-pro-shutdown-dialog")
-    rendered = rgb565(whole_2000)
-    assert rendered.size == original.size
+    assert whole_2000.size == original.size
     for band in [(0, 0, 417, 3), (0, 266, 417, 269), (0, 21, 3, 266)]:
-        assert rendered.crop(band).tobytes() == original.crop(band).tobytes()
+        assert whole_2000.crop(band).tobytes() == original.crop(band).tobytes()
 
 
 def test_windows_2000_uses_the_vm_dimensions_at_120_dpi(shutdown, qt_app, monkeypatch):

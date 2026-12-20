@@ -1,12 +1,14 @@
 {
-  "scale": 1.25,
+  "scale": 1,
   "entries": [
+    "notepad",
+    "control desk.cpl,,3",
+    "cmd /c del \"C:\\Documents and Settings\\All Users\\Start Menu\\Set Program Access and Defaults.lnk\"",
+    "cmd",
     "devmgmt.msc",
     "control",
-    "notepad",
     "control desk.cpl,,2",
     "d:\\caption.exe",
-    "control desk.cpl,,3",
     "desk.cpl"
   ]
 }

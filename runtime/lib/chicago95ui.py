@@ -4055,10 +4055,12 @@ class ClassicDialog(QDialog):
             "active" if self.isActiveWindow() else "inactive"
         )  # only the active window's title is in the active colours
         blend = scheme[f"title_{state}"], scheme[f"title_{state}_blend"]
-        if self.help_button and self.style == "2001" and not large:
-            # XP's GradientFill runs up to the help button and holds its end colour behind the buttons.
+        if not large:
+            # GradientFill holds its end colour behind the buttons; XP's runs right up to the help button.
+            xp_help = self.help_button and self.style == "2001"
+            blend_end = help_face.left() if xp_help else gradient_end
             painter.fillRect(title, blend[1])
-            blended = QRect(title.left(), title.top(), help_face.left() - title.left(), title.height())
+            blended = QRect(title.left(), title.top(), blend_end - title.left(), title.height())
             painter.drawImage(blended, gdi_blend_row(*blend, blended.width()))
         else:
             gradient = QLinearGradient(gradient_start, 0, gradient_end, 0)

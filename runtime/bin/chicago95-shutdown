@@ -28,6 +28,7 @@ from PySide6.QtCore import (
     QRect,
     QRectF,
     QSize,
+    QSizeF,
     QStandardPaths,
     Qt,
     QTimer,
@@ -354,15 +355,16 @@ class FramePixelPart(QWidget):
 
 
 class NtShutdownIcon(FramePixelPart):
-    """2000 and XP Classic keep the computer picture 27x32 pixels at 96 and 120 DPI."""
+    """2000 and XP Classic draw MSGINA's 32x32 computer icon (group 22, the same in both guests) pixel for
+    pixel at 96 and 120 DPI."""
 
     def __init__(self, dialog, corner):
-        super().__init__(dialog, QRectF(*corner, 27, 32))
-        self.artwork = QSvgRenderer(str(shutdown_artwork("xp-classic-shutdown-computer.svg")))
+        self.image = QImage(str(shutdown_artwork("nt-shutdown-computer.png")))
+        super().__init__(dialog, QRectF(QPointF(*corner), QSizeF(self.image.size())))
 
     def paintEvent(self, _event):
         painter = QPainter(self)
-        self.artwork.render(painter, QRectF(self.begin_frame_pixels(painter)))
+        painter.drawImage(self.begin_frame_pixels(painter), self.image)
         painter.end()
 
 
@@ -479,9 +481,17 @@ class ClassicShutdownButton(QPushButton):
 
 
 class DefaultRingButton(QPushButton):
-    """Qt ends the default button's ring a pixel inside its right and bottom edges; Windows rules all four."""
+    """Qt ends the default button's ring a pixel inside its right and bottom edges; Windows rules all four.
+    spare_ring is the pixel around an ordinary button that Qt keeps free for that ring."""
+
+    def __init__(self, label, parent, *, spare_ring):
+        super().__init__(label, parent)
+        self.spare_ring = spare_ring
 
     def paintEvent(self, event):
+        if self.isDown():
+            self.paint_held()
+            return
         super().paintEvent(event)
         if not self.isDefault():
             return
@@ -489,12 +499,35 @@ class DefaultRingButton(QPushButton):
         painter.setPen(Qt.black)
         painter.drawRect(self.rect().adjusted(0, 0, -1, -1))
 
+    def paint_held(self):
+        """Windows holds a push button flat: the black frame, one shadow ring and black focus dots."""
+        option = QStyleOptionButton()
+        self.initStyleOption(option)
+        painter = QStylePainter(self)
+        palette = option.palette
+        painter.fillRect(self.rect(), palette.button())
+        frame = self.rect().adjusted(self.spare_ring, self.spare_ring, -self.spare_ring, -self.spare_ring)
+        for inset, brush in ((0, palette.windowText()), (1, palette.dark()), (2, palette.button())):
+            painter.fillRect(frame.adjusted(inset, inset, -inset, -inset), brush)
+        dots = frame.adjusted(4, 4, -4, -4)
+        edge_columns, edge_rows = (dots.left(), dots.right()), (dots.top(), dots.bottom())
+        painter.setPen(palette.windowText().color())
+        painter.drawPoints(
+            [
+                QPoint(x, y)
+                for x in range(dots.left(), dots.right() + 1)
+                for y in range(dots.top(), dots.bottom() + 1)
+                if (x in edge_columns or y in edge_rows) and (x - dots.left() + y - dots.top()) % 2
+            ]
+        )
+        painter.drawControl(QStyle.CE_PushButtonLabel, option)
+
 
 class ClassicShutdownChoices(QStyledItemDelegate):
     ROW_HEIGHT = 13
 
-    # Device pixels from a row's top-left corner to the origin of its label's first glyph.
-    LABEL_ORIGIN = QPointF(3, 13)
+    # Device pixels from a row's top-left corner to the origin of its label's first glyph, by display scale.
+    LABEL_ORIGINS = {1: QPointF(2, 11), 1.25: QPointF(3, 13)}
 
     def paint_label(self, painter, face, option, index, colour):
         inverse, _ = painter.deviceTransform().inverted()
@@ -502,7 +535,8 @@ class ClassicShutdownChoices(QStyledItemDelegate):
         painter.setFont(option.font)
         painter.setPen(colour)
         # The strike's glyph cells are whole device pixels only from a whole device pixel origin.
-        painter.drawText(inverse.map(face.topLeft() + self.LABEL_ORIGIN), index.data(Qt.DisplayRole))
+        origin = self.LABEL_ORIGINS[painter.deviceTransform().m11()]
+        painter.drawText(inverse.map(face.topLeft() + origin), index.data(Qt.DisplayRole))
         painter.restore()
 
     def row_face(self, painter, option, index):
@@ -524,7 +558,8 @@ class ClassicShutdownChoices(QStyledItemDelegate):
         painter.fillRect(inverse.mapRect(face), option.palette.highlight())
         self.paint_label(painter, face, option, index, option.palette.highlightedText().color())
 
-        # A one-pixel checker stays aligned with the selection even at fractional scale.
+        # A one-pixel checker anchored to the popup's corner, so it stays whole at fractional scale and
+        # changes phase from one 13-pixel row to the next as the guest's does.
         # Windows inverts the pixels under it, so it crosses a label's descender in black.
         painter.save()
         painter.setCompositionMode(QPainter.RasterOp_SourceXorDestination)
@@ -537,7 +572,7 @@ class ClassicShutdownChoices(QStyledItemDelegate):
             (left, top + 1, left, bottom - 1),
             (right - 1, top + 1, right - 1, bottom - 1),
         ):
-            pen.setDashOffset(1 - (x - left + y - top) % 2)
+            pen.setDashOffset(1 - (x + y) % 2)
             painter.setPen(pen)
             x_offset, y_offset = (0, 0.5) if y == end_y else (0.5, 0)
             start = QPointF(x + x_offset, y + y_offset)
@@ -1122,7 +1157,7 @@ class ShutDownDialog(chicago95ui.ClassicDialog):
             banner_type(self.look, body).setGeometry(0, 1, body.width(), 62 if large_fonts else 77)
         else:
             OriginalBanner(self, artwork, centred=xp and large_fonts)
-        NtShutdownIcon(self, (28, 117) if large_fonts else (25, 109))
+        NtShutdownIcon(self, (26, 118) if large_fonts else (23, 110))
         if xp and large_fonts:
             question_pos = (61, 74)
             combo_rect = (61, 94, 242, 19)
@@ -1136,12 +1171,12 @@ class ShutDownDialog(chicago95ui.ClassicDialog):
         elif xp:
             question_pos = (66, 89)
             combo_rect = (66, 111, 260, 21)
-            description_rect = (66, 143, 258, 34)
+            description_rect = (66, 143, 260, 34)
             x_positions, y, width, height = (164, 245, 326), 187, 75, 23
         else:
             question_pos = (65, 89)
             combo_rect = (65, 111, 260, 21)
-            description_rect = (65, 143, 256, 34)
+            description_rect = (65, 143, 261, 34)
             x_positions, y, width, height = (163, 244, 325), 211, 75, 23
         if large_fonts:
             question = StrikeLabel(body, QPointF(80, 118), 400)
@@ -1155,14 +1190,13 @@ class ShutDownDialog(chicago95ui.ClassicDialog):
         # Qt starts the choice right of the native one: by a pixel at 96 DPI, and by the strike's whole-pixel
         # advances at 120 DPI.
         self.combo.setProperty("classicLabelDeviceOffset", QPointF(-2 if large_fonts else -1, 0))
-        if large_fonts:
-            view = self.combo.view()
-            view.window().setFrameStyle(QFrame.Box | QFrame.Plain)
-            view.window().installEventFilter(DevicePixelPopupFrame(self.combo))
-            self.combo.setItemDelegate(ClassicShutdownChoices(self.combo))
-            # Redraw both physical row edges when the current item moves.
-            view.selectionModel().currentChanged.connect(view.viewport().update)
-            view.selectionModel().currentChanged.connect(view.window().update)
+        view = self.combo.view()
+        view.window().setFrameStyle(QFrame.Box | QFrame.Plain)
+        view.window().installEventFilter(DevicePixelPopupFrame(self.combo))
+        self.combo.setItemDelegate(ClassicShutdownChoices(self.combo))
+        # Redraw both physical row edges when the current item moves.
+        view.selectionModel().currentChanged.connect(view.viewport().update)
+        view.selectionModel().currentChanged.connect(view.window().update)
         if xp:
             question.setText("&" + question.text())
         if xp and large_fonts:
@@ -1200,11 +1234,10 @@ class ShutDownDialog(chicago95ui.ClassicDialog):
                 button = ClassicShutdownButton(label, body, leading_inset=0, dotted_frame=True)
                 frame.adjust(0, 0, 1, 0)
             else:
-                button = DefaultRingButton(label, body)
+                button = DefaultRingButton(label, body, spare_ring=int(role != "confirm"))
                 # Both captures set the captions a pixel left of and above the ink's centre.
                 button.setProperty("classicLabelDeviceOffset", QPoint(-1, -1))
-            if not large_fonts and role != "confirm":
-                frame.adjust(-1, -1, 1, 1)
+                frame.adjust(-button.spare_ring, -button.spare_ring, button.spare_ring, button.spare_ring)
             self.buttons[role] = button
             button.setGeometry(frame)
             button.setToolTip(

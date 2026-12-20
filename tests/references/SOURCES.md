@@ -55,7 +55,7 @@ Windows XP (Luna and XP Classic), from Toasty Technology, GUIdebook, Wikipedia a
 | `themes/win98/run/120dpi-empty.png`, `120dpi-typed.png` | Local Windows 98 SE guest, Cirrus driver at 1280×1024, 120 DPI and 256 colours. Windows+R opened Run. Both captures crop (5, 787)–(465, 987) at framebuffer size. Backspace cleared the field, then typing `notepad` enabled OK. The command was left unexecuted. The capture has a solid navy active caption. |
 | `win2000-pro-120dpi-run-icon.png`, `xp-sp3-120dpi-run-icon.png` | 1280×1024, 120 DPI, RGB565. Windows 2000 Run hourglass at (20, 816), 32×32. XP Luna Run at (17, 814), 40×40. |
 | `win2000-pro-120dpi-device-manager-band.png` | Installed Windows 2000 Professional, 1280×1024, 120 DPI. The Action and View menus and five MMC commands share one native band at (4, 30), 630×25. |
-| `themes/win2k/shutdown.png` | Windows 2000 at 1280×1024, 96 DPI. Alt+F4 from the desktop. Dialog at (431, 251), 417×269. |
+| `themes/win2k/shutdown.png` | Windows 2000 at 1024×768, 96 DPI, 24-bit colour. Shut Down from the Start menu by keyboard. Dialog at (303, 166), 417×269. |
 | `xp-sp3-classic-120dpi-run-icon.png` | Windows Classic on a separate XP SP3 disk, 1280×1024 at 120 DPI. Run icon at (19, 816), 40×40. |
 | `win7-sp1-144dpi-radio-normal.png`, `win7-sp1-144dpi-radio-checked.png` | Windows 7 Display control panel at 150%, 1280×960. Smaller and Larger radio faces at (423, 261) and (423, 399), 19×19 each. |
 | `themes/win7/motion/caption-close-144dpi.png` and `.txt` | 144-DPI Notepad, 1280×960. Three 90-frame trials at 60 Hz of the 13×16 left interior of the close button at (638, 80). Pointer entered at frame 12 and left at 48. Timestamps are elapsed milliseconds. |
@@ -255,9 +255,11 @@ guest framebuffer crops of the Run history list after Alt+Down and after
 one Down press. The history consisted of commands already used in the
 reference guests. No command was executed during capture. The crop
 (left, top, right, bottom) is (62, 248, 337, 367) for 96-DPI Windows 95,
-(80, 198, 446, 344) for 120-DPI Windows 98, (71, 892, 391, 1006) for
-Windows 2000, (71, 643, 391, 869) for XP Classic, and (69, 657, 389, 867)
-for XP Luna. The last three guests were at 120 DPI with 16-bit color.
+(80, 198, 446, 344) for 120-DPI Windows 98, (62, 519, 337, 638) for
+Windows 2000, (62, 429, 337, 639) for XP Classic, and (69, 657, 389, 867)
+for XP Luna. Windows 2000 and XP Classic were at 1024 × 768, 96 DPI and
+24-bit colour, with `notepad` run once beforehand so the first two rows are
+short. XP Luna was at 120 DPI with 16-bit colour.
 
 The XP Luna `run/120dpi-*.png` states came from the local SP3 guest at
 1280×1024 and 120 DPI in RGB565. Win+R opened Run, and the capture records
@@ -450,24 +452,24 @@ chooser from the desktop. The upper-left corners are in framebuffer pixels.
 | Windows 95 OSR2 (`shutdown-96dpi.png`) | 1024×768, 96 DPI | (338, 283), 347×201 | Same chooser, pointer outside the crop |
 | Windows 98 SE | 640×480, 96 DPI | (158, 100), 323×173 | Radio chooser without Stand by |
 | Windows 98 SE (`shutdown-120dpi.png`) | 1280×1024, 120 DPI | (426, 341), 428×212 | Same chooser, pointer outside the crop |
-| Windows 2000 Professional | 1280×1024, 96 DPI | (431, 251), 417×269 | Dropdown with Shut down selected |
+| Windows 2000 Professional | 1024×768, 96 DPI, 24-bit | (303, 166), 417×269 | Dropdown with Shut down selected, opened from the Start menu by keyboard |
 | Windows 2000 Professional (`shutdown-120dpi.png`) | 1280×1024, 120 DPI | (397, 237), 486×313 | Same chooser, RGB565, pointer outside the crop |
 | XP SP3 Classic | 1280×1024, 120 DPI | (397, 246), 486×285 | Classic dropdown with the Welcome screen disabled |
-| XP SP3 Classic (`shutdown-96dpi.png`) | 1280×1024, 96 DPI | (431, 259), 417×247 | Same dropdown, pointer outside the crop |
+| XP SP3 Classic (`shutdown-96dpi.png`) | 1024×768, 96 DPI, 24-bit | (303, 173), 417×247 | Same dropdown, opened from the Start menu by keyboard, pointer outside the crop |
 | XP SP3 Luna | 1280×1024, 120 DPI | (432, 260), 418×246 | Welcome-screen power chooser |
 | XP SP3 Luna (`shutdown-96dpi.png`) | 1280×1024, 96 DPI | (484, 275), 314×200 | Same chooser, pointer outside the crop |
 | Windows 7 SP1 | 800×600, 96 DPI | (171, 143), 458×223 | Basic desktop, client area only |
 
 The strict Qt comparison masks the captured pointers in Windows 98, XP Classic
-and Windows 7. It quantizes the rendered output to RGB565 for the three guests
+and Windows 7. It quantizes the rendered output to RGB565 for the guests
 that presented that format. The other reference pixels and the crop dimensions
 are compared exactly. The Windows 98 comparisons use the guest's solid blue title
 bar setting. The other Windows 98 theme colours stay in effect.
 
 The `themes/win2k/shutdown/dropdown-{log-off,shutdown,restart,standby}.png`
-files are 303×66 crops at (477, 405) of the Windows 2000 Professional guest's
-1280×1024, 120-DPI RGB565 framebuffer. The XP Professional SP3 guest's
-Classic chooser uses 303×82 crops at (477, 414) with the same display mode
+files are 260×54 crops at (372, 320) of the Windows 2000 Professional guest's
+1024×768, 96-DPI, 24-bit framebuffer. The XP Professional SP3 guest's
+Classic chooser uses 260×67 crops at (372, 327) with the same display mode
 and an additional Hibernate row. Alt+Down opens each picker. Home and
 successive Down presses highlight each action without executing it.
 
@@ -520,24 +522,30 @@ the button. The three hover tiles match idle.
 down choice, Restart after pressing Down once, and Restart in MS-DOS mode
 after pressing Down twice. The pointer was outside the crop.
 
-The Windows 2000 Professional state files are unscaled RGB565 captures from the
-120-DPI guest. `themes/win2k/shutdown/dropdown.png` is the 303×66 popup at
-(477, 405) after Alt+Down. `choices.png` stacks four 317×86 crops at (473, 377).
+The Windows 2000 Professional state files are unscaled 24-bit captures from the
+guest at 1024×768 and 96 DPI. `themes/win2k/shutdown/dropdown.png` is the 260×54
+popup at (372, 320) after Alt+Down. `choices.png` stacks four 274×69 crops, 65
+pixels right of and 128 below the dialog's corner.
 Home selects Log off ref, then Down selects Shut down, Restart and Stand by.
-`button-states.png` uses 90×30 tiles, with rows for OK, Cancel and Help, and
-columns for idle, hover and held press. Hover equals idle. The held tiles use
-the same two-pointer-position method and each press was released outside.
+`button-states.png` uses 77×25 tiles, with rows for OK, Cancel and Help, and
+columns for idle, hover and held press. Hover equals idle. Each hover was
+captured before pressing its button, and each press was released outside.
 
-XP Classic uses the 120-DPI SP3 guest with the Welcome screen disabled.
-`themes/winxp-classic/shutdown/dropdown.png` is the 303×82 list at (477, 414)
-after Alt+Down. `choices.png` stacks five 317×96 crops at (473, 386).
+XP Classic uses the SP3 guest at the same display mode with the Welcome screen
+disabled. `themes/winxp-classic/shutdown/dropdown.png` is the 260×67 list at
+(372, 327) after Alt+Down. `choices.png` stacks five 274×69 crops at the same
+offset from the dialog's corner.
 Home selects Log off ref. Down advances through Shut down, Restart, Stand by
 and Hibernate. The pointer is outside the crops.
-`themes/winxp-classic/shutdown/button-states.png` uses the same 90×30 RGB565
-tiles as the Windows 2000 state sheet. Rows show OK, Cancel and Help. Columns
-show idle, hover and held press. Each hover was captured before pressing its
-button. Held tiles use two pointer positions, and each press was released
-outside the button. The entire sheet matches the Windows 2000 capture.
+`themes/winxp-classic/shutdown/button-states.png` uses the same 77×25 tiles
+as the Windows 2000 state sheet, and the entire sheet matches that capture.
+
+Both guests reached 96 DPI from their 120-DPI setting, which left a 19-pixel
+caption metric. The state sheets were taken in that state and hold client pixels
+only. Before the two full-dialog captures, `CaptionHeight` was set back to the
+stock -270 and the session restarted. The computer picture in both dialogs is
+MSGINA icon group 22 at (23, 110): `themes/luna/screens/shutdown/artwork/nt-shutdown-computer.png`
+is that 32×32 16-colour image from the Windows 2000 guest's `msgina.dll`, identical in XP.
 
 Windows 7 uses the same 800×600 Basic desktop as its primary chooser
 reference. `themes/win7/shutdown/dropdown.png` is the 317×67 list at (237, 269),

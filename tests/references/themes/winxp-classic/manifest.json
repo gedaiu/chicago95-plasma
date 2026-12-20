@@ -71,7 +71,6 @@
   "display_resolution": "1280x1024",
   "shutdown_scale": 1.25,
   "shutdown_os_name": "Windows XP",
-  "shutdown_rgb565": true,
   "shutdown_cursor": [
     429,
     218,
@@ -80,34 +79,15 @@
   ],
   "shutdown_standard_dpi": "shutdown-96dpi.png",
   "shutdown_combo_states": {
-    "scale": 1.25,
+    "scale": 1,
     "highlighted_rows": ["log-off", "shutdown", "restart", "standby", "hibernate"],
-    "choice_crop": [
-      76,
-      140,
-      393,
-      236
-    ],
+    "choice_crop": [65, 128, 339, 197],
     "user": "ref"
   },
+  "shutdown_button_scale": 1,
   "shutdown_button_crops": {
-    "confirm": [
-      193,
-      237,
-      283,
-      267
-    ],
-    "cancel": [
-      287,
-      237,
-      377,
-      267
-    ],
-    "help": [
-      382,
-      237,
-      472,
-      267
-    ]
+    "confirm": [166, 207, 243, 232],
+    "cancel": [247, 207, 324, 232],
+    "help": [328, 207, 405, 232]
   }
 }

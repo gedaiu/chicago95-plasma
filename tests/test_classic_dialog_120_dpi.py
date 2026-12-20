@@ -78,25 +78,31 @@ def test_caption_starts_on_the_native_device_pixels_at_120_dpi(native_and_ours):
     assert caption_ink_bounds(ours) == caption_ink_bounds(native)
 
 
+def true_colour(image):
+    return image
+
+
+# The 96 DPI captures ran 24-bit colour, the 120 DPI ones the Cirrus 5:6:5 mode.
 NT_CAPTURES = [
-    ("win2k", "shutdown.png", 1, 22),
-    ("win2k", "shutdown-120dpi.png", 1.25, 27),
-    ("winxp-classic", "shutdown-96dpi.png", 1, 22),
-    ("winxp-classic", "shutdown.png", 1.25, 27),
+    ("win2k", "shutdown.png", 1, 22, true_colour),
+    ("win2k", "shutdown-120dpi.png", 1.25, 27, rgb565),
+    ("winxp-classic", "shutdown-96dpi.png", 1, 22, true_colour),
+    ("winxp-classic", "shutdown.png", 1.25, 27, rgb565),
 ]
 
 
 @pytest.fixture(scope="module", params=NT_CAPTURES, ids=lambda capture: f"{capture[0]}-{round(capture[2] * 96)}dpi")
 def nt_native_and_ours(request, tmp_path_factory):
-    theme, source, scale, top = request.param
-    return (*rendered_shutdown(theme, source, scale, tmp_path_factory.mktemp(theme)), top)
+    theme, source, scale, top, as_captured = request.param
+    native, ours = rendered_shutdown(theme, source, scale, tmp_path_factory.mktemp(theme))
+    return native, as_captured(ours), top
 
 
 def test_stock_banner_fills_the_client_width_with_the_original_bitmap(nt_native_and_ours):
     native, ours, top = nt_native_and_ours
     # The 72 picture rows and the 5 strip rows, from the frame's third ring to the opposite one.
     banner = (3, top, native.width - 3, top + 77)
-    assert rgb565(ours).crop(banner).tobytes() == native.crop(banner).tobytes()
+    assert ours.crop(banner).tobytes() == native.crop(banner).tobytes()
 
 
 def picture_bounds(image, box):
@@ -120,13 +126,13 @@ def test_default_button_wears_the_black_ring_of_the_capture(nt_native_and_ours):
         (y, x) for y in range(native.height) for x in range(native.width - width) if black[y, x : x + width].all()
     )
     ring_top = (x, y, x + width, y + 1)
-    assert rgb565(ours).crop(ring_top).tobytes() == native.crop(ring_top).tobytes()
+    assert ours.crop(ring_top).tobytes() == native.crop(ring_top).tobytes()
 
 
 def test_question_choice_and_description_stand_on_the_native_rows(nt_native_and_ours):
     native, ours, top = nt_native_and_ours
     text_block = (60, top + 80, 330, top + 175 if native.width == 417 else top + 170)
     native_rows, our_rows = (
-        np.all(np.asarray(image.crop(text_block)) == 0, axis=2).sum(axis=1) for image in (native, rgb565(ours))
+        np.all(np.asarray(image.crop(text_block)) == 0, axis=2).sum(axis=1) for image in (native, ours)
     )
     np.testing.assert_array_equal(our_rows, native_rows)

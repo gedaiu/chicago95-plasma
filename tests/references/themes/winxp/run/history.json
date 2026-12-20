@@ -1,5 +1,6 @@
 {
   "scale": 1.25,
+  "rgb565": true,
   "entries": [
     "control folders",
     "shutdown -l",

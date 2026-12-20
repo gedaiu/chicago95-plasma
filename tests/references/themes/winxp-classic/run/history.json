@@ -1,12 +1,14 @@
 {
-  "scale": 1.25,
+  "scale": 1,
   "entries": [
+    "notepad",
+    "cmd",
+    "a:\\strike.exe",
     "nusrmgr.cpl",
     "control folders",
     "shutdown -l",
     "control.exe",
     "control userpasswords",
-    "notepad",
     "d:\\caption.exe",
     "\"%windir%\\resources\\themes\\windows classic.theme\"",
     "shutdown -s -t 0",

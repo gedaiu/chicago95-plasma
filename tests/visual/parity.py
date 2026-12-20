@@ -1586,11 +1586,12 @@ def test_run_native_default_button_bevel(theme, state, native_run_states, visual
         exact(expected.crop(box), actual.crop(box), output)
 
 
-RUN_HISTORY_SCALES = {
-    theme: json.loads(path.read_text())["scale"]
+RUN_HISTORIES = {
+    theme: json.loads(path.read_text())
     for theme, (folder, _) in THEMES.items()
     if (path := folder / "run/history.json").is_file()
 }
+RUN_HISTORY_SCALES = {theme: history["scale"] for theme, history in RUN_HISTORIES.items()}
 RUN_HISTORY_THEMES = standard_dpi_themes(RUN_HISTORY_SCALES, RUN_HISTORY_SCALES)
 
 
@@ -1598,7 +1599,7 @@ RUN_HISTORY_THEMES = standard_dpi_themes(RUN_HISTORY_SCALES, RUN_HISTORY_SCALES)
 def run_history_popup(tmp_path_factory):
     @cache
     def capture(theme, state):
-        folder, metadata = THEMES[theme]
+        folder, _ = THEMES[theme]
         scale = RUN_HISTORY_SCALES[theme]
         with Image.open(folder / "run" / f"history-{state}.png") as reference:
             expected = reference.convert("RGB")
@@ -1606,7 +1607,7 @@ def run_history_popup(tmp_path_factory):
         render_properties(folder, f"run-history-{state}", frame, expected.size, scale=scale)
         with Image.open(frame) as render:
             actual = render.convert("RGB")
-        return expected, rgb565(actual) if metadata["look"] in ("2000", "2001", "luna") else actual
+        return expected, rgb565(actual) if RUN_HISTORIES[theme].get("rgb565") else actual
 
     return capture
 
@@ -1645,7 +1646,7 @@ def test_run_history_native_frame_and_highlight_rows(theme, run_history_popup, v
         }.items():
             exact(expected.crop(frame), actual.crop(frame), output / "frame" / side)
         # The first two commands leave this column blank, including when selected.
-        bounds = (200, 0, 201, 2 * (13 if theme == "win95" else 16) + 2)
+        bounds = (200, 0, 201, 2 * 13 + 2)
         exact(expected.crop(bounds), actual.crop(bounds), output / "highlight-rows")
 
 
@@ -3147,7 +3148,6 @@ SHUTDOWN_CASES = shutdown_cases(THEME_METADATA)
 
 @reference_parameters(("theme", "source"), SHUTDOWN_CASES)
 def test_shutdown_chooser(theme, source, tmp_path, visual_output):
-    # TODO: win2k and winxp-classic marked in tolerance-policy.json: 16-bit title dither, computer icon art.
     # TODO: win7 marked in tolerance-policy.json: ClearType text, wordmark lettering, icon art, button corners.
     # TODO: winxp 96dpi marked in tolerance-policy.json: 16-bit gradient flips, aliased title, icon art, mnemonics.
     expected, actual = shutdown_chooser_images(theme, tmp_path, source, 1)

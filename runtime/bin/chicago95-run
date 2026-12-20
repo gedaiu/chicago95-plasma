@@ -402,6 +402,10 @@ class AeroRunHistoryField(RunHistoryField):
 
 
 class RunHistoryScrollBar(QScrollBar):
+    def __init__(self, view, *, win9x_steppers):
+        super().__init__(Qt.Vertical, view)
+        self.win9x_steppers = win9x_steppers
+
     def paintEvent(self, event):  # noqa: N802
         super().paintEvent(event)
         if self.maximum() > self.minimum():
@@ -419,7 +423,7 @@ class RunHistoryScrollBar(QScrollBar):
         painter = QPainter(self)
         transform = painter.deviceTransform()
         scale = transform.m11()
-        # Anchor the Windows 9x checkerboard to the frame's physical pixels.
+        # Anchor the classic checkerboard to the frame's physical pixels.
         parity = (floor(origin.x() * scale + 0.5) + floor(origin.y() * scale + 0.5)) % 2
         tile = QPixmap(2, 2)
         tile.fill(option.palette.button().color())
@@ -431,7 +435,7 @@ class RunHistoryScrollBar(QScrollBar):
         inverse, _ = transform.inverted()
         painter.drawTiledPixmap(inverse.mapRect(QRectF(physical.toRect())), tile)
         colours = option.palette
-        for stepper, points_down in ((up, False), (down, True)):
+        for stepper, points_down in ((up, False), (down, True)) if self.win9x_steppers else ():
             bounds = transform.mapRect(QRectF(stepper)).toRect()
             self.paint_disabled_stepper(painter, inverse, bounds, colours, points_down)
         painter.end()
@@ -462,7 +466,7 @@ class RunHistoryRows(chicago95ui.ListRowDelegate):
         self.label_offset = (3, 1) if style in ("1995", "1998") else (0, 0)
         if style == "1998" and scale == 1.25:
             self.label_offset = (3, 0)
-        if native_96dpi:
+        if native_96dpi or (style in ("2000", "2001") and scale == 1):
             self.label_offset = (2, 0)
         self.scale = scale
 
@@ -497,7 +501,7 @@ class RunHistoryRows(chicago95ui.ListRowDelegate):
         painter.setFont(option.font)
         painter.setPen(palette.highlightedText().color() if selected else palette.text().color())
         inset, drop = self.label_offset
-        label = face.adjusted(inset, drop, -inset, drop)
+        label = face.adjusted(inset, drop, 0, drop)
         painter.drawText(inverse.mapRect(label), Qt.AlignLeading | Qt.AlignVCenter, index.data())
         painter.restore()
 
@@ -649,8 +653,8 @@ class RunBehaviour:
         if self.style != "aero":
             self.field.setMaxVisibleItems(9 if self.style in ("1995", "1998") else HISTORY_LENGTH)
             view = self.field.view()
-            if self.style in ("1995", "1998"):
-                view.setVerticalScrollBar(RunHistoryScrollBar(Qt.Vertical, view))
+            if self.style in ("1995", "1998", "2000", "2001"):
+                view.setVerticalScrollBar(RunHistoryScrollBar(view, win9x_steppers=self.style in ("1995", "1998")))
             view.setItemDelegate(RunHistoryRows(view, self.style, scale, native_96dpi))
             if self.win98_hidpi and self.native_font is not None:
                 view.setFont(self.native_font)
