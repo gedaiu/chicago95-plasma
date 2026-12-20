@@ -1,0 +1,65 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<kcfg xmlns="http://www.kde.org/standards/kcfg/1.0"
+      xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+      xsi:schemaLocation="http://www.kde.org/standards/kcfg/1.0 http://www.kde.org/standards/kcfg/1.0/kcfg.xsd">
+  <kcfgfile name=""/>
+  <group name="General">
+    <entry name="smallIcons" type="Bool">
+      <default>false</default>
+    </entry>
+    <entry name="launchers" type="StringList">
+      <label>Quick Launch: the programs' desktop files (applications:firefox.desktop or file URLs); shown from the 1998 look on</label>
+      <default>applications:chicago95-showdesktop.desktop,applications:firefox.desktop,applications:thunar.desktop,applications:org.kde.konsole.desktop</default>
+    </entry>
+    <entry name="quickLaunchDock" type="String">
+      <label>Where the Quick Launch sits: "left", after the Start button, or "right", at the taskbar's end before the tray</label>
+      <default>left</default>
+    </entry>
+    <entry name="quickLaunchWidth" type="Int">
+      <label>The Quick Launch's width in pixels; -1 fits all its buttons. Buttons that do not fit go behind a chevron</label>
+      <default>-1</default>
+    </entry>
+    <entry name="animateButtons" type="Bool">
+      <label>Window and Quick Launch buttons slide into their new places (the Control Panel's Effects tab)</label>
+      <default>true</default>
+    </entry>
+    <entry name="maxButtonWidth" type="Int">
+      <label>Maximum task button width in logical pixels. With 0 the look and reference DPI determine the width.</label>
+      <default>0</default>
+    </entry>
+    <entry name="referenceDpi" type="Int">
+      <default>96</default>
+    </entry>
+    <entry name="smoothText" type="Bool">
+      <default>false</default>
+    </entry>
+    <entry name="quickLaunch" type="String">
+      <label>Quick Launch: "yes", "no", or "auto" for the look's own (from the 1998 look on)</label>
+      <default>auto</default>
+    </entry>
+    <entry name="locked" type="Bool">
+      <label>Lock the taskbar: unlocked, Windows 7's taskbar shows a grip before its band</label>
+      <default>true</default>
+    </entry>
+    <entry name="grouping" type="String">
+      <label>Group similar taskbar buttons: always, full (when the taskbar is full), never, or auto for the taskbar style's own (Windows 7's always, the others' never)</label>
+      <default>auto</default>
+    </entry>
+    <entry name="previewSize" type="Int">
+      <label>The width of a window's live preview in the tooltip over its task button, in pixels; 0 shows the title alone</label>
+      <default>0</default>
+    </entry>
+    <entry name="look" type="String">
+      <label>The look: "1995" (no Quick Launch, 95px task buttons), "1998" or "2000" (a pixel more before the Quick Launch)</label>
+      <default>1998</default>
+    </entry>
+    <entry name="taskbarStyle" type="String">
+      <label>The taskbar component: "classic"</label>
+      <default>classic</default>
+    </entry>
+    <entry name="bevel" type="String">
+      <label>The bevel palette: "1995" (also 1998) or "2000"</label>
+      <default>1995</default>
+    </entry>
+  </group>
+</kcfg>

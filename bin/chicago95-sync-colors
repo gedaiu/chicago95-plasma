@@ -88,7 +88,15 @@ def decoration_command(style, arguments, dpi="96"):
 def plasma_style_command(style, scheme, bevel, panel_top_inset=None):
     generator, out = PLASMA_STYLE_THEMES[style]
     if style == "luna":
-        return [sys.executable, str(generator), "--out", str(out), "--base", str(PLASMA_STYLE)]
+        base = generator.parent / "base"
+        return [
+            sys.executable,
+            str(generator),
+            "--out",
+            str(out),
+            "--base",
+            str(base if base.is_dir() else PLASMA_STYLE),
+        ]
     return [
         sys.executable,
         str(generator),

@@ -1,7 +1,7 @@
 import { existsSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 import routes from "./classic-dynamic-art.json" with { type: "json" };
-import type { PackageFile } from "./classic-package.ts";
+import type { PackageFile } from "./package-files.ts";
 
 export function dynamicArt(input: string, output: string): PackageFile[] {
   const sources = Object.entries(routes)

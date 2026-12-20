@@ -1,0 +1,11 @@
+[Unit]
+Description=Show running systemd service jobs on the Chicago95 boot screen
+DefaultDependencies=no
+After=plymouth-start.service plymouth-poweroff.service plymouth-reboot.service plymouth-halt.service
+ConditionVirtualization=!container
+
+[Service]
+ExecStart=/bin/sh /usr/share/plymouth/themes/Chicago95-2000/service-status.sh
+
+[Install]
+WantedBy=sysinit.target plymouth-poweroff.service plymouth-reboot.service plymouth-halt.service

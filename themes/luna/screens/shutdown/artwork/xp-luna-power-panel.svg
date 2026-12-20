@@ -1,0 +1,17 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 312 110" preserveAspectRatio="none">
+  <defs>
+    <radialGradient id="panel-glow" gradientUnits="userSpaceOnUse" cx="0" cy="0" r="1"
+        gradientTransform="translate(183 38.5) scale(176 271)">
+      <stop stop-color="#9cb9f7"/>
+      <stop offset=".1" stop-color="#98b7f5"/>
+      <stop offset=".3" stop-color="#8baaf1"/>
+      <stop offset=".6" stop-color="#7394e7"/>
+      <stop offset=".7" stop-color="#6a8de4"/>
+      <stop offset=".8" stop-color="#6486e2"/>
+      <stop offset=".9" stop-color="#5f82e0"/>
+      <stop offset="1" stop-color="#5a7ddd"/>
+    </radialGradient>
+  </defs>
+  <rect width="312" height="110" fill="url(#panel-glow)"/>
+  <rect y="109" width="312" height="1" fill="#039" fill-opacity=".025"/>
+</svg>

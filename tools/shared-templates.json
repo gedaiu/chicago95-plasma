@@ -1,0 +1,8 @@
+{
+  "effects/window-zoom/main.js.in": ["effects/window-zoom/style", "kwin-effects/chicago95zoom/contents/code/main.js"],
+  "effects/notifications/main.js.in": [
+    "effects/notifications/style",
+    "kwin-effects/chicago95notifications/contents/code/main.js"
+  ],
+  "effects/shutdown/main.js.in": ["effects/shutdown/style", "kwin-effects/chicago95shutdown/contents/code/main.js"]
+}

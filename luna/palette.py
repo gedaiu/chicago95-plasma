@@ -15,6 +15,9 @@ Every value was sampled from a reference image in tests/references (see SOURCES.
   face, client_edge: xpnotepad.png (window face, client edge); selection: the Luna selection blue, not measured
 """
 
+import json
+from pathlib import Path
+
 PALETTE = {
     "title_active": [
         "#0058EE",
@@ -110,9 +113,9 @@ PALETTE = {
     ],
     "border_left": ["#0019CF", "#0831D9", "#166AEE", "#0855DD"],
     "border_bottom": ["#0048F1", "#003DDD", "#001EA0", "#00138C"],
-    "face": "#ECE9D8",
+    "face": "#ece9d8".upper(),
     "client_edge": "#7F9DB9",
-    "selection": "#316AC5",
+    "selection": "#316ac5".upper(),
     "taskbar": [
         "#3168D5",
         "#3888E9",
@@ -226,3 +229,15 @@ PALETTE = {
 
 def family(style):
     return "luna" if style == "luna" else "flat"
+
+
+def install_artwork(out, component):
+    archive = Path(__file__).with_name("artwork.json")
+    if not archive.is_file():
+        return
+    prefix = component + "/"
+    images = json.loads(archive.read_text())
+    for name in filter(lambda path: path.startswith(prefix), images):
+        destination = out / name.removeprefix(prefix)
+        destination.parent.mkdir(parents=True, exist_ok=True)
+        destination.write_text(images[name])

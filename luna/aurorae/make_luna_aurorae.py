@@ -44,7 +44,7 @@ from luna_geometry import (  # noqa: E402
     row_stops,
     shape_of,
 )
-from palette import PALETTE  # noqa: E402
+from palette import PALETTE, install_artwork  # noqa: E402
 
 BORDER, TITLE_H, TOP_H = 4, 26, 30
 BORDER_120 = 4 / 1.25
@@ -607,6 +607,7 @@ def write_theme(out, dpi=96):
             (out / f"{kind}-120.svg").write_text(button_svg(kind, device_canvas=True))
     (out / "Chicago95Lunarc").write_text(RC.format(title_h=TITLE_H, border=BORDER, button=BUTTON))
     (out / "metadata.json").write_text(METADATA)
+    install_artwork(out, "aurorae/theme")
 
 
 if __name__ == "__main__":

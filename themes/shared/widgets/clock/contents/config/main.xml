@@ -1,0 +1,30 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<kcfg xmlns="http://www.kde.org/standards/kcfg/1.0"
+      xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+      xsi:schemaLocation="http://www.kde.org/standards/kcfg/1.0 http://www.kde.org/standards/kcfg/1.0/kcfg.xsd">
+  <kcfgfile name=""/>
+  <group name="General">
+    <entry name="peekEnabled" type="Bool">
+      <default>true</default>
+    </entry>
+    <entry name="smoothText" type="Bool">
+      <default>false</default>
+    </entry>
+    <entry name="hourFormat" type="String">
+      <label>"24" or "12" hours; "locale" shows the time as the locale's short format does</label>
+      <default>locale</default>
+    </entry>
+    <entry name="look" type="String">
+      <label>The look's clock cell: "1995", "1998" or "2000" (wider)</label>
+      <default>1995</default>
+    </entry>
+    <entry name="taskbarStyle" type="String">
+      <label>The taskbar component: "classic"</label>
+      <default>classic</default>
+    </entry>
+    <entry name="bevel" type="String">
+      <label>The bevel palette: "1995" (also 1998) or "2000"</label>
+      <default>1995</default>
+    </entry>
+  </group>
+</kcfg>

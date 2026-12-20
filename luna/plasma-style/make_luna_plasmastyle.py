@@ -11,7 +11,7 @@ separators #C6D7F1.
 
 The scroll bars, sliders, headings, frames, arrows, radio buttons, meters, switches and the pager are drawn by
 controls.py. The other files (the clock, the busy indicator, the action overlays) come from --base (default
-plasma-style/theme, the React Plus based flat theme) unchanged. XP panels have no inset and no shadow.
+luna/plasma-style/base) unchanged. XP panels have no inset and no shadow.
 """
 
 import argparse
@@ -24,7 +24,7 @@ from pathlib import Path
 
 HERE = Path(__file__).resolve().parent
 LUNA_ROOT = HERE.parent
-FLAT_THEME = LUNA_ROOT.parent / "plasma-style" / "theme"
+BASE_THEME = HERE / "base"
 
 
 def load_module(name, path):
@@ -47,7 +47,7 @@ FACE = palette.PALETTE["face"]
 SELECTION = palette.PALETTE["selection"]
 WHITE, BLACK = "#FFFFFF", "#000000"
 POPUP_BORDER = "#ACA899"
-TOOLTIP_FILL = "#FFFFE1"
+TOOLTIP_FILL = "#ffffe1".upper()
 BUTTON_BORDER = "#003C74"
 BUTTON_PRESSED = "#E3E3DB"
 BUTTON_HOVER_RING, BUTTON_FOCUS_RING = "#FFC73C", "#C1D2EE"
@@ -315,17 +315,19 @@ def write_theme(out, base):
     if out.exists():
         shutil.rmtree(out)
     shutil.copytree(base, out, symlinks=True)
+    (out / "fixed-artwork.list").unlink(missing_ok=True)
     for name, make in GENERATED.items():
         (out / name).parent.mkdir(parents=True, exist_ok=True)
         (out / name).write_text(make())
     (out / "colors").write_text(with_values((out / "colors").read_text(), luna_colour_values()))
     (out / "metadata.json").write_text(json.dumps(METADATA, indent=2) + "\n")
+    palette.install_artwork(out, "plasma-style/theme")
 
 
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     parser.add_argument("--out", type=Path, default=HERE / "theme")
-    parser.add_argument("--base", type=Path, default=FLAT_THEME)
+    parser.add_argument("--base", type=Path, default=BASE_THEME)
     options = parser.parse_args()
     write_theme(options.out, options.base)
     print("wrote", options.out)

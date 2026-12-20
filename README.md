@@ -402,6 +402,10 @@ Edit the input folder at `themes/classic/`. Each preset in `presets/{1995,1998,2
 | Login, lock, boot, shutdown or splash artwork         | `screens/<screen>/`                                                                |
 | Bundled sound schemes                                 | `sounds/`                                                                          |
 
+The shared KWin effects live in `themes/shared/effects/{window-zoom,notifications,shutdown}/`. Each effect has a `style.scss` for its timing or geometry. For example, edit `$duration-ms` in `window-zoom/style.scss` to change the title-strip animation. The build writes the effect packages into `kwin-effects/` for Setup.
+
+Shared Plasma applet code lives in `themes/shared/widgets/`, window-management scripts in `themes/shared/desktop/`, and the Plasma splash entry point in `themes/shared/screens/splash/`. The Classic splash images and 2000 boot service belong to `themes/classic/screens/`. To verify these packages, `make check-css` rebuilds them in an empty directory and checks the runtime files against the checkout.
+
 For palette-aware Plasma and Aurorae widgets, the shipped `*.base.svg` is the initial artwork. Setup redraws it when applying the palette. To keep custom artwork across palette changes, add a sibling with the same name minus `.base`, for example `widgets/task-button/plasma.svg`. Keep the stock SVG element IDs so the desktop can find each state.
 
 Run `npm ci` once with Node 22.18 or later, then `npm run build:css` to update the repository files consumed by Setup. Run `make check-css` to verify those files against a fresh build. To inspect just the Classic package in an empty directory:
@@ -411,6 +415,26 @@ node tools/build-theme.ts themes/classic /tmp/classic-package --setup-layout cla
 ```
 
 This emits the theme files at their Setup-relative paths. Run `./install.sh --plain --yes --dry-run --look=1998` from the checkout to preview a preset. Setup continues to obtain the upstream Chicago95 GTK theme, cursor set, base icons, and release-specific icon packs through its existing installation steps.
+
+## Building Luna and its system screens
+
+Luna's source folder is `themes/luna/`. The preset is `presets/luna/style.scss`. Widget and application folders hold SCSS, artwork, and native templates. The TypeScript build uses Python 3 to render the existing GTK 3/4, Kvantum, Plasma and Aurorae assets. Setup uses the compiled package. Luna supplies the XP artwork, including the 2001 desktop and toolbar icons, login banners, and Bliss wallpaper. The combined build installs those assets at the paths used by both Luna and the 2001 Classic preset. The Windows XP sound scheme is shared with Classic.
+
+| Screen        | Source inside `themes/luna/`                                                            | Setup output                   |
+| ------------- | --------------------------------------------------------------------------------------- | ------------------------------ |
+| SDDM login    | `screens/login/` including `widgets/account-tile/`                                      | `luna/sddm/`                   |
+| Plymouth boot | `screens/boot/` including the descriptor, script template and artwork at both densities | `luna/plymouth/Chicago95-XP/`  |
+| Plasma splash | `screens/splash/`                                                                       | `luna/splash/`                 |
+| Lock screen   | `screens/lock/`                                                                         | `luna/lockscreen/`             |
+| Shutdown      | `screens/shutdown/`, using the status screen in `screens/splash/`                       | `luna/lib/` and `luna/splash/` |
+
+Change `$sky-color` in `screens/login/style.scss` to recolor the greeter, or `$refresh-rate` in `screens/boot/style.scss` to change the Plymouth animation rate. The login, lock, and splash entry points shared by several looks live in `themes/shared/screens/`. Setup handles system installation and boot-image activation separately.
+
+Run `npm run build:css` to rebuild in place or use the following command to inspect a separate package. `make check-css` verifies the compiled files. A fixed widget SVG such as `widgets/task-button/plasma.svg` or `widgets/titlebar/close/aurorae.svg` takes precedence over generated artwork on subsequent desktop redraws.
+
+```sh
+node tools/build-theme.ts themes/luna /tmp/luna-package --setup-layout luna
+```
 
 ## Editing GTK, Plasma, and KWin widgets
 

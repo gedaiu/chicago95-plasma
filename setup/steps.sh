@@ -1178,6 +1178,8 @@ install_luna_theme_files() {
   put_file "$REPO/luna/Luna.colors" ~/.local/share/color-schemes/Chicago95Luna.colors
   put_file "$REPO/aurorae/bevel.py" "$LUNA_GENERATORS/aurorae/bevel.py"
   put_file "$REPO/luna/palette.py" "$LUNA_GENERATORS/luna/palette.py"
+  put_tree "$REPO/luna/plasma-style/base" "$LUNA_GENERATORS/luna/plasma-style/base"
+  put_file "$REPO/luna/artwork.json" "$LUNA_GENERATORS/luna/artwork.json"
   for luna_file in "$REPO"/luna/aurorae/*.py "$REPO"/luna/plasma-style/*.py; do
     put_file "$luna_file" "$LUNA_GENERATORS/luna/${luna_file#"$REPO"/luna/}"
   done

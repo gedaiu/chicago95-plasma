@@ -39,13 +39,14 @@ check: format-check lint check-css
 SHEET_ROOT ?= .
 build-css: node_modules
 	node tools/build-theme.ts themes/classic "$(SHEET_ROOT)" --setup-layout classic
-	node tools/build-theme.ts themes/luna "$(SHEET_ROOT)/luna/kwin-tabbox" "$(SHEET_ROOT)/data/plasmashell-menus-luna.qss" --separator-output "$(SHEET_ROOT)/luna/plasmoids/org.chicago95.tasks/contents/ui/luna/SeparatorStyle.qml"
+	node tools/build-theme.ts themes/luna "$(SHEET_ROOT)" --setup-layout luna
 	node tools/build-theme.ts themes/aero "$(SHEET_ROOT)/aero/plasma-style" "$(SHEET_ROOT)/aero/plasma-style/menus.qss" "$(SHEET_ROOT)/kwin-tabbox/chicago95/contents/ui/aero/SwitcherStyle.qml"
 
 check-css: node_modules
 	node_modules/.bin/tsc --noEmit --allowImportingTsExtensions --strict --module nodenext --types node tools/build-theme.ts
 	node --test tests/theme-build.test.mjs
 	node tools/build-theme.ts themes/classic . --setup-layout classic --check
+	node tools/build-theme.ts themes/luna . --setup-layout luna --check
 	@out=$$(mktemp -d) && trap 'rm -rf "$$out"' EXIT && \
 	  $(MAKE) --no-print-directory build-css SHEET_ROOT="$$out" && \
 	  diff -ru config/gtk/css "$$out/config/gtk/css" && \

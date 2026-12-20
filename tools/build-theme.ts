@@ -3,7 +3,12 @@ import { existsSync, mkdirSync, readFileSync, statSync, writeFileSync } from "no
 import { dirname, join, resolve } from "node:path";
 import { compileString, type StringOptions } from "sass";
 import { parseArgs } from "node:util";
-import { classicPackage, type PackageFile } from "./classic-package.ts";
+import { lunaPackage } from "./luna-package.ts";
+import { packageAssets, packageTemplates, type PackageFile } from "./package-files.ts";
+import components from "./shared-components.json" with { type: "json" };
+import templates from "./shared-templates.json" with { type: "json" };
+import screens from "./shared-screens.json" with { type: "json" };
+import { classicPackage } from "./classic-package.ts";
 import { renderQmlStyle } from "./qml-style.ts";
 import { renderSwitcher } from "./switcher-style.ts";
 
@@ -70,19 +75,31 @@ const { positionals, values } = parseArgs({
 const [input, output, customMenu, customSwitcher] = positionals;
 
 if (!input || !output || !statSync(input).isDirectory()) {
-  throw new Error("Usage: node tools/build-theme.ts INPUT_THEME OUTPUT_DIR [--setup-layout classic] [--check]");
+  throw new Error("Usage: node tools/build-theme.ts INPUT_THEME OUTPUT_DIR [--setup-layout classic|luna] [--check]");
 }
 
 const layout = values["setup-layout"];
-if (layout && layout !== "classic") throw new Error(`Unknown Setup layout: ${layout}`);
+if (layout !== undefined && layout !== "classic" && layout !== "luna")
+  throw new Error(`Unknown Setup layout: ${layout}`);
+const styles = {
+  classic: [
+    "data/plasmashell-menus.qss",
+    "kwin-tabbox/chicago95/contents/ui/classic/SwitcherStyle.qml",
+    "plasmoids/org.chicago95.tasks/contents/ui/SeparatorStyle.qml",
+  ],
+  luna: [
+    "data/plasmashell-menus-luna.qss",
+    "luna/kwin-tabbox/SwitcherStyle.qml",
+    "luna/plasmoids/org.chicago95.tasks/contents/ui/luna/SeparatorStyle.qml",
+  ],
+};
+const [menuPath, switcherPath, separatorPath] = layout
+  ? styles[layout]
+  : ["plasmashell-menus.qss", "SwitcherStyle.qml", "SeparatorStyle.qml"];
 const gtkOutput = layout ? join(output, "config/gtk/css") : output;
-const menuOutput = customMenu ?? join(output, layout ? "data/plasmashell-menus.qss" : "plasmashell-menus.qss");
-const switcherOutput =
-  customSwitcher ??
-  join(output, layout ? "kwin-tabbox/chicago95/contents/ui/classic/SwitcherStyle.qml" : "SwitcherStyle.qml");
-const separatorOutput =
-  values["separator-output"] ??
-  join(output, layout ? "plasmoids/org.chicago95.tasks/contents/ui/SeparatorStyle.qml" : "SeparatorStyle.qml");
+const menuOutput = customMenu ?? join(output, menuPath);
+const switcherOutput = customSwitcher ?? join(output, switcherPath);
+const separatorOutput = values["separator-output"] ?? join(output, separatorPath);
 
 const caption = "widgets/titlebar/caption-button";
 const gtkSheets: GtkSheet[] = [
@@ -114,7 +131,7 @@ const gtkSheets: GtkSheet[] = [
   },
 ];
 
-const supported = gtkSheets
+const supported = (layout === "luna" ? [] : gtkSheets)
   .map((sheet) => ({
     ...sheet,
     components: sheet.components.filter((component) => existsSync(join(input, component, "style.scss"))),
@@ -151,7 +168,27 @@ if (existsSync(join(separator, "style.scss"))) {
   compiled.push({ file: separatorOutput, content: css });
 }
 
-if (layout) compiled.push(...classicPackage(input, output));
+if (layout === "classic") compiled.push(...classicPackage(input, output));
+if (layout === "luna") compiled.push(...lunaPackage(input, output));
+
+if (layout) {
+  const shared = resolve(import.meta.dirname, "../themes/shared");
+  const aero = resolve(import.meta.dirname, "../themes/aero");
+  compiled.push(
+    ...packageAssets(aero, output, {
+      "effects/minimize/main.js.in": "kwin-effects/chicago95aerominimize/contents/code/main.js",
+      "effects/minimize/metadata.json": "kwin-effects/chicago95aerominimize/metadata.json",
+    }),
+    {
+      file: join(output, "kwin-tabbox/chicago95/contents/ui/aero/SwitcherStyle.qml"),
+      content: renderSwitcher(join(aero, "widgets/window-switcher")),
+    },
+    ...packageAssets(join(shared, "screens"), output, screens),
+    ...packageAssets(shared, output, components),
+    ...packageTemplates(shared, output, templates),
+  );
+}
+
 if (!compiled.length) throw new Error(`No supported widget styles found in ${input}`);
 
 const changes = compiled.filter(

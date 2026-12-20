@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { execFileSync } from "node:child_process";
-import { mkdirSync, mkdtempSync, readFileSync, readdirSync, rmSync, writeFileSync } from "node:fs";
+import { cpSync, existsSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { it } from "node:test";
@@ -97,16 +97,24 @@ $shadow: black;
   assert.match(style, /readonly property int dotSize: 4\b/);
 });
 
-it("builds all four Classic presets and their desktop icons into the paths read by Setup", (test) => {
+it("builds all four Classic presets and leaves XP artwork to Luna", (test) => {
   const root = mkdtempSync(join(tmpdir(), "classic-package-"));
   test.after(() => rmSync(root, { force: true, recursive: true }));
   const output = join(root, "setup");
   execFileSync(process.execPath, ["tools/build-theme.ts", "themes/classic", output, "--setup-layout", "classic"]);
+
   for (const year of ["1995", "1998", "2000", "2001"]) {
     const preset = `looks/${year}.conf`;
-    const icon = `data/desktop-icons/native/${year}/computer.png`;
     assert.equal(readFileSync(join(output, preset), "utf8"), readFileSync(preset, "utf8"));
+  }
+
+  for (const year of ["1995", "1998", "2000"]) {
+    const icon = `data/desktop-icons/native/${year}/computer.png`;
     assert.deepEqual(readFileSync(join(output, icon)), readFileSync(icon));
+  }
+
+  for (const file of ["data/desktop-icons/native/2001/computer.png", "data/wallpapers/Bliss.png", "data/control-panel/xp-go.svg"]) {
+    assert.equal(existsSync(join(output, file)), false, file);
   }
 });
 
@@ -124,4 +132,59 @@ it("keeps supplied task button artwork when Setup redraws the Plasma palette", (
   const plasma = join(output, "plasma-style/theme");
   execFileSync("python3", ["plasma-style/make_chicago95_plasmastyle.py", "--out", plasma, "--face", "#abcdef"]);
   assert.equal(readFileSync(join(plasma, "widgets/tasks.svg"), "utf8"), art);
+});
+
+it("builds the Luna preset, login, lock, splash and boot screens for Setup", (test) => {
+  const root = mkdtempSync(join(tmpdir(), "luna-package-"));
+  test.after(() => rmSync(root, { force: true, recursive: true }));
+  execFileSync(process.execPath, ["tools/build-theme.ts", "themes/luna", root, "--setup-layout", "luna"]);
+
+  for (const file of [
+    "looks/luna.conf",
+    "data/wallpapers/Bliss.png",
+    "data/sound-themes/WindowsXP/index.theme",
+    "data/desktop-icons/native/2001/computer.png",
+    "luna/sddm/LunaLogin.qml",
+    "luna/lockscreen/LunaLockScreen.qml",
+    "luna/splash/LunaSplash.qml",
+    "luna/plymouth/Chicago95-XP/Chicago95-XP.script",
+    "luna/plymouth/Chicago95-XP/logo@2x.png",
+    "luna/gtk/Chicago95Luna/gtk-3.0/gtk.css",
+    "luna/kvantum/Chicago95Luna/Chicago95Luna.svg",
+    "luna/plasma-style/theme/widgets/tasks.svg",
+    "luna/aurorae/theme/close-120.svg",
+  ]) {
+    assert.deepEqual(readFileSync(join(root, file)), readFileSync(file), file);
+  }
+});
+
+it("carries a custom greeter color and a 36 Hz Plymouth animation into the native Luna screens", (test) => {
+  const root = mkdtempSync(join(tmpdir(), "luna-screen-styles-"));
+  test.after(() => rmSync(root, { force: true, recursive: true }));
+  const input = join(root, "input");
+  const output = join(root, "output");
+  cpSync("themes/luna", input, { recursive: true });
+  writeFileSync(join(input, "screens/login/style.scss"), "$sky-color: #123456; $band-color: #00309c;");
+  writeFileSync(join(input, "screens/boot/style.scss"), "$refresh-rate: 36;");
+  execFileSync(process.execPath, ["tools/build-theme.ts", input, output, "--setup-layout", "luna"]);
+  assert.match(readFileSync(join(output, "luna/sddm/LunaLogin.qml"), "utf8"), /skyBlue: "#123456"/);
+  assert.match(
+    readFileSync(join(output, "luna/plymouth/Chicago95-XP/Chicago95-XP.script"), "utf8"),
+    /SetRefreshRate\(36\)/,
+  );
+});
+
+it("packages the combined setup with Classic effects, panel, switcher, splash and boot service used by Setup", (test) => {
+  const root = mkdtempSync(join(tmpdir(), "classic-components-"));
+  test.after(() => rmSync(root, { force: true, recursive: true }));
+  execFileSync(process.execPath, ["tools/build-theme.ts", "themes/classic", root, "--setup-layout", "classic"]);
+  execFileSync(process.execPath, ["tools/build-theme.ts", "themes/luna", root, "--setup-layout", "luna"]);
+  const packages = ["kwin-effects", "kwin-scripts", "kwin-tabbox", "plasmoids", "plymouth", "splash"];
+  const files = execFileSync("git", ["ls-files", "-z", "--", ...packages], { encoding: "utf8" })
+    .split("\0")
+    .filter((name) => name && !name.endsWith(".md"));
+
+  for (const file of files) {
+    assert.deepEqual(readFileSync(join(root, file)), readFileSync(file), file);
+  }
 });
