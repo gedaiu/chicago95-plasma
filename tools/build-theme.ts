@@ -1,10 +1,12 @@
 // Output names match the stylesheets read by Setup.
-import { existsSync, mkdirSync, readFileSync, statSync, writeFileSync } from "node:fs";
+import aeroAssets from "./aero-assets.json" with { type: "json" };
+import aeroTemplates from "./aero-templates.json" with { type: "json" };
+import { chmodSync, existsSync, mkdirSync, readFileSync, statSync, writeFileSync } from "node:fs";
 import { dirname, join, resolve } from "node:path";
 import { compileString, type StringOptions } from "sass";
 import { parseArgs } from "node:util";
 import { lunaPackage } from "./luna-package.ts";
-import { packageAssets, packageTemplates, type PackageFile } from "./package-files.ts";
+import { packageAssets, packageTemplates, renderPreset, type PackageFile } from "./package-files.ts";
 import components from "./shared-components.json" with { type: "json" };
 import templates from "./shared-templates.json" with { type: "json" };
 import screens from "./shared-screens.json" with { type: "json" };
@@ -75,13 +77,14 @@ const { positionals, values } = parseArgs({
 const [input, output, customMenu, customSwitcher] = positionals;
 
 if (!input || !output || !statSync(input).isDirectory()) {
-  throw new Error("Usage: node tools/build-theme.ts INPUT_THEME OUTPUT_DIR [--setup-layout classic|luna] [--check]");
+  throw new Error("Usage: node tools/build-theme.ts INPUT_THEME OUTPUT_DIR [--setup-layout classic|luna|aero] [--check]");
 }
 
 const layout = values["setup-layout"];
-if (layout !== undefined && layout !== "classic" && layout !== "luna")
+if (layout !== undefined && layout !== "classic" && layout !== "luna" && layout !== "aero")
   throw new Error(`Unknown Setup layout: ${layout}`);
 const styles = {
+  aero: ["aero/plasma-style/menus.qss", "kwin-tabbox/chicago95/contents/ui/aero/SwitcherStyle.qml", "SeparatorStyle.qml"],
   classic: [
     "data/plasmashell-menus.qss",
     "kwin-tabbox/chicago95/contents/ui/classic/SwitcherStyle.qml",
@@ -131,7 +134,7 @@ const gtkSheets: GtkSheet[] = [
   },
 ];
 
-const supported = (layout === "luna" ? [] : gtkSheets)
+const supported = (layout && layout !== "classic" ? [] : gtkSheets)
   .map((sheet) => ({
     ...sheet,
     components: sheet.components.filter((component) => existsSync(join(input, component, "style.scss"))),
@@ -171,9 +174,17 @@ if (existsSync(join(separator, "style.scss"))) {
 if (layout === "classic") compiled.push(...classicPackage(input, output));
 if (layout === "luna") compiled.push(...lunaPackage(input, output));
 
+if (layout === "aero") {
+  compiled.push(
+    ...packageAssets(input, output, aeroAssets),
+    ...packageTemplates(input, output, aeroTemplates),
+    { file: join(output, "looks/aero.conf"), content: renderPreset(join(input, "presets/aero")) },
+  );
+}
+
 if (layout) {
   const shared = resolve(import.meta.dirname, "../themes/shared");
-  const aero = resolve(import.meta.dirname, "../themes/aero");
+  const aero = layout === "aero" ? input : resolve(import.meta.dirname, "../themes/aero");
   compiled.push(
     ...packageAssets(aero, output, {
       "effects/minimize/main.js.in": "kwin-effects/chicago95aerominimize/contents/code/main.js",
@@ -192,12 +203,13 @@ if (layout) {
 if (!compiled.length) throw new Error(`No supported widget styles found in ${input}`);
 
 const changes = compiled.filter(
-  ({ file, content }) => !existsSync(file) || !readFileSync(file).equals(Buffer.from(content)),
+  ({ file, content, executable }) => !existsSync(file) || !readFileSync(file).equals(Buffer.from(content)) || (executable && !(statSync(file).mode & 0o100)),
 );
 if (values.check && changes.length)
   throw new Error("Theme outputs differ:\n" + changes.map(({ file }) => file).join("\n"));
 
-for (const { file, content } of changes) {
+for (const { file, content, executable } of changes) {
   mkdirSync(dirname(file), { recursive: true });
   writeFileSync(file, content);
+  if (executable) chmodSync(file, 0o755);
 }

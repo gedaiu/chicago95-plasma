@@ -1,0 +1,30 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 16 16">
+  <defs>
+    <linearGradient id="rim" gradientUnits="userSpaceOnUse" x1="0" y1="7" x2="0" y2="12">
+      <stop stop-color="#505050" stop-opacity=".914"/>
+      <stop offset="0.58" stop-color="#555555" stop-opacity=".87"/>
+      <stop offset="1" stop-color="#5b5b5b" stop-opacity=".82"/>
+    </linearGradient>
+    <linearGradient id="shaft" gradientUnits="userSpaceOnUse" x1="0" y1="5.5" x2="0" y2="11.5">
+      <stop stop-color="#585858" stop-opacity=".843"/>
+      <stop offset="1" stop-color="#5a5a5a" stop-opacity=".82"/>
+    </linearGradient>
+    <linearGradient id="bevel" gradientUnits="userSpaceOnUse" x1="6" y1="4" x2="12" y2="13">
+      <stop stop-color="#c3c3c3"/>
+      <stop offset="0.35" stop-color="#d6d6d6"/>
+      <stop offset="0.72" stop-color="#cecece"/>
+      <stop offset="1" stop-color="#a4a4a4"/>
+    </linearGradient>
+    <linearGradient id="face" gradientUnits="userSpaceOnUse" x1="2.86" y1="1.87" x2="13.14" y2="14.13">
+      <stop offset="0" stop-color="#b5b5b5"/>
+      <stop offset="0.25" stop-color="#9e9e9e"/>
+      <stop offset="0.5" stop-color="#a0a0a0"/>
+      <stop offset="0.75" stop-color="#636363"/>
+      <stop offset="1" stop-color="#686868"/>
+    </linearGradient>
+  </defs>
+  <path d="M0 8.1 6.5 1.55Q7.3 1.15 8 1.55V15.45Q7.3 15.85 6.5 15.45L0 8.9Z" fill="url(#rim)"/>
+  <path d="M8 5H15L16 6V11L15 12H8Z" fill="url(#shaft)"/>
+  <path d="M1 8.5 6.9 2.75V6.05H14.9V11H6.8V14.3Z" fill="url(#bevel)"/>
+  <path d="M1.85 8.3 6.75 4V6.15H14.3V10.3H6.1V12.75Z" fill="url(#face)"/>
+</svg>

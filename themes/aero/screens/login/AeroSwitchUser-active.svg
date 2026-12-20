@@ -1,0 +1,33 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="108" height="28" viewBox="0 0 108 28">
+  <defs>
+    <linearGradient id="bevel" gradientUnits="userSpaceOnUse" x1="0" y1="1" x2="0" y2="27">
+      <stop offset="0.019" stop-color="#292b32" stop-opacity=".84"/>
+      <stop offset="0.135" stop-color="#202530" stop-opacity=".84"/>
+      <stop offset="0.288" stop-color="#121c2b" stop-opacity=".84"/>
+      <stop offset="0.481" stop-color="#0a1829" stop-opacity=".84"/>
+      <stop offset="0.519" stop-color="#000517" stop-opacity=".84"/>
+      <stop offset="0.673" stop-color="#000b1e" stop-opacity=".84"/>
+      <stop offset="0.865" stop-color="#0a2230" stop-opacity=".84"/>
+      <stop offset="0.981" stop-color="#163038" stop-opacity=".84"/>
+    </linearGradient>
+    <linearGradient id="glass" gradientUnits="userSpaceOnUse" x1="0" y1="2" x2="0" y2="26">
+      <stop offset="0.021" stop-color="#5d6476" stop-opacity=".69"/>
+      <stop offset="0.062" stop-color="#586278" stop-opacity=".69"/>
+      <stop offset="0.146" stop-color="#445371" stop-opacity=".69"/>
+      <stop offset="0.229" stop-color="#32476b" stop-opacity=".69"/>
+      <stop offset="0.312" stop-color="#274269" stop-opacity=".69"/>
+      <stop offset="0.438" stop-color="#1b3c66" stop-opacity=".69"/>
+      <stop offset="0.479" stop-color="#163761" stop-opacity=".69"/>
+      <stop offset="0.521" stop-color="#020f3a" stop-opacity=".69"/>
+      <stop offset="0.604" stop-color="#01123d" stop-opacity=".69"/>
+      <stop offset="0.688" stop-color="#011b49" stop-opacity=".69"/>
+      <stop offset="0.771" stop-color="#01305e" stop-opacity=".69"/>
+      <stop offset="0.854" stop-color="#0d466e" stop-opacity=".69"/>
+      <stop offset="0.938" stop-color="#235f7d" stop-opacity=".69"/>
+      <stop offset="0.979" stop-color="#2c677f" stop-opacity=".69"/>
+    </linearGradient>
+  </defs>
+  <rect x=".5" y=".5" width="107" height="27" rx="3" fill="none" stroke="#000" stroke-opacity="1"/>
+  <rect x="1.5" y="1.5" width="105" height="25" rx="2" fill="none" stroke="url(#bevel)"/>
+  <rect x="2" y="2" width="104" height="24" rx="1.5" fill="url(#glass)"/>
+</svg>

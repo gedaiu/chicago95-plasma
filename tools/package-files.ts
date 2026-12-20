@@ -6,6 +6,7 @@ import { renderNativeTemplate } from "./native-template.ts";
 export interface PackageFile {
   file: string;
   content: string | Buffer;
+  executable?: boolean;
 }
 
 export function packageAssets(input: string, output: string, routes: Record<string, string>): PackageFile[] {
@@ -24,7 +25,8 @@ export function packageTemplates(input: string, output: string, routes: Record<s
 }
 
 export function nativeFiles(source: string, file: string): PackageFile[] {
-  if (statSync(source).isFile()) return [{ file, content: readFileSync(source) }];
+  const metadata = statSync(source);
+  if (metadata.isFile()) return [{ file, content: readFileSync(source), executable: Boolean(metadata.mode & 0o100) }];
 
   return readdirSync(source)
     .sort()

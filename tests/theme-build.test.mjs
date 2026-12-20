@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { execFileSync } from "node:child_process";
-import { cpSync, existsSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, rmSync, writeFileSync } from "node:fs";
+import { cpSync, existsSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, statSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { it } from "node:test";
@@ -113,8 +113,12 @@ it("builds all four Classic presets and leaves XP artwork to Luna", (test) => {
     assert.deepEqual(readFileSync(join(output, icon)), readFileSync(icon));
   }
 
-  for (const file of ["data/desktop-icons/native/2001/computer.png", "data/wallpapers/Bliss.png", "data/control-panel/xp-go.svg"]) {
-    assert.equal(existsSync(join(output, file)), false, file);
+  for (const file of [
+    "data/desktop-icons/native/2001/computer.png",
+    "data/wallpapers/Bliss.png",
+    "data/control-panel/xp-go.svg",
+  ]) {
+    assert.ok(!existsSync(join(output, file)), file);
   }
 });
 
@@ -179,6 +183,7 @@ it("packages the combined setup with Classic effects, panel, switcher, splash an
   test.after(() => rmSync(root, { force: true, recursive: true }));
   execFileSync(process.execPath, ["tools/build-theme.ts", "themes/classic", root, "--setup-layout", "classic"]);
   execFileSync(process.execPath, ["tools/build-theme.ts", "themes/luna", root, "--setup-layout", "luna"]);
+  execFileSync(process.execPath, ["tools/build-theme.ts", "themes/aero", root, "--setup-layout", "aero"]);
   const packages = ["kwin-effects", "kwin-scripts", "kwin-tabbox", "plasmoids", "plymouth", "splash"];
   const files = execFileSync("git", ["ls-files", "-z", "--", ...packages], { encoding: "utf8" })
     .split("\0")
@@ -187,4 +192,19 @@ it("packages the combined setup with Classic effects, panel, switcher, splash an
   for (const file of files) {
     assert.deepEqual(readFileSync(join(root, file)), readFileSync(file), file);
   }
+});
+
+it("builds an Aero greeter with a custom background and an executable native installer", (test) => {
+  const root = mkdtempSync(join(tmpdir(), "aero-setup-"));
+  test.after(() => rmSync(root, { force: true, recursive: true }));
+  const input = join(root, "input");
+  cpSync("themes/aero", input, { recursive: true });
+  const login = join(input, "screens/login");
+  mkdirSync(login, { recursive: true });
+  writeFileSync(join(login, "style.scss"), "$background: #123456;");
+  const output = join(root, "output");
+  execFileSync(process.execPath, ["tools/build-theme.ts", input, output, "--setup-layout", "aero"]);
+  assert.match(readFileSync(join(output, "sddm/Chicago95Plasma/AeroLogin.qml"), "utf8"), /color: "#123456"/);
+  assert.ok(statSync(join(output, "aero/build-native.sh")).mode & 0o100);
+  assert.equal(readFileSync(join(output, "looks/aero.conf"), "utf8"), readFileSync("looks/aero.conf", "utf8"));
 });

@@ -1,0 +1,22 @@
+{
+  "widgets/clock/Clock.qml.in": [
+    "widgets/clock/style",
+    "aero/plasmoids/org.chicago95.clock/contents/ui/aero/Clock.qml"
+  ],
+  "widgets/start-button/StartButton.qml.in": [
+    "widgets/start-button/style",
+    "aero/plasmoids/org.chicago95.start/contents/ui/aero/StartButton.qml"
+  ],
+  "widgets/quick-launch/QuickLaunchButton.qml.in": [
+    "widgets/quick-launch/style",
+    "aero/plasmoids/org.chicago95.tasks/contents/ui/aero/QuickLaunchButton.qml"
+  ],
+  "widgets/task-button/TaskButton.qml.in": [
+    "widgets/task-button/style",
+    "aero/plasmoids/org.chicago95.tasks/contents/ui/aero/TaskButton.qml"
+  ],
+  "screens/login/AeroLogin.qml.in": [
+    "screens/login/style",
+    "sddm/Chicago95Plasma/AeroLogin.qml"
+  ]
+}

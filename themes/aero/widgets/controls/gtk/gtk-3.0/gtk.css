@@ -1,0 +1,140 @@
+@import url("resource:///org/gtk/libgtk/theme/Adwaita/gtk-contained.css");
+
+@import url("../controls.css");
+
+window.background {
+  background: #f0f0f0;
+}
+
+scrollbar:disabled slider {
+  border-color: #bdbdbd;
+  background: linear-gradient(#f7f7f7, #e9e9e9);
+  box-shadow: inset 0 0 0 1px white;
+}
+
+/* GTK 3 has no CSS filter for the disabled glyph. */
+checkbutton:disabled > check:checked {
+  -gtk-icon-source: url("check-disabled.svg");
+}
+checkbutton:disabled > check:indeterminate {
+  -gtk-icon-source: url("mixed-disabled.svg");
+}
+
+/* Explorer's optional menu bar uses dark Segoe UI text even on the glass theme. */
+.thunar menubar > menuitem {
+  padding: 2px 8px 2px 9px;
+}
+window.thunar:not(:backdrop) menubar > menuitem:not(:disabled):not(:hover):not(:selected):not(:active) > label {
+  color: #151515;
+}
+
+/* Thunar 4.20 exposes the navigation band as a GtkToolbar and the
+ * address field as .path-bar. Keep its editable and overflow controls. */
+.thunar toolbar {
+  padding: 2px 3px 2px 0;
+  min-height: 26px;
+  background: linear-gradient(to bottom, transparent 65%, rgba(14, 57, 103, 0.055)),
+    linear-gradient(to right, #7cbced, #58a7e4 18%, #52a3e2 38%, #5baae7 65%, #87bfeb);
+  background-origin: border-box;
+  background-clip: border-box;
+  border-bottom: 1px solid transparent;
+}
+.thunar toolbar button {
+  min-width: 20px;
+  min-height: 22px;
+  padding: 0 2px;
+  margin: 0;
+}
+/* Explorer draws both navigation orbs at the same size on the address
+ * field's centreline. Thunar supplies a 24px image for each action.
+ * A disabled orb is its button's background, which stops at the button's edge: the toolbar starts at the
+ * window's edge and the forward button is 3px wider, so both orbs lie whole inside their buttons. */
+.thunar toolbar > toolbutton:first-child button image {
+  -gtk-icon-transform: translate(0, 0.5px);
+}
+.thunar toolbar > toolbutton:nth-child(2) button {
+  min-width: 23px;
+}
+.thunar toolbar > toolbutton:nth-child(2) button image {
+  -gtk-icon-transform: translate(-3px, 0.5px);
+}
+.thunar toolbar > toolbutton:first-child button:disabled {
+  background: url("navigation-back-disabled.svg") 50% calc(50% + 0.5px) / 24px 24px no-repeat;
+}
+.thunar toolbar > toolbutton:nth-child(2) button:disabled {
+  background: url("navigation-forward-disabled.svg") calc(50% - 3px) calc(50% + 0.5px) / 24px 24px no-repeat;
+}
+.thunar toolbar > toolbutton:nth-child(-n + 2) button:disabled image {
+  opacity: 0;
+}
+.thunar toolbar .path-bar {
+  background: linear-gradient(#cfe6f9, #d2e8f9 20%, #d2e8f9 80%, #cee6f8);
+  border: 1px solid #7c99af;
+  border-top-color: #40515e;
+  border-bottom-color: #809fbd;
+  border-radius: 2px;
+  box-shadow:
+    0 -1px #91c6f0,
+    0 1px #a1cff2,
+    inset 0 0 0 1px #f3f9fe;
+}
+.thunar toolbar .path-bar button {
+  min-width: 12px;
+  min-height: 20px;
+  padding: 0 3px;
+  color: #263e50;
+  font-weight: normal;
+  background: transparent;
+  border: 1px solid transparent;
+  box-shadow: none;
+}
+.thunar toolbar .path-bar button:hover {
+  background: linear-gradient(#f6fcff, #d6eaf7);
+  border-color: #9abfd8;
+}
+.thunar toolbar .path-bar button:active {
+  background: #c5e1f3;
+  border-color: #779fb8;
+}
+/* The drive artwork sits low inside its icon box. Move the paint only,
+ * keeping the breadcrumb's allocation and click target intact. */
+.thunar toolbar .path-bar button.path-bar-button image:only-child {
+  -gtk-icon-transform: translate(0, -3.5px);
+}
+/* Only directory toggles get the Explorer breadcrumb divider. The separate
+ * overflow and address-edit buttons retain their own glyphs. */
+.thunar toolbar .path-bar button.toggle:dir(ltr) {
+  padding-right: 12px;
+  background-image: url("breadcrumb-right.svg");
+  background-position: right center;
+  background-repeat: no-repeat;
+}
+.thunar toolbar .path-bar button.toggle:dir(rtl) {
+  padding-left: 12px;
+  background-image: url("breadcrumb-left.svg");
+  background-position: left center;
+  background-repeat: no-repeat;
+}
+.thunar toolbar .path-bar button.toggle:hover {
+  background-color: #e4f2fc;
+}
+.thunar toolbar .path-bar button.toggle:active {
+  background-color: #c5e1f3;
+}
+/* Thunar keeps a slot for its scroll arrow. While nothing is scrolled away the arrow is idle and the
+ * root breadcrumb is in view, so its icon takes the slot as Explorer's first breadcrumb does. The
+ * breadcrumbs are siblings in the order they are shown, after the arrow. */
+.thunar toolbar .path-bar > button:first-child:disabled {
+  opacity: 0;
+}
+.thunar toolbar .path-bar > button.toggle:nth-child(2) {
+  min-width: 0;
+  padding-left: 2px;
+}
+.thunar toolbar .path-bar > button.toggle:nth-child(2) image:only-child {
+  margin-left: -23px;
+}
+/* Explorer leaves 11px between a name and the dividers beside it. */
+.thunar toolbar .path-bar button.toggle label {
+  margin: 0 -3px 0 -8px;
+}

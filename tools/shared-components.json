@@ -49,15 +49,8 @@
   "desktop/icons/Win95DesktopFocus.qml": "data/desktop-icons/Win95DesktopFocus.qml",
   "desktop/icons/classicFonts.js.in": "data/desktop-icons/classicFonts.js",
   "screens/splash/PostXpBoot.qml": "splash/chicago95.splashscreen/contents/splash/PostXpBoot.qml",
-  "screens/splash/SevenSession.qml": "splash/chicago95.splashscreen/contents/splash/SevenSession.qml",
-  "screens/splash/postxp/CustomSeven.qml": "splash/chicago95.splashscreen/contents/splash/postxp/CustomSeven.qml",
   "screens/splash/postxp/SOURCES.md": "splash/chicago95.splashscreen/contents/splash/postxp/SOURCES.md",
   "screens/splash/postxp/SpinnerPaths.qml": "splash/chicago95.splashscreen/contents/splash/postxp/SpinnerPaths.qml",
-  "screens/splash/postxp/seven-footer-native.png": "splash/chicago95.splashscreen/contents/splash/postxp/seven-footer-native.png",
-  "screens/splash/postxp/seven-footer.png": "splash/chicago95.splashscreen/contents/splash/postxp/seven-footer.png",
-  "screens/splash/postxp/seven-text-native.png": "splash/chicago95.splashscreen/contents/splash/postxp/seven-text-native.png",
-  "screens/splash/postxp/seven-text.png": "splash/chicago95.splashscreen/contents/splash/postxp/seven-text.png",
-  "screens/splash/postxp/seven.png": "splash/chicago95.splashscreen/contents/splash/postxp/seven.png",
   "screens/splash/postxp/vista-footer.png": "splash/chicago95.splashscreen/contents/splash/postxp/vista-footer.png",
   "screens/splash/postxp/vista-progress.png": "splash/chicago95.splashscreen/contents/splash/postxp/vista-progress.png"
 }
