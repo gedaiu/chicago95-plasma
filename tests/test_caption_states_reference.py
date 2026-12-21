@@ -27,13 +27,13 @@ CAPTION_REFERENCES = {
     metadata["look"]: (folder / "caption-states.png", metadata["caption_scale"])
     for folder, metadata in theme_references(REFERENCES)
 }
-LOOKS = tuple(CAPTION_REFERENCES)
+# The 96-DPI sheets are compared pixel for pixel by tests/visual/parity.py; these looks still have a larger one.
+LOOKS = tuple(look for look, (_, scale) in CAPTION_REFERENCES.items() if scale != 1)
 CLASSIC = ("1995", "1998", "2000", "2001")
 DISABLED_CLOSE_MATTES = ("dark", "light", "blue")
 # Upper bounds from the native-size comparisons below. Strict mode uses
 # zero RGB differences for each button and reports the pixel count.
 RGB_LIMITS = {
-    "luna": {"rest": 3.9, "hover": 3.7, "pressed": 2.7, "disabled": 3, "restore": 3, "cancelled": 4.3},
     "aero": {"rest": 11, "hover": 8, "pressed": 9, "disabled": 26, "restore": 18},
 }
 

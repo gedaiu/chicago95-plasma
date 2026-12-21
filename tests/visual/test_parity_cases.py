@@ -267,13 +267,13 @@ def test_luna_uses_the_96_dpi_close_art_even_with_a_120_dpi_caption_sheet(qt_app
     assert (themes["luna"] / "close.svg").read_bytes() == (parity.REPO / "luna/aurorae/theme/close.svg").read_bytes()
 
 
-def test_win95_caption_render_keeps_dfdfdf_for_the_true_colour_cluster_and_shows_c0c0c0_on_the_16_colour_sheet():
+def test_win95_render_keeps_dfdfdf_for_the_true_colour_caption_captures_and_shows_c0c0c0_on_the_16_colour_run():
     light = Image.new("RGB", (1, 1), (223, 223, 223))
     shown = [
         parity.on_capture_display("win95", capture, light).getpixel((0, 0))
-        for capture in ("caption/cluster.png", "caption-states.png")
+        for capture in ("caption/cluster.png", "caption-states.png", "run.png")
     ]
-    assert shown == [(223, 223, 223), (192, 192, 192)]
+    assert shown == [(223, 223, 223), (223, 223, 223), (192, 192, 192)]
 
 
 def test_classic_caption_svg_keeps_its_dfdfdf_light_until_the_capture_display_is_applied(qt_app, tmp_path):

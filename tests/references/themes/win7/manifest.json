@@ -3,7 +3,7 @@
   "look": "aero",
   "desktop_samples": {"screen": [1024, 768], "scale": 1, "launchers": ["web-browser", "org.kde.dolphin.desktop", "windows-media-player"]},
   "file_manager_scale": 1,
-  "radio_scale": 1.5,
+  "radio_scale": 1,
   "boot_step": 82,
   "caption_scale": 1.5,
   "motion": {

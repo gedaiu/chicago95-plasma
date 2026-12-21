@@ -190,7 +190,7 @@ def test_a_disabled_close_button_draws_an_etched_x(qt_app, css, selector, state)
 def test_a_maximized_window_shows_the_restore_glyph_on_its_maximize_button(qt_app, css):
     image = face_image(css, "window.maximized headerbar windowcontrols.end > button.maximize")
 
-    assert image.pixelColor(5, 1) == QColor("#000000")
+    assert image.pixelColor(5, 2) == QColor("#000000")
 
 
 def test_the_face_takes_the_looks_face_colour(qt_app):

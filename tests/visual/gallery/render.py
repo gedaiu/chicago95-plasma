@@ -40,16 +40,20 @@ def default_application_icon(look):
     return REPO / "data/icons" / ("windows-7-application.png" if look == "aero" else "windows-xp-application.png")
 
 
+STOCK_FONT_FAMILIES = {1: "Chicago95 Windows 98", 1.25: "Chicago95 Windows 98 120 DPI"}
+LINKED_TAHOMA_FAMILIES = {1: "Chicago95 Windows 2000 Tahoma", 1.25: "Chicago95 Windows XP Tahoma 120 DPI"}
+
+
 def stock_control_font(look, scale):
     """The Win32 fixture explicitly sends DEFAULT_GUI_FONT to its children.
 
-    At 120 DPI the 98, 2000 and XP native captures have the same MS Sans
+    At 96 and 120 DPI the 98, 2000 and XP native captures have the same MS Sans
     Serif bitmap glyphs, including when the desktop default is Tahoma.
     Use the imported equivalent, not the desktop's message font.
     """
-    if scale == 1.25 and look in ("1998", "2000", "2001", "luna"):
-        return "Chicago95 Windows 98 120 DPI", 8.25
-    return None
+    if look not in ("1998", "2000", "2001", "luna") or scale not in STOCK_FONT_FAMILIES:
+        return None
+    return STOCK_FONT_FAMILIES[scale], 8.25
 
 
 def control_rect(key, rect):
@@ -118,7 +122,7 @@ def gtk_gallery(version):
     if font:
         family, points = font
         # XP links Tahoma into a field for glyphs its font lacks: the password bullet is one.
-        linked = ', "Chicago95 Windows XP Tahoma 120 DPI"' if look in ("2001", "luna") else ""
+        linked = f', "{LINKED_TAHOMA_FAMILIES[scale]}"' if look in ("2001", "luna") else ""
         css = (
             f'.gallery-stock-font, .gallery-stock-font * {{ font-family: "{family}"; font-size: {points}pt; }}'
             f' .gallery-stock-font entry > text {{ font-family: "{family}"{linked}; }}'

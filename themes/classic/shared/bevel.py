@@ -159,7 +159,7 @@ GLYPHS = {
     ),
     "minimize": "M10 9h-6v2h6z",
     "maximize": "M3 11h9v-9h-9zM4 4h7v6h-7z",
-    "restore": "M2 10h6v-3h3v-6h-6v2h5v3h-2v-2h-6zM3 9v-3h4v3z",
+    "restore": "M3 11h6v-3h2v-6h-6v3h-2zM4 10v-3h4v3zM6 5v-1h4v3h-1v-2z",
     "help": "M6 2v1h-1v2h2v-2h2v2h-1v1h-1v2h2v-2h1v-1h1v-2h-1v-1zM7 11h2v-2h-2z",
     "alldesktops": "M7 5h-3v2h1v1h2v4h2v-4h2v-1h1v-2h-3v-3h-2z",
     "keepabove": "M7 4h-2v2h-2v2h10v-2h-2v-2h-2v-2h-2zM4 11h8v-2h-8z",

@@ -574,8 +574,20 @@ milliseconds from input dispatch to the end of each capture.
 The six `themes/*/caption-states.png` fixtures are native framebuffer crops of Notepad
 on the Windows 95 OSR2, Windows 98 SE, Windows 2000 Professional, XP SP3 Classic,
 XP SP3 Luna and Windows 7 SP1 Aero reference VMs. The look names in the filenames
-are `win95`, `win98`, `win2k`, `winxp-classic`, `winxp` and `win7`. The classic and XP
-captures were taken at 120 DPI and the Aero capture at 144 DPI.
+are `win95`, `win98`, `win2k`, `winxp-classic`, `winxp` and `win7`. The Aero capture
+was taken at 144 DPI.
+
+The classic and XP sheets were recaptured at 96 DPI on 2026-12-21 from QEMU framebuffers:
+Windows 95 OSR2 and 98 SE at 640 × 480, Windows 2000, XP Classic and XP Luna at 1024 × 768
+in true colour. A Win32 probe replaced Notepad: one
+`WS_OVERLAPPEDWINDOW` window at (100, 100), 300 × 120, and the disabled window described
+below at (100, 260). The classic faces are 16 × 14 at (344, 106), (360, 106) and (378, 106);
+the Luna faces are 21 × 21 at (327, 106), (350, 106) and (373, 106). The disabled faces sit
+one pixel right and 159 rows lower. The maximized Restore face ends 20 pixels before the
+screen's right edge on the classic guests and 25 before it on Luna, from row 2. For hover and
+press the pointer's hot spot rests two pixels inside the lower-right corner of the button's
+hit area, outside the face. Each `caption/cluster.png` is the resting capture from five
+pixels before Minimize to two after Close (three and three on Luna).
 
 The XP Luna sheet uses 24-bit colour at 1024 × 768 on the Windows XP Professional SP3 guest.
 The three restored Notepad faces start at (704, 41), (733, 41), and (762, 41).
@@ -833,7 +845,7 @@ flyout and leaves the choice pending. The guest's resolution stayed at 800×600.
 
 ### Native widget and window-frame gallery
 
-Each directory under `themes/*/widget-gallery/` contains four full window captures from the corresponding Windows VM. Windows 95 ran at 96 DPI, Windows 98, 2000, XP Classic and XP Luna at 120 DPI, and Windows 7 Aero at 144 DPI. The Windows 7 WDDM guest reported active desktop composition. Its windows and the Linux windows were captured over a black backdrop so the glass samples have the same background. The executable creates Win32 and common-controls widgets and requests visual styles where the guest supports them. The guest supplies the font, decoration, colors and control metrics. The fixture sends `DEFAULT_GUI_FONT` to its child controls. At 120 DPI the Windows 98, 2000, XP Classic and XP Luna captures have identical MS Sans Serif glyph masks for the button, label, entry and labelled checkbox. The Linux gallery therefore explicitly requests the imported 120-DPI stock bitmap font for its client controls; this does not replace the desktop's Tahoma font or caption font.
+Each directory under `themes/*/widget-gallery/` contains four full window captures from the corresponding Windows VM. All six ran at 96 DPI (recaptured on 2026-12-21; Windows 2000, XP Classic, XP Luna and Windows 7 in true colour at 1024 × 768, Windows 98 at 640 × 480). The Windows 7 WDDM guest reported active desktop composition. Its windows and the Linux windows were captured over a black backdrop so the glass samples have the same background. The executable creates Win32 and common-controls widgets and requests visual styles where the guest supports them. The guest supplies the font, decoration, colors and control metrics. The fixture sends `DEFAULT_GUI_FONT` to its child controls. At 120 DPI the Windows 98, 2000, XP Classic and XP Luna captures have identical MS Sans Serif glyph masks for the button, label, entry and labelled checkbox. The Linux gallery therefore explicitly requests the imported 120-DPI stock bitmap font for its client controls; this does not replace the desktop's Tahoma font or caption font.
 
 The Win32 gallery registers its window class without an icon. The Qt and GTK gallery clients use the corresponding default application artwork in the caption. The XP and Windows 7 application PNGs in `data/icons/` come from group 100, language 1033, of the respective reference guest's `System32/user32.dll`. Each is the largest extracted frame (48 × 48, 32 bpp).
 

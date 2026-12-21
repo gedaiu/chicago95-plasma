@@ -575,8 +575,6 @@ def test_classic_gtk3_close_and_restore_face_edges(theme, state, live_gtk):
     index = BUTTONS.index("maximize" if state == "restore" else "close")
     expected, _ = face_region(caption_reference(look), look, state, index)
     actual = gtk_face(directory, state, index)
-    if look in ("2000", "2001"):
-        actual = rgb565(actual)
     assert actual.size == expected.size
     # Check the straight edges between the corners and clear of the guest pointer.
     width, height = expected.size
@@ -646,7 +644,7 @@ def test_nt_gtk3_maximize_glyph_has_native_top_bar(theme, state, live_gtk):
     directory = live_gtk(look, metadata["caption_scale"]) / "caption-gtk-3.0"
     index = BUTTONS.index("maximize")
     expected, _ = face_region(caption_reference(look), look, state, index)
-    actual = rgb565(gtk_face(directory, state, index))
+    actual = gtk_face(directory, state, index)
     # Inside the two-pixel top bar the ink is solid, including the disabled gray.
     offset = int(state == "pressed")
     bar = (5 + offset, 4 + offset, 14 + offset, 6 + offset)
@@ -1072,8 +1070,6 @@ def caption_pixels(theme, button, state, look, glass, columns=None):
     layer = render((theme / f"{button}.svg").read_bytes(), size, ELEMENTS[state])
     face = glass.convert("RGBA")
     face.alpha_composite(layer.crop((x, y, x + width, y + height)))
-    if look in ("2000", "2001"):
-        return rgb565(face)
     return face.convert("RGB")
 
 
@@ -1126,8 +1122,6 @@ def test_caption_matches_windows_pixels(theme, renderer, state, index, svg_theme
             component = f"caption-{state}"
         actual = gtk_face(live_gtk(look, scale, component) / f"{component}-gtk-{version}", state, index)
         actual = recorded_part(actual, columns)
-        if look in ("2000", "2001"):
-            actual = rgb565(actual)
     actual = on_capture_display(theme, source, actual)
     directory = visual_output / theme / "caption" / renderer / state / button
     exact(expected, actual, directory, visible_pixels(look, state, expected.size), scale=scale)

@@ -19,7 +19,7 @@
     }
   },
   "boot_step": 0,
-  "caption_scale": 1.25,
+  "caption_scale": 1,
   "caption_cluster_scale": 1,
   "aliases": {
     "win95login.png": "sign-in.png",
@@ -37,7 +37,7 @@
   "device_manager_scale": 1,
   "device_manager_actions_scale": 1.25,
   "properties_scale": 1.25,
-  "sixteen_colour_captures": ["caption-states.png", "run.png", "control-panel.png", "control-panel/end.png", "display-properties.png", "shutdown-96dpi.png"],
+  "sixteen_colour_captures": ["run.png", "control-panel.png", "control-panel/end.png", "display-properties.png", "shutdown-96dpi.png"],
   "control_panel_icons": {
     "accessibility-options": [32, 28, 66, 62],
     "display": [32, 122, 66, 156],
