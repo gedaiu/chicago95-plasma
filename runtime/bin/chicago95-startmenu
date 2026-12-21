@@ -100,6 +100,7 @@ from PySide6.QtCore import (
     ClassInfo,
     QEasingCurve,
     QEvent,
+    QMargins,
     QObject,
     QPoint,
     QPropertyAnimation,
@@ -125,6 +126,7 @@ from PySide6.QtGui import (
     QPalette,
     QPixmap,
     QPixmapCache,
+    QRegion,
 )
 from PySide6.QtSvg import QSvgRenderer
 from PySide6.QtWidgets import QApplication, QMenu, QStyle, QStyleOptionMenuItem, QWidget
@@ -336,7 +338,7 @@ class RetroMenuStyle(chicago95ui.ClassicStyle):
         ):
             # As on the original: shadow then white, 2px into the item,
             # from the banner's edge to 4px short of the frame.
-            left, right = BANNER_WIDTH + 3, widget.width() - 3
+            left, right = BANNER_WIDTH + 3, widget.face().width() - 3
             y = option.rect.top() + style_of(widget).get("separator_offset", 2)
             if self.look == "1998" and widget.devicePixelRatioF() == 1:
                 y += 1
@@ -411,7 +413,7 @@ class RetroMenuStyle(chicago95ui.ClassicStyle):
             painter.save()
             painter.setPen(Qt.NoPen)
             color = option.palette.color(QPalette.HighlightedText if selected else QPalette.WindowText)
-            left, top = widget.width() - round(13 * UI_SCALE), option.rect.center().y() - round(5 * UI_SCALE)
+            left, top = widget.face().width() - round(13 * UI_SCALE), option.rect.center().y() - round(5 * UI_SCALE)
             if self.native_font:
                 top += round(2 * UI_SCALE)
             if self.look in ("2000", "2001") and widget.devicePixelRatioF() == 1:
@@ -423,6 +425,11 @@ class RetroMenuStyle(chicago95ui.ClassicStyle):
                 painter.fillRect(left + column * unit, top + column * unit, unit, (7 - 2 * column) * unit, color)
             painter.restore()
             return
+        if element in (QStyle.PE_PanelMenu, QStyle.PE_FrameMenu) and isinstance(widget, RetroMenu):
+            option.rect = widget.face()
+        if element == QStyle.PE_PanelMenu and isinstance(widget, RetroMenu):
+            # A menu that casts a shadow has no window background to show between its rows and frame.
+            painter.fillRect(option.rect, option.palette.window())
         if element == QStyle.PE_IndicatorArrowRight and isinstance(widget, RetroMenu):
             centre = option.rect.center()
             option.rect = QRect(centre.x() - ARROW // 2, centre.y() - ARROW // 2, ARROW, ARROW)
@@ -430,6 +437,44 @@ class RetroMenuStyle(chicago95ui.ClassicStyle):
 
 
 SLIDE_MS = 90
+SHADOW_REACH = 5
+SHADOW_ALPHA = 128
+# The share of the shadow a device pixel receives, fitted to the 96 DPI XP guest: from the shadow's right or
+# bottom edge inwards, and from its left or top edge, which starts abruptly.
+SHADOW_FADING_OUT = (0.0214, 0.113, 0.336, 0.659, 0.886)
+SHADOW_FADING_IN = (0.113, 0.336, 0.659, 0.886, 0.987)
+
+
+def menu_shadow_reach(style):
+    """XP Classic menus cast a soft shadow right and below; the older looks cast none."""
+    return SHADOW_REACH if style == "2001" else 0
+
+
+def shadow_share(position, length):
+    """The share along one axis of a shadow as long as the menu that starts SHADOW_REACH pixels after it."""
+    entered, remaining = position - SHADOW_REACH, length + SHADOW_REACH - 1 - position
+    if entered < 0 or remaining < 0:
+        return 0.0
+    return min((SHADOW_FADING_IN[entered:] or (1.0,))[0], (SHADOW_FADING_OUT[remaining:] or (1.0,))[0])
+
+
+def shadow_alpha(across, down):
+    """The guest keeps one level of its faintest corners, where the shares' product rounds to none."""
+    level = SHADOW_ALPHA * across * down
+    return max(round(level), int(level > 0.25))
+
+
+def menu_shadow(face_width, face_height):
+    """The shadow's device pixels right of and below a menu face of this size."""
+    image = QImage(face_width + SHADOW_REACH, face_height + SHADOW_REACH, QImage.Format_ARGB32_Premultiplied)
+    image.fill(Qt.transparent)
+    across = [shadow_share(x, face_width) for x in range(image.width())]
+    down = [shadow_share(y, face_height) for y in range(image.height())]
+    beside = [(x, y) for x in range(face_width, image.width()) for y in range(image.height())]
+    below = [(x, y) for x in range(face_width) for y in range(face_height, image.height())]
+    for x, y in beside + below:
+        image.setPixelColor(x, y, QColor(0, 0, 0, shadow_alpha(across[x], down[y])))
+    return image
 
 
 class RetroMenu(QMenu):
@@ -439,14 +484,23 @@ class RetroMenu(QMenu):
     right, fade in, both, or appear at once; the root, which KWin places on Wayland, can only fade.
     """
 
+    shadow_reach = 0  # set by the resident menu before it builds the menus it shows
+
     def __init__(self, title="", parent=None, banner=False):
         super().__init__(title, parent)
+        self.shadow_reach = RetroMenu.shadow_reach
+        self.shadow = QImage()
+        if self.shadow_reach:
+            self.setAttribute(Qt.WA_TranslucentBackground)
         self.banner = banner_settings() if banner else None  # also answers "is this the root menu?"
         self.banner_pixmap = original_banner(self.banner) if banner else QPixmap()
         if parent is not None and parent.property("lunaStartMenuCascade"):
             self.setProperty("lunaStartMenuCascade", True)
         self.setContentsMargins(
-            BANNER_WIDTH + 3 if banner else 0, 3 if banner else 0, 2 if banner else 0, 3 if banner else 0
+            BANNER_WIDTH + 3 if banner else 0,
+            3 if banner else 0,
+            (2 if banner else 0) + self.shadow_reach,
+            (3 if banner else 0) + self.shadow_reach,
         )
         self.motions = []
         # Stay a real popup for KWin so it draws no decoration or shadow around the menu.
@@ -489,12 +543,34 @@ class RetroMenu(QMenu):
         motion.start()
         return motion
 
+    def face(self):
+        """The menu itself: the window without the margin its shadow falls on."""
+        return self.rect().adjusted(0, 0, -self.shadow_reach, -self.shadow_reach)
+
     def paintEvent(self, event):
         super().paintEvent(event)
-        if not self.banner:
-            return
+        if self.banner:
+            painter = QPainter(self)
+            self.paint_root(painter)
+            painter.end()
+        if self.shadow_reach:
+            self.paint_shadow()
+
+    def paint_shadow(self):
+        scale = self.devicePixelRatioF()
+        face = self.face().size() * scale
+        if self.shadow.size() != face.grownBy(QMargins(0, 0, SHADOW_REACH, SHADOW_REACH)):
+            self.shadow = menu_shadow(face.width(), face.height())
+            self.shadow.setDevicePixelRatio(scale)
         painter = QPainter(self)
-        w, h = self.width(), self.height()
+        painter.setClipRegion(QRegion(self.rect()) - QRegion(self.face()))
+        painter.setCompositionMode(QPainter.CompositionMode_Source)
+        painter.fillRect(self.rect(), Qt.transparent)
+        painter.drawImage(0, 0, self.shadow)
+        painter.end()
+
+    def paint_root(self, painter):
+        w, h = self.face().width(), self.face().height()
         style = style_of(self)
         light = self.palette().color(QPalette.Window if style["light"] == "face" else QPalette.Midlight)
         shadow, dark = self.palette().color(QPalette.Mid), QColor(style["dark"])
@@ -506,7 +582,7 @@ class RetroMenu(QMenu):
         painter.fillRect(w - 1, 0, 1, h, dark)
         painter.fillRect(1, h - 2, w - 2, 1, shadow)
         painter.fillRect(w - 2, 1, 1, h - 2, shadow)
-        strip = QRect(3, 3, BANNER_WIDTH, self.height() - 6)
+        strip = QRect(3, 3, BANNER_WIDTH, h - 6)
         pixmap = self.banner_pixmap
         if not pixmap.isNull():
             painter.fillRect(strip, Qt.black)
@@ -580,7 +656,6 @@ class RetroMenu(QMenu):
                         QRect(x, inset, strip.height() - x, strip.width()), Qt.AlignLeft | Qt.AlignVCenter, text
                     )
             x += metrics.horizontalAdvance(text) + (round(gap * UI_SCALE) if gap is not None else 0)
-        painter.end()
 
 
 class ClickShield(QWidget):
@@ -1230,6 +1305,7 @@ class StartMenu(QObject):
     def show(self):
         if self.menu is not None:
             self.menu.deleteLater()
+        RetroMenu.shadow_reach = menu_shadow_reach(banner_settings()["style"])
         self.menu = build_menu()
         self.menu.installEventFilter(self)
         cascading = isinstance(self.menu, QMenu)

@@ -362,11 +362,13 @@ def measured(setup, *command, fallback):
 
 def place_start_menu(setup):
     """The menu's bottom edge sits just above the taskbar (one pixel up for the classic menus: at fractional scales
-    their height rounds up and would cover the taskbar's top line); its height is measured, not assumed."""
+    their height rounds up and would cover the taskbar's top line); its height is measured, not assumed.
+    At 96 DPI the 2000 and XP Classic guests put it two pixels in, its last row right above the Start button."""
     choices = setup.choices
     height = measured(setup, setup.repo / "bin/chicago95-startmenu", "--root-height", fallback=MENU_HEIGHT)
-    gap = 0 if choices["START_MENU_STYLE"] in ("luna", "aero") else 1
-    top = int(choices["HEIGHT"]) - panel_height(setup) - height - gap
+    over_start_button = choices["START_MENU_STYLE"] in ("2000", "2001") and float(choices.get("SCALE", "1")) == 1
+    left, overlap = (2, 4) if over_start_button else (0, 0 if choices["START_MENU_STYLE"] in ("luna", "aero") else -1)
+    top = int(choices["HEIGHT"]) - panel_height(setup) - height + overlap
     setup.kwin_rule(
         "chicago95-startmenu",
         "Description=Chicago95 Start menu",
@@ -374,7 +376,7 @@ def place_start_menu(setup):
         "wmclassmatch=1",
         "title=chicago95-startmenu-root",
         "titlematch=1",
-        f"position=0,{top}",
+        f"position={left},{top}",
         "positionrule=2",
         "placement=Zero",
         "placementrule=2",

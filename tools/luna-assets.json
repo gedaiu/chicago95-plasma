@@ -75,6 +75,7 @@
   "screens/login/artwork/LockErrorXp.png": "sddm/Chicago95Plasma/LockErrorXp.png",
   "screens/lock/xp-lock-banner.png": "data/xp-lock-banner.png",
   "screens/login/xp-logon-banner.png": "data/xp-logon-banner.png",
+  "widgets/start-button/2001/logo-xp-16-classic-face.png": "plasmoids/org.chicago95.start/contents/images/logo-xp-16-classic-face.png",
   "widgets/start-button/2001/logo-xp-16.png": "plasmoids/org.chicago95.start/contents/images/logo-xp-16.png",
   "widgets/start-button/2001/logo-xp-20-rgb565.png": "plasmoids/org.chicago95.start/contents/images/logo-xp-20-rgb565.png",
   "widgets/start-button/2001/logo-xp-20.png": "plasmoids/org.chicago95.start/contents/images/logo-xp-20.png",

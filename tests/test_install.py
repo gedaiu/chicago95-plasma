@@ -1150,23 +1150,37 @@ def test_the_xp_start_menu_sits_right_on_the_taskbar_with_no_gap(tmp_path):
     assert start_menu_rule(tmp_path, "luna")["position"] == f"0,{1080 - 30 - 477}"
 
 
+def measured_root_menu_height(tmp_path, scale):
+    launcher = tmp_path / ".local/bin/chicago95-startmenu"
+    return int(
+        subprocess.check_output(
+            [sys.executable, str(launcher), "--root-height"],
+            env={
+                "PATH": "/usr/bin:/bin",
+                "HOME": str(tmp_path),
+                "XDG_CONFIG_HOME": str(tmp_path / ".config"),
+                "QT_QPA_PLATFORM": "offscreen",
+                "QT_SCALE_FACTOR": str(scale),
+            },
+            text=True,
+            timeout=30,
+        )
+    )
+
+
 def test_classic_start_menu_placement_uses_its_height_at_fractional_scale(tmp_path):
     scale = 1.25
     rule = start_menu_rule(tmp_path, "1998", scale)
-    launcher = tmp_path / ".local/bin/chicago95-startmenu"
-    output = subprocess.check_output(
-        [sys.executable, str(launcher), "--root-height"],
-        env={
-            "PATH": "/usr/bin:/bin",
-            "HOME": str(tmp_path),
-            "XDG_CONFIG_HOME": str(tmp_path / ".config"),
-            "QT_QPA_PLATFORM": "offscreen",
-            "QT_SCALE_FACTOR": str(scale),
-        },
-        text=True,
-        timeout=30,
-    )
-    assert rule["position"] == f"0,{1080 - 27 - int(output) - 1}"
+
+    assert rule["position"] == f"0,{1080 - 27 - measured_root_menu_height(tmp_path, scale) - 1}"
+
+
+@pytest.mark.parametrize("look", ["2000", "2001"])
+def test_nt_classic_start_menu_sits_2_pixels_in_and_4_rows_over_the_taskbar_at_96_dpi(tmp_path, look):
+    """Measured on the 2000 and XP Classic guests: the menu's last row is the one above the Start button."""
+    rule = start_menu_rule(tmp_path, look)
+
+    assert rule["position"] == f"2,{1080 - 28 + 4 - measured_root_menu_height(tmp_path, 1)}"
 
 
 def test_clippy_window_rule_keeps_it_above_other_windows_by_default(tmp_path):
