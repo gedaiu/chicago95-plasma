@@ -34,7 +34,7 @@
   },
   "taskbar_x": 535,
   "taskbar_band_screen": [1280, 1024],
-  "start_button": {"scale": 1.25, "screen": [1280, 1024], "bounds": [2, 995, 68, 1022], "rgb565": true},
+  "start_button": {"scale": 1, "screen": [1024, 768], "bounds": [2, 744, 57, 766]},
   "taskbar_band_rgb565": true,
   "device_manager_scale": 1.25,
   "device_manager_rgb565": true,
