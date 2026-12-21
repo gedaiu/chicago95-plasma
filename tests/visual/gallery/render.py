@@ -304,8 +304,8 @@ def gtk_gallery(version):
     (window.present if modern else window.show_all)()
     if views:
         widgets["tabs/second"].set_current_page(1)
-        if classic:
-            # The classic gallery keeps menu access keys visible at rest.
+        if look in ("1995", "1998"):
+            # Windows 95 and 98 keep menu access keys visible at rest; 2000 and XP hide them until Alt.
             window.set_mnemonics_visible(True)
     canvas.grab_focus()
 

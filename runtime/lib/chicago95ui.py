@@ -433,6 +433,7 @@ LIGHT, SHADOW = bevel_shades(FACE)
 TEAL = QColor("#008080")
 UI_FONT_FAMILY = "MS W98 UI"
 XP_FIELD_LINKED_FAMILY_120 = "Chicago95 Windows XP Tahoma 120 DPI"
+XP_FIELD_LINKED_FAMILIES = {"96": "Chicago95 Windows XP Tahoma 96 DPI", "120": XP_FIELD_LINKED_FAMILY_120}
 NT_CLASSIC_FONT_FAMILIES = {"2000": "Chicago95 Windows 2000 Tahoma", "2001": "Tahoma"}
 ICON_SEARCH_PATHS = [
     os.path.expanduser("~/.local/share/icons"),
@@ -1019,6 +1020,9 @@ SLIDER_GROOVE_TOP, SLIDER_TICK_GAP, SLIDER_TICK_ROWS = 7, 1, 2
 # the top line stops
 # 3 pixels before the ink and starts again 2 after the text (tests/test_control_panel_components_reference.py).
 GROUP_TITLE_INK, GROUP_TITLE_DROP, GROUP_LINE_BEFORE, GROUP_LINE_AFTER = 10, 1, 3, 2
+# Where a group box's title cell starts at 96 DPI, from the frame's corner and Qt's row: 95 and 98 share one origin,
+# 2000 sets it two pixels further in, XP a row lower.
+GROUP_TITLE_ORIGIN_96 = {"1995": (9, 0), "1998": (9, 0), "2000": (11, 0), "2001": (9, 1)}
 # The title's device-pixel origin in a group box at 120 DPI: XP sets it two pixels left and a row lower.
 GROUP_TITLE_ORIGIN_120 = {"2001": (9, 1)}
 GROUP_GAP_BEFORE_120 = 2
@@ -1256,8 +1260,11 @@ def native_tab_span_120(bar, tab, painted, to_device):
 TREE_INDENT_120, TREE_ROW_120, TREE_LABEL_PADDING_120 = 19, 18, 4
 # XP's tree starts 3 pixels further in.
 TREE_LEFT_MARGIN_120 = {"2001": 3}
+# XP starts a tree three pixels further in at 96 DPI as well, and a report row's first cell two.
+TREE_LEFT_MARGIN_96 = {"2001": 3}
+REPORT_FIRST_CELL_INDENT_96 = {"2001": 3}
 # XP ends a root's connector under its expander box: a single pixel shows before it.
-TREE_ROOT_CONNECTOR_SHIFT_120 = {"2001": -7}
+TREE_ROOT_CONNECTOR_SHIFT = {"2001": -7}
 # Qt lays rows and levels out in whole logical pixels: the nearest to 18 and 19 device pixels at 125%.
 TREE_ROW_LOGICAL_120, TREE_INDENT_LOGICAL_120 = 14, 15
 
@@ -2196,12 +2203,17 @@ class ClassicStyle(QProxyStyle):
     look = ""
     caption_dpi = "96"
 
+    @property
+    def follows_96_dpi_originals(self):
+        """The measurements taken from Windows 95 at 96 DPI hold on 98, 2000 and XP Classic at 96 DPI too."""
+        return self.look == "1995" or (self.look in CLASSIC_LOOKS and self.caption_dpi != "120")
+
     def polish(self, target):
         result = super().polish(target)
-        if self.look == "2001" and self.caption_dpi == "120" and isinstance(target, QLineEdit):
+        if self.look == "2001" and isinstance(target, QLineEdit):
             # XP links Tahoma into a field for glyphs its font lacks: the password bullet is one.
             font = target.font()
-            font.setFamilies([*font.families(), XP_FIELD_LINKED_FAMILY_120])
+            font.setFamilies([*font.families(), XP_FIELD_LINKED_FAMILIES[self.caption_dpi]])
             target.setFont(font)
         if self.look in CLASSIC_LOOKS:
             trim_document_margin(target)
@@ -2262,6 +2274,7 @@ class ClassicStyle(QProxyStyle):
                 checked=state == "on",
                 colours=(face, shadow, dark, "#ffffff", "#000000"),
                 light=light,
+                dpi=120,
             )
         else:
             size, svg = classic_checkbox_svg(
@@ -2326,6 +2339,8 @@ class ClassicStyle(QProxyStyle):
     def drawPrimitive(self, element, option, painter, widget=None):
         if element == QStyle.PE_FrameFocusRect and is_drop_down_list(widget):
             return
+        if element == QStyle.PE_IndicatorBranch:
+            option = self.inside_tree_margin(option, widget)
         if element == QStyle.PE_FrameDefaultButton and self.look in CLASSIC_LOOKS:
             # Windows rules the default button in the window frame colour, black where 2000's dark shadow is grey.
             ring = QStyleOptionButton(option)
@@ -2338,7 +2353,8 @@ class ClassicStyle(QProxyStyle):
             if element in (QStyle.PE_IndicatorBranch, QStyle.PE_PanelItemViewRow):
                 return
         if element == QStyle.PE_IndicatorBranch and self.win95_tree(widget):
-            self.paint_win95_tree_branch(painter, option)
+            root = option.rect.left() < widget.indentation()
+            self.paint_win95_tree_branch(painter, option, TREE_ROOT_CONNECTOR_SHIFT.get(self.look, 0) if root else 0)
             return
         if element == QStyle.PE_PanelItemViewItem and self.win95_tree(widget) and option.state & QStyle.State_Selected:
             item = QStyleOptionViewItem(option)
@@ -2415,9 +2431,10 @@ class ClassicStyle(QProxyStyle):
             )
             paint_bitmap(painter, left, top, CHECK_BOX, colours)
             if option.state & QStyle.State_NoChange:
-                if self.look == "1995":
+                if self.follows_96_dpi_originals:
                     painter.save()
-                    painter.setBrushOrigin(left + 2, top + 2)
+                    # XP starts the checker on the other pixel.
+                    painter.setBrushOrigin(left + 2 + int(self.look == "2001"), top + 2)
                     dither = QBrush(option.palette.window().color(), Qt.Dense4Pattern)
                     painter.fillRect(left + 2, top + 2, 9, 9, dither)
                     painter.restore()
@@ -2433,7 +2450,7 @@ class ClassicStyle(QProxyStyle):
                 option.rect.left() + (option.rect.width() - 12) // 2,
                 option.rect.top() + (option.rect.height() - 12) // 2,
             )
-            if self.look == "1995":
+            if self.follows_96_dpi_originals:
                 left += -1 if option.direction == Qt.RightToLeft else 1
                 top -= 1
             paint_bitmap(painter, left, top, RADIO_BUTTON, colours)
@@ -2456,7 +2473,7 @@ class ClassicStyle(QProxyStyle):
             return
         if element == QStyle.PE_FrameLineEdit or (
             element == QStyle.PE_Frame
-            and self.look == "1995"
+            and self.follows_96_dpi_originals
             and isinstance(widget, (QPlainTextEdit, QTextEdit, QAbstractItemView))
             and widget.frameShadow() == QFrame.Sunken
             and not is_drop_down_list(widget)
@@ -2492,6 +2509,8 @@ class ClassicStyle(QProxyStyle):
         super().drawPrimitive(element, option, painter, widget)
 
     def drawControl(self, element, option, painter, widget=None):
+        if element == QStyle.CE_ItemViewItem:
+            option = self.inside_tree_margin(option, widget)
         if (
             element == QStyle.CE_ItemViewItem
             and self.at_classic_120_dpi(painter)
@@ -2600,7 +2619,7 @@ class ClassicStyle(QProxyStyle):
             super().drawControl(element, option, painter, widget)
             painter.restore()
             return
-        if self.look == "1995" and element == QStyle.CE_CheckBoxLabel:
+        if self.follows_96_dpi_originals and element == QStyle.CE_CheckBoxLabel:
             label = QStyleOptionButton(option)
             label.rect.translate(0, -1)
             super().drawControl(element, label, painter, widget)
@@ -2613,7 +2632,7 @@ class ClassicStyle(QProxyStyle):
                 self.draw_win95_button_bevel(option, painter, rect=rect, device_pixels=True)
                 painter.restore()
                 return
-            if self.look == "1995":
+            if self.follows_96_dpi_originals:
                 self.draw_win95_button_bevel(option, painter)
                 return
         if element == QStyle.CE_ProgressBar and option.maximum > option.minimum:
@@ -2631,7 +2650,8 @@ class ClassicStyle(QProxyStyle):
             offset = widget.property("classicLabelDeviceOffset") if enabled and widget is not None else None
             if offset is None and self.at_classic_120_dpi(painter):
                 offset = QPointF(1 if option.direction == Qt.RightToLeft else -1, 0)
-            if offset is None and widget is not None and widget.font().family() == "Chicago95 Windows 95":
+            stock_95 = widget is not None and widget.font().family() == "Chicago95 Windows 95"
+            if offset is None and (stock_95 or self.follows_96_dpi_originals):
                 offset = QPointF(-1, 0)
             if not enabled:
                 # Classic disabled fields use gray text without Qt's engraved shadow.
@@ -2679,9 +2699,9 @@ class ClassicStyle(QProxyStyle):
             )
             left = option.rect.left() + (option.rect.width() - ink + 1) // 2
             label = QRect(left, option.rect.top(), option.rect.right() - left + 1, option.rect.height())
-            if self.look == "1995" and not self.at_classic_120_dpi(painter):
+            if self.follows_96_dpi_originals and not self.at_classic_120_dpi(painter):
                 label.translate(-1, -1)
-            pushed = QStyle.State_Sunken if self.look == "1995" else QStyle.State_Sunken | QStyle.State_On
+            pushed = QStyle.State_Sunken if self.follows_96_dpi_originals else QStyle.State_Sunken | QStyle.State_On
             if option.state & pushed:
                 label.translate(
                     self.pixelMetric(QStyle.PM_ButtonShiftHorizontal, option, widget),
@@ -2739,6 +2759,12 @@ class ClassicStyle(QProxyStyle):
         if titled_bar and resting and self.look != "1995" and self.at_classic_120_dpi(painter):
             self.draw_menu_bar_title_120(option, painter, widget)
             return
+        if titled_bar and resting and self.look in ("2000", "2001") and "&" in option.text:
+            # Windows 2000 and XP hide a resting title's mnemonic until Alt selects the bar.
+            plain = type(option)(option)
+            plain.text = without_mnemonic(option.text)
+            self.drawControl(element, plain, painter, widget)
+            return
         # A checked item of an exclusive group carries a round bullet, as the originals' menus do, not a tick.
         if element == QStyle.CE_MenuItem and option.checkType == option.CheckType.Exclusive and option.checked:
             plain = type(option)(option)
@@ -2771,7 +2797,9 @@ class ClassicStyle(QProxyStyle):
         painter.restore()
 
     def win95_horizontal_header(self, widget):
-        return self.look == "1995" and isinstance(widget, QHeaderView) and widget.orientation() == Qt.Horizontal
+        return (
+            self.follows_96_dpi_originals and isinstance(widget, QHeaderView) and widget.orientation() == Qt.Horizontal
+        )
 
     def tree_at_120_dpi(self, widget):
         nt_or_98 = self.look in CLASSIC_LOOKS and self.look != "1995" and self.caption_dpi == "120"
@@ -2794,7 +2822,7 @@ class ClassicStyle(QProxyStyle):
         begin_tree_device_paint_120(painter, tree, self.look)
         # Two rows past the 18-pixel row put the branch on its eleventh row, where Windows draws it.
         cell.rect = QRect(TREE_INDENT_120 * level, top, TREE_INDENT_120, TREE_ROW_120 + 2)
-        root_shift = TREE_ROOT_CONNECTOR_SHIFT_120.get(self.look, 0) if level == 0 else 0
+        root_shift = TREE_ROOT_CONNECTOR_SHIFT.get(self.look, 0) if level == 0 else 0
         self.paint_win95_tree_branch(painter, cell, root_shift)
         painter.restore()
 
@@ -2821,8 +2849,17 @@ class ClassicStyle(QProxyStyle):
         painter.fillPath(glyphs.translated(left + 2, top + 1 + ascent), ink)
         painter.restore()
 
+    def inside_tree_margin(self, option, widget):
+        """The option moved past the margin Windows leaves before a tree: Qt's rows start at the frame."""
+        margin = TREE_LEFT_MARGIN_96.get(self.look, 0) if self.win95_tree(widget) else 0
+        if not margin:
+            return option
+        moved = type(option)(option)
+        moved.rect.translate(-margin if option.direction == Qt.RightToLeft else margin, 0)
+        return moved
+
     def win95_tree(self, widget):
-        return self.look == "1995" and isinstance(widget, QTreeView) and widget.rootIsDecorated()
+        return self.follows_96_dpi_originals and isinstance(widget, QTreeView) and widget.rootIsDecorated()
 
     def win95_tree_caption_rect(self, option, widget):
         text = super().subElementRect(QStyle.SE_ItemViewItemText, option, widget)
@@ -2860,9 +2897,12 @@ class ClassicStyle(QProxyStyle):
     def drawItemText(self, painter, rect, flags, palette, enabled, text, role=QPalette.NoRole):
         if draw_stock_bitmap_label(painter, rect, flags, palette, enabled, text, role):
             return
-        if self.look == "1995" and isinstance(painter.device(), QLabel) and flags & Qt.AlignVCenter:
-            label = painter.device()
-            rect = rect.translated(1, 0) if isinstance(label.parentWidget(), QStatusBar) else rect.translated(0, -1)
+        if self.follows_96_dpi_originals and isinstance(painter.device(), QLabel) and flags & Qt.AlignVCenter:
+            # Windows 95 alone starts a status bar's text a pixel further in.
+            if not isinstance(painter.device().parentWidget(), QStatusBar):
+                rect = rect.translated(0, -1)
+            elif self.look == "1995":
+                rect = rect.translated(1, 0)
         super().drawItemText(painter, rect, flags, palette, enabled, text, role)
 
     def draw_menu_bar_title_120(self, option, painter, bar):
@@ -2919,7 +2959,7 @@ class ClassicStyle(QProxyStyle):
         painter.fillRect(rect, palette.button())
         if option.features & QStyleOptionButton.DefaultButton:
             painter.save()
-            painter.setPen(Qt.black if device_pixels else palette.shadow().color())
+            painter.setPen(Qt.black)
             painter.drawRect(rect.adjusted(0, 0, -1, -1))
             painter.restore()
             rect.adjust(1, 1, -1, -1)
@@ -2944,7 +2984,7 @@ class ClassicStyle(QProxyStyle):
     def draw_classic_progress(self, option, painter, widget):
         transform = painter.deviceTransform()
         high_dpi = self.look in CLASSIC_LOOKS and transform.m11() == transform.m22() == 1.25
-        if not high_dpi and self.look not in (None, "1995"):
+        if not high_dpi and self.look is not None and not self.follows_96_dpi_originals:
             return False
 
         rect = option.rect
@@ -2972,7 +3012,7 @@ class ClassicStyle(QProxyStyle):
         horizontal = bool(option.state & QStyle.State_Horizontal)
         reverse = option.invertedAppearance ^ (option.direction == Qt.RightToLeft if horizontal else True)
         track = rect.adjusted(2, 2, -2, -2)
-        xp = high_dpi and horizontal and self.look == "2001"
+        xp = horizontal and self.look == "2001"
         if horizontal and not xp:
             track.adjust(int(reverse), 0, -int(not reverse), 0)
         if not track.isEmpty() and option.progress > option.minimum:
@@ -3175,7 +3215,7 @@ class ClassicStyle(QProxyStyle):
         text_width = QFontMetrics(widget.font() if widget else painter.font()).horizontalAdvance(
             option.text.replace("&", "")
         )
-        ink_left = frame_rect.left() + GROUP_TITLE_INK
+        ink_left = label.left() + int(self.follows_96_dpi_originals)
         # A row above and below the frame's two rows as well: at a fractional screen scale the rows round
         # onto other device pixels than a two-row gap would, and a line would show under the title.
         gap = QRect(
@@ -3304,6 +3344,7 @@ class ClassicStyle(QProxyStyle):
         if self.draw_scaled_spin_box(option, painter):
             return
         white, shadow, black = QColor("#FFFFFF"), option.palette.dark().color(), QColor("#000000")
+        inner_ring = option.palette.shadow().color()
         face, light = option.palette.window().color(), option.palette.midlight().color()
         enabled = bool(option.state & QStyle.State_Enabled)
         classic = self.look in CLASSIC_LOOKS
@@ -3312,8 +3353,8 @@ class ClassicStyle(QProxyStyle):
         painter.fillRect(field.adjusted(2, 2, -2, -2), option.palette.base() if enabled else option.palette.window())
         painter.fillRect(field.left(), field.top(), field.width() - 1, 1, shadow)
         painter.fillRect(field.left(), field.top(), 1, field.height() - 1, shadow)
-        painter.fillRect(field.left() + 1, field.top() + 1, field.width() - 3, 1, black)
-        painter.fillRect(field.left() + 1, field.top() + 1, 1, field.height() - 3, black)
+        painter.fillRect(field.left() + 1, field.top() + 1, field.width() - 3, 1, inner_ring)
+        painter.fillRect(field.left() + 1, field.top() + 1, 1, field.height() - 3, inner_ring)
         painter.fillRect(field.right() - 1, field.top() + 1, 1, field.height() - 2, light)
         painter.fillRect(field.left() + 1, field.bottom() - 1, field.width() - 2, 1, light)
         painter.fillRect(field.right(), field.top(), 1, field.height(), white)
@@ -3635,8 +3676,10 @@ class ClassicStyle(QProxyStyle):
         if control == QStyle.CC_GroupBox and sub_control == QStyle.SC_GroupBoxLabel and option.text:
             label = super().subControlRect(control, option, sub_control, widget)
             frame = super().subControlRect(control, option, QStyle.SC_GroupBoxFrame, widget)
-            offset = int(self.look == "1995")
-            return label.translated(frame.left() + GROUP_TITLE_INK - label.left() - offset, GROUP_TITLE_DROP - offset)
+            origin = (GROUP_TITLE_INK, GROUP_TITLE_DROP)
+            if self.follows_96_dpi_originals:
+                origin = GROUP_TITLE_ORIGIN_96[self.look]
+            return label.translated(frame.left() + origin[0] - label.left(), origin[1])
         if control == QStyle.CC_Slider and self.win95_plain_slider(option):
             groove, thumb = self.win95_slider_rects(option)
             if sub_control == QStyle.SC_SliderHandle:
@@ -3723,7 +3766,9 @@ class ClassicStyle(QProxyStyle):
         elif contents == QStyle.CT_HeaderSection and self.win95_horizontal_header(widget):
             grown.setHeight(grown.height() - 4)
         elif contents == QStyle.CT_ToolButton and self.win95_toolbar_label(option, widget):
-            grown.setWidth(grown.width() - 4)
+            # The common controls of Windows 95 pad a captioned button two pixels less than its successors'.
+            narrow = self.look == "1995" or self.caption_dpi == "120"
+            grown.setWidth(grown.width() - (4 if narrow else 2))
         elif contents == QStyle.CT_ComboBox:
             grown.setHeight(grown.height() + 1)  # the originals' lists are a row taller than Qt's
             if self.look in CLASSIC_LOOKS and self.caption_dpi == "120":
@@ -3757,7 +3802,7 @@ class ClassicStyle(QProxyStyle):
             self.drawPrimitive(QStyle.PE_FrameFocusRect, focus, painter, widget)
 
     def pixelMetric(self, metric, option=None, widget=None):
-        if metric == QStyle.PM_TreeViewIndentation and self.look == "1995" and isinstance(widget, QTreeView):
+        if metric == QStyle.PM_TreeViewIndentation and self.follows_96_dpi_originals and isinstance(widget, QTreeView):
             return 19
         if metric == QStyle.PM_TreeViewIndentation and self.tree_at_120_dpi(widget):
             return TREE_INDENT_LOGICAL_120
@@ -3801,7 +3846,7 @@ class ClassicStyle(QProxyStyle):
             return rect.adjusted(0, -int(first_row_height == 2), 0, 0)
         if element == QStyle.SE_ItemViewItemText and self.list_at_120_dpi(widget):
             rect.translate(1 if option.direction == Qt.RightToLeft else -1, 0)
-        if self.look == "1995" and element == QStyle.SE_ItemViewItemText and not is_drop_down_list(widget):
+        if self.follows_96_dpi_originals and element == QStyle.SE_ItemViewItemText and not is_drop_down_list(widget):
             leading = -1 if option.direction == Qt.RightToLeft else 1
             if isinstance(widget, QListView):
                 rect.translate(-leading, 0)
@@ -3809,7 +3854,8 @@ class ClassicStyle(QProxyStyle):
                 if self.win95_tree(widget):
                     rect.translate(-leading, -1)
                 else:
-                    rect.translate(leading * (1 if option.index.column() == 0 else 3), 0)
+                    first_cell = REPORT_FIRST_CELL_INDENT_96.get(self.look, 1)
+                    rect.translate(leading * (first_cell if option.index.column() == 0 else 3), 0)
         if element == QStyle.SE_LineEditContents and isinstance(widget, QLineEdit):
             spin_editor = isinstance(widget.parentWidget(), QAbstractSpinBox)
             if spin_editor and self.look in CLASSIC_LOOKS and window_scale(widget) == 1.25:
@@ -3821,7 +3867,7 @@ class ClassicStyle(QProxyStyle):
                 leading = 1 if option.direction == Qt.RightToLeft else -1
                 masked = widget.echoMode() in (QLineEdit.Password, QLineEdit.PasswordEchoOnEdit)
                 rect.translate(leading, -4 if masked else -3)
-            elif widget.font().family() == "Chicago95 Windows 95":
+            elif widget.font().family() == "Chicago95 Windows 95" or self.follows_96_dpi_originals:
                 masked = widget.echoMode() in (QLineEdit.Password, QLineEdit.PasswordEchoOnEdit)
                 rect.translate(-1, -3 if masked or spin_editor else -2)
         return rect

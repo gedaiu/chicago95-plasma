@@ -104,9 +104,47 @@ def classic_push_buttons(gtk, dpi):
     return compiled_gtk_css(f"buttons-gtk{gtk}{suffix}")
 
 
+def navigation_insets(look, dpi):
+    """(a captioned toolbar button's trailing padding, a status pane's text inset): Windows 95 pads the button
+    two pixels less and the text a pixel more than its successors do at 96 DPI."""
+    return (4, 3) if look == "1995" or dpi == 120 else (6, 2)
+
+
+def nt_group_title_css(group, look, dpi, *, gtk3):
+    """Where Windows 2000 and XP set a group box's title at 96 DPI: 2000 two pixels further in than 95 and 98,
+    XP a row lower."""
+    if dpi == 120 or look not in ("2000", "2001"):
+        return ""
+    if look == "2001":
+        return f"{group} > label {{ margin: 1px 0 -1px; }}\n"
+    if not gtk3:
+        return f"{group} > label {{ margin-left: 6px; }}\n"
+    # GTK 3 cuts the frame's gap where the label is allocated: the frame's own padding moves both.
+    return (
+        f"{group} {{ padding: 0 0 0 9px; }}\n{group}:dir(rtl) {{ padding: 0 9px 0 0; }}\n"
+        f"{group} > border:not(.flat) {{ margin: -1px 0 0 -9px; }}\n"
+        f"{group}:dir(rtl) > border:not(.flat) {{ margin: -1px -9px 0 0; }}\n"
+    )
+
+
+def nt_menu_title_css(item, look, dpi):
+    """Windows 2000 and XP draw a menu bar title in Tahoma on GDI's whole-pixel advances: the 96 DPI strike has them."""
+    if dpi == 120 or look not in ("2000", "2001"):
+        return ""
+    return f'{item} {{ font-family: "Chicago95 Windows XP Tahoma 96 DPI", "Chicago95 Windows 2000 Tahoma", Tahoma; }}\n'
+
+
 def classic_gtk3_controls_css(assets, *, dpi=96, colours=DEFAULT_BEVEL, look="1995"):
     """Share the native classic control layouts while retaining the look palette."""
     combo_padding = 1 if dpi == 120 else 2
+    toolbar_trailing, status_inset = navigation_insets(look, dpi)
+    # The stock theme frames a field with a black bitmap: the rings follow the look's palette instead.
+    entry_frame = (
+        ""
+        if dpi == 120
+        else f":not(spinbutton) > entry {{ padding: 2px 5px 6px 3px; border: none; border-image: none;"
+        f" box-shadow: {CLASSIC_SUNKEN_EDGES}; }}"
+    )
     toggle_fill = classic_toggle_fill_asset(assets)
     group = ":not(statusbar) > frame:not(.view):not(.border-inset):not(.border-outset):not(.border-ridge)"
     status_frame = group.replace(":not(statusbar)", "statusbar")
@@ -127,6 +165,7 @@ entry {{
   min-height: 12px;
   padding: 0 3px 4px 1px;
 }}
+{entry_frame}
 entry:disabled:disabled,
 spinbutton:not(.vertical):disabled,
 spinbutton:not(.vertical):disabled > entry:disabled {{
@@ -210,7 +249,7 @@ toolbar.horizontal > toolbutton > button.flat {{
   min-width: 0;
   min-height: 0;
   margin: 0;
-  padding: 0 4px 0 5px;
+  padding: 0 {toolbar_trailing}px 0 5px;
   border: none;
   background-color: transparent;
   background-image: none;
@@ -236,7 +275,7 @@ statusbar {{ margin: -4px -10px -6px; padding: 0; }}
     inset 1px 0 @border_shade, inset 0 1px @border_shade,
     inset -1px 0 @border_bright, inset 0 -1px @border_bright;
 }}
-statusbar > frame > box {{ margin: -4px; padding: 0 3px; }}
+statusbar > frame > box {{ margin: -4px; padding: 0 {status_inset}px; }}
 statusbar > frame > box > label {{ margin: 0; padding: 0; }}
 progressbar.horizontal > trough {{ padding-right: 3px; }}
 progressbar.horizontal:dir(rtl) > trough {{ padding-left: 3px; padding-right: 2px; }}
@@ -260,6 +299,8 @@ progressbar.horizontal:dir(rtl) > trough {{ padding-left: 3px; padding-right: 2p
 {group}:dir(rtl) > border:not(.flat) {{ margin: -1px -7px 0 0; }}
 {group} > label {{ margin: 0; padding: 0 2px; }}
 """
+        + nt_group_title_css(group, look, dpi, gtk3=True)
+        + nt_menu_title_css("menubar > menuitem", look, dpi)
     ]
     if dpi == 120:
         entry = ENTRY_120
@@ -735,11 +776,12 @@ def classic_checkbox_css(assets, look, *, dpi=96, colours=None, gtk3=False):
 
 
 def classic_radio_svg(
-    look, *, disabled=False, checked=False, colours=None, gtk3_2x=False, light=None, gtk3_inset=(0, 0)
+    look, *, disabled=False, checked=False, colours=None, gtk3_2x=False, light=None, gtk3_inset=(0, 0), dpi=96
 ):
     """Draw the Classic radio indicator from the measured geometry. gtk3_inset is the (across, down) device pixels
-    GTK 3's 2x artwork keeps clear before the indicator, so it starts on a whole device pixel of its node."""
-    if look == "2001":
+    GTK 3's 2x artwork keeps clear before the indicator, so it starts on a whole device pixel of its node.
+    XP has an indicator of its own at 120 DPI only: at 96 DPI it draws the one 2000 does."""
+    if look == "2001" and dpi == 120:
         size = 14
         outline = "M4 0H10V1H11V2H12V3H13V4H14V10H13V11H12V12H11V13H10V14H4V13H3V12H2V11H1V10H0V4H1V3H2V2H3V1H4Z"
         shadow = (
@@ -803,7 +845,8 @@ def classic_radio_css(assets, look, *, gtk3=False, dpi=None):
     """Give the Classic radio artwork its measured size and position."""
     assets.mkdir(parents=True, exist_ok=True)
     styles = []
-    win95 = look == "1995"
+    # Every Classic look draws the 96 DPI indicator at the place Windows 95 does.
+    win95 = look == "1995" or dpi != 120
     doubled = gtk3 and not win95
     # One device pixel in and three down at 125%: the node itself starts on a whole pixel.
     position = "1px 1px" if win95 else "0.8px 2.4px"
@@ -816,7 +859,9 @@ def classic_radio_css(assets, look, *, gtk3=False, dpi=None):
         state = ("-disabled" if disabled else "") + ("-checked" if selected else "")
         suffix = "@2x" if doubled else ""
         path = assets / f"radio{state}{suffix}.svg"
-        size, svg = classic_radio_svg(look, disabled=disabled, checked=selected, gtk3_2x=doubled, gtk3_inset=inset)
+        size, svg = classic_radio_svg(
+            look, disabled=disabled, checked=selected, gtk3_2x=doubled, gtk3_inset=inset, dpi=dpi or 96
+        )
         path.write_text(svg)
         image = f'url("{path.resolve().as_uri()}")'
         selector = (":disabled" if disabled else ":not(:disabled)") + (":checked" if selected else ":not(:checked)")

@@ -46,7 +46,7 @@ parser.add_argument(
     "--gradient-margins",
     default="0,0",
     help=(
-        "LEFT,RIGHT: pixels at each end of the title that keep the end colours (2000: 18,52, the icon and the buttons)"
+        "LEFT,RIGHT: pixels at each end of the title that keep the end colours (2000: the icon and the buttons)"
     ),
 )
 args = parser.parse_args()
@@ -72,8 +72,18 @@ FRAME = 64
 
 # The title stretches with the window, so a gradient's end margins are placed for a typical title
 # (TYPICAL_TITLE pixels wide); within a few colour levels of exact for other widths.
-TYPICAL_TITLE = 442
+TYPICAL_TITLE = 472
 MARGIN_LEFT, MARGIN_RIGHT = (int(value) for value in args.gradient_margins.split(","))
+
+
+def channels(color):
+    return [int(color[index : index + 2], 16) for index in (1, 3, 5)]
+
+
+def truncation_shift(colors, span):
+    """Pixels one half colour level takes: GDI truncates each level where Qt rounds it, so it changes that much later."""
+    levels = sum(abs(end - start) for start, end in zip(channels(colors[0]), channels(colors[-1]))) / 3
+    return span / (2 * levels) if levels else 0
 
 
 def title_paint(prefix, colors):
@@ -81,7 +91,8 @@ def title_paint(prefix, colors):
     if len(colors) == 1:
         return "", colors[0]
     gradient_id = f"{prefix}title-gradient"
-    start, end = MARGIN_LEFT / TYPICAL_TITLE, 1 - MARGIN_RIGHT / TYPICAL_TITLE
+    shift = truncation_shift(colors, TYPICAL_TITLE - MARGIN_LEFT - MARGIN_RIGHT)
+    start, end = (MARGIN_LEFT + shift) / TYPICAL_TITLE, 1 - (MARGIN_RIGHT - shift) / TYPICAL_TITLE
     stops = "".join(
         f'<stop offset="{start + (end - start) * index / (len(colors) - 1):g}" stop-color="{color}"/>'
         for index, color in enumerate(colors)

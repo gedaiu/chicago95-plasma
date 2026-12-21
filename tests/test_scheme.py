@@ -59,7 +59,7 @@ def test_sync_colors_gives_the_2000_decoration_its_greys_and_gradient_ends():
         "--light": "#d4d0c8",
         "--shadow": "#808080",
         "--dark": "#404040",
-        "--gradient-margins": "18,52",
+        "--gradient-margins": "18,54",
     }
 
 

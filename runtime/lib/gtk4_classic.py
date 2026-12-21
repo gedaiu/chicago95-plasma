@@ -11,6 +11,9 @@ if __package__:
         classic_toggle_button_fill,
         classic_toggle_fill_asset,
         compiled_gtk_css,
+        navigation_insets,
+        nt_group_title_css,
+        nt_menu_title_css,
     )
     from .gtk_notebooks import classic_gtk4_notebook_css
     from .gtk_scrollbars import classic_gtk4_scrollbar_css, classic_scrollbar_checker_120
@@ -26,6 +29,9 @@ else:
         classic_toggle_button_fill,
         classic_toggle_fill_asset,
         compiled_gtk_css,
+        navigation_insets,
+        nt_group_title_css,
+        nt_menu_title_css,
     )
     from gtk_notebooks import classic_gtk4_notebook_css
     from gtk_scrollbars import classic_gtk4_scrollbar_css, classic_scrollbar_checker_120
@@ -34,6 +40,7 @@ else:
 
 def classic_gtk4_controls_css(assets, *, look, dpi=96, colours=DEFAULT_BEVEL):
     combo_padding = 1 if dpi == 120 else 2
+    toolbar_trailing, status_inset = navigation_insets(look, dpi)
     combo_arrow, combo_disabled = classic_combo_arrow_assets(assets, colours)
     toggle_fill = classic_toggle_fill_asset(assets)
     toggle_face = (
@@ -73,11 +80,11 @@ box.toolbar.flat:not(.osd) {{
 }}
 box.toolbar.flat > button.flat.text-below {{
   min-height: 0;
-  padding: 0 4px 0 5px;
+  padding: 0 {toolbar_trailing}px 0 5px;
   border: 0;
 }}
 box.toolbar.flat > button.flat.text-below:dir(rtl) {{
-  padding: 0 5px 0 4px;
+  padding: 0 5px 0 {toolbar_trailing}px;
 }}
 box.toolbar.flat > button.flat.text-below > box > label {{
   transform: translateY(4px);
@@ -158,7 +165,7 @@ menubar > item {{ min-height: 18px; }}
 statusbar {{ margin-top: 2px; padding: 0; }}
 statusbar > box {{
   min-height: 18px;
-  padding: 0 3px;
+  padding: 0 {status_inset}px;
   background-image:
     linear-gradient(@border_bright, @border_bright),
     linear-gradient(@border_bright, @border_bright),
@@ -237,6 +244,8 @@ progressbar.horizontal:dir(rtl) > trough {{ padding-left: 3px; padding-right: 2p
             if (look, dpi) == ("2001", 120)
             else ""
         )
+        + nt_group_title_css(group, look, dpi, gtk3=False)
+        + nt_menu_title_css("menubar > item", look, dpi)
         # Tahoma's line is a pixel taller than MS Sans Serif's: the menu bar stays 23 device pixels.
         + ("menubar > item { padding-bottom: 3px; }\n" if look in ("2000", "2001") and dpi == 120 else "")
     )

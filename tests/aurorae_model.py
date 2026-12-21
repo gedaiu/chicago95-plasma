@@ -66,7 +66,7 @@ LOOKS = {
         light="#D4D0C8",
         shadow="#808080",
         dark="#404040",
-        gradient_margins="18,52",
+        gradient_margins="18,54",
     ),
 }
 LOOKS["2001"] = LOOKS["2000"]

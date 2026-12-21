@@ -437,8 +437,9 @@ if sys.argv[3] == "Chicago95":
         block += classic_push_buttons(3, dpi)
         if look in CLASSIC_LOOKS:
             block += classic_gtk3_controls_css(assets, dpi=dpi, colours=colours, look=look)
+        if look in CLASSIC_LOOKS and not sys.argv[5]:
+            block += classic_radio_css(assets, look, gtk3=True)
         if look == "1995":
-            block += classic_radio_css(Path(sys.argv[9]), sys.argv[6], gtk3=True)
             block += source.with_name("gtk-thunar-win95.css").read_text()
         elif sys.argv[6] == "1998":
             block += source.with_name("gtk-thunar-win98.css").read_text()
@@ -455,7 +456,7 @@ if sys.argv[3] == "Chicago95":
         block = without_gtk4_properties(block)
     elif look in CLASSIC_LOOKS:
         block += classic_gtk4_controls_css(assets, look=look, dpi=dpi, colours=colours)
-        if look == "1995":
+        if not sys.argv[5]:
             block += classic_radio_css(assets, look)
     if look in CLASSIC_LOOKS and dpi == 120:
         block += gtk_progress_120_css(gtk3=sys.argv[4] == "3.0", look=look)
@@ -1107,8 +1108,8 @@ apply_decoration() {
   theme="__aurorae__svg__$artwork"
   if [ "$SETUP_DECORATION" = classic ]; then
     local layout="$HOME/.local/share/aurorae/themes/$artwork/${artwork}rc" edge border=4
-    [ "$SETUP_LOOK" != 1995 ] || kconf "$layout" Layout TitleEdgeBottom 1
     [ "${SETUP_DPI:-96}" != 120 ] || border=3
+    [ "$SETUP_LOOK" != 1995 ] && [ "$border" = 3 ] || kconf "$layout" Layout TitleEdgeBottom 1
     for edge in Left Right Bottom; do kconf "$layout" Layout "Border$edge" "$border"; done
   fi
   renderer=$(qtpaths6 --locate-file GenericDataLocation kwin/aurorae/aurorae.qml 2>/dev/null) || renderer=
@@ -1409,6 +1410,7 @@ install_nt_task_fonts() {
     build_nt_dialog_strikes "$edition" "$root/Windows$edition"
   done
   build_nt_strike make_nt_field_font.py "$root/WindowsXP/tahoma.ttf" "$root/WindowsXP/Tahoma-120-Regular.ttf"
+  build_nt_strike make_nt_field_font.py "$root/WindowsXP/tahoma.ttf" "$root/WindowsXP/Tahoma-96-Regular.ttf" field-96
   build_nt_strike make_nt_field_font.py "$root/WindowsXP/tahoma.ttf" "$root/WindowsXP/Menu-120-Regular.ttf" menu
 }
 
@@ -1670,6 +1672,17 @@ size_winamp() {
 gtk_gradient() {
   local start="${1%%,*}" end="${1##*,}"
   printf 'linear-gradient(to right, %s, %s), linear-gradient(%s, %s)' "$start" "$end" "$end" "$end"
+  [ "${SETUP_BEVEL:-1995}" = 2000 ] && [ "$start" != "$end" ] || return 0
+  # 2000 keeps the end colours behind the window icon and the caption buttons: 18 and 54 pixels. GDI truncates each
+  # colour level where GTK rounds it, so the ramp sits half a level (in hundredths of a pixel here) to the right.
+  local levels=0 channel
+  for channel in 1 3 5; do
+    levels=$((levels + 16#${end:channel:2} - 16#${start:channel:2}))
+  done
+  local shift=$((60000 / ${levels#-} + 50))
+  printf '; background-size: calc(100%% - 72px) 100%%, 100%% 100%%; background-position: %d.%02dpx 0, 0 0' \
+    $((18 + shift / 100)) $((shift % 100))
+  printf '; background-repeat: no-repeat; box-shadow: inset %dpx 0 %s' $((19 + shift / 100)) "$start"
 }
 
 # write_gtk_titlebar_css <active> <inactive> <inactive text>   GTK programs on Wayland (Firefox among them) draw their

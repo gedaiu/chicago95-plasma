@@ -43,8 +43,8 @@ def title_argument(start, blend):
     return start.name() if start == blend else f"{start.name()},{blend.name()}"
 
 
-# 2000's active title keeps its end colours behind the window icon and the caption buttons.
-GRADIENT_MARGINS = {"2000": "18,52"}
+# 2000's active title keeps its end colours behind the window icon and the caption buttons: 18 and 54 pixels.
+GRADIENT_MARGINS = {"2000": "18,54"}
 
 
 def bevel_arguments(scheme, bevel):
@@ -128,10 +128,10 @@ def main():
 
         sync_installed(scheme, bevel)
     arguments = decoration_arguments(scheme, bevel)
-    if decoration == "classic" and settings["style"] == "1995":
+    dpi = settings["captionDpi"]
+    if decoration == "classic" and (settings["style"] == "1995" or dpi != "120"):
         arguments += ["--title-bottom-gap", "1"]
     styles = [] if (decoration, plasma_style) == ("classic", "classic") else [decoration, plasma_style]
-    dpi = settings["captionDpi"]
     if decoration == "classic" and dpi == "120":
         arguments += ["--dpi", dpi]
     caption_dpi = [dpi] if decoration == "luna" else []

@@ -12,10 +12,10 @@ from fontTools.ttLib import TTFont
 from PIL import ImageFont
 
 
-def make_tahoma_strike(source, destination, family, size, bold, *, dialog=False, native_glyphs=None):
+def make_tahoma_strike(source, destination, family, size, bold, *, dialog=False, native_glyphs=None, dpi=120):
     # GDI uses Tahoma's pixel-specific advances from hdmx and its monochrome glyphs.
     grid = 64
-    em = 11 * 120 * grid // 96
+    em = 11 * dpi * grid // 96
     raster = ImageFont.truetype(str(source), size)
     glyphs = {".notdef": TTGlyphPen(None).glyph()}
     metrics = {".notdef": (em, 0)}
@@ -52,7 +52,10 @@ def make_tahoma_strike(source, destination, family, size, bold, *, dialog=False,
             glyphs[name], metrics[name] = strike_glyph(pixels, advance, grid)
     with TemporaryDirectory(dir=destination.parent) as scratch:
         path = Path(scratch) / destination.name
-        save_font(path, family, bold, glyphs, characters, metrics, em, size * grid, -3 * grid, grid, copyright_text)
+        descent = 3 if dpi == 120 else 2
+        save_font(
+            path, family, bold, glyphs, characters, metrics, em, size * grid, -descent * grid, grid, copyright_text
+        )
         path.replace(destination)
     return True
 
