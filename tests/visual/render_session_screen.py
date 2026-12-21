@@ -281,6 +281,12 @@ def render(manifest, component, state, destination):
 
             theme = output.parent / "theme"
             dialog_fonts = build_nt_dialog_fonts(theme, look)
+            tahoma = Path.home() / ".local/share/fonts/Chicago95" / ("WindowsXP" if look == "2001" else "Windows2000")
+            native = {
+                key: (tahoma / name).as_uri()
+                for key, name in (("loginFont", "tahoma.ttf"), ("loginFontBold", "tahomabd.ttf"))
+                if scale == 1 and (tahoma / name).is_file()
+            }
             shutil.copy(REPO / "luna/qml/HighColorGradient.qml", theme)
             with themed(app, look):
                 actual = render_login(
@@ -297,6 +303,8 @@ def render(manifest, component, state, destination):
                     desktopColor="#000000" if look == "2001" else "",
                     dialogFonts=str(dialog_fonts).lower(),
                     titleGradient="HighColorGradient.qml",
+                    caret_visible=capture.get("caret_visible"),
+                    **native,
                 )
     if "bounds" in capture:
         actual = actual.crop(capture["bounds"])

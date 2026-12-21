@@ -29,9 +29,9 @@ BANNER_LINES = {
 @pytest.mark.parametrize(
     "show_options, layouts, expected",
     [
-        (False, (("us", "English (US)"),), (74, 229)),
-        (True, (("us", "English (US)"),), (74, 283)),
-        (True, (("us", "English (US)"), ("ro", "Romanian")), (74, 310)),
+        (False, (("us", "English (US)"),), (74, 230)),
+        (True, (("us", "English (US)"),), (74, 284)),
+        (True, (("us", "English (US)"), ("ro", "Romanian")), (74, 311)),
     ],
     ids=["collapsed", "session and check box rows", "session, keyboard and check box rows"],
 )

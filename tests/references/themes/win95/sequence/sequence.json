@@ -23,7 +23,14 @@
       480
     ],
     "covered_by": [],
-    "note": "black screen with the hourglass before the desktop colour"
+    "note": "black screen with the hourglass before the desktop colour",
+    "blank": "black while the display changes hands between the boot screen and the session: no screen of ours to compare",
+    "exclude": [
+      316,
+      231,
+      325,
+      251
+    ]
   },
   {
     "phase": "boot",
@@ -34,8 +41,21 @@
       640,
       480
     ],
-    "covered_by": [],
-    "note": "bare desktop colour before the shell"
+    "covered_by": [
+      "test_loading_screen_after_log_on[win95-startup-desktop-colour]"
+    ],
+    "note": "bare desktop colour before the shell",
+    "exclude": [
+      320,
+      240,
+      331,
+      259
+    ],
+    "loading": {
+      "stage": 5,
+      "logonStyle": "classic",
+      "desktopColor": "#008080"
+    }
   },
   {
     "phase": "shutdown",
@@ -83,6 +103,7 @@
       480
     ],
     "covered_by": [],
-    "note": "this guest powers off through APM: black, no closing screens"
+    "note": "this guest powers off through APM: black, no closing screens",
+    "blank": "black once the power is off: no screen of ours to compare"
   }
 ]

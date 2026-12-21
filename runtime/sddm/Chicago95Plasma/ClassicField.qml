@@ -10,6 +10,8 @@ Bevel {
     property bool lockEntry: false
     property int arrowSpace: 0  // room on the right for a dropdown arrow button
     property real textRise: 0
+    readonly property real defaultTextInset: family.endsWith("Unlock Dialog") ? 5 : family.startsWith("Chicago95 Windows 9") ? 3 : 4
+    property real textInset: defaultTextInset
     signal accepted
     style: "sunken"
     width: 170
@@ -17,7 +19,7 @@ Bevel {
     TextInput {
         id: input
         anchors.fill: parent
-        anchors.leftMargin: field.family.endsWith("Unlock Dialog") ? 5 : native9x ? 3 : 4
+        anchors.leftMargin: field.textInset
         anchors.rightMargin: 4 + field.arrowSpace
         readonly property bool largeLock: field.lockEntry && field.family.endsWith("120 DPI")
         anchors.topMargin: largeLock ? -4 : native9x ? -2 : 0
@@ -26,7 +28,7 @@ Bevel {
         font.family: field.family
         font.pixelSize: field.family.endsWith("120 DPI") ? 14 : 11
         readonly property bool native9x: field.family.startsWith("Chicago95 Windows 9")
-        font.hintingPreference: (native9x || field.family.endsWith("Unlock Dialog")) ? Font.PreferNoHinting : Font.PreferDefaultHinting
+        font.hintingPreference: (native9x || field.family.endsWith("Unlock Dialog")) ? Font.PreferNoHinting : field.family.includes("Tahoma") ? Font.PreferFullHinting : Font.PreferDefaultHinting
         renderType: (native9x || field.family.endsWith("Unlock Dialog") || field.family.includes("Tahoma")) ? TextInput.NativeRendering : TextInput.QtRendering
         antialiasing: !native9x && !field.family.endsWith("Unlock Dialog") && !field.family.includes("Tahoma")
         cursorDelegate: native9x || (field.lockEntry && field.family.endsWith("Unlock Dialog")) ? classicCursor : null

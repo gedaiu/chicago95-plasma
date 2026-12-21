@@ -1909,14 +1909,19 @@ SDDM_THEME_SRC="$REPO/sddm/Chicago95Plasma"
 SDDM_THEME_DIR=/usr/share/sddm/themes/Chicago95Plasma
 # The greeter runs as the sddm user, who cannot read fonts in a home folder, so the UI font goes next to the theme.
 SDDM_FONT="$HOME/.local/share/fonts/MSW98UI-Regular.otf"
-native_sddm_font() {
-  [ "$SETUP_LOGIN_STYLE" = classic ] && [ -z "${OPT_FONT:-}" ] || return 0
-  case "${SETUP_LOOK:-}" in
-  1995 | 1998)
-    local source="$HOME/.local/share/fonts/Chicago95/Windows${SETUP_LOOK:2}/MS-Sans-Serif-96-Regular.ttf"
-    [ ! -r "$source" ] || printf '%s' "$source"
-    ;;
+# The edition's own dialog font, regular face then bold, one file per line; nothing unless every face was imported.
+native_sddm_fonts() {
+  [ -z "${OPT_FONT:-}" ] || return 0
+  local folder="$HOME/.local/share/fonts/Chicago95" face
+  local -a faces
+  case "$SETUP_LOGIN_STYLE:${SETUP_LOOK:-}" in
+  classic:1995 | classic:1998) faces=("Windows${SETUP_LOOK:2}/MS-Sans-Serif-96-Regular.ttf") ;;
+  2000:2000) faces=(Windows2000/tahoma.ttf Windows2000/tahomabd.ttf) ;;
+  2000:2001) faces=(WindowsXP/tahoma.ttf WindowsXP/tahomabd.ttf) ;;
+  *) return 0 ;;
   esac
+  for face in "${faces[@]}"; do [ -r "$folder/$face" ] || return 0; done
+  printf '%s\n' "${faces[@]/#/$folder/}"
 }
 # sddm.conf.d is read in name order and the last file wins, so zz- beats leftovers such as
 # another theme's sddm.conf that would otherwise override Plasma's kde_settings.conf.
@@ -1978,8 +1983,11 @@ sddm_theme_conf() {
   elif [ -n "${SETUP_WIDTH:-}" ] && [ -n "${SETUP_HEIGHT:-}" ] && [ "$scale" != 0 ]; then
     resolution=$(LC_ALL=C awk -v w="$SETUP_WIDTH" -v h="$SETUP_HEIGHT" -v s="$scale" 'BEGIN {printf "%dx%d", int(w*s+0.5), int(h*s+0.5)}')
   fi
+  local -a fonts
+  mapfile -t fonts < <(native_sddm_fonts)
+  local regular="${fonts[0]:-}" bold="${fonts[1]:-}"
   LOGIN_STYLE="$SETUP_LOGIN_STYLE" \
-    LOGIN_FONT="$([ -z "$(native_sddm_font)" ] || printf '%s' MS-Sans-Serif-96-Regular.ttf)" \
+    LOGIN_FONT="${regular##*/}" LOGIN_FONT_BOLD="${bold##*/}" \
     LOGIN_TITLE="$SETUP_LOGIN_TITLE" LOGIN_MESSAGE="$SETUP_LOGIN_MESSAGE" \
     LOGIN_ICON="login-icon.$(extension "$(image_source "$SETUP_LOGIN_ICON")")" \
     TITLE_ACTIVE="$([ "$SETUP_LOGIN_STYLE" = 2000 ] && echo '#0A246A,#A6CAF0')" \
@@ -1991,7 +1999,7 @@ sddm_theme_conf() {
     SCALE="$scale" SCALE_RESOLUTION="$resolution" \
     awk -F= 'BEGIN {
             value["loginStyle"] = ENVIRON["LOGIN_STYLE"]; value["loginTitle"] = ENVIRON["LOGIN_TITLE"]
-            value["loginFont"] = ENVIRON["LOGIN_FONT"]
+            value["loginFont"] = ENVIRON["LOGIN_FONT"]; value["loginFontBold"] = ENVIRON["LOGIN_FONT_BOLD"]
             value["loginMessage"] = ENVIRON["LOGIN_MESSAGE"]; value["loginIcon"] = ENVIRON["LOGIN_ICON"]
             value["titleActive"] = ENVIRON["TITLE_ACTIVE"]
             value["desktopColor"] = ENVIRON["LOGIN_DESKTOP_COLOR"]
@@ -2011,8 +2019,9 @@ step_sddm() { # login screen; system files, so it asks for the administrator pas
     commands+=("Copy Plasma’s monitor resolution, scale and layout to the SDDM KWin greeter")
   fi
   local native_font
-  native_font=$(native_sddm_font)
-  [ -z "$native_font" ] || commands+=("sudo cp $native_font $SDDM_THEME_DIR/")
+  local -a native_fonts
+  mapfile -t native_fonts < <(native_sddm_fonts)
+  for native_font in "${native_fonts[@]}"; do commands+=("sudo cp $native_font $SDDM_THEME_DIR/"); done
   local icon banner="$STATE_DIR/login-banner.png"
   icon=$(image_source "$SETUP_LOGIN_ICON")
   commands+=("sudo cp $icon $SDDM_THEME_DIR/login-icon.$(extension "$icon")")
@@ -2077,10 +2086,10 @@ step_sddm() { # login screen; system files, so it asks for the administrator pas
     run sudo cp "$SDDM_FONT" "$SDDM_THEME_DIR/"
     show_copy "$SDDM_FONT" "$SDDM_THEME_DIR/$(basename "$SDDM_FONT")"
   fi
-  if [ -n "$native_font" ]; then
+  for native_font in "${native_fonts[@]}"; do
     run sudo cp "$native_font" "$SDDM_THEME_DIR/" || return 1
     show_copy "$native_font" "$SDDM_THEME_DIR/$(basename "$native_font")"
-  fi
+  done
   run sudo cp "$icon" "$SDDM_THEME_DIR/login-icon.$(extension "$icon")"
   show_copy "$icon" "$SDDM_THEME_DIR/login-icon.$(extension "$icon")"
   if [ "$SETUP_LOGIN_STYLE" = 2000 ]; then

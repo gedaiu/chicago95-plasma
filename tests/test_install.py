@@ -2446,6 +2446,61 @@ def test_xp_classic_installs_the_black_sign_in_backdrop(tmp_path):
     assert "desktopColor=#000000" in theme_conf
 
 
+GREETER_FONT_LINES = "sddm_theme_conf | grep -E '^loginFont(Bold)?='"
+
+
+def import_tahoma(home, edition, faces=("tahoma.ttf", "tahomabd.ttf")):
+    folder = home / ".local/share/fonts/Chicago95" / edition
+    folder.mkdir(parents=True)
+    for face in faces:
+        (folder / face).write_bytes(b"")
+    return folder
+
+
+def test_2000_sign_in_without_an_imported_tahoma_names_no_greeter_font(tmp_path):
+    assert run_bash_with_steps(tmp_path, f"apply_look 2000; {GREETER_FONT_LINES}") == ["loginFont=", "loginFontBold="]
+
+
+def test_2000_sign_in_with_only_the_regular_tahoma_names_no_greeter_font(tmp_path):
+    import_tahoma(tmp_path, "Windows2000", faces=("tahoma.ttf",))
+    assert run_bash_with_steps(tmp_path, f"apply_look 2000; {GREETER_FONT_LINES}") == ["loginFont=", "loginFontBold="]
+
+
+def test_2000_sign_in_with_a_font_picked_by_the_user_names_no_greeter_font(tmp_path):
+    import_tahoma(tmp_path, "Windows2000")
+    assert run_bash_with_steps(tmp_path, f"apply_look 2000; OPT_FONT=Arial; {GREETER_FONT_LINES}") == [
+        "loginFont=",
+        "loginFontBold=",
+    ]
+
+
+@pytest.mark.parametrize(("look", "edition"), [("2000", "Windows2000"), ("2001", "WindowsXP")])
+def test_2000_sign_in_names_both_faces_of_the_imported_tahoma_as_greeter_fonts(tmp_path, look, edition):
+    import_tahoma(tmp_path, edition)
+    assert run_bash_with_steps(tmp_path, f"apply_look {look}; {GREETER_FONT_LINES}") == [
+        "loginFont=tahoma.ttf",
+        "loginFontBold=tahomabd.ttf",
+    ]
+
+
+def test_2000_sign_in_copies_both_faces_of_the_imported_tahoma_beside_the_greeter(tmp_path):
+    folder = import_tahoma(tmp_path, "Windows2000")
+    assert run_bash_with_steps(tmp_path, "apply_look 2000; native_sddm_fonts") == [
+        f"{folder}/tahoma.ttf",
+        f"{folder}/tahomabd.ttf",
+    ]
+
+
+def test_98_sign_in_names_the_imported_ms_sans_serif_and_no_bold_greeter_font(tmp_path):
+    folder = tmp_path / ".local/share/fonts/Chicago95/Windows98"
+    folder.mkdir(parents=True)
+    (folder / "MS-Sans-Serif-96-Regular.ttf").write_bytes(b"")
+    assert run_bash_with_steps(tmp_path, f"apply_look 1998; {GREETER_FONT_LINES}") == [
+        "loginFont=MS-Sans-Serif-96-Regular.ttf",
+        "loginFontBold=",
+    ]
+
+
 def test_se98_taskbar_frames_keep_large_icon_sizes_on_reinstall(tmp_path):
     theme = tmp_path / ".local/share/icons/SE98"
     large = theme / "apps/48/internet-mail.png"

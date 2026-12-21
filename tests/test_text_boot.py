@@ -77,8 +77,8 @@ def test_live_2000_dialog_waits_for_session_stage_not_elapsed_time(qt_app, tmp_p
         QTest.qWait(150)
         assert label.property("text") == "Loading your personal settings..."
         before = qimage_to_pil(view.grabWindow()).convert("RGB")
-        root.setProperty("stage", 5)
-        assert label.property("text") == "Preparing desktop..."
+        root.setProperty("stage", 4)
+        assert label.property("text") == "Starting window manager..."
         QTest.qWait(50)
         dialog = root.findChild(QObject, "startupStatus")
         after = qimage_to_pil(view.grabWindow()).convert("RGB")
@@ -97,8 +97,6 @@ def test_live_2000_dialog_waits_for_session_stage_not_elapsed_time(qt_app, tmp_p
         (2, "Applying your personal settings..."),
         (3, "Starting session manager..."),
         (4, "Starting window manager..."),
-        (5, "Preparing desktop..."),
-        (6, "Preparing desktop..."),
     ],
 )
 def test_live_2000_dialog_names_what_plasma_is_doing(qt_app, tmp_path, stage, text):
@@ -142,6 +140,18 @@ def test_welcome_screens_follow_live_stage_changes(qt_app, tmp_path, look, name,
         for stage, expected in ((2, "Applying your personal settings..."), (5, "Preparing desktop...")):
             root.setProperty("stage", stage)
             assert page.property(message) == expected
+
+
+@pytest.mark.parametrize("stage", [5, 6])
+def test_live_2000_dialog_is_gone_while_plasmashell_draws_the_desktop(qt_app, tmp_path, stage):
+    """2000 leaves its bare desktop colour between the status dialog and the shell."""
+    from PySide6.QtCore import QObject
+
+    with splash_view(qt_app, tmp_path, booting=False, logonStyle="2000") as view:
+        root = view.rootObject()
+        root.setProperty("stage", stage)
+        QTest.qWait(20)
+        assert root.findChild(QObject, "startupStatus") is None
 
 
 def test_high_resolution_status_dialog_keeps_its_logical_frame_size(qt_app, tmp_path):

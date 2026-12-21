@@ -30,6 +30,7 @@ def login_view(
     can_sleep=True,
     can_hibernate=None,
     failed=False,
+    caret_visible=None,
     **settings,
 ):
     """The login screen shown in a QQuickView, 300ms after it loaded (and after a failed log on, when failed);
@@ -64,6 +65,8 @@ def login_view(
         context_objects["sddm"].loginFailed.emit()
     QTimer.singleShot(300, app.quit)
     app.exec()
+    if caret_visible is not None:
+        view.activeFocusItem().setProperty("cursorVisible", caret_visible)
     wait_for_still_frame(app, view)
     try:
         yield view

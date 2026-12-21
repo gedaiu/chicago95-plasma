@@ -35,6 +35,7 @@ Rectangle {
     // that layout is given in screen pixels, hair being one of them in the dialog's units.
     readonly property bool large: modern && screenPixels === 1.25
     readonly property real hair: large ? 1 / screenPixels : 1
+    readonly property bool small2000: modern && !large
     readonly property string uiFamily: strikes.family || (uiFont.status === FontLoader.Ready ? uiFont.name : "sans-serif")
     readonly property bool win95: !modern && uiFamily === "Chicago95 Windows 95"
     property int sessionIndex: Math.max(0, sessionModel?.lastIndex ?? 0)
@@ -53,6 +54,9 @@ Rectangle {
     FontLoader {
         id: uiFont
         source: root.theme.loginFont || "MSW98UI-Regular.otf"
+    }
+    FontLoader {
+        source: root.theme.loginFontBold || ""
     }
     NtDialogFonts {
         id: strikes
@@ -89,12 +93,13 @@ Rectangle {
         family: root.uiFamily
     }
 
-    // 120 DPI underlines the access key; the 9x labels carry theirs in the text.
+    // 2000 underlines the access key; the 9x labels carry theirs in the text.
     component AccessLabel: ClassicAccessLabel {
         family: root.uiFamily
         x: dialog.labelX
         hair: root.hair
-        underlined: root.large
+        underlined: root.modern
+        underlineX: root.small2000 ? 0 : -root.hair
         underlineDrop: root.hair
         shortcutEnabled: root.large && dialog.enabled
     }
@@ -103,7 +108,8 @@ Rectangle {
         family: root.uiFamily
         edge: root.hair
         lockEntry: root.large
-        textRise: root.large ? root.hair : 0
+        textRise: root.large ? root.hair : root.small2000 ? 2 : 0
+        textInset: root.small2000 ? 6 : defaultTextInset
         onAccepted: root.logIn()
     }
 
@@ -112,7 +118,8 @@ Rectangle {
         edge: root.hair
         width: root.large ? 88 * root.hair : 75
         height: root.large ? 28 * root.hair : 23
-        captionOffset: root.win95 ? -1 : 0
+        captionOffset: root.win95 || root.small2000 ? -1 : 0
+        captionXOffset: root.small2000 ? -1 : 0
     }
 
     // theme.conf can pin the title bar's colour, or start,end for a gradient, with titleActive.
@@ -377,10 +384,10 @@ Rectangle {
         // original, and stays there while Options grows the dialog; classic is centred.
         anchors.horizontalCenter: parent.horizontalCenter
         anchors.alignWhenCentered: !root.large
-        y: root.large ? Math.floor((Math.round(parent.height * root.screenScale) - 295) / 3) / root.screenScale : root.modern ? Math.round((parent.height - 256 * root.pixelScale) * 0.33) : Math.round((parent.height - 142 * root.pixelScale) * 0.2633)
+        y: root.large ? Math.floor((Math.round(parent.height * root.screenScale) - 295) / 3) / root.screenScale : root.modern ? Math.floor((parent.height - 256 * root.pixelScale) / 3) : Math.round((parent.height - 142 * root.pixelScale) * 0.2633)
         transformOrigin: root.modern ? Item.Top : Item.Center
         width: root.modern ? px(417, 486) : 459
-        height: root.modern ? px(229, 261) + rowPitch * root.optionRows : 142 + (root.classicOptions ? 30 : 0) + (failure.text ? 20 : 0)
+        height: root.modern ? px(230, 261) + rowPitch * root.optionRows : 142 + (root.classicOptions ? 30 : 0) + (failure.text ? 20 : 0)
         scale: root.pixelScale
         style: "window"
         edge: root.hair
@@ -413,8 +420,9 @@ Rectangle {
             y: 3 * root.hair
             width: parent.width - 2 * x
             height: dialog.px(18, 23)
-            captionInset: root.large ? 1.8 : root.win95 ? 2 : 4
+            captionInset: root.large ? 1.8 : root.win95 || root.small2000 ? 2 : 4
             highColorScale: root.large ? root.screenPixels : 0
+            truncatedGradient: root.small2000
             gradientSource: root.theme.titleGradient ? Qt.resolvedUrl(root.theme.titleGradient) : ""
         }
 
@@ -492,7 +500,7 @@ Rectangle {
             anchors.verticalCenter: userField.verticalCenter
             anchors.verticalCenterOffset: root.win95 ? -2 : 0
             text: root.modern ? "User name:" : "<u>U</u>ser name:"
-            underlineWidth: 8 * root.hair
+            underlineWidth: root.small2000 ? 7 : 8 * root.hair
             sequence: "Alt+U"
             onActivated: userField.input.forceActiveFocus()
         }
@@ -531,9 +539,9 @@ Rectangle {
 
         AccessLabel {
             anchors.verticalCenter: passwordField.verticalCenter
-            anchors.verticalCenterOffset: root.win95 ? -1 : 0
+            anchors.verticalCenterOffset: root.win95 ? -1 : root.small2000 ? 1 : 0
             text: root.modern ? "Password:" : "<u>P</u>assword:"
-            underlineWidth: 7 * root.hair
+            underlineWidth: root.small2000 ? 6 : 7 * root.hair
             sequence: "Alt+P"
             onActivated: passwordField.input.forceActiveFocus()
         }
@@ -606,7 +614,7 @@ Rectangle {
 
         RetroButton {
             id: okButton
-            x: root.modern ? dialog.px(86, root.showOptions ? 100 : 194) : 371
+            x: root.modern ? dialog.px(root.showOptions ? 86 : 167, root.showOptions ? 100 : 194) : 371
             y: root.modern ? dialog.bottomButtonsY : 33
             label: "OK"
             isDefault: true
@@ -616,11 +624,11 @@ Rectangle {
         RetroButton {
             id: cancelButton
             width: root.modern ? okButton.width : 74
-            x: root.modern ? dialog.px(167, root.showOptions ? 194 : 289) : 372
+            x: root.modern ? dialog.px(root.showOptions ? 167 : 248, root.showOptions ? 194 : 289) : 372
             y: root.modern ? dialog.bottomButtonsY : 63
-            // Windows 2000 has nothing to cancel here; the 96 DPI dialog keeps its working button.
-            enabled: !root.large
-            captionXOffset: root.large ? root.hair / 2 : 0
+            // Windows 2000 has nothing to cancel here.
+            enabled: !root.modern
+            captionXOffset: root.large ? root.hair / 2 : root.small2000 ? -1 : 0
             disabledShadowX: root.hair
             label: "Cancel"
             KeyNavigation.tab: root.modern ? shutDownButton : sessionCombo.visible ? sessionCombo : userField.input
@@ -635,8 +643,8 @@ Rectangle {
         // 2000: Shutdown... offers to shut down or restart; Options hides and shows the session row.
         RetroButton {
             id: shutDownButton
-            // Windows 2000 shows Shutdown... with the options; the 96 DPI dialog always has.
-            visible: root.modern && (root.showOptions || !root.large)
+            // Windows 2000 shows Shutdown... with the options.
+            visible: root.modern && root.showOptions
             x: dialog.px(248, 289)
             y: dialog.bottomButtonsY
             label: "Shutdown..."
@@ -649,7 +657,7 @@ Rectangle {
             x: dialog.px(329, 383)
             y: dialog.bottomButtonsY
             label: root.showOptions ? "Options <<" : "Options >>"
-            accessKeyWidth: root.large ? 10 * root.hair : 0
+            accessKeyWidth: root.large ? 10 * root.hair : root.small2000 ? 8 : 0
             KeyNavigation.tab: sessionCombo.visible ? sessionCombo : userField.input
             onClicked: root.showOptions = !root.showOptions
         }

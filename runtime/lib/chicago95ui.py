@@ -3963,12 +3963,13 @@ def paint_bevel_rings(painter, rect, rings):
 
 
 def gdi_blend_row(start, end, width):
-    """One row of GDI's horizontal GradientFill: each channel steps from start towards end and is truncated,
-    so the end colour itself comes first on the column after the row."""
+    """One row of GDI's horizontal GradientFill: each channel advances by a truncated 8.24 fixed-point step
+    and is truncated again, so the end colour itself comes first on the column after the row."""
     row = QImage(width, 1, QImage.Format_RGB32)
-    channels = list(zip(start.getRgb()[:3], end.getRgb()[:3], strict=True))
+    ends = zip(start.getRgb()[:3], end.getRgb()[:3], strict=True)
+    channels = [(first, ((last - first) << 24) // width) for first, last in ends]
     for column in range(width):
-        row.setPixelColor(column, 0, QColor(*(first + (last - first) * column // width for first, last in channels)))
+        row.setPixelColor(column, 0, QColor(*(first + (column * step >> 24) for first, step in channels)))
     return row
 
 
@@ -3979,12 +3980,13 @@ class ClassicDialog(QDialog):
     holding its end colour behind it, and the close button 2px in from the title's corner. The
     contents go in body; dragging the title moves the dialog (tests/test_shutdown_reference.py)."""
 
-    def __init__(self, title, style, body_size, body_inset=DIALOG_FRAME, help_button=False):
+    def __init__(self, title, style, body_size, body_inset=DIALOG_FRAME, help_button=False, close_button=True):
         super().__init__()
         self.setWindowTitle(title)
         self.setWindowFlags(Qt.Dialog | Qt.FramelessWindowHint)
         self.style = style
         self.help_button = help_button
+        self.close_button = close_button
         self.body_inset = body_inset
         self.held = False  # the close button, pressed and the mouse still on it
         width, height = body_size
@@ -4001,6 +4003,8 @@ class ClassicDialog(QDialog):
 
     def close_rect(self):
         """The close button's face: 16x14, 2px below and left of the title's top-right corner."""
+        if not self.close_button:
+            return QRect()
         title = self.title_rect()
         return QRect(title.right() + 1 - 2 - CLOSE_FACE[0], title.top() + 2, *CLOSE_FACE)
 
@@ -4020,6 +4024,10 @@ class ClassicDialog(QDialog):
         """In frame pixels; half a device pixel rounds up, as Qt's backing store does."""
         scale = self.frame_scale()
         return floor(self.width() * scale + 0.5), floor(self.height() * scale + 0.5)
+
+    def title_state(self):
+        """Only the active window's title is in the active colours."""
+        return "active" if self.isActiveWindow() else "inactive"
 
     def caption_baseline(self, title):
         """In frame pixels; the 120 DPI captures set Tahoma a row below the MS Sans Serif strike."""
@@ -4044,16 +4052,15 @@ class ClassicDialog(QDialog):
         close_size = CLOSE_FACE_120 if large else CLOSE_FACE
         close = QRect(title.right() + 1 - 2 - close_size[0], title.top() + 2, *close_size)
         help_face = close.translated(-2 - close.width(), 0) if large else self.help_rect()
-        gradient_start, gradient_end = title.left(), close.left() - 2
+        gradient_start = title.left()
+        gradient_end = close.left() - 2 if self.close_button else title.right() + 1
         if self.help_button and self.style in NT_CLASSIC_FONT_FAMILIES:
             gradient_end = help_face.left() - 2
             if self.style == "2001" and large:
                 # Match XP's blend across the face behind the caption buttons.
                 gradient_start += 1.5
                 gradient_end += 3.25
-        state = (
-            "active" if self.isActiveWindow() else "inactive"
-        )  # only the active window's title is in the active colours
+        state = self.title_state()
         blend = scheme[f"title_{state}"], scheme[f"title_{state}_blend"]
         if not large:
             # GradientFill holds its end colour behind the buttons; 2000's and XP's run right up to a help button.
@@ -4079,7 +4086,9 @@ class ClassicDialog(QDialog):
         # Each element covers its button's cell, the face a row down: the close cell is 18 wide with the
         # face at its right, the help cell 16 wide.
         close_cell = QRectF(close.left() - 2, close.top() - 1, *(CLOSE_CELL_120 if large else (18, 16)))
-        buttons = [("close-120.svg" if large else "close.svg", close_cell, "pressed" if self.held else state)]
+        buttons = []
+        if self.close_button:
+            buttons.append(("close-120.svg" if large else "close.svg", close_cell, "pressed" if self.held else state))
         if self.help_button:
             help_cell = QRectF(help_face.left(), help_face.top() - 1, *(CLOSE_CELL_120 if large else (16, 16)))
             buttons.append(("help-120.svg" if large else "help.svg", help_cell, state))

@@ -34,8 +34,10 @@
       1024,
       768
     ],
-    "covered_by": [],
-    "note": "96 DPI; the stored sign-in reference is 120 DPI and not compared"
+    "covered_by": [
+      "test_session_screen[win2k-sign-in-1024x768]"
+    ],
+    "note": "the dialog while the guest logs on by itself, fields disabled; the comparison uses the idle dialog after logging off"
   },
   {
     "phase": "boot",
@@ -46,8 +48,21 @@
       1024,
       768
     ],
-    "covered_by": [],
-    "note": "bare desktop colour before the shell"
+    "covered_by": [
+      "test_loading_screen_after_log_on[win2k-startup-desktop-colour]"
+    ],
+    "note": "bare desktop colour before the shell",
+    "exclude": [
+      512,
+      383,
+      539,
+      408
+    ],
+    "loading": {
+      "stage": 5,
+      "logonStyle": "2000",
+      "desktopColor": "#3a6ea5"
+    }
   },
   {
     "phase": "shutdown",
@@ -100,8 +115,19 @@
       1024,
       768
     ],
-    "covered_by": [],
-    "note": "Please wait: Saving your settings, over the bare desktop colour"
+    "covered_by": [
+      "test_session_end_cover[win2k-saving-settings-status]"
+    ],
+    "note": "Please wait: Saving your settings, over the bare desktop colour",
+    "exclude": [
+      721,
+      521,
+      738,
+      546
+    ],
+    "status": 0,
+    "strip_travel": 5,
+    "desktop_colour": "#3a6ea5"
   },
   {
     "phase": "shutdown",
@@ -112,7 +138,18 @@
       1024,
       768
     ],
-    "covered_by": [],
-    "note": "Please wait: Windows is shutting down"
+    "covered_by": [
+      "test_session_end_cover[win2k-shutting-down-status]"
+    ],
+    "note": "Please wait: Windows is shutting down",
+    "exclude": [
+      721,
+      521,
+      738,
+      546
+    ],
+    "status": 1,
+    "strip_travel": 240,
+    "desktop_colour": "#3a6ea5"
   }
 ]

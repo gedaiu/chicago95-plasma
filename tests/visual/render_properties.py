@@ -270,7 +270,24 @@ def capture_shutdown_combo(dialog, component, metadata, output, app, size):
     sheet.save(output)
 
 
-def capture_shutdown(app, metadata, component, output, scale, size):
+def capture_shutdown_cover(shutdown, stage, output, size):
+    if "desktop_colour" in stage:
+        settings = Path(output).with_name("settings.js")
+        settings.write_text(f'.pragma library\nvar desktopColor = "{stage["desktop_colour"]}"\n')
+        shutdown.SPLASH_SETTINGS = str(settings)
+    cover = shutdown.ClearedDesktop(QRect(0, 0, *size), shutdown.chicago95ui.look_settings())
+    try:
+        cover.show()
+        if "status" in stage:
+            cover.status.strip_timer.stop()
+            cover.status.banner.strip_travel = stage["strip_travel"]
+            cover.status.set_status(cover.statuses[stage["status"]])
+        assert cover.grab().save(output)
+    finally:
+        cover.close()
+
+
+def capture_shutdown(app, folder, metadata, component, output, scale, size):
     import chicago95ui
 
     look = metadata["look"]
@@ -296,6 +313,12 @@ def capture_shutdown(app, metadata, component, output, scale, size):
     if "sleep_actions" in combo:
         actions = {getattr(shutdown, name) for name in combo["sleep_actions"]}
         shutdown.sleep_action_available = lambda action: action in actions
+    if component.startswith("shutdown-cover-"):
+        stages = json.loads((folder / "sequence/sequence.json").read_text())
+        name = component.removeprefix("shutdown-cover-")
+        stage = next(stage for stage in stages if stage["phase"] == "shutdown" and stage["stage"] == name)
+        capture_shutdown_cover(shutdown, stage, output, size)
+        return
     dialog = shutdown.screenshot_dialog(False, include_optional_radio=metadata.get("shutdown_optional_radio"))
     try:
         dialog.show()
@@ -364,7 +387,7 @@ def render(manifest, component, output, width, height, scale_override=None):
             chicago95ui.apply_style(app)
             QIcon.setThemeName("Windows-7-SVG")
         if component.startswith("shutdown"):
-            capture_shutdown(app, metadata, component, output, scale, size)
+            capture_shutdown(app, Path(manifest).parent, metadata, component, output, scale, size)
             return
         if component.startswith("run-history-"):
             history = json.loads((Path(manifest).parent / "run/history.json").read_text())["entries"]

@@ -48,8 +48,17 @@
       1024,
       768
     ],
-    "covered_by": [],
-    "note": "bare desktop colour after the shell closes"
+    "covered_by": [
+      "test_session_end_cover[winxp-classic-desktop-cleared]"
+    ],
+    "note": "bare desktop colour after the shell closes",
+    "exclude": [
+      512,
+      383,
+      529,
+      408
+    ],
+    "desktop_colour": "#3a6ea5"
   },
   {
     "phase": "shutdown",

@@ -160,6 +160,9 @@ SAFE_FONT_PREFERENCES = (
     "Monospace",
 )
 SAFE_SCREEN_DELAY_MS = 2500
+SPLASH_SETTINGS = os.path.expanduser(
+    "~/.local/share/plasma/look-and-feel/chicago95.splashscreen/contents/splash/settings.js"
+)
 
 ICON_DIRS = (
     os.path.expanduser("~/.local/share/icons"),
@@ -880,6 +883,9 @@ class OriginalBanner(FramePixelPart):
     its side colour (tests/test_classic_dialog_120_dpi.py)."""
 
     PICTURE, STRIP = QSize(413, 72), 5
+    # A status dialog's strip travels: both guests' frames hold it a multiple of 5 pixels along, wrapped
+    # at the client's width, and the 120 DPI recording moves it 175 pixels in 1.098 s.
+    STRIP_STEP, STRIP_TICK_MS = 5, 31
     XP_SIDE = QColor("#5a7edc")
 
     def __init__(self, dialog, art, centred):
@@ -889,6 +895,11 @@ class OriginalBanner(FramePixelPart):
         super().__init__(dialog, QRectF(frame, top, dialog.frame_size()[0] - 2 * frame, height))
         self.art = art
         self.centred = centred
+        self.strip_travel = 0
+
+    def advance_strip(self):
+        self.strip_travel = (self.strip_travel + self.STRIP_STEP) % self.target.toAlignedRect().width()
+        self.update()
 
     def paintEvent(self, _event):
         painter = QPainter(self)
@@ -906,7 +917,11 @@ class OriginalBanner(FramePixelPart):
         strip = QRect((area.width() - width) // 2, height, width, self.STRIP)
         if area.width() > width:
             strip = QRect(0, height, area.width(), self.STRIP)
-        painter.drawImage(strip, self.art, QRect(0, height, width, self.STRIP))
+        painter.setClipRect(QRect(0, height, area.width(), self.STRIP))
+        for wrapped in (0, area.width()):
+            painter.drawImage(
+                strip.translated(self.strip_travel - wrapped, 0), self.art, QRect(0, height, width, self.STRIP)
+            )
         painter.end()
 
 
@@ -1279,6 +1294,70 @@ def run_command(argv, dry_run):
         subprocess.run(argv, check=True)
     else:
         subprocess.Popen(argv)
+
+
+class SessionStatusDialog(chicago95ui.ClassicDialog):
+    """2000's "Please wait..." dialog: one line of status under the banner, whose strip travels, and nothing
+    to press. The size and the positions are the 96 DPI guest's (tests/visual/parity.py)."""
+
+    BODY = (409, 120)
+
+    def __init__(self, parent, look, status):
+        super().__init__("Please wait...", look["style"], self.BODY, 4, close_button=False)
+        self.setParent(parent)
+        artwork = original_banner(look, "lock")
+        self.strip_timer = QTimer(self)
+        if artwork.isNull():
+            BrandBanner(look, self.body).setGeometry(0, 1, self.body.width(), 77)
+        else:
+            self.banner = OriginalBanner(self, artwork, centred=False)
+            self.strip_timer.timeout.connect(self.banner.advance_strip)
+            self.strip_timer.start(OriginalBanner.STRIP_TICK_MS)
+        self.label = QLabel(status, self.body)
+        # The guest sets this one line in MS Sans Serif, not in the Tahoma of its other dialogs.
+        self.label.setFont(chicago95ui.classic_ui_font("1998"))
+        self.label.setGeometry(10, 89, self.body.width() - 20, 17)
+
+    def title_state(self):
+        return "active"
+
+    def set_status(self, text):
+        self.label.setText(text)
+
+
+def desktop_colour():
+    """The desktop colour Setup gave the loading screen, the classic teal without one."""
+    if not os.path.isfile(SPLASH_SETTINGS):
+        return QColor("#008080")
+    with open(SPLASH_SETTINGS, encoding="utf-8") as settings:
+        chosen = re.search(r'^var desktopColor = "(#[0-9A-Fa-f]{6})"', settings.read(), re.MULTILINE)
+    return QColor(chosen.group(1) if chosen else "#008080")
+
+
+class ClearedDesktop(QWidget):
+    """The desktop's colour over every screen, as 98, 2000 and XP Classic leave it once the shell is gone while
+    they shut down. 2000 says what it is doing in a status dialog a third of the way down."""
+
+    STATUSES = {"1998": (), "2000": ("Saving your settings...", "{os} is shutting down..."), "2001": ()}
+
+    def __init__(self, geometry, look):
+        super().__init__()
+        self.setWindowFlags(Qt.FramelessWindowHint | Qt.WindowStaysOnTopHint | Qt.Tool)
+        self.setAttribute(Qt.WA_DeleteOnClose)
+        self.setGeometry(geometry)
+        self.setAutoFillBackground(True)
+        palette = self.palette()
+        palette.setColor(QPalette.Window, desktop_colour())
+        self.setPalette(palette)
+        self.statuses = [status.format(os=os_name(look)) for status in self.STATUSES[look["style"]]]
+        self.status = SessionStatusDialog(self, look, self.statuses[0]) if self.statuses else None
+        if self.status:
+            QTimer.singleShot(SAFE_SCREEN_DELAY_MS // 2, lambda: self.status.set_status(self.statuses[1]))
+
+    def resizeEvent(self, event):
+        super().resizeEvent(event)
+        if self.status:
+            self.status.move((self.width() - self.status.width()) // 2, (self.height() - self.status.height()) // 3)
 
 
 class ShutdownStipple(QWidget):
@@ -1881,6 +1960,19 @@ def luna_screen(app, hold_until_input, status, later_status=None):
     return screen
 
 
+def session_end_cover(app):
+    """What covers the screens while a confirmed shut down or restart closes the session: Luna's Welcome page,
+    the cleared desktop of 98, 2000 and XP Classic, nothing in 95 and Aero."""
+    if luna_dialogs_wanted():
+        return luna_screen(app, False, "Logging off...", "Windows is shutting down...")
+    look = chicago95ui.look_settings()
+    if look["style"] not in ClearedDesktop.STATUSES:
+        return None
+    cover = ClearedDesktop(virtual_screen_geometry(app), look)
+    cover.showFullScreen()
+    return cover
+
+
 def aero_logoff_screen():
     relative = "plasma/look-and-feel/chicago95.splashscreen/contents/splash/SevenSession.qml"
     installed = QStandardPaths.locate(QStandardPaths.GenericDataLocation, relative)
@@ -2002,7 +2094,7 @@ def main():
     # This process runs inside the user's session. It cannot know when all
     # services have stopped, and must never announce that power is safe to cut.
     if not args.dry_run:
-        screen = luna_screen(app, False, "Logging off...", "Windows is shutting down...") if choice != LOG_OFF else None
+        screen = session_end_cover(app) if choice != LOG_OFF else None
         if choice != LOG_OFF:
             play_shutdown_sound(False)
         action = functools.partial(run_command, command, False)

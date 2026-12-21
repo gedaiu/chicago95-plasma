@@ -192,8 +192,9 @@ adjacent label and releases occurred outside the control to preserve selection.
 `data/xp-logon-banner.png` is only the 411×93 banner at (71, 131) in that capture.
 It validates the XP banner, not the Classic window frame or the Linux session controls.
 
-`data/2000-logon-banner.png` isolates the original 411×93 banner at (114, 96)
-in `w2klogon.png`. The stock Windows 2000 boot image is bitmap resource 1 in
+`data/2000-logon-banner.png` is the 411×93 banner at (306, 192) of
+`themes/win2k/sign-in/1024x768.png`, the Windows 2000 Professional guest's Log On dialog after logging off, at
+96 DPI and 1024×768 in 24-bit colour with the pointer parked at (900, 699). The stock Windows 2000 boot image is bitmap resource 1 in
 `WINNT/System32/ntoskrnl.exe` from the installed professional guest.
 Its sixteen palette entries are rendered as measured on the QEMU VGA display.
 `themes/win2k/boot/phase-00.png` records the first frame with an empty
@@ -308,8 +309,11 @@ The Quick Launch images and XP Notepad use the shell image list’s 5-bit
 color channels. The Windows 2000 Notepad frame retains its source palette.
 
 The Windows 7 desktop reference uses the unoccupied top 220 rows of the
-1024×768 SP1 Aero Start capture. Its populated taskbar comes from
-`win7screenres.png` at 96 DPI. The desktop popup `desktop/context-menu.png`
+1024×768 SP1 Aero Start capture. Its populated taskbar is the 420×40 crop at
+(0, 728) of the Windows 7 SP1 guest under VirtualBox with Aero glass on (DXVK on a software rasteriser), at 1024×768
+and 96 DPI, the desktop set to the plain colour 67 149 209, Screen Resolution open and the desktop focused. The
+guest's `ColorizationGlassReflectionIntensity` was 4 and is set to Windows' default 50 for the capture, which then
+equals the `win7screenres.png` crop pixel for pixel. The desktop popup `desktop/context-menu.png`
 is the 167×229 crop at (341, 256) of the Windows 7 Professional SP1 x86 QEMU
 guest at 1024×768 and 96 DPI, standard VGA adapter, with the desktop set to
 the plain colour 67 149 209. A right-click at (341, 256) opened the menu and

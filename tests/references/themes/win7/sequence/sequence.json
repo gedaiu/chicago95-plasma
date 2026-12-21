@@ -35,8 +35,16 @@
       800,
       600
     ],
-    "covered_by": [],
-    "note": "Welcome with the busy ring after the password"
+    "covered_by": [
+      "test_loading_screen_after_log_on[win7-welcome]"
+    ],
+    "note": "Welcome with the busy ring after the password",
+    "loading": {
+      "stage": 1,
+      "logonStyle": "aero",
+      "brandText": "Windows 7",
+      "edition": "Professional"
+    }
   },
   {
     "phase": "shutdown",

@@ -4104,8 +4104,10 @@ def session_screen_images(theme, component, state, tmp_path):
         check=True,
         timeout=120,
     )
+    # The 120 DPI NT guests ran a 16-bit display; their 96 DPI captures are true colour.
+    sixteen_bit = metadata["look"] in ("2000", "2001", "luna") and capture.get("scale", 1) != 1
     with Image.open(output) as frame:
-        actual = rgb565(frame) if metadata["look"] in ("2000", "2001", "luna") else frame.convert("RGB")
+        actual = rgb565(frame) if sixteen_bit else frame.convert("RGB")
     return expected, actual, capture
 
 
@@ -4686,15 +4688,22 @@ def test_shutdown_win98_plymouth_background(shutdown_9x_plymouth_frames, visual_
         exact(expected.crop(bounds), actual.crop(bounds), visual_output / "win98/shutdown/plymouth" / name)
 
 
+AERO_LOGIN_ART = REPO / "sddm/Chicago95Plasma"
+
+
+def install_aero_session_art(data_home, monkeypatch):
+    """The 4:3 backdrop Setup installs for the Windows 7 session pages."""
+    session = data_home / "chicago95/session"
+    session.mkdir(parents=True)
+    shutil.copyfile(AERO_LOGIN_ART / "AeroBackground4x3.jpg", session / "background-4x3.jpg")
+    monkeypatch.setenv("XDG_DATA_HOME", str(data_home))
+
+
 def test_shutdown_win7_plymouth_status(qt_app, tmp_path, visual_output, monkeypatch):
     from test_post_xp_boot import SPLASH
 
     folder, _ = THEMES["win7"]
-    session = tmp_path / "data/chicago95/session"
-    session.mkdir(parents=True)
-    art = REPO / "sddm/Chicago95Plasma"
-    shutil.copyfile(art / "AeroBackground4x3.jpg", session / "background-4x3.jpg")
-    monkeypatch.setenv("XDG_DATA_HOME", str(tmp_path / "data"))
+    install_aero_session_art(tmp_path / "data", monkeypatch)
     source, output = tmp_path / "splash", tmp_path / "theme"
     shutil.copytree(SPLASH, source)
     panel = load_script("chicago95-control-panel")
@@ -5008,17 +5017,29 @@ def sequence_frame(theme, name):
         return image.convert("RGB")
 
 
-@pytest.mark.parametrize(
-    ("theme", "stage"),
-    SEQUENCE_STAGES,
-    ids=[f"{theme}-{stage['phase']}-{stage['stage']}" for theme, stage in SEQUENCE_STAGES],
-)
+THEMED_STAGES = [(theme, stage) for theme, stage in SEQUENCE_STAGES if "blank" not in stage]
+BLANK_STAGES = [(theme, stage) for theme, stage in SEQUENCE_STAGES if "blank" in stage]
+
+
+def stage_ids(stages):
+    return [f"{theme}-{stage['phase']}-{stage['stage']}" for theme, stage in stages]
+
+
+@pytest.mark.parametrize(("theme", "stage"), THEMED_STAGES, ids=stage_ids(THEMED_STAGES))
 def test_session_sequence_stage_has_a_strict_comparison(theme, stage):
     """Every screen the guest shows from power-on to the desktop and from Shut Down to power-off, in order."""
     assert list(sequence_frame(theme, stage["stage"]).size) == stage["size"]
     comparisons = [case.partition("[")[0] for case in stage["covered_by"]]
     assert comparisons, f"{theme} shows '{stage['stage']}' during {stage['phase']}: nothing compares ours with it yet"
     assert [name for name in comparisons if not callable(globals().get(name))] == []
+
+
+@pytest.mark.parametrize(("theme", "stage"), BLANK_STAGES, ids=stage_ids(BLANK_STAGES))
+def test_session_sequence_blank_stage_is_black(theme, stage):
+    """A stage no screen of ours stands for must hold nothing to copy: black outside the guest's cursor."""
+    frame = np.asarray(sequence_frame(theme, stage["stage"]))
+    mask = compared_pixels(frame.shape[1::-1], stage, ("exclude",))
+    assert not (frame if mask is None else frame[mask]).any()
 
 
 @pytest.mark.parametrize("theme", ["win95", "win2k"])
@@ -5038,6 +5059,54 @@ def test_shutdown_dimmed_desktop(theme, qt_app, visual_output):
     for box in dialog_stage["undimmed"]:
         actual.paste(expected.crop(box), box[:2])
     exact(expected, actual, visual_output / theme / "shutdown/qt/dimmed-desktop")
+
+
+SESSION_END_COVERS = [
+    (theme, stage)
+    for theme, stage in SEQUENCE_STAGES
+    if any(case.startswith("test_session_end_cover[") for case in stage["covered_by"])
+]
+
+
+@pytest.mark.parametrize(
+    ("theme", "stage"),
+    SESSION_END_COVERS,
+    ids=[f"{theme}-{stage['stage']}" for theme, stage in SESSION_END_COVERS],
+)
+def test_session_end_cover(theme, stage, tmp_path, visual_output):
+    """What ours covers the screen with while a confirmed shut down closes the session."""
+    folder, _metadata = THEMES[theme]
+    expected = sequence_frame(theme, stage["stage"])
+    output = tmp_path / "cover.png"
+    render_properties(folder, f"shutdown-cover-{stage['stage']}", output, expected.size, scale=1)
+    with Image.open(output) as frame:
+        actual = frame.convert("RGB")
+    # The guest's software cursor is in its frames.
+    mask = compared_pixels(expected.size, stage, ("exclude",))
+    exact(expected, actual, visual_output / theme / "shutdown/qt" / stage["stage"], mask, scale=1)
+
+
+LOADING_SCREENS = [(theme, stage) for theme, stage in SEQUENCE_STAGES if "loading" in stage]
+
+
+@pytest.mark.parametrize(
+    ("theme", "stage"),
+    LOADING_SCREENS,
+    ids=[f"{theme}-{stage['stage']}" for theme, stage in LOADING_SCREENS],
+)
+def test_loading_screen_after_log_on(theme, stage, qt_app, tmp_path, visual_output, monkeypatch):
+    """The screen KSplash shows between log on and the desktop, at the start-up stage the guest's frame is from."""
+    from test_loading_screen_reference import render_splash
+
+    expected = sequence_frame(theme, stage["stage"])
+    settings = dict(stage["loading"])
+    if settings["logonStyle"] == "aero":
+        install_aero_session_art(tmp_path / "data", monkeypatch)
+        settings["brandLogo"] = AERO_LOGIN_ART / "AeroBrandFlag.svg"
+    actual = render_splash(qt_app, tmp_path / "splash", booting=False, size=expected.size, **settings)
+    # The guest's software cursor is in its frames.
+    mask = compared_pixels(expected.size, stage, ("exclude",))
+    exact(expected, actual.convert("RGB"), visual_output / theme / "loading/qt" / stage["stage"], mask, scale=1)
 
 
 @pytest.mark.parametrize("theme", THEMES)

@@ -31,8 +31,8 @@ Rectangle {
     Row {
         x: page.shuttingDown ? Math.round(parent.width / 2) - 103 : (parent.width - width) / 2
         anchors.verticalCenter: parent.verticalCenter
-        // The SP1 shutdown row sits 50 logical pixels above centre at both 600 and 768 px.
-        anchors.verticalCenterOffset: page.shuttingDown ? -50 : 0
+        // The SP1 Welcome and shutdown rows sit 50 logical pixels above centre at both 600 and 768 px.
+        anchors.verticalCenterOffset: -50
         spacing: page.shuttingDown ? 12 : 8
         Item {
             objectName: "sessionSpinner"

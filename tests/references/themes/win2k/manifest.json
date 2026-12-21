@@ -9,7 +9,8 @@
   "file_manager_scale": 1.25,
   "session_screens": {
     "sign-in": {
-      "1280x1024": {"frame": "sign-in.png", "exclude": [639, 512, 661, 537], "scale": 1.25}
+      "1280x1024": {"frame": "sign-in.png", "exclude": [639, 512, 661, 537], "scale": 1.25},
+      "1024x768": {"frame": "sign-in/1024x768.png", "caret_visible": false, "exclude": [900, 699, 917, 724]}
     },
     "post-login": {
       "1280x1024": {"frame": "post-login/1280x1024.png", "exclude": [639, 510, 665, 537], "scale": 1.25, "strip_phase": 0.0082}

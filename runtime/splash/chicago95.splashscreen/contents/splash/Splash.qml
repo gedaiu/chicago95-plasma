@@ -70,7 +70,8 @@ Rectangle {
         progress: root.textBootProgress
     }
     Loader {
-        active: !root.booting && Settings.logonStyle === "2000"
+        // 2000 leaves its bare desktop colour between the status dialog and the shell: plasmashell's stage here.
+        active: !root.booting && Settings.logonStyle === "2000" && root.stage < 5
         visible: active
         anchors.centerIn: parent
         anchors.verticalCenterOffset: -parent.height * 0.14

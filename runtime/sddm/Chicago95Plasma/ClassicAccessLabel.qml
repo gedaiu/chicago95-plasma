@@ -6,6 +6,7 @@ ClassicText {
     property real hair: 1
     property real underlineWidth: 0
     property bool underlined: true
+    property real underlineX: -hair
     // Below the baseline. The lock screen's labels sit half a screen pixel off the grid.
     property real underlineDrop: hair / 2
     property alias sequence: shortcut.sequence
@@ -13,7 +14,7 @@ ClassicText {
     signal activated
     Rectangle {
         visible: label.underlined
-        x: -label.hair
+        x: label.underlineX
         y: label.baselineOffset + label.underlineDrop
         width: label.underlineWidth
         height: label.hair
