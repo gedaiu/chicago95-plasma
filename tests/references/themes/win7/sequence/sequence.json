@@ -1,0 +1,54 @@
+[
+  {
+    "phase": "boot",
+    "stage": "starting-windows",
+    "frame": "00-boot-starting-windows.png",
+    "at_ms": 3176,
+    "size": [
+      1024,
+      768
+    ],
+    "covered_by": [
+      "test_boot_frame[win7]",
+      "test_boot_win7_plymouth_full_frame"
+    ]
+  },
+  {
+    "phase": "boot",
+    "stage": "sign-in",
+    "frame": "01-boot-sign-in.png",
+    "at_ms": 100195,
+    "size": [
+      800,
+      600
+    ],
+    "covered_by": [
+      "test_session_screen[win7-sign-in-800x600]"
+    ]
+  },
+  {
+    "phase": "boot",
+    "stage": "welcome",
+    "frame": "02-boot-welcome.png",
+    "at_ms": 172081,
+    "size": [
+      800,
+      600
+    ],
+    "covered_by": [],
+    "note": "Welcome with the busy ring after the password"
+  },
+  {
+    "phase": "shutdown",
+    "stage": "shutting-down",
+    "frame": "03-shutdown-shutting-down.png",
+    "at_ms": 194930,
+    "size": [
+      800,
+      600
+    ],
+    "covered_by": [
+      "test_shutdown_win7_plymouth_status"
+    ]
+  }
+]

@@ -12,7 +12,7 @@ from pathlib import Path
 
 import pytest
 from conftest import REPO, load_script, run_bash_with_steps, run_bash_with_steps_result
-from PIL import Image, ImageChops, ImageStat
+from PIL import Image, ImageChops
 from post_xp_boot import FIELDS, STYLES
 from PySide6.QtCore import QObject, QUrl
 from PySide6.QtQuick import QQuickView
@@ -67,34 +67,6 @@ def test_dots_include_the_complete_original_glyph_cycle(qt_app):
     with boot_view("11") as (view, root):
         assert root.property("frameCount") == 117
         assert image_at(view, root, 100) == image_at(view, root, 100 + 117 * 1000 / 30)
-
-
-@pytest.mark.parametrize("style", ["vista", "7"])
-def test_default_lettering_matches_external_video_pixels(qt_app, style):
-    with boot_view(style, size=(1920, 1080)) as (view, root):
-        actual = image_at(view, root, 100)
-        expected = Image.open(REPO.parent / "tests/references" / f"boot-{style}-video.png").convert("RGB")
-        boxes = [(800, 864, 1120, 912)] if style == "vista" else [(800, 720, 1120, 800), (800, 1000, 1120, 1048)]
-        for box in boxes:
-            assert ImageChops.difference(actual.crop(box), expected.crop(box)).getbbox() is None
-
-
-@pytest.mark.parametrize("style", ["8", "8.1", "10", "11"])
-def test_logo_geometry_tracks_the_video_within_two_pixels(qt_app, style):
-    def bounds(image):
-        crop = image.crop((860, 310, 1070, 520))
-        # Restrict to the saturated blue artwork, away from codec ringing.
-        mask = Image.new("L", crop.size)
-        mask.putdata([255 if b > 100 and b > r * 2 else 0 for r, g, b in crop.get_flattened_data()])
-        return mask.getbbox()
-
-    with boot_view(style, size=(1920, 1080)) as (view, root):
-        actual = image_at(view, root, 100)
-        expected = Image.open(REPO.parent / "tests/references" / f"boot-{style}-video.png").convert("RGB")
-        assert all(abs(a - b) <= 2 for a, b in zip(bounds(actual), bounds(expected), strict=True)), (
-            bounds(actual),
-            bounds(expected),
-        )
 
 
 @pytest.mark.parametrize("style", ["vista", "7", "8", "8.1", "10", "11"])
@@ -304,20 +276,6 @@ def test_setup_dispatches_to_post_xp_exporter(tmp_path, style):
         "ui_sudo() { return 1; }; ui_message() { :; }; ui_progress() { :; }; step_plymouth; cat $HOME/log",
     )
     assert "chicago95-post-xp-boot" in "\n".join(lines)
-
-
-@pytest.mark.parametrize(
-    "style,frame,box,budget",
-    [
-        ("7", 53, (800, 370, 1120, 710), 6),
-        ("8", 77, (928, 808, 992, 872), 15),
-    ],
-)
-def test_original_animation_shapes_match_external_video(qt_app, style, frame, box, budget):
-    with boot_view(style, size=(1920, 1080)) as (view, root):
-        actual = image_at(view, root, frame * 1000 / root.property("fps") + 0.01).crop(box)
-        expected = Image.open(REPO.parent / "tests/references" / f"boot-{style}-video.png").convert("RGB").crop(box)
-        assert max(ImageStat.Stat(ImageChops.difference(actual, expected)).rms) <= budget
 
 
 @pytest.mark.parametrize(

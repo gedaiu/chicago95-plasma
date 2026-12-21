@@ -4994,6 +4994,52 @@ def test_zoom_maximize_keeps_the_full_client_painted(theme, scale, desktops, vis
     assert settled.min() > 0.98, f"part of the maximized client failed to repaint. See {output}"
 
 
+SEQUENCES = {
+    theme: json.loads((folder / "sequence" / "sequence.json").read_text())
+    for theme, (folder, _metadata) in THEMES.items()
+}
+SEQUENCE_STAGES = [(theme, stage) for theme, stages in SEQUENCES.items() for stage in stages]
+
+
+def sequence_frame(theme, name):
+    folder, _metadata = THEMES[theme]
+    frame = next(stage["frame"] for stage in SEQUENCES[theme] if stage["stage"] == name)
+    with Image.open(folder / "sequence" / frame) as image:
+        return image.convert("RGB")
+
+
+@pytest.mark.parametrize(
+    ("theme", "stage"),
+    SEQUENCE_STAGES,
+    ids=[f"{theme}-{stage['phase']}-{stage['stage']}" for theme, stage in SEQUENCE_STAGES],
+)
+def test_session_sequence_stage_has_a_strict_comparison(theme, stage):
+    """Every screen the guest shows from power-on to the desktop and from Shut Down to power-off, in order."""
+    assert list(sequence_frame(theme, stage["stage"]).size) == stage["size"]
+    comparisons = [case.partition("[")[0] for case in stage["covered_by"]]
+    assert comparisons, f"{theme} shows '{stage['stage']}' during {stage['phase']}: nothing compares ours with it yet"
+    assert [name for name in comparisons if not callable(globals().get(name))] == []
+
+
+@pytest.mark.parametrize("theme", ["win95", "win2k"])
+def test_shutdown_dimmed_desktop(theme, qt_app, visual_output):
+    """The guest's own desktop under our checker is the guest's desktop behind its Shut Down dialog."""
+    from PySide6.QtGui import QImage
+
+    expected = sequence_frame(theme, "dialog-over-dimmed-desktop")
+    desktop = sequence_frame(theme, "desktop").convert("RGBA")
+    checker = load_script("chicago95-shutdown").ShutdownStipple(qt_app.primaryScreen())
+    checker.resize(*desktop.size)
+    grabbed = checker.grab().toImage().convertToFormat(QImage.Format_RGBA8888)
+    checker.close()
+    dots = Image.frombuffer("RGBA", desktop.size, bytes(grabbed.constBits()), "raw", "RGBA", grabbed.bytesPerLine(), 1)
+    actual = Image.alpha_composite(desktop, dots).convert("RGB")
+    dialog_stage = next(stage for stage in SEQUENCES[theme] if stage["stage"] == "dialog-over-dimmed-desktop")
+    for box in dialog_stage["undimmed"]:
+        actual.paste(expected.crop(box), box[:2])
+    exact(expected, actual, visual_output / theme / "shutdown/qt/dimmed-desktop")
+
+
 @pytest.mark.parametrize("theme", THEMES)
 def test_coverage(theme):
     folder, metadata = THEMES[theme]
@@ -5028,7 +5074,6 @@ def test_coverage(theme):
     gaps.append("motion: remaining animation and output-scale variants, plus frame-by-frame comparison")
     if not (folder / "boot.png").is_file():
         gaps.append("boot: full-frame native reference and renderer")
-    gaps.append("boot: complete graphical and text transitions and live Plymouth playback")
     if theme not in RUN_HISTORY_THEMES:
         gaps.append("run: native history popup")
     gaps.append("run: Browse, remaining pointer and button states and output scales")
@@ -5083,7 +5128,6 @@ def test_coverage(theme):
             if "display_pages" in metadata
             else "display-properties / Qt: remaining tabs and control states",
             "shutdown / Qt: additional choices",
-            "shutdown: desktop transition and session-ending sequence",
         )
     )
     if "shutdown_button_crops" in metadata:

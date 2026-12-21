@@ -207,18 +207,22 @@ and continuous gradients at the display resolution instead of scaling these bitm
 Its `src/FriendlyDialog.cpp` documents the normal/pressed/hot frame mapping,
 with keyboard focus using the hot frame and disabled Stand By using frame 9.
 
+### Boot and shut-down sequences
+
+`themes/<theme>/sequence/` holds one QEMU framebuffer capture per screen each guest shows from power-on to its desktop
+and from Shut Down to power-off, recorded on 2026-12-21 by sampling the framebuffer five times a second while the
+guest booted, was signed in where it asks, and was shut down from its own dialog. `sequence.json` lists the stages in
+order with the recording's elapsed milliseconds and the parity cases that compare ours with them. Windows 95 OSR2 and
+98 SE: 640×480. Windows 2000 Professional and XP Classic: the 96-DPI overlays at 1024×768. XP Luna: the SP3 guest at
+1280×1024 and 120 DPI. Windows 7 SP1: QEMU std VGA at 800×600 (Basic, no glass; none of these stages show a window
+frame). The 95 guest powers off through APM, so its recording ends in black without the closing screens. The 95, 98
+and 2000 guests blacken every desktop pixel whose column and row add up to an odd number behind the Shut Down dialog;
+XP Classic and XP Luna fade the desktop to grey there.
+
 Boot flow videos supplied by the user:
 - https://www.youtube.com/watch?v=SQC1Wb-susU — MiSTer/ao486 Windows 95. Firmware/FreeDOS menu at 2–4s is platform-specific; bitmap at 6–26s, black at 28s, plain desktop 30–36s, shell at 38s, shutdown dialog at 44s. No password prompt in this recording.
 - https://www.youtube.com/watch?v=iG61OiM1tzA — Windows 98 password-bypass demonstration. Bitmap around 5s, login around 10s. Subsequent help/mail/file-dialog detour is not the normal startup sequence.
 - https://www.youtube.com/watch?v=GOZcfOFQK-s — Windows 2000 from 8:40. `w2k-video-text-loader-523.png` is the unchanged 1280×720 frame at 8:43. `w2k-video-startup-dialog-544.png` is at 9:04. Text loader precedes graphical boot; status dialog says “Preparing network connections...” then “Applying your personal settings...”. Firmware branding and video capture artifacts are not OS UI. The dialog's banner differs from the currently bundled login-banner variant; tests explicitly mask that artwork and text while comparing frame/body.
-
-Post-XP boot references `boot-vista-video.png`, `boot-7-video.png`,
-`boot-8-video.png`, `boot-8.1-video.png`, `boot-10-video.png` and `boot-11-video.png`
-are unchanged 1920×1080 frames at 296s, 338.5s, 370s, 396s, 422s and 454s from
-[the user's Windows startup/shutdown video](https://www.youtube.com/watch?v=Z1ZHVuCi14E).
-They validate the stock geometry and lettering. Complete Windows 7 and dot
-animations come from original resources rather than the video's shortened loops;
-provenance is in `splash/chicago95.splashscreen/contents/splash/postxp/SOURCES.md`.
 
 Windows 7 (Aero), from Toasty Technology (http://toastytech.com/guis/win7.html): lossless 1024x768 true-colour
 captures at 96 DPI over the plain blue background, so the glass tint is measured without a wallpaper behind it.

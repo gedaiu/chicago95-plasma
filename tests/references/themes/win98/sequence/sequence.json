@@ -1,0 +1,79 @@
+[
+  {
+    "phase": "boot",
+    "stage": "boot-logo",
+    "frame": "00-boot-boot-logo.png",
+    "at_ms": 4025,
+    "size": [
+      640,
+      400
+    ],
+    "covered_by": [
+      "test_boot_frame[win98]",
+      "test_boot_9x_plymouth_full_frame[win98]"
+    ]
+  },
+  {
+    "phase": "boot",
+    "stage": "startup-black",
+    "frame": "01-boot-startup-black.png",
+    "at_ms": 15292,
+    "size": [
+      640,
+      480
+    ],
+    "covered_by": [],
+    "note": "black screen with the hourglass before the desktop colour"
+  },
+  {
+    "phase": "boot",
+    "stage": "startup-desktop-colour",
+    "frame": "02-boot-startup-desktop-colour.png",
+    "at_ms": 19175,
+    "size": [
+      640,
+      480
+    ],
+    "covered_by": [],
+    "note": "bare desktop colour before the shell"
+  },
+  {
+    "phase": "shutdown",
+    "stage": "dialog-over-dimmed-desktop",
+    "frame": "03-shutdown-dialog-over-dimmed-desktop.png",
+    "at_ms": 171900,
+    "size": [
+      640,
+      480
+    ],
+    "covered_by": [
+      "test_shutdown_chooser[win98-shutdown.png]"
+    ],
+    "note": "same checker as 95 and 2000"
+  },
+  {
+    "phase": "shutdown",
+    "stage": "desktop-cleared",
+    "frame": "04-shutdown-desktop-cleared.png",
+    "at_ms": 189623,
+    "size": [
+      640,
+      480
+    ],
+    "covered_by": [],
+    "note": "bare desktop colour after the shell closes"
+  },
+  {
+    "phase": "shutdown",
+    "stage": "shutting-down",
+    "frame": "05-shutdown-shutting-down.png",
+    "at_ms": 190033,
+    "size": [
+      640,
+      400
+    ],
+    "covered_by": [
+      "test_shutdown_9x_plymouth_full_frame[win98]"
+    ]
+  }
+]

@@ -1,0 +1,88 @@
+[
+  {
+    "phase": "boot",
+    "stage": "boot-logo",
+    "frame": "00-boot-boot-logo.png",
+    "at_ms": 12129,
+    "size": [
+      640,
+      400
+    ],
+    "covered_by": [
+      "test_boot_frame[win95]",
+      "test_boot_9x_plymouth_full_frame[win95]"
+    ]
+  },
+  {
+    "phase": "boot",
+    "stage": "startup-black",
+    "frame": "01-boot-startup-black.png",
+    "at_ms": 13364,
+    "size": [
+      640,
+      480
+    ],
+    "covered_by": [],
+    "note": "black screen with the hourglass before the desktop colour"
+  },
+  {
+    "phase": "boot",
+    "stage": "startup-desktop-colour",
+    "frame": "02-boot-startup-desktop-colour.png",
+    "at_ms": 13775,
+    "size": [
+      640,
+      480
+    ],
+    "covered_by": [],
+    "note": "bare desktop colour before the shell"
+  },
+  {
+    "phase": "shutdown",
+    "stage": "desktop",
+    "frame": "03-shutdown-desktop.png",
+    "at_ms": 153307,
+    "size": [
+      640,
+      480
+    ],
+    "covered_by": [
+      "test_shutdown_dimmed_desktop[win95]"
+    ],
+    "note": "the desktop the dialog opens over; input of the dimmed-desktop comparison"
+  },
+  {
+    "phase": "shutdown",
+    "stage": "dialog-over-dimmed-desktop",
+    "frame": "04-shutdown-dialog-over-dimmed-desktop.png",
+    "at_ms": 168951,
+    "size": [
+      640,
+      480
+    ],
+    "covered_by": [
+      "test_shutdown_chooser[win95-shutdown-96dpi.png]",
+      "test_shutdown_dimmed_desktop[win95]"
+    ],
+    "undimmed": [
+      [
+        146,
+        139,
+        493,
+        340
+      ]
+    ]
+  },
+  {
+    "phase": "shutdown",
+    "stage": "power-off",
+    "frame": "05-shutdown-power-off.png",
+    "at_ms": 189518,
+    "size": [
+      640,
+      480
+    ],
+    "covered_by": [],
+    "note": "this guest powers off through APM: black, no closing screens"
+  }
+]

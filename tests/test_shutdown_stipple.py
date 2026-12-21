@@ -1,4 +1,6 @@
-"""9x shutdown uses a screen-wide black checker, never desaturating the desktop."""
+"""9x and 2000 shutdown use a screen-wide black checker, never desaturating the desktop.
+
+The guests blacken the pixels whose column and row add up to an odd number."""
 
 import pytest
 from conftest import load_script
@@ -19,19 +21,26 @@ def test_stipple_is_alternating_opaque_black_and_transparent_pixels(shutdown, qt
     for y in range(20):
         for x in range(20):
             pixel = image.pixelColor(x, y)
-            assert pixel.alpha() == (255 if (x + y) % 2 == 0 else 0)
+            assert pixel.alpha() == (255 if (x + y) % 2 == 1 else 0)
             if pixel.alpha():
                 assert pixel == QColor("black")
     overlay.close()
 
 
-@pytest.mark.parametrize("style", ["1995", "1998", "2000", "2001"])
-def test_only_9x_gets_backdrops_on_every_screen(shutdown, qt_app, style):
+def test_xp_classic_shutdown_dialog_gets_no_checker_backdrop(shutdown, qt_app):
+    dialog = shutdown.ShutDownDialog({"style": "2001"})
+
+    assert shutdown.shutdown_backdrops(dialog) == []
+    dialog.close()
+
+
+@pytest.mark.parametrize("style", ["1995", "1998", "2000"])
+def test_9x_and_2000_shutdown_dialogs_get_a_checker_backdrop_on_every_screen(shutdown, qt_app, style):
     dialog = shutdown.ShutDownDialog({"style": style})
     overlays = shutdown.shutdown_backdrops(dialog)
-    assert len(overlays) == (len(qt_app.screens()) if style in ("1995", "1998") else 0)
-    if overlays:
-        assert dialog.windowHandle().transientParent() in [overlay.windowHandle() for overlay in overlays]
+
+    assert len(overlays) == len(qt_app.screens())
+    assert dialog.windowHandle().transientParent() in [overlay.windowHandle() for overlay in overlays]
     for overlay in overlays:
         overlay.close()
     dialog.close()
@@ -70,7 +79,7 @@ image = overlay.grab().toImage()
 assert image.devicePixelRatio() == float(sys.argv[1])
 for y in range(image.height()):
     for x in range(image.width()):
-        assert image.pixelColor(x, y).alpha() == (255 if (x + y) % 2 == 0 else 0), (x, y)
+        assert image.pixelColor(x, y).alpha() == (255 if (x + y) % 2 == 1 else 0), (x, y)
 """
     result = subprocess.run(
         [sys.executable, "-c", program, scale],

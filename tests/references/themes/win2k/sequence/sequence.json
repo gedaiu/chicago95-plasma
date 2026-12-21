@@ -1,0 +1,118 @@
+[
+  {
+    "phase": "boot",
+    "stage": "text-loader",
+    "frame": "00-boot-text-loader.png",
+    "at_ms": 2454,
+    "size": [
+      720,
+      400
+    ],
+    "covered_by": [],
+    "note": "720x400 text mode: Starting Windows with its bar"
+  },
+  {
+    "phase": "boot",
+    "stage": "graphical-boot",
+    "frame": "01-boot-graphical-boot.png",
+    "at_ms": 16001,
+    "size": [
+      640,
+      480
+    ],
+    "covered_by": [
+      "test_boot_frame[win2k]",
+      "test_boot_win2k_plymouth_full_frame"
+    ]
+  },
+  {
+    "phase": "boot",
+    "stage": "log-on",
+    "frame": "02-boot-log-on.png",
+    "at_ms": 17465,
+    "size": [
+      1024,
+      768
+    ],
+    "covered_by": [],
+    "note": "96 DPI; the stored sign-in reference is 120 DPI and not compared"
+  },
+  {
+    "phase": "boot",
+    "stage": "startup-desktop-colour",
+    "frame": "03-boot-startup-desktop-colour.png",
+    "at_ms": 19987,
+    "size": [
+      1024,
+      768
+    ],
+    "covered_by": [],
+    "note": "bare desktop colour before the shell"
+  },
+  {
+    "phase": "shutdown",
+    "stage": "desktop",
+    "frame": "04-shutdown-desktop.png",
+    "at_ms": 109954,
+    "size": [
+      1024,
+      768
+    ],
+    "covered_by": [
+      "test_shutdown_dimmed_desktop[win2k]"
+    ],
+    "note": "the desktop the dialog opens over; input of the dimmed-desktop comparison"
+  },
+  {
+    "phase": "shutdown",
+    "stage": "dialog-over-dimmed-desktop",
+    "frame": "05-shutdown-dialog-over-dimmed-desktop.png",
+    "at_ms": 112991,
+    "size": [
+      1024,
+      768
+    ],
+    "covered_by": [
+      "test_shutdown_chooser[win2k-shutdown.png]",
+      "test_shutdown_dimmed_desktop[win2k]"
+    ],
+    "undimmed": [
+      [
+        303,
+        166,
+        720,
+        435
+      ],
+      [
+        712,
+        512,
+        736,
+        546
+      ]
+    ]
+  },
+  {
+    "phase": "shutdown",
+    "stage": "saving-settings-status",
+    "frame": "06-shutdown-saving-settings-status.png",
+    "at_ms": 116849,
+    "size": [
+      1024,
+      768
+    ],
+    "covered_by": [],
+    "note": "Please wait: Saving your settings, over the bare desktop colour"
+  },
+  {
+    "phase": "shutdown",
+    "stage": "shutting-down-status",
+    "frame": "07-shutdown-shutting-down-status.png",
+    "at_ms": 118580,
+    "size": [
+      1024,
+      768
+    ],
+    "covered_by": [],
+    "note": "Please wait: Windows is shutting down"
+  }
+]

@@ -1282,7 +1282,7 @@ def run_command(argv, dry_run):
 
 
 class ShutdownStipple(QWidget):
-    """9x dims the desktop with alternating black pixels, preserving its colours."""
+    """9x and 2000 dim the desktop with alternating black pixels, preserving its colours."""
 
     def __init__(self, screen):
         super().__init__(None, Qt.Tool | Qt.FramelessWindowHint | Qt.WindowStaysOnTopHint | Qt.WindowDoesNotAcceptFocus)
@@ -1294,8 +1294,8 @@ class ShutdownStipple(QWidget):
         self.setGeometry(screen.geometry())
         tile = QImage(2, 2, QImage.Format_ARGB32_Premultiplied)
         tile.fill(Qt.transparent)
-        tile.setPixelColor(0, 0, QColor(Qt.black))
-        tile.setPixelColor(1, 1, QColor(Qt.black))
+        tile.setPixelColor(1, 0, QColor(Qt.black))
+        tile.setPixelColor(0, 1, QColor(Qt.black))
         self.pattern = QBrush(QPixmap.fromImage(tile))
 
     def paintEvent(self, _event):
@@ -1307,7 +1307,7 @@ class ShutdownStipple(QWidget):
 
 
 def shutdown_backdrops(dialog):
-    if not isinstance(dialog, ShutDownDialog) or dialog.style not in ("1995", "1998"):
+    if not isinstance(dialog, ShutDownDialog) or dialog.style not in ("1995", "1998", "2000"):
         return []
     ensure_luna_grayscale_effect()  # also owns the backdrop animation exclusion
     overlays = [ShutdownStipple(screen) for screen in QGuiApplication.screens()]
