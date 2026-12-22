@@ -8,6 +8,8 @@ Rectangle {
     id: bevel
     property string style: "raised"
     property bool isDefault: false
+    // Nothing drawn: another look's dress stands in (the Luna dialog XP keeps on its sign-in screen).
+    property bool bare: false
     // Face from the colour scheme ("Apply Plasma Settings" in System Settings > Login Screen copies it
     // to the login screen); light and shadow derive from it as #DFDFDF and #808080 do from #C0C0C0.
     SystemPalette {
@@ -29,10 +31,11 @@ Rectangle {
     readonly property color outerTopLeft: style === "pressed" ? dark : sunken ? shadow : style === "window" ? light : white
     readonly property color innerTopLeft: style === "pressed" ? shadow : sunken ? dark : style === "window" ? white : light
 
-    color: style === "sunken" && edge === 1 ? scheme.base : face
+    color: bare ? "transparent" : style === "sunken" && edge === 1 ? scheme.base : face
 
     Item {
         id: grid
+        visible: !bevel.bare
         // Lay out the bevel in whole device pixels. Rounding each nested logical
         // rectangle independently doubles some borders at 125 percent scale.
         width: bevel.edge === 1 ? bevel.width : Math.round(bevel.width / bevel.edge)

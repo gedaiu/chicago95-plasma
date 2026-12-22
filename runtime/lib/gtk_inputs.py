@@ -146,6 +146,16 @@ def nt_menu_title_css(item, look, dpi):
     return f'{item} {{ font-family: "Chicago95 Windows XP Tahoma 96 DPI", "Chicago95 Windows 2000 Tahoma", Tahoma; }}\n'
 
 
+def nt_caption_title_css(look, dpi):
+    """Windows 2000 and XP set a caption in bold Tahoma as GDI grid-fits it: the 96 DPI strike has those glyphs."""
+    if dpi == 120 or look not in ("2000", "2001"):
+        return ""
+    return (
+        "headerbar.titlebar .title, .titlebar.default-decoration .title "
+        '{ font-family: "Chicago95 Windows XP Tahoma 96 DPI", "Chicago95 Windows 2000 Tahoma", Tahoma; }\n'
+    )
+
+
 def classic_gtk3_controls_css(assets, *, dpi=96, colours=DEFAULT_BEVEL, look="1995"):
     """Share the native classic control layouts while retaining the look palette."""
     combo_padding = 1 if dpi == 120 else 2

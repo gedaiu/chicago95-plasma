@@ -34,6 +34,16 @@
           537
         ],
         "scale": 1.25
+      },
+      "1024x768": {
+        "frame": "sequence/01-boot-log-on.png",
+        "caret_visible": false,
+        "exclude": [
+          512,
+          383,
+          529,
+          408
+        ]
       }
     },
     "lock-screen": {

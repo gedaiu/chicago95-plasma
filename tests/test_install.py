@@ -1932,6 +1932,15 @@ def test_dry_run_of_the_2001_look_installs_the_luna_frame_of_its_shut_down_statu
     assert f"{REPO}/luna/aurorae/theme/decoration.svg -> {tmp_path}/.local/share/chicago95/luna-dialog-frame.svg" in log
 
 
+def test_dry_run_of_the_2001_login_screen_draws_the_luna_frame_of_its_sign_in_dialog(tmp_path):
+    log = component_dry_run_log(tmp_path, "--look=2001", "--components=sddm")
+
+    assert (
+        f"would: env QT_QPA_PLATFORM=offscreen python3 {REPO}/bin/chicago95-shutdown "
+        f"--luna-dialog-frame {tmp_path}/.local/share/chicago95/luna-dialog-frame.png"
+    ) in log
+
+
 def test_dry_run_of_the_2001_look_uses_the_xp_flag_and_the_xp_professional_banner(tmp_path):
     log = component_dry_run_log(tmp_path, "--look=2001", "--components=startmenu")
 
@@ -2477,6 +2486,15 @@ def test_xp_classic_uses_xp_boot_and_icons_with_classic_logon(tmp_path):
 def test_xp_classic_installs_the_black_sign_in_backdrop(tmp_path):
     theme_conf = run_bash_with_steps(tmp_path, "apply_look 2001; sddm_theme_conf")
     assert "desktopColor=#000000" in theme_conf
+
+
+@pytest.mark.parametrize("look", ["1995", "1998", "2000"])
+def test_only_xp_classic_dresses_its_sign_in_dialog_in_luna(tmp_path, look):
+    assert "dialogDress=\n" in "\n".join(run_bash_with_steps(tmp_path, f"apply_look {look}; sddm_theme_conf")) + "\n"
+
+
+def test_xp_classic_dresses_its_sign_in_dialog_in_luna(tmp_path):
+    assert "dialogDress=luna" in run_bash_with_steps(tmp_path, "apply_look 2001; sddm_theme_conf")
 
 
 GREETER_FONT_LINES = "sddm_theme_conf | grep -E '^loginFont(Bold)?='"

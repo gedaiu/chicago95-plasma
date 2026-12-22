@@ -12,6 +12,7 @@ if __package__:
         classic_toggle_fill_asset,
         compiled_gtk_css,
         navigation_insets,
+        nt_caption_title_css,
         nt_group_title_css,
         nt_menu_title_css,
         progress_trailing_inset,
@@ -32,6 +33,7 @@ else:
         classic_toggle_fill_asset,
         compiled_gtk_css,
         navigation_insets,
+        nt_caption_title_css,
         nt_group_title_css,
         nt_menu_title_css,
         progress_trailing_inset,
@@ -251,6 +253,7 @@ progressbar.horizontal:dir(rtl) > trough {{ padding-left: {progress_trailing}px;
         )
         + nt_group_title_css(group, look, dpi, gtk3=False)
         + nt_menu_title_css("menubar > item", look, dpi)
+        + nt_caption_title_css(look, dpi)
         + xp_field_font_css(look, dpi)
         + xp_classic_gtk4_view_origin_css(look, dpi)
         # Tahoma's line is a pixel taller than MS Sans Serif's: the menu bar stays 23 device pixels.

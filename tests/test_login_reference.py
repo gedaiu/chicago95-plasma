@@ -60,6 +60,27 @@ def test_caps_lock_balloon_shows_under_the_password_only_while_caps_lock_is_on(q
     assert (balloon is not None) == expected
 
 
+def dialog_rows_and_body(image):
+    background = image.getpixel((5, 5))
+    rows = [y for y in range(image.height) if image.getpixel((300, y)) != background]
+    return rows[0], rows[-1] - rows[0] + 1, image.getpixel((300, rows[0] + 200))
+
+
+def test_an_unknown_dialog_dress_keeps_the_230_row_classic_dialog(qt_app, tmp_path):
+    image = render_login(qt_app, tmp_path, loginStyle="2000", desktopColor="#000000", dialogDress="aero")
+
+    assert dialog_rows_and_body(image)[:2] == (74, 230)
+
+
+def test_the_luna_dialog_dress_gives_the_dialog_241_rows_of_luna_frame_around_a_beige_body(qt_app, shutdown, tmp_path):
+    (tmp_path / "theme").mkdir()
+    shutdown.luna_dialog_frame(shutdown.LUNA_DIALOG_FRAME_PICTURE).save(str(tmp_path / "theme/luna-dialog-frame.png"))
+
+    image = render_login(qt_app, tmp_path, loginStyle="2000", desktopColor="#000000", dialogDress="luna")
+
+    assert dialog_rows_and_body(image) == (55, 241, (236, 233, 216))
+
+
 def test_xp_classic_logon_backdrop_matches_the_vm(qt_app, tmp_path):
     expected = screenshot("themes/winxp-classic/sign-in")
     actual = render_login(qt_app, tmp_path, size=expected.size, loginStyle="2000", desktopColor="#000000")

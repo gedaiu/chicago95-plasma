@@ -958,7 +958,7 @@ def test_classic_gtk4_pressed_button_top_stroke(widget_gallery, control):
 @pytest.mark.parametrize("state", ("active", "inactive", "interaction"))
 def test_widget_gallery_window_matches_windows(widget_gallery, state, renderer, visual_output):
     theme, scale, native, frames = widget_gallery
-    # TODO: GTK windows of win98, and GTK 3 and Qt windows of win2k and GTK 3 of winxp-classic, are marked in
+    # TODO: GTK windows of win98, and GTK and Qt windows of win2k and winxp-classic, are marked in
     # tolerance-policy.json: the GTK progress and scrollbar lengths, and title ramp columns one level off.
     output = visual_output / theme / "widget-gallery" / renderer / state
     mask = window_outside_selection_caret(native[state], "entry/text") if state == "interaction" else None
@@ -1001,7 +1001,7 @@ def test_luna_navigation_gallery_keeps_the_native_menu_gap(navigation_gallery, r
 @pytest.mark.parametrize("part", gallery.FRAME_PARTS)
 def test_window_frame_matches_windows(widget_gallery, part, state, renderer, visual_output):
     theme, scale, native, frames = widget_gallery
-    # TODO: title-bar of win2k kwin and of win2k and winxp-classic gtk3 active is marked in tolerance-policy.json:
+    # TODO: title-bar of win2k and winxp-classic kwin and GTK active is marked in tolerance-policy.json:
     # ramp columns one level off GDI's truncated steps.
     source = "qt" if renderer == "kwin" else renderer
     directory = visual_output / theme / "window-frame" / renderer / state
@@ -4093,6 +4093,8 @@ SESSION_CASES = session_cases(THEME_METADATA)
 @reference_parameters(("theme", "component", "state"), SESSION_CASES)
 def test_session_screen(theme, component, state, tmp_path, visual_output):
     # TODO: the Win7 sign-in and lock cases are approved with ClearType text, traced button art and submit orb residue.
+    # TODO: XP Classic's 96 DPI sign-in is approved with the Luna frame's title ramp, caption smoothing and button
+    # corner residue.
     expected, actual, capture = session_screen_images(theme, component, state, tmp_path)
     # Exclude the personal account picture or the guest's software cursor.
     mask = compared_pixels(expected.size, capture, ("exclude",))
@@ -5114,6 +5116,7 @@ SESSION_END_COVERS = [
 )
 def test_session_end_cover(theme, stage, tmp_path, visual_output):
     """What ours covers the screen with while a confirmed shut down closes the session."""
+    # TODO: XP Classic's status dialog is approved with the Luna frame's title ramp and caption smoothing residue.
     folder, _metadata = THEMES[theme]
     expected = sequence_frame(theme, stage["stage"])
     output = tmp_path / "cover.png"

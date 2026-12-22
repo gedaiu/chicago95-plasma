@@ -430,6 +430,29 @@ def test_main_saves_the_login_banner_and_exits_zero(shutdown, app_for_main, monk
     assert (exit_code, path.exists()) == (0, True)
 
 
+def test_main_fails_to_save_the_luna_dialog_frame_into_a_missing_folder(shutdown, app_for_main, monkeypatch, tmp_path):
+    exit_code = run_main(shutdown, monkeypatch, "--luna-dialog-frame", str(tmp_path / "missing" / "frame.png"))
+
+    assert exit_code == 1
+
+
+def test_main_saves_the_luna_dialog_frame_with_its_blue_title_and_clear_corner(
+    shutdown, app_for_main, monkeypatch, tmp_path
+):
+    path = tmp_path / "frame.png"
+
+    exit_code = run_main(shutdown, monkeypatch, "--luna-dialog-frame", str(path))
+
+    frame = QImage(str(path))
+    assert (
+        exit_code,
+        (frame.width(), frame.height()),
+        frame.pixelColor(60, 0).name(),
+        frame.pixelColor(0, 0).alpha(),
+        frame.pixelColor(60, 40).alpha(),
+    ) == (0, (417, 64), "#0058ee", 0, 0)
+
+
 @pytest.mark.parametrize("style,name", [("2000", "Windows 2000"), ("2001", "Windows XP")])
 def test_unlock_banner_preserves_the_native_resource_and_honors_custom_branding(
     shutdown, app_for_main, monkeypatch, tmp_path, style, name

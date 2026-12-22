@@ -1411,6 +1411,7 @@ install_nt_task_fonts() {
   done
   build_nt_strike make_nt_field_font.py "$root/WindowsXP/tahoma.ttf" "$root/WindowsXP/Tahoma-120-Regular.ttf"
   build_nt_strike make_nt_field_font.py "$root/WindowsXP/tahoma.ttf" "$root/WindowsXP/Tahoma-96-Regular.ttf" field-96
+  build_nt_strike make_nt_field_font.py "$root/WindowsXP/tahomabd.ttf" "$root/WindowsXP/Tahoma-96-Bold.ttf" caption-96
   build_nt_strike make_nt_field_font.py "$root/WindowsXP/tahoma.ttf" "$root/WindowsXP/Menu-120-Regular.ttf" menu
 }
 
@@ -2002,6 +2003,8 @@ start_logo_file() {
 # The login theme's settings. Values travel through the environment into awk, so any text the user
 # typed (slashes, ampersands, quotes) lands in theme.conf as written.
 xp_login() { [ "$SETUP_LOGIN_STYLE" = luna ]; }
+# XP keeps Luna on its sign-in screen under the Classic theme: the 2000 dialog wears Luna's frame, buttons and fields.
+xp_classic_login() { [ "${SETUP_LOOK:-}" = 2001 ] && [ "$SETUP_LOGIN_STYLE" = 2000 ]; }
 
 sddm_theme_conf() {
   local scale=${SETUP_SCALE:-0} resolution=""
@@ -2019,6 +2022,7 @@ sddm_theme_conf() {
     LOGIN_ICON="login-icon.$(extension "$(image_source "$SETUP_LOGIN_ICON")")" \
     TITLE_ACTIVE="$([ "$SETUP_LOGIN_STYLE" = 2000 ] && echo '#0A246A,#A6CAF0')" \
     LOGIN_DESKTOP_COLOR="$([ "${SETUP_LOOK:-}" = 2001 ] && echo '#000000')" \
+    DIALOG_DRESS="$(xp_classic_login && echo luna)" \
     BRAND_TEXT="$({ xp_login || [ "$SETUP_LOGIN_STYLE" = aero ]; } && printf '%s' "$SETUP_BANNER_TEXT")" \
     BRAND_LOGO="$({ xp_login || [ "$SETUP_LOGIN_STYLE" = aero ]; } && printf 'brand-logo.%s' "$(extension "$(login_logo)")")" \
     COMPANY="$(xp_login && printf '%s' "$SETUP_COMPANY")" \
@@ -2030,6 +2034,7 @@ sddm_theme_conf() {
             value["loginMessage"] = ENVIRON["LOGIN_MESSAGE"]; value["loginIcon"] = ENVIRON["LOGIN_ICON"]
             value["titleActive"] = ENVIRON["TITLE_ACTIVE"]
             value["desktopColor"] = ENVIRON["LOGIN_DESKTOP_COLOR"]
+            value["dialogDress"] = ENVIRON["DIALOG_DRESS"]
             value["brandText"] = ENVIRON["BRAND_TEXT"]; value["brandLogo"] = ENVIRON["BRAND_LOGO"]
             value["company"] = ENVIRON["COMPANY"]; value["edition"] = ENVIRON["EDITION"]
             value["scale"] = ENVIRON["SCALE"]; value["scaleResolution"] = ENVIRON["SCALE_RESOLUTION"]
@@ -2059,6 +2064,12 @@ step_sddm() { # login screen; system files, so it asks for the administrator pas
     run env QT_QPA_PLATFORM=offscreen python3 "$REPO/bin/chicago95-shutdown" --login-banner "$banner"
     record "$banner"
     commands+=("sudo cp $banner $SDDM_THEME_DIR/brand-banner.png")
+  fi
+  local frame="$STATE_DIR/luna-dialog-frame.png"
+  if xp_classic_login; then
+    run env QT_QPA_PLATFORM=offscreen python3 "$REPO/bin/chicago95-shutdown" --luna-dialog-frame "$frame"
+    record "$frame"
+    commands+=("sudo cp $frame $SDDM_THEME_DIR/luna-dialog-frame.png")
   fi
   local brand_logo
   if xp_login; then
@@ -2122,6 +2133,10 @@ step_sddm() { # login screen; system files, so it asks for the administrator pas
   if [ "$SETUP_LOGIN_STYLE" = 2000 ]; then
     run sudo cp "$banner" "$SDDM_THEME_DIR/brand-banner.png"
     show_copy "$banner" "$SDDM_THEME_DIR/brand-banner.png"
+  fi
+  if xp_classic_login; then
+    run sudo cp "$frame" "$SDDM_THEME_DIR/luna-dialog-frame.png"
+    show_copy "$frame" "$SDDM_THEME_DIR/luna-dialog-frame.png"
   fi
   if [ "$SETUP_LOGIN_STYLE" = luna ]; then
     run sudo rm -rf "$SDDM_THEME_DIR/luna"

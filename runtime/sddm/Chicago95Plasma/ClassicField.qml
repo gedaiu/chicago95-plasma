@@ -12,6 +12,8 @@ Bevel {
     property real textRise: 0
     readonly property real defaultTextInset: family.endsWith("Unlock Dialog") ? 5 : family.startsWith("Chicago95 Windows 9") ? 3 : 4
     property real textInset: defaultTextInset
+    // Room inside the clip for a first glyph that starts left of its origin.
+    property real textOverhang: 0
     signal accepted
     style: "sunken"
     width: 170
@@ -19,7 +21,8 @@ Bevel {
     TextInput {
         id: input
         anchors.fill: parent
-        anchors.leftMargin: field.textInset
+        anchors.leftMargin: field.textInset - field.textOverhang
+        leftPadding: field.textOverhang
         anchors.rightMargin: 4 + field.arrowSpace
         readonly property bool largeLock: field.lockEntry && field.family.endsWith("120 DPI")
         anchors.topMargin: largeLock ? -4 : native9x ? -2 : 0

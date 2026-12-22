@@ -613,7 +613,6 @@ def gtk_gallery(version):
 def qt_gallery():
     from PySide6 import QtWidgets as W
     from PySide6.QtCore import QPoint, Qt, QTimer
-    from PySide6.QtGui import QIcon
 
     sys.path.insert(0, str(Path.home() / ".local/lib/chicago95"))
     import chicago95ui
@@ -624,7 +623,14 @@ def qt_gallery():
 
     app = W.QApplication([])
     chicago95ui.apply_style(app)
-    app.setWindowIcon(QIcon(str(default_application_icon(look))))
+    # KWin composites an icon the client sends as if its straight alpha were premultiplied (Qt 6.11, KWin 6.8):
+    # the caption icon comes from the program's desktop entry, as an installed program's does.
+    entry = Path.home() / ".local/share/applications/org.chicago95.gallery.desktop"
+    entry.parent.mkdir(parents=True, exist_ok=True)
+    entry.write_text(
+        f"[Desktop Entry]\nType=Application\nName=Controls\nExec=true\nIcon={default_application_icon(look)}\n"
+    )
+    app.setDesktopFileName("org.chicago95.gallery")
     window = W.QWidget()
     window.setWindowTitle("Controls")
     root = window

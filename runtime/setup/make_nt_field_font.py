@@ -1,5 +1,5 @@
 """Build a Tahoma strike of Windows XP from locally imported Tahoma: the 8-point one it links into a field, at 120
-or 96 DPI, or its 120 DPI menu font, whose 11 pixel height scales to 14."""
+or 96 DPI, the bold one of a 96 DPI caption, or its 120 DPI menu font, whose 11 pixel height scales to 14."""
 
 import argparse
 from pathlib import Path
@@ -9,6 +9,7 @@ from make_nt_task_font import make_tahoma_strike, native_strike
 STRIKES = {
     "field": ("Chicago95 Windows XP Tahoma 120 DPI", 13, 120),
     "field-96": ("Chicago95 Windows XP Tahoma 96 DPI", 11, 96),
+    "caption-96": ("Chicago95 Windows XP Tahoma 96 DPI", 11, 96),
     "menu": ("Chicago95 Windows XP Menu 120 DPI", 14, 120),
 }
 
@@ -16,7 +17,7 @@ STRIKES = {
 def make_field_font(source, destination, strike="field"):
     family, size, dpi = STRIKES[strike]
     if strike != "menu":
-        return make_tahoma_strike(source, destination, family, size, False, dpi=dpi)
+        return make_tahoma_strike(source, destination, family, size, strike == "caption-96", dpi=dpi)
     # GDI keeps the bearings of v and y, and closes the bowl of g one pixel later than FreeType.
     measured = native_strike(source, "tahoma-menu-strikes.json")
     return make_tahoma_strike(source, destination, family, size, False, dialog=True, native_glyphs=measured)

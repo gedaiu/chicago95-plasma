@@ -36,6 +36,8 @@ Rectangle {
     readonly property bool large: modern && screenPixels === 1.25
     readonly property real hair: large ? 1 / screenPixels : 1
     readonly property bool small2000: modern && !large
+    // XP keeps Luna on its sign-in screen under the Classic theme: the 2000 dialog in Luna's frame and controls.
+    readonly property bool lunaDress: small2000 && String(theme.dialogDress) === "luna"
     readonly property string uiFamily: strikes.family || (uiFont.status === FontLoader.Ready ? uiFont.name : "sans-serif")
     readonly property bool win95: !modern && uiFamily === "Chicago95 Windows 95"
     property int sessionIndex: Math.max(0, sessionModel?.lastIndex ?? 0)
@@ -98,7 +100,7 @@ Rectangle {
         family: root.uiFamily
         x: dialog.labelX
         hair: root.hair
-        underlined: root.modern
+        underlined: root.modern && !root.lunaDress
         underlineX: root.small2000 ? 0 : -root.hair
         underlineDrop: root.hair
         shortcutEnabled: root.large && dialog.enabled
@@ -106,15 +108,32 @@ Rectangle {
 
     component RetroField: ClassicField {
         family: root.uiFamily
+        bare: root.lunaDress
+        Loader {
+            anchors.fill: parent
+            z: -1
+            active: root.lunaDress
+            sourceComponent: LunaDressField {}
+        }
         edge: root.hair
         lockEntry: root.large
         textRise: root.large ? root.hair : root.small2000 ? 2 : 0
-        textInset: root.small2000 ? 6 : defaultTextInset
+        textInset: root.lunaDress ? 7 : root.small2000 ? 6 : defaultTextInset
+        textOverhang: root.lunaDress ? 1 : 0
         onAccepted: root.logIn()
     }
 
     component RetroButton: ClassicButton {
+        id: retroButton
         family: root.uiFamily
+        bare: root.lunaDress
+        Loader {
+            anchors.fill: parent
+            active: root.lunaDress
+            sourceComponent: LunaDressButton {
+                button: retroButton
+            }
+        }
         edge: root.hair
         width: root.large ? 88 * root.hair : 75
         height: root.large ? 28 * root.hair : 23
@@ -384,10 +403,12 @@ Rectangle {
         // original, and stays there while Options grows the dialog; classic is centred.
         anchors.horizontalCenter: parent.horizontalCenter
         anchors.alignWhenCentered: !root.large
-        y: root.large ? Math.floor((Math.round(parent.height * root.screenScale) - 295) / 3) / root.screenScale : root.modern ? Math.floor((parent.height - 256 * root.pixelScale) / 3) : Math.round((parent.height - 142 * root.pixelScale) * 0.2633)
+        anchors.horizontalCenterOffset: root.lunaDress ? -0.25 : 0
+        bare: root.lunaDress
+        y: root.lunaDress ? Math.floor((parent.height - 314 * root.pixelScale) / 3) : root.large ? Math.floor((Math.round(parent.height * root.screenScale) - 295) / 3) / root.screenScale : root.modern ? Math.floor((parent.height - 256 * root.pixelScale) / 3) : Math.round((parent.height - 142 * root.pixelScale) * 0.2633)
         transformOrigin: root.modern ? Item.Top : Item.Center
         width: root.modern ? px(417, 486) : 459
-        height: root.modern ? px(230, 261) + rowPitch * root.optionRows : 142 + (root.classicOptions ? 30 : 0) + (failure.text ? 20 : 0)
+        height: root.modern ? px(230, 261) + dressDrop + rowPitch * root.optionRows : 142 + (root.classicOptions ? 30 : 0) + (failure.text ? 20 : 0)
         scale: root.pixelScale
         style: "window"
         edge: root.hair
@@ -400,11 +421,14 @@ Rectangle {
         function px(standard, largePixels) {
             return root.large ? largePixels * root.hair : standard;
         }
-        readonly property real labelX: root.modern ? px(12, 14.5) : 93
+        readonly property real labelX: root.lunaDress ? 13 : root.modern ? px(12, 14.5) : 93
         readonly property real fieldX: root.modern ? px(87, 101) : 165
         readonly property real fieldWidth: root.modern ? px(243, 284) : 135
         readonly property real rowHeight: root.modern ? px(20, 24) : 23
-        readonly property real firstRowY: root.modern ? px(130, 138) : 68
+        // Luna's title is 7 pixels taller than the classic one, and its rows start 4 lower again.
+        readonly property real titleDrop: root.lunaDress ? 7 : 0
+        readonly property real dressDrop: root.lunaDress ? 11 : 0
+        readonly property real firstRowY: root.modern ? px(130, 138) + dressDrop : 68
         readonly property real rowPitch: root.modern ? px(27, 34) : 30
         function rowY(row) {
             return firstRowY + row * rowPitch;
@@ -414,7 +438,17 @@ Rectangle {
         }
         readonly property real bottomButtonsY: height - px(37, 45)
 
+        Loader {
+            anchors.fill: parent
+            z: -1
+            active: root.lunaDress
+            sourceComponent: LunaDressFrame {
+                title: dialogTitle.title
+            }
+        }
         TitleBar {
+            id: dialogTitle
+            visible: !root.lunaDress
             title: String(root.theme.loginTitle || "Log On to %h").replace("%h", root.greeter?.hostName || "this computer")
             x: 3 * root.hair
             y: 3 * root.hair
@@ -486,7 +520,7 @@ Rectangle {
         Image {
             visible: root.modern && !root.large
             x: 3
-            y: 22
+            y: 22 + dialog.titleDrop
             width: 411
             height: 93
             source: visible ? "brand-banner.png" : ""
@@ -657,7 +691,7 @@ Rectangle {
             x: dialog.px(329, 383)
             y: dialog.bottomButtonsY
             label: root.showOptions ? "Options <<" : "Options >>"
-            accessKeyWidth: root.large ? 10 * root.hair : root.small2000 ? 8 : 0
+            accessKeyWidth: root.large ? 10 * root.hair : root.lunaDress ? 0 : root.small2000 ? 8 : 0
             KeyNavigation.tab: sessionCombo.visible ? sessionCombo : userField.input
             onClicked: root.showOptions = !root.showOptions
         }

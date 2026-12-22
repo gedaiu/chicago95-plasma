@@ -22,8 +22,10 @@
       1024,
       768
     ],
-    "covered_by": [],
-    "note": "96 DPI; the stored sign-in reference is 120 DPI and not compared"
+    "covered_by": [
+      "test_session_screen[winxp-classic-sign-in-1024x768]"
+    ],
+    "note": "96 DPI: the Luna log-on dialog XP keeps under the Classic theme"
   },
   {
     "phase": "shutdown",

@@ -20,7 +20,7 @@ Bevel {
     style: held ? "pressed" : "raised"
     activeFocusOnTab: true
     ClassicText {
-        visible: button.modern && !button.enabled && !captionGlyph.visible
+        visible: button.modern && !button.enabled && !captionGlyph.visible && !button.bare
         x: caption.x + button.disabledShadowX
         y: caption.y + button.edge
         text: caption.text
@@ -29,14 +29,14 @@ Bevel {
     }
     ClassicText {
         id: caption
-        visible: !captionGlyph.visible
+        visible: !captionGlyph.visible && !button.bare
         color: button.modern && !button.enabled ? button.shadow : "black"
         anchors.centerIn: parent
         anchors.horizontalCenterOffset: button.captionXOffset + (button.held ? 1 : 0)
         anchors.verticalCenterOffset: button.captionOffset + (button.held ? 1 : 0)
     }
     Rectangle {
-        visible: button.accessKeyWidth > 0
+        visible: button.accessKeyWidth > 0 && !button.bare
         x: caption.x
         y: caption.y + caption.baselineOffset + button.edge
         width: button.accessKeyWidth
@@ -63,7 +63,7 @@ Bevel {
         scale: button.edge
         // One dot per pair of pixels. Scene rectangles stay sharp at fractional output scales.
         Repeater {
-            model: button.activeFocus ? Math.ceil(focusFrame.width / 2) : 0
+            model: button.activeFocus && !button.bare ? Math.ceil(focusFrame.width / 2) : 0
             Item {
                 required property int index
                 x: 2 * index
@@ -85,7 +85,7 @@ Bevel {
             }
         }
         Repeater {
-            model: button.activeFocus ? Math.ceil(focusFrame.height / 2) : 0
+            model: button.activeFocus && !button.bare ? Math.ceil(focusFrame.height / 2) : 0
             Item {
                 required property int index
                 y: 2 * index

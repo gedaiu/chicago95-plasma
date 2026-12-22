@@ -1350,6 +1350,8 @@ class SessionStatusDialog(chicago95ui.ClassicDialog, StatusParts):
 LUNA_FRAME_ART = "luna/aurorae/theme/decoration.svg", "~/.local/share/chicago95/luna-dialog-frame.svg"
 LUNA_WINDOW_TITLE, LUNA_WINDOW_BORDER, LUNA_WINDOW_END = 30, 4, 28
 LUNA_DIALOG_TITLE, LUNA_DIALOG_BORDER = 29, 3
+# The picture the sign-in dialog stretches down its body: as wide as the dialog, whose title does not stretch.
+LUNA_DIALOG_FRAME_PICTURE = QSize(417, 64)
 
 
 def luna_window_band(art, parts, width, height):
@@ -2155,6 +2157,7 @@ def main():
     parser.add_argument("--lock-banner", metavar="PATH", help="save the unlock dialog banner as PNG and exit")
     parser.add_argument("--login-banner", metavar="PATH", help="save the login screen's 2000 banner as PNG and exit")
     parser.add_argument("--status-banner", metavar="PATH", help="save the 2000 session status banner as PNG and exit")
+    parser.add_argument("--luna-dialog-frame", metavar="PATH", help="save Luna's dialog frame as PNG and exit")
     args = parser.parse_args()
 
     app = chicago95ui.make_app("chicago95-shutdown")
@@ -2175,6 +2178,8 @@ def main():
         return 0 if render_login_banner(chicago95ui.look_settings(), args.login_banner) else 1
     if args.status_banner:
         return 0 if render_login_banner(chicago95ui.look_settings(), args.status_banner, status=True) else 1
+    if args.luna_dialog_frame:
+        return 0 if luna_dialog_frame(LUNA_DIALOG_FRAME_PICTURE).save(args.luna_dialog_frame) else 1
     if args.screenshot_safe:
         grab_widget(shutting_down_screen(QRect(0, 0, 1280, 720), hold_until_input=False), args.screenshot_safe)
         return 0

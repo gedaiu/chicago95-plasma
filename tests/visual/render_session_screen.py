@@ -288,6 +288,12 @@ def render(manifest, component, state, destination):
                 if scale == 1 and (tahoma / name).is_file()
             }
             shutil.copy(REPO / "luna/qml/HighColorGradient.qml", theme)
+            dress = "luna" if (look, scale) == ("2001", 1) else ""
+            if dress:
+                shutdown = load_script("chicago95-shutdown")
+                shutdown.luna_dialog_frame(shutdown.LUNA_DIALOG_FRAME_PICTURE).save(
+                    str(theme / "luna-dialog-frame.png")
+                )
             with themed(app, look):
                 actual = render_login(
                     app,
@@ -303,6 +309,7 @@ def render(manifest, component, state, destination):
                     desktopColor="#000000" if look == "2001" else "",
                     dialogFonts=str(dialog_fonts).lower(),
                     titleGradient="HighColorGradient.qml",
+                    dialogDress=dress,
                     caret_visible=capture.get("caret_visible"),
                     **native,
                 )

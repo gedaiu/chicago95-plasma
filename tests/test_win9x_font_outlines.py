@@ -113,6 +113,30 @@ def test_xp_96_dpi_field_strike_has_the_five_pixel_bullet_on_a_seven_pixel_advan
         )
 
 
+def test_xp_96_dpi_caption_strike_is_the_bold_face_of_the_field_strike_family(tmp_path):
+    import os
+    import subprocess
+    import sys
+    from pathlib import Path
+
+    import pytest
+    from fontTools.ttLib import TTFont
+
+    data = Path(os.environ.get("XDG_DATA_HOME") or Path.home() / ".local/share")
+    tahoma = data / "fonts/Chicago95/WindowsXP/tahomabd.ttf"
+    if not tahoma.is_file():
+        pytest.skip("Import the VM fonts with setup/import-windows-nt-fonts.py")
+    strike = tmp_path / "Tahoma-96-Bold.ttf"
+    subprocess.run([sys.executable, REPO / "setup/make_nt_field_font.py", tahoma, strike, "caption-96"], check=True)
+    with TTFont(strike) as font:
+        assert (
+            font["name"].getDebugName(1),
+            font["name"].getDebugName(2),
+            font["OS/2"].usWeightClass,
+            font["hmtx"][font.getBestCmap()[ord("o")]][0],
+        ) == ("Chicago95 Windows XP Tahoma 96 DPI", "Bold", 700, 7 * 64)
+
+
 def test_xp_menu_strike_draws_tahoma_fourteen_pixels_high_with_a_ten_pixel_capital(tmp_path):
     import os
     import subprocess
