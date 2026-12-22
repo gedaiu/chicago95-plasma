@@ -27,17 +27,21 @@ Rectangle {
         colorGroup: SystemPalette.Active
     }
     color: "transparent"
-    gradient: truncatedGradient ? null : rounded
-    Gradient {
-        id: rounded
-        orientation: Gradient.Horizontal
-        GradientStop {
-            position: 0
-            color: titleBar.colors[0]
-        }
-        GradientStop {
-            position: titleBar.modern ? 1 : 0.95
-            color: titleBar.colors[titleBar.colors.length - 1]
+    // A fill of its own: the lock screen's greeter keeps a gradient that the title bar itself drops as black.
+    Rectangle {
+        visible: !titleBar.truncatedGradient
+        anchors.fill: parent
+        z: -1
+        gradient: Gradient {
+            orientation: Gradient.Horizontal
+            GradientStop {
+                position: 0
+                color: titleBar.colors[0]
+            }
+            GradientStop {
+                position: titleBar.modern ? 1 : 0.95
+                color: titleBar.colors[titleBar.colors.length - 1]
+            }
         }
     }
     Loader {
@@ -51,23 +55,25 @@ Rectangle {
             item.pixelRatio = Qt.binding(() => titleBar.highColorScale);
         }
     }
-    Canvas {
+    // One rectangle a column: the lock screen's greeter paints no Canvas.
+    Item {
         id: truncated
         visible: titleBar.truncatedGradient
         anchors.fill: parent
+        anchors.rightMargin: titleBar.buttonReserve
         z: -1
-        readonly property var stops: [titleBar.startColor, titleBar.endColor, width, height]
-        onStopsChanged: requestPaint()
-        onPaint: {
-            const ctx = getContext("2d");
-            const channels = ["r", "g", "b"].map(name => {
-                const first = Math.round(titleBar.startColor[name] * 255);
-                const step = Math.floor((Math.round(titleBar.endColor[name] * 255) - first) * 16777216 / width) / 16777216;
-                return column => Math.floor(first + column * step);
-            });
-            for (let column = 0; column < width; ++column) {
-                ctx.fillStyle = Qt.rgba(...channels.map(level => level(column) / 255), 1);
-                ctx.fillRect(column, 0, 1, height);
+        function level(name, column) {
+            const first = Math.round(titleBar.startColor[name] * 255);
+            const step = Math.floor((Math.round(titleBar.endColor[name] * 255) - first) * 16777216 / width) / 16777216;
+            return Math.floor(first + column * step) / 255;
+        }
+        Repeater {
+            model: truncated.visible ? Math.round(truncated.width) : 0
+            Rectangle {
+                x: index
+                width: 1
+                height: truncated.height
+                color: Qt.rgba(truncated.level("r", index), truncated.level("g", index), truncated.level("b", index), 1)
             }
         }
     }

@@ -70,8 +70,26 @@
         "exclude": [
           998,
           398,
-          1016,
+          1017,
           424
+        ],
+        "account_name": [
+          378,
+          286,
+          715,
+          313
+        ],
+        "account_field": [
+          445,
+          335,
+          630,
+          351
+        ],
+        "brand_banner": [
+          306,
+          175,
+          717,
+          252
         ]
       },
       "password-typed": {
@@ -79,17 +97,18 @@
         "exclude": [
           998,
           398,
-          1016,
+          1017,
           424
         ],
-        "entry": "typed"
+        "entry": "typed",
+        "caret_visible": false
       },
       "rejected": {
         "frame": "lock-screen/rejected.png",
         "exclude": [
           998,
           398,
-          1016,
+          1017,
           424
         ],
         "failed": true

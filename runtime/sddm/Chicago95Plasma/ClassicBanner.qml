@@ -22,7 +22,8 @@ Rectangle {
         width: Math.min(banner.width, banner.art.width * banner.artScale)
         height: banner.height - banner.stripRows * banner.artScale
         source: banner.source
-        sourceClipRect: banner.clip(0, 0, banner.art.width, banner.art.height - banner.stripRows)
+        // A narrower client shows the artwork's leading pixels.
+        sourceClipRect: banner.clip(0, 0, width / banner.artScale, banner.art.height - banner.stripRows)
         smooth: false
     }
     Image {
@@ -47,7 +48,9 @@ Rectangle {
         width: parent.width
         height: banner.height - y
         source: banner.source
-        sourceClipRect: banner.clip(0, banner.art.height - banner.stripRows, banner.art.width, banner.stripRows)
+        // A narrower client shows the middle of the strip; a wider one stretches it.
+        readonly property real shown: Math.min(banner.art.width, width / banner.artScale)
+        sourceClipRect: banner.clip((banner.art.width - shown) / 2, banner.art.height - banner.stripRows, shown, banner.stripRows)
         smooth: false
     }
 }

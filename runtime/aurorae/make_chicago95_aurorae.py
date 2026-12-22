@@ -45,9 +45,7 @@ parser.add_argument(
 parser.add_argument(
     "--gradient-margins",
     default="0,0",
-    help=(
-        "LEFT,RIGHT: pixels at each end of the title that keep the end colours (2000: the icon and the buttons)"
-    ),
+    help=("LEFT,RIGHT: pixels at each end of the title that keep the end colours (2000: the icon and the buttons)"),
 )
 args = parser.parse_args()
 
@@ -81,8 +79,9 @@ def channels(color):
 
 
 def truncation_shift(colors, span):
-    """Pixels one half colour level takes: GDI truncates each level where Qt rounds it, so it changes that much later."""
-    levels = sum(abs(end - start) for start, end in zip(channels(colors[0]), channels(colors[-1]))) / 3
+    """Pixels half a colour level takes: GDI truncates each level where Qt rounds it, so it changes that much later."""
+    ends = zip(channels(colors[0]), channels(colors[-1]), strict=True)
+    levels = sum(abs(end - start) for start, end in ends) / 3
     return span / (2 * levels) if levels else 0
 
 

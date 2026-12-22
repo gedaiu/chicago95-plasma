@@ -357,7 +357,7 @@ def test_gtk3_entry_alignment_preserves_total_horizontal_inset(tmp_path, look, l
     assert ":not(spinbutton) > entry:not(.flat)" not in classic_gtk3_controls_css(tmp_path, dpi=96, look=look)
 
 
-@pytest.mark.parametrize("look,codepoint", [("1995", 42), ("1998", 42), ("2000", 42), ("2001", 8226)])
+@pytest.mark.parametrize("look,codepoint", [("1995", 42), ("1998", 42), ("2000", 42), ("2001", 9679)])
 def test_gtk3_password_mask_uses_the_shared_character(tmp_path, look, codepoint):
     from gtk_inputs import classic_gtk3_controls_css
 
@@ -365,13 +365,13 @@ def test_gtk3_password_mask_uses_the_shared_character(tmp_path, look, codepoint)
     assert f"-GtkEntry-invisible-char: {codepoint};" in css
 
 
-@pytest.mark.parametrize("look,size", [("1998", 12), ("2000", 12), ("2001", 14)])
-def test_disabled_radio_preserves_white_outer_relief(look, size):
+@pytest.mark.parametrize("look,dpi,size", [("1998", 96, 12), ("2000", 96, 12), ("2001", 96, 12), ("2001", 120, 14)])
+def test_disabled_radio_preserves_white_outer_relief(look, dpi, size):
     from gtk_inputs import classic_radio_svg
     from PySide6.QtCore import QByteArray
     from PySide6.QtSvg import QSvgRenderer
 
-    extent, svg = classic_radio_svg(look, disabled=True)
+    extent, svg = classic_radio_svg(look, disabled=True, dpi=dpi)
     assert extent == size
     image = QImage(extent, extent, QImage.Format_ARGB32)
     image.fill(QColor("transparent"))

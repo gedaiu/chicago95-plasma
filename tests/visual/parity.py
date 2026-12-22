@@ -4183,9 +4183,11 @@ LOCK_SCREEN_CASES = [pytest.param(case, id="-".join(case)) for case in installed
 def test_installed_lock_screen_matches_windows_pixels(installed_lock_screen_capture):
     # TODO: win7-800x600 keeps ClearType text and traced button art residue; its capture jitters by a level.
     theme, state, capture, scale, native, actual, output, _ = installed_lock_screen_capture
-    # The greeter names whoever runs the suite, so the Qt render of this capture checks the name instead.
-    mask = compared_pixels(native.size, capture, ("exclude", "account_name"))
-    if THEMES[theme][1]["look"] in ("2000", "2001", "luna"):
+    # The greeter names whoever runs the suite and shows the product's own banner, so the Qt render of this
+    # capture checks the names and the guest's banner instead.
+    mask = compared_pixels(native.size, capture, ("exclude", "account_name", "account_field", "brand_banner"))
+    # The 120 DPI NT guests ran a 16-bit display; their 96 DPI captures are true colour.
+    if THEMES[theme][1]["look"] in ("2000", "2001", "luna") and scale != 1:
         actual = rgb565(actual)
     exact(native, actual, output / state, mask, scale=scale)
 
@@ -4196,10 +4198,10 @@ def test_installed_lock_screen_positions_the_credentials_like_windows(installed_
     assert actual.size == native.size
     if theme in ("win2k", "winxp-classic"):
         # A flat fallback gradient can have correct geometry even when the greeter
-        # blocks the caption brush. Native RGB565 varies vertically within each column.
+        # blocks the caption brush. The true-colour caption brightens from its left end to its right.
         for image in (actual, native):
-            green = np.asarray(image)[228:236, 625:760, 1]
-            assert np.count_nonzero(np.ptp(green, axis=0) >= 2) > green.shape[1] // 3
+            green = np.asarray(image)[157, 310:710, 1].astype(int)
+            assert green[-1] - green[0] > 100 and np.all(np.diff(green) >= 0)
         assert "Binding loop detected" not in log.read_text()
     if theme == "winxp":
         # XP initially shows the logged-on tile. Its vertical divider is the only bright line
@@ -4221,8 +4223,8 @@ def test_installed_lock_screen_positions_the_credentials_like_windows(installed_
     search = {
         "win95": (180, 235, 350, 273),
         "win98": (140, 234, 353, 281),
-        "win2k": (545, 454, 796, 490),
-        "winxp-classic": (545, 454, 796, 490),
+        "win2k": (425, 345, 650, 395),
+        "winxp-classic": (425, 345, 650, 395),
         "win7": (275, 387, 519, 421),
     }[theme]
 

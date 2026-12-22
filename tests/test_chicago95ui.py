@@ -228,8 +228,21 @@ def test_a_classic_text_area_keeps_one_pixel_of_document_margin_instead_of_qt_fo
     assert area.document().documentMargin() == 1
 
 
-@pytest.mark.parametrize(("look", "dpi"), [("2001", "96"), ("2000", "120"), ("1998", "120")])
-def test_a_field_outside_xp_at_120_dpi_keeps_its_own_family(qt_app, look, dpi):
+def test_a_field_of_xp_at_96_dpi_links_the_96_dpi_tahoma_strike_after_its_own_family(qt_app):
+    import chicago95ui
+    from PySide6.QtGui import QFont
+    from PySide6.QtWidgets import QLineEdit
+
+    style = chicago95ui.ClassicStyle("windows")
+    style.look, style.caption_dpi = "2001", "96"
+    field = QLineEdit()
+    field.setFont(QFont("Chicago95 Windows 98 120 DPI"))
+    style.polish(field)
+    assert field.font().families() == ["Chicago95 Windows 98 120 DPI", "Chicago95 Windows XP Tahoma 96 DPI"]
+
+
+@pytest.mark.parametrize(("look", "dpi"), [("2000", "96"), ("2000", "120"), ("1998", "120")])
+def test_a_field_outside_xp_keeps_its_own_family(qt_app, look, dpi):
     import chicago95ui
     from PySide6.QtGui import QFont
     from PySide6.QtWidgets import QLineEdit
@@ -277,7 +290,7 @@ def test_the_frameless_line_edit_of_a_spin_box_keeps_its_painter_where_it_was(qt
     assert (shift.dx(), shift.dy()) == (0, 0)
 
 
-def test_a_classic_list_at_120_dpi_starts_its_text_one_pixel_before_the_96_dpi_text(qt_app):
+def test_a_classic_list_at_120_dpi_starts_its_text_on_the_96_dpi_column(qt_app):
     import chicago95ui
     from PySide6.QtCore import QRect
     from PySide6.QtWidgets import QListWidget, QStyle, QStyleOptionViewItem
@@ -290,7 +303,7 @@ def test_a_classic_list_at_120_dpi_starts_its_text_one_pixel_before_the_96_dpi_t
     for dpi in ("96", "120"):
         style.caption_dpi = dpi
         lefts[dpi] = style.subElementRect(QStyle.SE_ItemViewItemText, option, QListWidget()).left()
-    assert lefts["120"] - lefts["96"] == -1
+    assert lefts["120"] == lefts["96"]
 
 
 def test_a_classic_list_row_at_120_dpi_is_filled_from_the_device_row_half_a_row_above_its_logical_top(qt_app):

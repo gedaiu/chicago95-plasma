@@ -638,8 +638,10 @@ class RunBehaviour:
             # The original edit control starts its insertion caret next to the inner bevel.
             self.field.lineEdit().setTextMargins(-1, 1, 0, -1)
         elif self.layout_scale == 1 and self.style in ("2000", "2001"):
-            # The NT edit control starts its insertion caret five pixels inside the field's bevel, one row up.
-            self.field.lineEdit().setTextMargins(2, 1, 0, -1)
+            # The NT edit control starts its insertion caret five pixels inside the field's bevel, one row up:
+            # at 96 DPI the classic widget style already sets a field's contents a pixel left and two rows up.
+            native_contents = getattr(self.body.style(), "follows_96_dpi_originals", False)
+            self.field.lineEdit().setTextMargins(*((2, 1, 0, -1) if native_contents else (1, -1, 0, 1)))
         elif self.layout_scale == 1 and self.style == "luna":
             # Luna's edit control starts its insertion caret five pixels inside the field's border, one row up.
             self.field.lineEdit().setTextMargins(2, -1, 0, 1)
