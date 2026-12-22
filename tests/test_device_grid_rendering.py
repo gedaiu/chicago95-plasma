@@ -410,6 +410,19 @@ def test_classic_trackbar_120dpi_uses_shared_thumb_geometry(tmp_path):
     assert "slider-vertical%402.svg" in gtk3
 
 
+@pytest.mark.parametrize(
+    ("version", "across", "down"),
+    [("3.0", "2px 12px 2px 13px", "13px 2px 12px 2px"), ("4.0", "2px 7px 2px 8px", "8px 2px 7px 2px")],
+)
+def test_classic_trackbar_at_96_dpi_keeps_its_thumb_two_pixels_from_the_leading_edge(tmp_path, version, across, down):
+    from gtk_sliders import slider_css
+
+    css = slider_css(version, "1998", assets=tmp_path, dpi=96)
+
+    assert f"scale.horizontal:not(.marks-before):not(.marks-after) {{\n  padding: {across};" in css
+    assert f"scale.vertical:not(.marks-before):not(.marks-after) {{\n  padding: {down};" in css
+
+
 @pytest.mark.parametrize("horizontal", [True, False])
 @pytest.mark.parametrize("inverted", [True, False])
 @pytest.mark.parametrize("add_page", [True, False])

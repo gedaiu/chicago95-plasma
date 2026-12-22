@@ -1,13 +1,17 @@
 """Classic tree expander artwork and GTK 4 tree-view geometry."""
 
 
-def classic_gtk3_tree(tree, text_column):
-    """Use a native GTK 3 tree with Classic branch guides and caption selection."""
+def classic_gtk3_tree(tree, text_column, *, xp_origin=False):
+    """Use a native GTK 3 tree with Classic branch guides and caption selection. XP Classic at 96 DPI starts the
+    tree three pixels further in, and a root's connector is the single pixel before its expander box."""
     import cairo
     from gi.repository import Gtk
 
     class Caption(Gtk.CellRendererText):
         def do_render(self, cr, widget, row, cell, flags):
+            if xp_origin:
+                cell.x += 0 if widget.get_direction() == Gtk.TextDirection.RTL else 3
+                cell.width -= 3
             context = widget.get_style_context()
             rtl = widget.get_direction() == Gtk.TextDirection.RTL
             model = widget.get_model()
@@ -48,8 +52,11 @@ def classic_gtk3_tree(tree, text_column):
                 if model.iter_next(ancestor) is not None:
                     pitch = 16 + widget.get_level_indentation()
                     dots(x - direction * (len(indices) - depth) * pitch, row.y, row.y + row.height)
-            for column in range(x, leading, 2 * direction):
-                cr.rectangle(column, y, 1, 1)
+            if xp_origin and len(indices) == 1:
+                cr.rectangle(x - 5 * direction, y, 1, 1)
+            else:
+                for column in range(x, leading, 2 * direction):
+                    cr.rectangle(column, y, 1, 1)
             cr.fill()
 
             if model.iter_has_child(node):

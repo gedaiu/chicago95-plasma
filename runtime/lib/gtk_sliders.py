@@ -301,6 +301,10 @@ def classic_plain_track_css(orientation, version, assets, colours, dpi):
     leading = inset + (5 if version == "3.0" else 0)
     trailing = leading - 1
     padding = f"0 {px(trailing)} 0 {px(leading)}" if horizontal else f"{px(leading)} 0 {px(trailing)} 0"
+    if not high_dpi:
+        # Windows keeps the thumb two pixels from the leading edge of the trackbar however thick it is; GTK centres
+        # it. The padding gives the natural size that margin on both sides.
+        padding = f"2px {px(trailing)} 2px {px(leading)}" if horizontal else f"{px(leading)} 2px {px(trailing)} 2px"
     if device_track and not horizontal:
         # GTK 4 includes fractional vertical padding in the painted bounds,
         # even when the caller supplied a whole logical allocation.

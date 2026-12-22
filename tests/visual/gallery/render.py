@@ -44,6 +44,13 @@ STOCK_FONT_FAMILIES = {1: "Chicago95 Windows 98", 1.25: "Chicago95 Windows 98 12
 LINKED_TAHOMA_FAMILIES = {1: "Chicago95 Windows 2000 Tahoma", 1.25: "Chicago95 Windows XP Tahoma 120 DPI"}
 
 
+def linked_tahoma_family(look, scale):
+    """The Tahoma strike XP links into a field: XP Classic at 96 DPI has its own, with the five-pixel bullet."""
+    if (look, scale) == ("2001", 1):
+        return "Chicago95 Windows XP Tahoma 96 DPI"
+    return LINKED_TAHOMA_FAMILIES[scale]
+
+
 def stock_control_font(look, scale):
     """The Win32 fixture explicitly sends DEFAULT_GUI_FONT to its children.
 
@@ -122,10 +129,12 @@ def gtk_gallery(version):
     if font:
         family, points = font
         # XP links Tahoma into a field for glyphs its font lacks: the password bullet is one.
-        linked = f', "{LINKED_TAHOMA_FAMILIES[scale]}"' if look in ("2001", "luna") else ""
+        linked = f', "{linked_tahoma_family(look, scale)}"' if look in ("2001", "luna") else ""
+        # GTK 3 sets the text on the entry node itself.
+        field = "entry > text" if modern else "entry"
         css = (
             f'.gallery-stock-font, .gallery-stock-font * {{ font-family: "{family}"; font-size: {points}pt; }}'
-            f' .gallery-stock-font entry > text {{ font-family: "{family}"{linked}; }}'
+            f' .gallery-stock-font {field} {{ font-family: "{family}"{linked}; }}'
         )
         provider = Gtk.CssProvider()
         provider.load_from_data(css.encode())
@@ -207,6 +216,7 @@ def gtk_gallery(version):
                 classic=classic,
                 icon_size=round(16 / scale) if not classic else 16,
                 device_scale=scale if device_grid else 1,
+                xp_origin=(look, scale) == ("2001", 1),
             )
         elif kind == "button":
             widget = Gtk.ToggleButton(label="Button") if state == "toggled" else Gtk.Button(label="Button")
@@ -291,6 +301,15 @@ def gtk_gallery(version):
         widget.set_sensitive(state != "disabled")
         # A closed Win32 combo box derives its field height from the font and
         # theme. Let the toolkit allocate its natural height for the comparison.
+        if classic and scale == 1 and kind == "slider":
+            # A Win32 trackbar keeps its thumb at its leading edge however thick the control is; a GTK scale centres
+            # it. The scale keeps its natural thickness at the origin of a cell of the control's size.
+            scale_widget, widget = widget, Gtk.Box()
+            scale_widget.set_sensitive(state != "disabled")
+            scale_widget.set_size_request(*((-1, height) if state == "vertical" else (width, -1)))
+            scale_widget.set_halign(Gtk.Align.START)
+            scale_widget.set_valign(Gtk.Align.START)
+            widget.append(scale_widget) if modern else widget.add(scale_widget)
         widget.set_size_request(width, -1 if kind == "combo" else height)
         canvas.put(widget, x, y)
         widgets[key] = widget

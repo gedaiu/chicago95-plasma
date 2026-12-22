@@ -31,8 +31,22 @@ def test_the_96_dpi_icon_is_16_pixels_at_the_same_origin():
     assert (recovered.size, recovered.getcolors()) == ((16, 16), [(256, RED)])
 
 
-def test_a_pixel_windows_xored_onto_both_titles_keeps_its_active_colour():
+def test_a_pixel_windows_xored_onto_both_titles_is_the_faint_pixel_closest_to_both_captures():
     active, inactive = Image.new("RGB", (40, 40), ACTIVE), Image.new("RGB", (40, 40), INACTIVE)
     active.putpixel((6, 5), (9, 0, 128))
     inactive.putpixel((6, 5), (137, 128, 128))
-    assert native_window_icon(active, inactive, 1.25).getpixel((0, 0)) == (9, 0, 128, 255)
+    assert native_window_icon(active, inactive, 1.25).getpixel((0, 0)) == (255, 51, 128, 10)
+
+
+def test_a_half_transparent_pixel_over_gradient_titles_is_recovered_from_the_title_colour_of_its_own_column():
+    active, inactive = Image.new("RGBA", (40, 40), ACTIVE), Image.new("RGBA", (40, 40), INACTIVE)
+    for x in range(40):
+        for y in range(40):
+            active.putpixel((x, y), (0, 0, 128 + 3 * x, 255))
+            inactive.putpixel((x, y), (128 + 3 * x, 128 + 3 * x, 128 + 3 * x, 255))
+    icon = Image.new("RGBA", (16, 16), (0, 0, 0, 0))
+    icon.putpixel((15, 15), HALF_BLACK)
+    active.alpha_composite(icon, (6, 5))
+    inactive.alpha_composite(icon, (6, 5))
+    recovered = native_window_icon(active.convert("RGB"), inactive.convert("RGB"), 1)
+    assert recovered.getpixel((15, 15)) == HALF_BLACK

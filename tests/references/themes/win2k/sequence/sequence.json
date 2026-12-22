@@ -8,8 +8,11 @@
       720,
       400
     ],
-    "covered_by": [],
-    "note": "720x400 text mode: Starting Windows with its bar"
+    "covered_by": [
+      "test_boot_win2k_text_loader"
+    ],
+    "note": "720x400 text mode: Starting Windows with its bar",
+    "progress": 0.65
   },
   {
     "phase": "boot",

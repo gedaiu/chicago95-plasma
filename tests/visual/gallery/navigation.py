@@ -25,7 +25,7 @@ def gtk_menu(Gtk, modern):
     return bar
 
 
-def gtk_views(Gtk, kind, modern, *, classic=False, icon_size=16, device_scale=1):
+def gtk_views(Gtk, kind, modern, *, classic=False, icon_size=16, device_scale=1, xp_origin=False):
     if kind == "toolbar":
         toolbar = Gtk.Box() if modern else Gtk.Toolbar()
         if modern:
@@ -107,7 +107,7 @@ def gtk_views(Gtk, kind, modern, *, classic=False, icon_size=16, device_scale=1)
             if classic:
                 from gtk_tree import classic_gtk3_tree
 
-                classic_gtk3_tree(tree, 0)
+                classic_gtk3_tree(tree, 0, xp_origin=xp_origin)
             else:
                 tree.append_column(Gtk.TreeViewColumn("", Gtk.CellRendererText(), text=0))
             tree.expand_all()
@@ -119,8 +119,9 @@ def gtk_views(Gtk, kind, modern, *, classic=False, icon_size=16, device_scale=1)
         for index, label in enumerate(("Name", "Type")):
             renderer = Gtk.CellRendererText()
             if classic:
-                # The report view uses tight text rows and leading insets for each column.
-                renderer.set_padding(1 if index == 0 else 3, 0)
+                # The report view uses tight text rows and leading insets for each column; XP Classic at 96 DPI
+                # starts the first two pixels further in.
+                renderer.set_padding((3 if xp_origin else 1) if index == 0 else 3, 0)
                 renderer.set_alignment(0.0, 0.0)
             column = Gtk.TreeViewColumn(label, renderer, text=index)
             column.set_sizing(Gtk.TreeViewColumnSizing.FIXED)

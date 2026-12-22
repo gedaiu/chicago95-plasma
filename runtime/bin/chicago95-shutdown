@@ -12,7 +12,7 @@ import functools
 import re
 import shutil
 import subprocess
-from math import floor
+from math import ceil, floor
 from pathlib import Path
 
 import chicago95ui  # noqa: E401,E702
@@ -530,8 +530,15 @@ class FlatHeldButton(QPushButton):
 class ClassicShutdownChoices(QStyledItemDelegate):
     ROW_HEIGHT = 13
 
-    # Device pixels from a row's top-left corner to the origin of its label's first glyph, by display scale.
-    LABEL_ORIGINS = {1: QPointF(2, 11), 1.25: QPointF(3, 13)}
+    # Device pixels from a row's top-left corner to the origin of its label's first glyph, as the guests set
+    # it at 96 and 120 DPI. Any other scale enlarges the 96 DPI origin, rounded down: a baseline rounded up
+    # leaves a descender no room in the whole device-pixel row.
+    LABEL_ORIGIN_96, LABEL_ORIGIN_120 = QPointF(2, 11), QPointF(3, 13)
+
+    def label_origin(self, scale):
+        if scale == 1.25:
+            return self.LABEL_ORIGIN_120
+        return QPointF(floor(self.LABEL_ORIGIN_96.x() * scale), floor(self.LABEL_ORIGIN_96.y() * scale))
 
     def paint_label(self, painter, face, option, index, colour):
         inverse, _ = painter.deviceTransform().inverted()
@@ -539,7 +546,7 @@ class ClassicShutdownChoices(QStyledItemDelegate):
         painter.setFont(option.font)
         painter.setPen(colour)
         # The strike's glyph cells are whole device pixels only from a whole device pixel origin.
-        origin = self.LABEL_ORIGINS[painter.deviceTransform().m11()]
+        origin = self.label_origin(painter.deviceTransform().m11())
         painter.drawText(inverse.map(face.topLeft() + origin), index.data(Qt.DisplayRole))
         painter.restore()
 
@@ -646,9 +653,6 @@ class DevicePixelPopupFrame(QObject):
         painter = QPainter(popup)
         inverse, _ = painter.deviceTransform().inverted()
         box = chicago95ui.begin_device_pixel_paint(painter, popup.rect())
-        # Whole device-pixel rows: Qt's logical height ends half a pixel later for an odd number of them.
-        row_height = floor(ClassicShutdownChoices.ROW_HEIGHT * popup.devicePixelRatioF())
-        box.setHeight(self.combo.count() * row_height + 2)
         painter.fillRect(box, popup.palette().windowText())
         painter.fillRect(box.adjusted(1, 1, -1, -1), popup.palette().base())
         painter.restore()
@@ -889,9 +893,9 @@ class OriginalBanner(FramePixelPart):
     STRIP_STEP, STRIP_TICK_MS = 5, 31
     XP_SIDE = QColor("#5a7edc")
 
-    def __init__(self, dialog, art, centred):
+    def __init__(self, dialog, art, centred, top=None):
         frame = chicago95ui.DIALOG_FRAME
-        top = frame + floor(chicago95ui.DIALOG_TITLE * dialog.frame_scale() + 0.5) + 1
+        top = top or frame + floor(chicago95ui.DIALOG_TITLE * dialog.frame_scale() + 0.5) + 1
         height = self.PICTURE.height() + self.STRIP
         super().__init__(dialog, QRectF(frame, top, dialog.frame_size()[0] - 2 * frame, height))
         self.art = art
@@ -1058,7 +1062,7 @@ class ShutDownDialog(chicago95ui.ClassicDialog):
 
     def place_compact_radios(self, buttons, native_font):
         # The guest dialog templates use different logical metrics at 96 and 120 DPI.
-        large_fonts = chicago95ui.window_scale(self) >= 1.125
+        large_fonts = self.frame_scale() == 1.25
         win98_large = self.style == "1998" and large_fonts
         if self.style == "1995" and large_fonts:
             size, icon_top, question_pos = (362, 173), 18, (60, 20)
@@ -1149,7 +1153,7 @@ class ShutDownDialog(chicago95ui.ClassicDialog):
         body = self.body
         xp = self.style == "2001"
         # Both guests use different effective dialog units at 96 and 120 DPI.
-        large_fonts = self.devicePixelRatioF() >= 1.125
+        large_fonts = self.frame_scale() == 1.25
         if large_fonts:
             self.resize_body(*((383, 204) if xp else (381, 226)))
         if large_fonts:
@@ -1224,10 +1228,13 @@ class ShutDownDialog(chicago95ui.ClassicDialog):
             self.combo.setItemData(
                 self.combo.count() - 1, chicago95ui.fill_placeholders(DESCRIPTIONS[choice], self.look), Qt.ToolTipRole
             )
-            if large_fonts:
-                # Keep fractional row rounding at the bottom of the popup.
-                row_height = ClassicShutdownChoices.ROW_HEIGHT - int(self.combo.count() == len(self.choices))
-                self.combo.setItemData(self.combo.count() - 1, QSize(0, row_height), Qt.SizeHintRole)
+        # The list's rows and one-pixel box are whole device pixels: its last logical row ends where they do.
+        row_height, scale = ClassicShutdownChoices.ROW_HEIGHT, chicago95ui.window_scale(self)
+        list_height = ceil((len(self.choices) * floor(row_height * scale) + 2) / scale) - 2
+        for row in range(len(self.choices)):
+            self.combo.setItemData(row, QSize(0, row_height), Qt.SizeHintRole)
+        last_row = len(self.choices) - 1
+        self.combo.setItemData(last_row, QSize(0, list_height - last_row * row_height), Qt.SizeHintRole)
         self.combo.setCurrentIndex([choice for choice, _ in self.choices].index(SHUT_DOWN))
         if large_fonts:
             self.description = StrikeLabel(body, QPointF(80, 184), 300)
@@ -1298,7 +1305,33 @@ def run_command(argv, dry_run):
         subprocess.Popen(argv)
 
 
-class SessionStatusDialog(chicago95ui.ClassicDialog):
+class StatusParts:
+    """What a "Please wait..." dialog holds in its body: the banner and one line of status."""
+
+    def add_banner(self, look, drawn, top=None):
+        """The edition's bitmap, whose strip travels, or the drawn banner of custom branding, which keeps still."""
+        artwork = original_banner(look, "lock")
+        self.strip_timer = QTimer(self)
+        if artwork.isNull():
+            BrandBanner(look, self.body).setGeometry(drawn)
+            return
+        self.banner = OriginalBanner(self, artwork, centred=False, top=top)
+        self.strip_timer.timeout.connect(self.banner.advance_strip)
+        self.strip_timer.start(OriginalBanner.STRIP_TICK_MS)
+
+    def add_status(self, status, left, top):
+        self.label = QLabel(status, self.body)
+        # The guests set this one line in MS Sans Serif, not in the Tahoma of their other dialogs.
+        self.label.setFont(chicago95ui.classic_ui_font("1998"))
+        # At 96 DPI the classic widget style draws a centred label one row above Qt's centre.
+        rise = int(getattr(self.body.style(), "follows_96_dpi_originals", False))
+        self.label.setGeometry(left, top + rise, self.body.width() - 2 * left, 17)
+
+    def set_status(self, text):
+        self.label.setText(text)
+
+
+class SessionStatusDialog(chicago95ui.ClassicDialog, StatusParts):
     """2000's "Please wait..." dialog: one line of status under the banner, whose strip travels, and nothing
     to press. The size and the positions are the 96 DPI guest's (tests/visual/parity.py)."""
 
@@ -1307,26 +1340,99 @@ class SessionStatusDialog(chicago95ui.ClassicDialog):
     def __init__(self, parent, look, status):
         super().__init__("Please wait...", look["style"], self.BODY, 4, close_button=False)
         self.setParent(parent)
-        artwork = original_banner(look, "lock")
-        self.strip_timer = QTimer(self)
-        if artwork.isNull():
-            BrandBanner(look, self.body).setGeometry(0, 1, self.body.width(), 77)
-        else:
-            self.banner = OriginalBanner(self, artwork, centred=False)
-            self.strip_timer.timeout.connect(self.banner.advance_strip)
-            self.strip_timer.start(OriginalBanner.STRIP_TICK_MS)
-        self.label = QLabel(status, self.body)
-        # The guest sets this one line in MS Sans Serif, not in the Tahoma of its other dialogs.
-        self.label.setFont(chicago95ui.classic_ui_font("1998"))
-        # At 96 DPI the classic widget style draws a centred label one row above Qt's centre.
-        rise = int(getattr(self.body.style(), "follows_96_dpi_originals", False))
-        self.label.setGeometry(10, 89 + rise, self.body.width() - 20, 17)
+        self.add_banner(look, QRect(0, 1, self.body.width(), 77))
+        self.add_status(status, 10, 89)
 
     def title_state(self):
         return "active"
 
-    def set_status(self, text):
-        self.label.setText(text)
+
+LUNA_FRAME_ART = "luna/aurorae/theme/decoration.svg", "~/.local/share/chicago95/luna-dialog-frame.svg"
+LUNA_WINDOW_TITLE, LUNA_WINDOW_BORDER, LUNA_WINDOW_END = 30, 4, 28
+LUNA_DIALOG_TITLE, LUNA_DIALOG_BORDER = 29, 3
+
+
+def luna_window_band(art, parts, width, height):
+    """A band of Luna's window frame across width: its two ends at their own size around the stretched middle."""
+    band = QImage(width, height, QImage.Format_ARGB32_Premultiplied)
+    band.fill(Qt.transparent)
+    painter = QPainter(band)
+    end = LUNA_WINDOW_END
+    spans = QRectF(0, 0, end, height), QRectF(end, 0, width - 2 * end, height), QRectF(width - end, 0, end, height)
+    for part, span in zip(parts, spans, strict=True):
+        art.render(painter, f"decoration-{part}", span)
+    painter.end()
+    return band
+
+
+def luna_dialog_frame(size):
+    """The frame Luna gives a dialog: its window frame's 30-row title in 29 rows and its four-pixel borders in
+    three, each without the row or column the 96 DPI guest's stretch leaves out (tests/visual/parity.py)."""
+    here = os.path.dirname(os.path.realpath(__file__))
+    candidates = os.path.join(here, "..", LUNA_FRAME_ART[0]), os.path.expanduser(LUNA_FRAME_ART[1])
+    art = QSvgRenderer(next(filter(os.path.isfile, candidates)))
+    width, height = size.width(), size.height()
+    title = luna_window_band(art, ("topleft", "top", "topright"), width, LUNA_WINDOW_TITLE)
+    bottom = luna_window_band(art, ("bottomleft", "bottom", "bottomright"), width, LUNA_WINDOW_BORDER)
+    frame = QImage(size, QImage.Format_ARGB32_Premultiplied)
+    frame.fill(Qt.transparent)
+    painter = QPainter(frame)
+    painter.drawImage(QPoint(0, 0), title, QRect(0, 0, width, 14))
+    painter.drawImage(QPoint(0, 14), title, QRect(0, 15, width, 15))
+    painter.drawImage(QPoint(0, height - 3), bottom, QRect(0, 0, width, 1))
+    painter.drawImage(QPoint(0, height - 2), bottom, QRect(0, 2, width, 2))
+    sides = QRect(0, LUNA_DIALOG_TITLE, width, height - LUNA_DIALOG_TITLE - LUNA_DIALOG_BORDER)
+    # The left border goes without its outer column, the right one without its inner column.
+    border = LUNA_DIALOG_BORDER
+    for part, left, shown in (("left", -1, 0), ("right", width - LUNA_WINDOW_END, width - border)):
+        painter.setClipRect(QRect(shown, sides.top(), border, sides.height()))
+        art.render(painter, f"decoration-{part}", QRectF(left, sides.top(), LUNA_WINDOW_END, sides.height()))
+    painter.end()
+    return frame
+
+
+class LunaStatusDialog(QWidget, StatusParts):
+    """XP's "Please wait..." dialog on its winlogon screen, which keeps Luna whatever theme the session has: a
+    dialog frame, the banner and one line of status. The size and the positions are the 96 DPI guest's
+    (tests/visual/parity.py)."""
+
+    SIZE = QSize(417, 144)
+    CAPTION_ORIGIN = QPoint(6, 21)
+    CAPTION_SHADOW = QColor("#0a1883")
+
+    def __init__(self, parent, look, status):
+        super().__init__(parent)
+        self.setFixedSize(self.SIZE)
+        self.frame = luna_dialog_frame(self.SIZE)
+        border, title = LUNA_DIALOG_BORDER, LUNA_DIALOG_TITLE
+        self.body = QWidget(self)
+        self.body.setGeometry(border, title, self.width() - 2 * border, self.height() - title - border)
+        self.body.setAutoFillBackground(True)
+        palette = self.body.palette()
+        palette.setColor(QPalette.Window, QColor("#ece9d8"))
+        palette.setColor(QPalette.WindowText, Qt.black)
+        self.body.setPalette(palette)
+        self.add_banner(look, QRect(0, 0, self.body.width(), 77), top=title)
+        self.add_status(status, 11, 88)
+
+    def frame_scale(self):
+        return 1
+
+    def frame_size(self):
+        return self.width(), self.height()
+
+    def paintEvent(self, _event):
+        painter = QPainter(self)
+        painter.drawImage(QPoint(), self.frame)
+        font = QFont("Trebuchet MS")
+        font.setPixelSize(13)
+        font.setBold(True)
+        font.setStyleStrategy(QFont.PreferAntialias)
+        font.setHintingPreference(QFont.PreferFullHinting)
+        painter.setFont(font)
+        for colour, offset in ((self.CAPTION_SHADOW, QPoint(1, 1)), (QColor(Qt.white), QPoint())):
+            painter.setPen(colour)
+            painter.drawText(self.CAPTION_ORIGIN + offset, "Please wait...")
 
 
 def desktop_colour():
@@ -1340,9 +1446,14 @@ def desktop_colour():
 
 class ClearedDesktop(QWidget):
     """The desktop's colour over every screen, as 98, 2000 and XP Classic leave it once the shell is gone while
-    they shut down. 2000 says what it is doing in a status dialog a third of the way down."""
+    they shut down. 2000 says what it is doing in a status dialog a third of the way down; XP Classic says it
+    later, in Luna's frame on its black winlogon screen."""
 
-    STATUSES = {"1998": (), "2000": ("Saving your settings...", "{os} is shutting down..."), "2001": ()}
+    STATUSES = {
+        "1998": (),
+        "2000": ("Saving your settings...", "{os} is shutting down..."),
+        "2001": ("{os} is shutting down...",),
+    }
 
     def __init__(self, geometry, look):
         super().__init__()
@@ -1353,15 +1464,36 @@ class ClearedDesktop(QWidget):
         palette = self.palette()
         palette.setColor(QPalette.Window, desktop_colour())
         self.setPalette(palette)
+        self.look = look
         self.statuses = [status.format(os=os_name(look)) for status in self.STATUSES[look["style"]]]
-        self.status = SessionStatusDialog(self, look, self.statuses[0]) if self.statuses else None
-        if self.status:
-            QTimer.singleShot(SAFE_SCREEN_DELAY_MS // 2, lambda: self.status.set_status(self.statuses[1]))
+        self.status = None
+        if look["style"] == "2000":
+            self.say(0)
+        if self.statuses:
+            QTimer.singleShot(SAFE_SCREEN_DELAY_MS // 2, lambda: self.say(len(self.statuses) - 1))
+
+    def say(self, index):
+        if not self.status:
+            self.open_status(self.statuses[index])
+        self.status.set_status(self.statuses[index])
+
+    def open_status(self, text):
+        on_winlogon_screen = self.look["style"] == "2001"
+        self.status = (LunaStatusDialog if on_winlogon_screen else SessionStatusDialog)(self, self.look, text)
+        if on_winlogon_screen:
+            palette = self.palette()
+            palette.setColor(QPalette.Window, Qt.black)
+            self.setPalette(palette)
+        self.place_status()
+        self.status.show()
+
+    def place_status(self):
+        self.status.move((self.width() - self.status.width()) // 2, (self.height() - self.status.height()) // 3)
 
     def resizeEvent(self, event):
         super().resizeEvent(event)
         if self.status:
-            self.status.move((self.width() - self.status.width()) // 2, (self.height() - self.status.height()) // 3)
+            self.place_status()
 
 
 class ShutdownStipple(QWidget):

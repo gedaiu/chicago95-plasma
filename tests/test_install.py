@@ -1567,12 +1567,25 @@ def test_gtk_title_gradient_of_a_solid_2000_title_keeps_no_end_colour_margins(tm
     ]
 
 
-def test_gtk_title_gradient_of_2000_holds_18_and_54_pixel_end_colours_shifted_by_half_a_colour_level(tmp_path):
+def test_gtk_title_gradient_of_2000_holds_18_and_54_pixel_end_colours_around_a_ramp_half_a_level_lower(tmp_path):
     assert run_bash_with_steps(tmp_path, 'SETUP_BEVEL=2000; gtk_gradient "#808080,#C0C0C0"') == [
-        "linear-gradient(to right, #808080, #C0C0C0), linear-gradient(#C0C0C0, #C0C0C0)"
-        "; background-size: calc(100% - 72px) 100%, 100% 100%; background-position: 21.62px 0, 0 0"
-        "; background-repeat: no-repeat; box-shadow: inset 22px 0 #808080"
+        "linear-gradient(to right, rgb(127.4990, 127.4990, 127.4990) 0.5px, rgb(191.4190, 191.4190, 191.4190))"
+        ", linear-gradient(#C0C0C0, #C0C0C0)"
+        "; background-size: calc(100% - 72px) 100%, 100% 100%; background-position: 18px 0, 0 0"
+        "; background-repeat: no-repeat; box-shadow: inset 19px 0 #808080"
     ]
+
+
+def test_gtk_title_gradient_of_2000_keeps_the_channels_both_ends_share_at_their_own_level(tmp_path):
+    assert run_bash_with_steps(tmp_path, 'SETUP_BEVEL=2000; gtk_gradient "#102080,#1020FF"')[0].startswith(
+        "linear-gradient(to right, rgb(16.0000, 32.0000, 127.4990) 0.5px, rgb(16.0000, 32.0000, 254.3403))"
+    )
+
+
+def test_gtk_title_gradient_of_2000_starts_a_channel_rising_from_zero_at_zero(tmp_path):
+    assert run_bash_with_steps(tmp_path, 'SETUP_BEVEL=2000; gtk_gradient "#000080,#1084D0"')[0].startswith(
+        "linear-gradient(to right, rgb(0.0000, 0.0000, 127.4990) 0.5px, rgb(15.4790, 131.3340, 207.3990))"
+    )
 
 
 @pytest.mark.parametrize(("dpi", "image_height", "svg_height"), [(96, "14", 14), (120, "14.4", 18)])
@@ -1911,6 +1924,12 @@ def test_dry_run_of_the_aero_look_installs_the_shutdown_button_svg(tmp_path):
     log = component_dry_run_log(tmp_path, "--look=aero", "--components=controlpanel")
 
     assert f"{REPO}/aero/shutdown-button.svg -> {tmp_path}/.local/share/chicago95/aero-shutdown-button.svg" in log
+
+
+def test_dry_run_of_the_2001_look_installs_the_luna_frame_of_its_shut_down_status_dialog(tmp_path):
+    log = component_dry_run_log(tmp_path, "--look=2001", "--components=controlpanel")
+
+    assert f"{REPO}/luna/aurorae/theme/decoration.svg -> {tmp_path}/.local/share/chicago95/luna-dialog-frame.svg" in log
 
 
 def test_dry_run_of_the_2001_look_uses_the_xp_flag_and_the_xp_professional_banner(tmp_path):

@@ -870,15 +870,38 @@ def widget_gallery(request, installed, visual_output):
     return gallery_pair(request.param, installed, visual_output)
 
 
+def outside_selection_caret(field):
+    """The pixels of a field with selected text outside its caret: a capture holds the caret in either blink phase.
+    The caret is the column after the selection, the only coloured block in the field."""
+    pixels = np.asarray(field).astype(int)
+    selection = np.argwhere(np.ptp(pixels, axis=2) > 64)
+    (top, _), (bottom, right) = selection.min(axis=0), selection.max(axis=0)
+    mask = np.ones(pixels.shape[:2], dtype=bool)
+    mask[top : bottom + 1, right + 1] = False
+    return mask
+
+
+def window_outside_selection_caret(frame, key):
+    """A whole gallery window outside the caret of its field with selected text."""
+    x, y, width, height = frame.controls[key]
+    left, top = x + frame.client[0], y + frame.client[1]
+    mask = np.ones(frame.image.size[::-1], dtype=bool)
+    mask[top : top + height, left : left + width] = outside_selection_caret(frame.control(key))
+    return mask
+
+
 @gallery_parameters("widget_gallery", GALLERY_SCALES)
 @pytest.mark.parametrize("control", [*gallery.LAYOUT["controls"], *gallery.INTERACTIONS])
 def test_widget_gallery_matches_windows(widget_gallery, control, renderer, visual_output):
     theme, scale, native, frames = widget_gallery
+    # TODO: GTK progress/half and scrollbar/horizontal of win98, win2k and winxp-classic are marked in
+    # tolerance-policy.json: GTK truncates the fill and the thumb length where Windows rounds them.
     state = "interaction" if control in gallery.INTERACTIONS else "active"
     key = gallery.INTERACTIONS.get(control, control)
     expected = native[state].control(key)
     actual = frames[renderer, state].control(key)
-    exact(expected, actual, visual_output / theme / "widget-controls" / renderer / control, scale=scale)
+    mask = outside_selection_caret(expected) if control == "entry/selected" else None
+    exact(expected, actual, visual_output / theme / "widget-controls" / renderer / control, mask, scale=scale)
 
 
 @reference_parameters("widget_gallery", standard_dpi_themes(GALLERY_SCALES, CLASSIC_THEMES), indirect=True)
@@ -935,8 +958,11 @@ def test_classic_gtk4_pressed_button_top_stroke(widget_gallery, control):
 @pytest.mark.parametrize("state", ("active", "inactive", "interaction"))
 def test_widget_gallery_window_matches_windows(widget_gallery, state, renderer, visual_output):
     theme, scale, native, frames = widget_gallery
+    # TODO: GTK windows of win98, and GTK 3 and Qt windows of win2k and GTK 3 of winxp-classic, are marked in
+    # tolerance-policy.json: the GTK progress and scrollbar lengths, and title ramp columns one level off.
     output = visual_output / theme / "widget-gallery" / renderer / state
-    exact(native[state].image, frames[renderer, state].image, output, scale=scale)
+    mask = window_outside_selection_caret(native[state], "entry/text") if state == "interaction" else None
+    exact(native[state].image, frames[renderer, state].image, output, mask, scale=scale)
 
 
 @pytest.fixture(scope="module")
@@ -948,9 +974,12 @@ def navigation_gallery(request, installed, visual_output):
 @pytest.mark.parametrize("control", [*gallery.VIEWS["controls"], "whole-window"])
 def test_widget_gallery_navigation(navigation_gallery, control, renderer, visual_output):
     theme, scale, native_frames, frames = navigation_gallery
+    # TODO: GTK progress/vertical of win98, win2k and winxp-classic is marked in tolerance-policy.json: the fill
+    # ends mid-chunk where Windows draws the whole chunk it has started.
     native = native_frames["views"]
     actual = frames[renderer, "views"]
     if control == "whole-window":
+        # TODO: the windows marked in test_widget_gallery_window_matches_windows are marked here for the same pixels.
         exact(native.image, actual.image, visual_output / theme / "widget-gallery" / renderer / "views", scale=scale)
     else:
         output = visual_output / theme / "widget-controls" / renderer / control
@@ -972,6 +1001,8 @@ def test_luna_navigation_gallery_keeps_the_native_menu_gap(navigation_gallery, r
 @pytest.mark.parametrize("part", gallery.FRAME_PARTS)
 def test_window_frame_matches_windows(widget_gallery, part, state, renderer, visual_output):
     theme, scale, native, frames = widget_gallery
+    # TODO: title-bar of win2k kwin and of win2k and winxp-classic gtk3 active is marked in tolerance-policy.json:
+    # ramp columns one level off GDI's truncated steps.
     source = "qt" if renderer == "kwin" else renderer
     directory = visual_output / theme / "window-frame" / renderer / state
     compare_gallery_frame(native[state], frames[source, state], scale, part, directory)
@@ -4795,6 +4826,18 @@ def test_boot_win2k_initial_frame(qt_app, tmp_path, visual_output):
         tagline="Built on NT Technology",
     )
     exact(expected, actual, visual_output / "win2k" / "boot" / "qt" / "phase-00")
+
+
+def test_boot_win2k_text_loader(qt_app, visual_output):
+    """NTLDR's text screen before the graphical boot: Starting Windows over its bar, in the VGA text mode's pixels."""
+    from reference import qimage_to_pil
+    from test_boot_visual_states import rendered
+
+    expected = sequence_frame("win2k", "text-loader")
+    stage = next(stage for stage in SEQUENCES["win2k"] if stage["stage"] == "text-loader")
+    with rendered(qt_app, "TextBoot.qml", expected.size, {"ntLoader": True, "progress": stage["progress"]}) as view:
+        actual = qimage_to_pil(view.grabWindow()).convert("RGB")
+    exact(expected, actual, visual_output / "win2k" / "boot" / "qt" / "text-loader")
 
 
 @pytest.mark.parametrize(("top", "bottom"), [(490, 570), (630, 767)])

@@ -2,41 +2,53 @@
 
 from PIL import Image
 
-# The icon box starts two pixels inside the four-pixel frame, centred in the title rows.
+# The icon box starts two pixels inside the four-pixel frame, centred in the title rows: the row above it is title.
 ORIGIN = (6, 5)
-TITLE_SAMPLE = (4, 5)
+TITLE_ROW = 4
 SMALL_ICON = 16
+
+
+def share(value, alpha):
+    """The rounded 255th share the toolkits keep of a channel when they blend."""
+    return (value * alpha + 127) // 255
 
 
 def over(pixel, title):
     *color, alpha = pixel
     return tuple(
-        round((alpha * channel + (255 - alpha) * behind) / 255) for channel, behind in zip(color, title, strict=True)
+        share(channel, alpha) + share(behind, 255 - alpha) for channel, behind in zip(color, title, strict=True)
     )
 
 
 def uncomposited(over_active, over_inactive, active, inactive):
-    """The RGBA pixel that gives both captured pixels over the two title colours. Windows XORs some pixels of
-    its 9x icons onto the title, which no RGBA pixel does: those keep the active capture's colour."""
-    channel = max(range(3), key=lambda index: abs(active[index] - inactive[index]))
-    title_share = (over_active[channel] - over_inactive[channel]) / (active[channel] - inactive[channel])
-    alpha = min(1, max(0, 1 - title_share))
-    color = (
-        min(255, max(0, round((seen - (1 - alpha) * title) / (alpha or 1))))
-        for seen, title in zip(over_active, active, strict=True)
-    )
-    blended = (*color, round(alpha * 255)) if round(alpha * 255) else (0, 0, 0, 0)
-    if (over(blended, active), over(blended, inactive)) == (over_active, over_inactive):
-        return blended
-    return (*over_active, 255)
+    """The RGBA pixel a toolkit blends closest to both captured pixels over the two title colours: the most
+    opaque of the closest ones, since a faint pixel has several. Windows truncates its blend and XORs some
+    pixels of its 9x icons onto the title, so a few pixels have no exact one."""
+    captures = list(zip((over_active, over_inactive), (active, inactive), strict=True))
+
+    def candidate(alpha):
+        left = [
+            [seen - share(behind, 255 - alpha) for seen, behind in zip(capture, title, strict=True)]
+            for capture, title in captures
+        ]
+        premultiplied = [min(alpha, max(0, round(sum(pair) / 2))) for pair in zip(*left, strict=True)]
+        error = sum(
+            abs(kept - wanted) for wanted_row in left for kept, wanted in zip(premultiplied, wanted_row, strict=True)
+        )
+        return error, -alpha, premultiplied
+
+    error, opacity, premultiplied = min(candidate(alpha) for alpha in range(256))
+    if not opacity:
+        return (0, 0, 0, 0)
+    return (*(min(255, round(255 * channel / -opacity)) for channel in premultiplied), -opacity)
 
 
 def native_window_icon(active, inactive, scale):
     size = round(SMALL_ICON * scale)
-    titles = active.getpixel(TITLE_SAMPLE), inactive.getpixel(TITLE_SAMPLE)
     icon = Image.new("RGBA", (size, size))
     for y in range(size):
         for x in range(size):
             at = (ORIGIN[0] + x, ORIGIN[1] + y)
+            titles = (caption.getpixel((at[0], TITLE_ROW)) for caption in (active, inactive))
             icon.putpixel((x, y), uncomposited(active.getpixel(at), inactive.getpixel(at), *titles))
     return icon

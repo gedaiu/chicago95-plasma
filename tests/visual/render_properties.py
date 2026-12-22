@@ -279,9 +279,9 @@ def capture_shutdown_cover(shutdown, stage, output, size):
     try:
         cover.show()
         if "status" in stage:
+            cover.say(stage["status"])
             cover.status.strip_timer.stop()
             cover.status.banner.strip_travel = stage["strip_travel"]
-            cover.status.set_status(cover.statuses[stage["status"]])
         assert cover.grab().save(output)
     finally:
         cover.close()

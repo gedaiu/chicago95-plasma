@@ -1471,6 +1471,8 @@ step_tools_common() { # shared by every PySide6 component; idempotent
   done
   put_file "$REPO/data/xp-logon-banner.png" ~/.local/share/chicago95/xp-logon-banner.png
   put_file "$REPO/aero/shutdown-button.svg" ~/.local/share/chicago95/aero-shutdown-button.svg
+  # XP Classic's shut down status keeps Luna's frame, whatever the decoration.
+  put_file "$REPO/luna/aurorae/theme/decoration.svg" ~/.local/share/chicago95/luna-dialog-frame.svg
   # The XP modules and screens whatever the look: the Control Panel previews XP's screens from any look (its log on,
   # boot and Distro Setup pages), and the interactive boot/login flow test runs without the source checkout.
   for luna_module in "$REPO"/luna/lib/*.py; do put_file "$luna_module" ~/.local/lib/chicago95/"$(basename "$luna_module")"; done
@@ -1671,18 +1673,30 @@ size_winamp() {
 # for the caption whose gradient stops before the window buttons
 gtk_gradient() {
   local start="${1%%,*}" end="${1##*,}"
-  printf 'linear-gradient(to right, %s, %s), linear-gradient(%s, %s)' "$start" "$end" "$end" "$end"
-  [ "${SETUP_BEVEL:-1995}" = 2000 ] && [ "$start" != "$end" ] || return 0
-  # 2000 keeps the end colours behind the window icon and the caption buttons: 18 and 54 pixels. GDI truncates each
-  # colour level where GTK rounds it, so the ramp sits half a level (in hundredths of a pixel here) to the right.
-  local levels=0 channel
+  if [ "${SETUP_BEVEL:-1995}" != 2000 ] || [ "$start" = "$end" ]; then
+    printf 'linear-gradient(to right, %s, %s), linear-gradient(%s, %s)' "$start" "$end" "$end" "$end"
+    return 0
+  fi
+  # 2000 keeps the end colours behind the window icon and the caption buttons: 18 and 54 pixels.
+  printf 'linear-gradient(to right, %s 0.5px, %s), linear-gradient(%s, %s)' \
+    "$(gdi_ramp_colour "$start" "$start" "$end")" "$(gdi_ramp_colour "$end" "$start" "$end")" "$end" "$end"
+  printf '; background-size: calc(100%% - 72px) 100%%, 100%% 100%%; background-position: 18px 0, 0 0'
+  printf '; background-repeat: no-repeat; box-shadow: inset 19px 0 %s' "$start"
+}
+
+# gdi_ramp_colour <colour> <ramp start> <ramp end>   a stop of the ramp GTK rounds into the one GDI truncates. GDI
+# steps each channel in truncated 16.16 fixed point from a pixel's left edge and GTK rounds at its centre: the ramp
+# starts half a pixel in, 0.501 of a level lower, and its far stop gives up the half pixel of a typical 400-pixel ramp.
+gdi_ramp_colour() {
+  local channel level first levels=()
   for channel in 1 3 5; do
-    levels=$((levels + 16#${end:channel:2} - 16#${start:channel:2}))
+    level=$((16#${1:channel:2} * 10000))
+    first=$((16#${2:channel:2} * 10000))
+    [ "$first" = "$((16#${3:channel:2} * 10000))" ] || level=$((level - 5010 - (level - first) / 800))
+    level=$((level > 0 ? level : 0))
+    levels+=("$((level / 10000)).$(printf '%04d' $((level % 10000)))")
   done
-  local shift=$((60000 / ${levels#-} + 50))
-  printf '; background-size: calc(100%% - 72px) 100%%, 100%% 100%%; background-position: %d.%02dpx 0, 0 0' \
-    $((18 + shift / 100)) $((shift % 100))
-  printf '; background-repeat: no-repeat; box-shadow: inset %dpx 0 %s' $((19 + shift / 100)) "$start"
+  printf 'rgb(%s, %s, %s)' "${levels[@]}"
 }
 
 # write_gtk_titlebar_css <active> <inactive> <inactive text>   GTK programs on Wayland (Firefox among them) draw their

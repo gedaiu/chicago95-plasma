@@ -4064,7 +4064,7 @@ class ClassicDialog(QDialog):
     def frame_scale(self):
         """Device pixels per frame pixel: at 120 DPI Windows keeps each frame ring one device pixel wide and
         enlarges the title, so the frame is painted on the device grid."""
-        return 1.25 if self.devicePixelRatioF() == 1.25 else 1
+        return 1.25 if window_scale(self) == 1.25 else 1
 
     def frame_size(self):
         """In frame pixels; half a device pixel rounds up, as Qt's backing store does."""

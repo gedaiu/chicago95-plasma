@@ -69,7 +69,18 @@
       1024,
       768
     ],
-    "covered_by": [],
-    "note": "Please wait: Windows is shutting down, over black"
+    "covered_by": [
+      "test_session_end_cover[winxp-classic-session-end-status]"
+    ],
+    "note": "Please wait: Windows is shutting down, in a Luna frame over black: the winlogon screen keeps Luna",
+    "exclude": [
+      512,
+      383,
+      529,
+      408
+    ],
+    "status": 0,
+    "strip_travel": 265,
+    "desktop_colour": "#3a6ea5"
   }
 ]

@@ -13,6 +13,7 @@ from PySide6.QtGui import QColor, QPalette
 BRANDING = {**chicago95ui.look_settings(), "osCompany": "Microsoft", "osLogo": ""}
 LOOK_2000 = {**BRANDING, "style": "2000", "osName": "Windows 2000"}
 LOOK_1998 = {**BRANDING, "style": "1998", "osName": "Windows 98"}
+LOOK_XP_CLASSIC = {**BRANDING, "style": "2001", "osName": "Windows XP"}
 SCREEN = QRect(0, 0, 1024, 768)
 
 
@@ -63,6 +64,54 @@ def test_session_end_cover_is_none_in_a_look_whose_guest_shows_nothing(shutdown,
 def test_98_cover_is_the_desktop_colour_without_a_status_dialog(cover):
     cleared = cover(LOOK_1998, "#008080")
     assert (cleared.palette().color(QPalette.Window), cleared.status) == (QColor("#008080"), None)
+
+
+def test_xp_classic_cover_starts_as_the_desktop_colour_without_a_status_dialog(cover):
+    cleared = cover(LOOK_XP_CLASSIC)
+    assert (cleared.palette().color(QPalette.Window), cleared.status) == (QColor("#3a6ea5"), None)
+
+
+def test_xp_classic_cover_turns_black_when_it_says_windows_is_shutting_down(cover):
+    cleared = cover(LOOK_XP_CLASSIC)
+    cleared.say(0)
+    assert (cleared.palette().color(QPalette.Window), cleared.statuses, cleared.status.label.text()) == (
+        QColor("#000000"),
+        ["Windows is shutting down..."],
+        "Windows is shutting down...",
+    )
+
+
+def test_xp_classic_status_dialog_is_417x144_centred_a_third_of_the_way_down_1024x768(cover):
+    cleared = cover(LOOK_XP_CLASSIC)
+    cleared.show()
+    cleared.say(0)
+    assert cleared.status.geometry() == QRect(303, 208, 417, 144)
+
+
+def test_xp_classic_status_dialog_frame_is_luna_blue_with_clear_rounded_top_corners(cover):
+    cleared = cover(LOOK_XP_CLASSIC)
+    cleared.say(0)
+    frame = cleared.status.frame
+    assert (
+        frame.size().toTuple(),
+        frame.pixelColor(0, 0).alpha(),
+        frame.pixelColor(200, 0),
+        frame.pixelColor(200, 143),
+    ) == (
+        (417, 144),
+        0,
+        QColor("#0058ee"),
+        QColor("#00138c"),
+    )
+
+
+def test_2000_cover_keeps_the_desktop_colour_when_it_says_windows_is_shutting_down(cover):
+    cleared = cover(LOOK_2000)
+    cleared.say(1)
+    assert (cleared.palette().color(QPalette.Window), cleared.status.label.text()) == (
+        QColor("#3a6ea5"),
+        "Windows is shutting down...",
+    )
 
 
 def test_2000_cover_says_saving_your_settings_then_windows_is_shutting_down(cover):
