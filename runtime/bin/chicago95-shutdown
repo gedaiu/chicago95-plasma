@@ -483,24 +483,12 @@ class ClassicShutdownButton(QPushButton):
         chicago95ui.paint_win9x_bitmap_text(painter, option.text, self.font(), origin.x(), origin.y())
 
 
-class DefaultRingButton(QPushButton):
-    """Qt ends the default button's ring a pixel inside its right and bottom edges; Windows rules all four.
-    spare_ring is the pixel around an ordinary button that Qt keeps free for that ring."""
-
-    def __init__(self, label, parent, *, spare_ring):
-        super().__init__(label, parent)
-        self.spare_ring = spare_ring
-
+class FlatHeldButton(QPushButton):
     def paintEvent(self, event):
         if self.isDown():
             self.paint_held()
             return
         super().paintEvent(event)
-        if not self.isDefault():
-            return
-        painter = QPainter(self)
-        painter.setPen(Qt.black)
-        painter.drawRect(self.rect().adjusted(0, 0, -1, -1))
 
     def paint_held(self):
         """Windows holds a push button flat: the black frame, one shadow ring and black focus dots."""
@@ -509,7 +497,7 @@ class DefaultRingButton(QPushButton):
         painter = QStylePainter(self)
         palette = option.palette
         painter.fillRect(self.rect(), palette.button())
-        frame = self.rect().adjusted(self.spare_ring, self.spare_ring, -self.spare_ring, -self.spare_ring)
+        frame = self.rect()
         for inset, brush in ((0, palette.windowText()), (1, palette.dark()), (2, palette.button())):
             painter.fillRect(frame.adjusted(inset, inset, -inset, -inset), brush)
         dots = frame.adjusted(4, 4, -4, -4)
@@ -1082,7 +1070,7 @@ class ShutDownDialog(chicago95ui.ClassicDialog):
         self.resize_body(*size)
         classic_shutdown_icon(self.body).move(11, icon_top)
         if native_font:
-            question_pos = (question_pos[0] + 1, question_pos[1] - (1 if large_fonts or self.style == "1995" else 2))
+            question_pos = (question_pos[0] + 1, question_pos[1] - 1)
         QLabel(QUESTIONS[self.style], self.body).move(*question_pos)
         radio_style = ClassicShutdownRadioStyle("Windows")
         radio_style.setParent(self)
@@ -1113,7 +1101,7 @@ class ShutDownDialog(chicago95ui.ClassicDialog):
                 if self.style == "1998" and not large_fonts and index == 0:
                     offset = -2
                 caption_offset = QPoint(offset, -2)
-                if self.style == "1995" and not large_fonts:
+                if not large_fonts:
                     caption_offset += QPoint(1, 1)
                 button.setProperty("classicLabelDeviceOffset", caption_offset)
 
@@ -1184,12 +1172,12 @@ class ShutDownDialog(chicago95ui.ClassicDialog):
             description_rect = (60, 127, 256, 35)
             x_positions, y, width, height = (151, 226, 302), 193, 70, 23
         elif xp:
-            question_pos = (66, 89)
+            question_pos = (66, 90)
             combo_rect = (66, 111, 260, 21)
             description_rect = (66, 143, 260, 34)
             x_positions, y, width, height = (164, 245, 326), 187, 75, 23
         else:
-            question_pos = (65, 89)
+            question_pos = (65, 90)
             combo_rect = (65, 111, 260, 21)
             description_rect = (65, 143, 261, 34)
             x_positions, y, width, height = (163, 244, 325), 211, 75, 23
@@ -1240,7 +1228,6 @@ class ShutDownDialog(chicago95ui.ClassicDialog):
         self.combo.currentIndexChanged.connect(self.describe)
         self.describe()
         self.combo.setFocus()  # the original opens with the choice focused
-        # Qt keeps a pixel around an ordinary button free for the default button's ring.
         self.buttons = {}
         labels = ("OK", "Cancel", "&Help")
         for x, role, label in zip(x_positions, ("confirm", "cancel", "help"), labels, strict=True):
@@ -1249,10 +1236,7 @@ class ShutDownDialog(chicago95ui.ClassicDialog):
                 button = ClassicShutdownButton(label, body, leading_inset=0, dotted_frame=True)
                 frame.adjust(0, 0, 1, 0)
             else:
-                button = DefaultRingButton(label, body, spare_ring=int(role != "confirm"))
-                # Both captures set the captions a pixel left of and above the ink's centre.
-                button.setProperty("classicLabelDeviceOffset", QPoint(-1, -1))
-                frame.adjust(-button.spare_ring, -button.spare_ring, button.spare_ring, button.spare_ring)
+                button = FlatHeldButton(label, body)
             self.buttons[role] = button
             button.setGeometry(frame)
             button.setToolTip(
@@ -1316,7 +1300,9 @@ class SessionStatusDialog(chicago95ui.ClassicDialog):
         self.label = QLabel(status, self.body)
         # The guest sets this one line in MS Sans Serif, not in the Tahoma of its other dialogs.
         self.label.setFont(chicago95ui.classic_ui_font("1998"))
-        self.label.setGeometry(10, 89, self.body.width() - 20, 17)
+        # At 96 DPI the classic widget style draws a centred label one row above Qt's centre.
+        rise = int(getattr(self.body.style(), "follows_96_dpi_originals", False))
+        self.label.setGeometry(10, 89 + rise, self.body.width() - 20, 17)
 
     def title_state(self):
         return "active"

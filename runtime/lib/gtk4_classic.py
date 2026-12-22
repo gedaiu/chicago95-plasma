@@ -14,10 +14,12 @@ if __package__:
         navigation_insets,
         nt_group_title_css,
         nt_menu_title_css,
+        progress_trailing_inset,
+        xp_field_font_css,
     )
     from .gtk_notebooks import classic_gtk4_notebook_css
     from .gtk_scrollbars import classic_gtk4_scrollbar_css, classic_scrollbar_checker_120
-    from .gtk_tree import win95_gtk4_tree_css, xp_classic_gtk4_view_margin_css
+    from .gtk_tree import win95_gtk4_tree_css, xp_classic_gtk4_view_margin_css, xp_classic_gtk4_view_origin_css
 else:
     from classic_theme import DEFAULT_BEVEL
     from gtk_inputs import (
@@ -32,15 +34,18 @@ else:
         navigation_insets,
         nt_group_title_css,
         nt_menu_title_css,
+        progress_trailing_inset,
+        xp_field_font_css,
     )
     from gtk_notebooks import classic_gtk4_notebook_css
     from gtk_scrollbars import classic_gtk4_scrollbar_css, classic_scrollbar_checker_120
-    from gtk_tree import win95_gtk4_tree_css, xp_classic_gtk4_view_margin_css
+    from gtk_tree import win95_gtk4_tree_css, xp_classic_gtk4_view_margin_css, xp_classic_gtk4_view_origin_css
 
 
 def classic_gtk4_controls_css(assets, *, look, dpi=96, colours=DEFAULT_BEVEL):
     combo_padding = 1 if dpi == 120 else 2
     toolbar_trailing, status_inset = navigation_insets(look, dpi)
+    progress_trailing = progress_trailing_inset(look, dpi)
     combo_arrow, combo_disabled = classic_combo_arrow_assets(assets, colours)
     toggle_fill = classic_toggle_fill_asset(assets)
     toggle_face = (
@@ -231,8 +236,8 @@ columnview > listview > row {{
 columnview > listview > row > cell {{ padding: 0 4px; }}
 columnview > listview > row > cell:not(:first-child) {{ padding: 0 5px; }}
 columnview > listview > row > cell > label {{ padding: 0; }}
-progressbar.horizontal > trough {{ padding-right: 3px; }}
-progressbar.horizontal:dir(rtl) > trough {{ padding-left: 3px; padding-right: 2px; }}
+progressbar.horizontal > trough {{ padding-right: {progress_trailing}px; }}
+progressbar.horizontal:dir(rtl) > trough {{ padding-left: {progress_trailing}px; padding-right: 2px; }}
 """ + (
         classic_gtk4_notebook_css(dpi=dpi)
         + classic_gtk4_scrollbar_css(assets, toggle_fill, dpi=dpi, colours=colours)
@@ -246,6 +251,8 @@ progressbar.horizontal:dir(rtl) > trough {{ padding-left: 3px; padding-right: 2p
         )
         + nt_group_title_css(group, look, dpi, gtk3=False)
         + nt_menu_title_css("menubar > item", look, dpi)
+        + xp_field_font_css(look, dpi)
+        + xp_classic_gtk4_view_origin_css(look, dpi)
         # Tahoma's line is a pixel taller than MS Sans Serif's: the menu bar stays 23 device pixels.
         + ("menubar > item { padding-bottom: 3px; }\n" if look in ("2000", "2001") and dpi == 120 else "")
     )

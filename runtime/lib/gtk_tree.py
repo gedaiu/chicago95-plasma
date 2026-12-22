@@ -202,3 +202,25 @@ columnview > listview > row > cell:first-child > label {{
   transform: translate(1.2px, -0.8px);
 }}
 """
+
+
+def xp_classic_gtk4_view_origin_css(look, dpi):
+    """XP Classic at 96 DPI starts a tree three pixels further in and a table's first column two; a root's
+    connector is the single pixel before its expander box."""
+    if dpi == 120 or look != "2001":
+        return ""
+    view = ":not(columnview) > listview.view:not(.navigation-sidebar)"
+    root = f"{view} > row > treeexpander > expander:first-child"
+    return f"""
+{view} {{ padding-left: 4px; }}
+{view}:dir(rtl) {{ padding-left: 1px; padding-right: 4px; }}
+{root},
+{root}:checked,
+{root}:disabled {{
+  background-size: 9px 9px, 1px 1px;
+  background-position: center calc(50% + 0.5px), 4px calc(50% + 0.5px);
+}}
+{root}:dir(rtl) {{ background-position: center calc(50% + 0.5px), 14px calc(50% + 0.5px); }}
+columnview > listview > row > cell:first-child {{ padding-left: 6px; }}
+columnview > listview > row > cell:first-child:dir(rtl) {{ padding-left: 4px; padding-right: 6px; }}
+"""

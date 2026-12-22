@@ -110,13 +110,18 @@ def navigation_insets(look, dpi):
     return (4, 3) if look == "1995" or dpi == 120 else (6, 2)
 
 
+def progress_trailing_inset(look, dpi):
+    """Pixels a full bar's last block stops before the trough's inner edge: XP fills one further at 96 DPI."""
+    return 2 if look == "2001" and dpi != 120 else 3
+
+
 def nt_group_title_css(group, look, dpi, *, gtk3):
     """Where Windows 2000 and XP set a group box's title at 96 DPI: 2000 two pixels further in than 95 and 98,
     XP a row lower."""
     if dpi == 120 or look not in ("2000", "2001"):
         return ""
     if look == "2001":
-        return f"{group} > label {{ margin: 1px 0 -1px; }}\n"
+        return f"{group} > label {{ margin-top: 1px; margin-bottom: -1px; }}\n"
     if not gtk3:
         return f"{group} > label {{ margin-left: 6px; }}\n"
     # GTK 3 cuts the frame's gap where the label is allocated: the frame's own padding moves both.
@@ -125,6 +130,13 @@ def nt_group_title_css(group, look, dpi, *, gtk3):
         f"{group} > border:not(.flat) {{ margin: -1px 0 0 -9px; }}\n"
         f"{group}:dir(rtl) > border:not(.flat) {{ margin: -1px -9px 0 0; }}\n"
     )
+
+
+def xp_field_font_css(look, dpi):
+    """XP links its 8-point Tahoma strike into a field: the 96 DPI strike has its five-pixel password bullet."""
+    if dpi == 120 or look != "2001":
+        return ""
+    return 'entry { font-family: "Chicago95 Windows XP Tahoma 96 DPI", Tahoma; }\n'
 
 
 def nt_menu_title_css(item, look, dpi):
@@ -138,6 +150,7 @@ def classic_gtk3_controls_css(assets, *, dpi=96, colours=DEFAULT_BEVEL, look="19
     """Share the native classic control layouts while retaining the look palette."""
     combo_padding = 1 if dpi == 120 else 2
     toolbar_trailing, status_inset = navigation_insets(look, dpi)
+    progress_trailing = progress_trailing_inset(look, dpi)
     # The stock theme frames a field with a black bitmap: the rings follow the look's palette instead.
     entry_frame = (
         ""
@@ -277,8 +290,8 @@ statusbar {{ margin: -4px -10px -6px; padding: 0; }}
 }}
 statusbar > frame > box {{ margin: -4px; padding: 0 {status_inset}px; }}
 statusbar > frame > box > label {{ margin: 0; padding: 0; }}
-progressbar.horizontal > trough {{ padding-right: 3px; }}
-progressbar.horizontal:dir(rtl) > trough {{ padding-left: 3px; padding-right: 2px; }}
+progressbar.horizontal > trough {{ padding-right: {progress_trailing}px; }}
+progressbar.horizontal:dir(rtl) > trough {{ padding-left: {progress_trailing}px; padding-right: 2px; }}
 {text_view} {{ padding: 3px; }}
 {text_view} {{ background-color: #ffffff; }}
 {text_view}:disabled {{ background-color: @bg_color; }}
@@ -301,6 +314,7 @@ progressbar.horizontal:dir(rtl) > trough {{ padding-left: 3px; padding-right: 2p
 """
         + nt_group_title_css(group, look, dpi, gtk3=True)
         + nt_menu_title_css("menubar > menuitem", look, dpi)
+        + xp_field_font_css(look, dpi)
     ]
     if dpi == 120:
         entry = ENTRY_120
@@ -685,7 +699,8 @@ def classic_checkbox_svg(look, state, disabled=False, *, dpi=96, colours=None, g
     fill = face if disabled else "white"
     pattern = ""
     if state == "mixed" and not disabled:
-        checks = "M1 0h1v1H1zM0 1h1v1H0z" if dpi == 120 else "M0 0h1v1H0zM1 1h1v1H1z"
+        # XP starts the checker on the other pixel.
+        checks = "M1 0h1v1H1zM0 1h1v1H0z" if dpi == 120 or look == "2001" else "M0 0h1v1H0zM1 1h1v1H1z"
         pattern = (
             '<pattern id="mixed" width="2" height="2" patternUnits="userSpaceOnUse">'
             f'<rect width="2" height="2" fill="{face}"/>'

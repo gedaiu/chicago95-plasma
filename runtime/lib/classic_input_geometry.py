@@ -27,6 +27,6 @@ def classic_password_character(look, *, gtk=False):
     """Choose the Classic mask glyph at the toolkit's native font size."""
     if look not in ("2001", "luna"):
         return "*"
-    # GTK's font metrics give the bullet the closer round mark; Qt's
-    # Windows style uses the black circle at its native text advance.
-    return "\u2022" if gtk else "\u25cf"
+    # GTK's font metrics give Luna's bullet the closer round mark; Qt's Windows style and XP Classic's linked
+    # field strike have the black circle at its native text advance.
+    return "\u2022" if gtk and look == "luna" else "\u25cf"

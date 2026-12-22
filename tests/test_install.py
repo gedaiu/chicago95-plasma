@@ -1561,6 +1561,20 @@ def test_a_dry_run_of_any_tool_installs_the_session_environment(tmp_path):
     assert "config/environment.d/chicago95.conf" in log and ".config/environment.d/chicago95.conf" in log
 
 
+def test_gtk_title_gradient_of_a_solid_2000_title_keeps_no_end_colour_margins(tmp_path):
+    assert run_bash_with_steps(tmp_path, 'SETUP_BEVEL=2000; gtk_gradient "#000080"') == [
+        "linear-gradient(to right, #000080, #000080), linear-gradient(#000080, #000080)"
+    ]
+
+
+def test_gtk_title_gradient_of_2000_holds_18_and_54_pixel_end_colours_shifted_by_half_a_colour_level(tmp_path):
+    assert run_bash_with_steps(tmp_path, 'SETUP_BEVEL=2000; gtk_gradient "#808080,#C0C0C0"') == [
+        "linear-gradient(to right, #808080, #C0C0C0), linear-gradient(#C0C0C0, #C0C0C0)"
+        "; background-size: calc(100% - 72px) 100%, 100% 100%; background-position: 21.62px 0, 0 0"
+        "; background-repeat: no-repeat; box-shadow: inset 22px 0 #808080"
+    ]
+
+
 @pytest.mark.parametrize(("dpi", "image_height", "svg_height"), [(96, "14", 14), (120, "14.4", 18)])
 def test_the_look_paints_gtk_drawn_title_bars_in_its_active_and_inactive_colours(
     tmp_path, dpi, image_height, svg_height
