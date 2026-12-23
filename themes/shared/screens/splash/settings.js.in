@@ -13,6 +13,7 @@ var footer = "Chicago95 for KDE Plasma";
 var picture = "images/background.png";
 var logonStyle = "classic";
 var desktopColor = "#008080";
+var dialogDress = "";
 var userName = "";
 var userPicture = "";
 

@@ -1245,6 +1245,11 @@ POST_XP_OPTIONS = (
 )
 
 
+def xp_classic_login(choices):
+    """XP under its Classic theme, whose winlogon screens keep Luna around 2000's dialogs."""
+    return choices["LOGIN_STYLE"] == "2000" and choices["START_MENU_STYLE"] == "2001"
+
+
 def lockscreen_settings(setup):
     """settings.js of the installed lock screen: the look it is drawn in, on the desktop colour."""
     choices = setup.choices
@@ -1252,8 +1257,7 @@ def lockscreen_settings(setup):
     if not installed(setup, directory):
         return
     text = f".pragma library\nvar look = {js_string(choices['LOGIN_STYLE'])};\nvar desktopColor = {js_string(background_color(choices))};\n"
-    xp_classic = choices["LOGIN_STYLE"] == "2000" and choices["START_MENU_STYLE"] == "2001"
-    text += f"var xpClassic = {'true' if xp_classic else 'false'};\n"
+    text += f"var xpClassic = {'true' if xp_classic_login(choices) else 'false'};\n"
     if choices["LOGIN_STYLE"] == "2000":
         bundled = all(
             (directory / "classic" / f"Dialog120-{style}.ttf").is_file() for style in ("Regular", "Bold", "Message")
@@ -1327,6 +1331,7 @@ def splash_file(setup):
         ("picture", image_source(setup, choices["SPLASH_IMAGE"])),
         ("logonStyle", choices["LOGIN_STYLE"]),
         ("desktopColor", background_color(choices)),
+        ("dialogDress", "luna" if xp_classic_login(choices) else ""),
         ("userName", user),
         ("userPicture", user_picture(setup)),
     ]
@@ -1351,6 +1356,15 @@ def splash_settings(setup):
             setup.repo / "bin/chicago95-shutdown",
             "--status-banner",
             directory / "brand-banner.png",
+        )
+    if xp_classic_login(setup.choices):
+        setup.run(
+            "env",
+            "QT_QPA_PLATFORM=offscreen",
+            "python3",
+            setup.repo / "bin/chicago95-shutdown",
+            "--luna-dialog-frame",
+            directory / "luna/splash/luna-dialog-frame.png",
         )
 
 

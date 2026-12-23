@@ -149,7 +149,7 @@ Rectangle {
         width: root.large ? 88 * root.hair : 75
         height: root.large ? 28 * root.hair : 23
         captionOffset: root.native9x || root.small2000 ? -1 : 0
-        captionXOffset: root.small2000 ? -1 : 0
+        captionXOffset: root.small2000 && !root.lunaDress ? -1 : 0
     }
 
     // theme.conf can pin the title bar's colour, or start,end for a gradient, with titleActive.
@@ -693,7 +693,7 @@ Rectangle {
             y: root.modern ? dialog.bottomButtonsY : 63
             // Windows 2000 has nothing to cancel here.
             enabled: !root.modern
-            captionXOffset: root.large ? root.hair / 2 : root.small2000 ? -1 : 0
+            captionXOffset: root.large ? root.hair / 2 : root.small2000 && !root.lunaDress ? -1 : 0
             disabledShadowX: root.hair
             label: "Cancel"
             KeyNavigation.tab: root.modern ? shutDownButton : sessionCombo.visible ? sessionCombo : userField.input
@@ -869,8 +869,8 @@ Rectangle {
             // Luna's close button is in its frame picture; this one only takes its clicks.
             visible: logonMessage.measured
             opacity: root.lunaDress ? 0 : 1
-            x: parent.width - (root.lunaDress ? 27 : 21)
-            y: root.lunaDress ? 4 : 5
+            x: parent.width - (root.lunaDress ? 26 : 21)
+            y: 5
             width: root.lunaDress ? 21 : 16
             height: root.lunaDress ? 21 : 14
             glyph: "CaptionClose.svg"
@@ -900,6 +900,7 @@ Rectangle {
         RetroButton {
             id: messageOk
             objectName: "logonMessageOk"
+            captionXOffset: root.small2000 ? -1 : 0
             x: logonMessage.measured ? Math.floor((logonMessage.width - width) / 2) : Math.round((logonMessage.width - width) / 2)
             y: logonMessage.measured ? 82 + logonMessage.titleDrop : Math.max(messageIcon.y + messageIcon.height, messageText.y + messageText.height) + 12
             label: "OK"

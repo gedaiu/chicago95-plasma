@@ -2,6 +2,7 @@
   "screens/login/ActiveSessions.qml": "luna/sddm/ActiveSessions.qml",
   "screens/lock/LunaLockScreen.qml": "luna/lockscreen/LunaLockScreen.qml",
   "screens/splash/LunaFlow.qml": "luna/splash/LunaFlow.qml",
+  "screens/splash/LunaStartupStatus.qml": "luna/splash/LunaStartupStatus.qml",
   "screens/splash/LunaStatus.qml": "luna/splash/LunaStatus.qml",
   "screens/splash/LunaWelcome.qml": "luna/splash/LunaWelcome.qml",
   "screens/splash/boot-blocks.svg": "luna/splash/boot-blocks.svg",

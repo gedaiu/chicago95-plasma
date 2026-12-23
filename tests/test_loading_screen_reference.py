@@ -4,7 +4,8 @@ import shutil
 from contextlib import contextmanager
 
 import pytest
-from conftest import REPO
+from conftest import REPO, load_script
+from PIL import Image, ImageChops
 from reference import bounding_box, qimage_to_pil, screenshot
 
 SPLASH = REPO / "splash/chicago95.splashscreen/contents/splash"
@@ -56,6 +57,18 @@ def splash_view(qt_app, folder, booting=True, *, size=(640, 480), stage=3, strip
         view.close()
 
 
+def dress_status_dialog_in_luna(folder, shutdown):
+    """What Setup adds to an XP Classic loading screen in the folder: Luna's status dialog, its frame and the
+    edition's banner. Gives the settings.js values that go with them."""
+    parts = folder / "luna/splash"
+    shutil.copytree(REPO / "luna/splash", parts, dirs_exist_ok=True)
+    shutil.copy(REPO / "sddm/Chicago95Plasma/LunaDressFrame.qml", parts)
+    assert shutdown.save_luna_dialog_frames(str(parts / "luna-dialog-frame.png"))
+    look = {"style": "2001", "osName": "Windows XP", "osCompany": "Microsoft"}
+    assert shutdown.render_login_banner(look, folder / "brand-banner.png", status=True)
+    return {"logonStyle": "2000", "dialogDress": "luna"}
+
+
 def render_splash(qt_app, folder, **options):
     """splash_view's screen as a PIL image."""
     with splash_view(qt_app, folder, **options) as view:
@@ -78,3 +91,10 @@ def ink(image, area):
 
 def test_corner_shows_nothing_without_a_company(ours):
     assert ink(ours, CORNER) is None
+
+
+def test_the_luna_dressed_status_dialog_hangs_417x151_a_third_of_the_way_down_a_black_screen(qt_app, tmp_path):
+    settings = dress_status_dialog_in_luna(tmp_path, load_script("chicago95-shutdown"))
+    image = render_splash(qt_app, tmp_path, booting=False, size=(1024, 768), stage=0, **settings)
+    black = Image.new("RGB", image.size)
+    assert ImageChops.difference(image, black).getbbox() == (303, 205, 720, 356)

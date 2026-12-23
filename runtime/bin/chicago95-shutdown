@@ -1354,7 +1354,7 @@ LUNA_DIALOG_TITLE, LUNA_DIALOG_BORDER = 29, 3
 LUNA_DIALOG_FRAME_PICTURE = QSize(417, 64)
 # The sign-in's other frames, saved beside that one: file name suffix to width, active title and close button.
 LUNA_DIALOG_FRAME_VARIANTS = {"": (417, True, False), "-inactive": (417, False, False), "-message": (614, True, True)}
-LUNA_CLOSE_BUTTON = QRectF(-27, 4, 21, 21)
+LUNA_CLOSE_BUTTON = QRectF(-26, 5, 21, 21)
 
 
 def luna_window_band(art, parts, width, height, state=""):
@@ -2077,15 +2077,17 @@ def original_banner(look, kind):
 
 def render_login_banner(look, path, scale=4, *, status=False, lock=False):
     """Draw the classic login banner or the shorter session status banner for QML."""
-    image = QImage() if status else original_banner(look, "lock" if lock else "logon")
-    if not image.isNull() and lock:
+    luna_status = status and look.get("style") == "2001"
+    whole_bitmap = lock or luna_status
+    image = QImage() if status and not luna_status else original_banner(look, "lock" if whole_bitmap else "logon")
+    if not image.isNull() and whole_bitmap:
         return image.save(str(path))
     if not image.isNull():
         return image.scaled(
             image.width() * scale, image.height() * scale, Qt.IgnoreAspectRatio, Qt.FastTransformation
         ).save(str(path))
     width, height = STATUS_BANNER_SIZE if status else LOGIN_BANNER_SIZE
-    if lock:
+    if whole_bitmap:
         width, height, scale = 413, 77, 1
     banner = BrandBanner(look, login=not (status or lock))
     banner.resize(width, height)

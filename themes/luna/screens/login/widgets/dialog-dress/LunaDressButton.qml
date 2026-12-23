@@ -186,6 +186,7 @@ Item {
     ClassicText {
         id: caption
         anchors.centerIn: parent
+        anchors.horizontalCenterOffset: dress.button.captionXOffset
         text: dress.button.label
         family: dress.button.family
         color: dress.button.enabled ? "#000000" : "#a1a192"

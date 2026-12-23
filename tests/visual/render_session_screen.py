@@ -249,8 +249,12 @@ def render(manifest, component, state, destination):
         )
         if component == "post-login":
             from PySide6.QtCore import QUrl
-            from test_loading_screen_reference import splash_view
+            from test_loading_screen_reference import dress_status_dialog_in_luna, splash_view
 
+            dress = {"logonStyle": "2000"}
+            if (look, scale) == ("2001", 1):
+                dress = dress_status_dialog_in_luna(output.parent / "splash", shutdown)
+                banner = output.parent / "splash/brand-banner.png"
             with splash_view(
                 app,
                 output.parent / "splash",
@@ -258,8 +262,8 @@ def render(manifest, component, state, destination):
                 size=size,
                 # The guest was captured while "Loading your personal settings...", KSplash's first stage.
                 stage=0,
-                logonStyle="2000",
                 desktopColor="#3a6ea5",
+                **dress,
             ) as view:
                 view.rootObject().setProperty("statusBanner", QUrl.fromLocalFile(str(banner)))
                 view.rootObject().setProperty("statusStripPhase", capture["strip_phase"])

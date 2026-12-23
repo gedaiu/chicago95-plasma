@@ -70,6 +70,18 @@
         ]
       }
     },
+    "post-login": {
+      "1024x768": {
+        "frame": "post-login/1024x768.png",
+        "exclude": [
+          900,
+          699,
+          917,
+          724
+        ],
+        "strip_phase": 0
+      }
+    },
     "lock-screen": {
       "1024x768": {
         "frame": "lock-screen/1024x768.png",

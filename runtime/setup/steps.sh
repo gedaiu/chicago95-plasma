@@ -1927,6 +1927,10 @@ step_splash() { # the loading screen: KSplash shows it after log on, in the logi
     put_tree "$REPO/luna/splash" "$dir/luna/splash"
     put_tree "$REPO/luna/sddm" "$dir/luna/sddm"
   fi
+  if xp_classic_login; then
+    put_tree "$REPO/luna/splash" "$dir/luna/splash"
+    put_file "$REPO/sddm/Chicago95Plasma/LunaDressFrame.qml" "$dir/luna/splash/LunaDressFrame.qml"
+  fi
   if [ "$SETUP_LOGIN_STYLE" = aero ]; then install_seven_session_art || return 1; fi
   python_applier splash_settings
   kconf ksplashrc KSplash Theme chicago95.splashscreen

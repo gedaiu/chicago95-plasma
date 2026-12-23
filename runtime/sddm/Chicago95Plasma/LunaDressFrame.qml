@@ -8,6 +8,8 @@ Item {
     // Setup draws the pictures: the dialog's frame, its "-inactive" twin and the "-message" box's with a close button.
     property string variant: ""
     readonly property bool active: variant !== "-inactive"
+    // The sign-in dialog starts its caption a pixel later than the guest's other dialogs.
+    property int captionX: variant === "-message" ? 7 : 8
     readonly property int titleHeight: 29
     readonly property int border: 3
     z: -1
@@ -41,8 +43,7 @@ Item {
         Text {
             required property var modelData
             visible: frame.active || modelData.offset === 0
-            // A frame with a close button starts its caption a pixel earlier.
-            x: (frame.variant === "-message" ? 7 : 8) + modelData.offset
+            x: frame.captionX + modelData.offset
             y: 21 + modelData.offset - baselineOffset
             text: frame.title
             color: modelData.colour

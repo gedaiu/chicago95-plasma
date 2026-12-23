@@ -1945,7 +1945,10 @@ def test_dry_run_of_the_2001_login_screen_draws_the_luna_frame_of_its_sign_in_di
 def test_dry_run_of_the_2001_login_screen_copies_each_luna_frame_of_its_sign_in_into_the_theme(tmp_path, variant):
     log = component_dry_run_log(tmp_path, "--look=2001", "--components=sddm")
 
-    assert f"luna-dialog-frame{variant}.png -> /usr/share/sddm/themes/Chicago95Plasma/luna-dialog-frame{variant}.png" in log
+    assert (
+        f"luna-dialog-frame{variant}.png -> /usr/share/sddm/themes/Chicago95Plasma/luna-dialog-frame{variant}.png"
+        in log
+    )
 
 
 def test_dry_run_of_the_2001_look_uses_the_xp_flag_and_the_xp_professional_banner(tmp_path):
@@ -2752,6 +2755,37 @@ def test_the_loading_screen_settings_carry_the_login_style_desktop_colour_and_us
         'var userName = "ada"',
         f'var userPicture = "{tmp_path}/.face"',
     ]
+
+
+@pytest.mark.parametrize(("look", "dress"), [("2000", ""), ("luna", ""), ("2001", "luna")])
+def test_the_loading_screen_settings_name_the_dialog_dress_of_the_look(tmp_path, look, dress):
+    script = (
+        "ensure_waving_flag() { :; }; put_company_logo() { :; }; mkdir -p ~/splash; "
+        f"apply_look {look}; write_splash_settings ~/splash >/dev/null; "
+        "grep -E '^var dialogDress ' ~/splash/settings.js"
+    )
+    assert run_bash_with_steps(tmp_path, script) == [f'var dialogDress = "{dress}"']
+
+
+def test_dry_run_of_the_2000_loading_screen_draws_no_luna_frame(tmp_path):
+    log = component_dry_run_log(tmp_path, "--look=2000", "--components=splash")
+
+    assert "--luna-dialog-frame" not in log
+
+
+@pytest.mark.parametrize(
+    "installed",
+    [
+        "sddm/Chicago95Plasma/LunaDressFrame.qml -> {splash}/luna/splash/LunaDressFrame.qml",
+        "luna/splash/LunaStartupStatus.qml -> {splash}/luna/splash/LunaStartupStatus.qml",
+        "chicago95-shutdown --luna-dialog-frame {splash}/luna/splash/luna-dialog-frame.png",
+    ],
+)
+def test_dry_run_of_the_2001_loading_screen_installs_the_luna_dress_of_its_status_dialog(tmp_path, installed):
+    log = component_dry_run_log(tmp_path, "--look=2001", "--components=splash")
+    splash = f"{tmp_path}/.local/share/plasma/look-and-feel/chicago95.splashscreen/contents/splash"
+
+    assert installed.format(splash=splash) in log
 
 
 def test_aero_writes_the_windows_wordmark_to_the_greeter_and_lock_screen(tmp_path):

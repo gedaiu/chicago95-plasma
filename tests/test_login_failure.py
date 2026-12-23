@@ -88,6 +88,22 @@ def test_closing_the_logon_message_box_gives_the_password_field_the_focus(qt_app
         assert child(view, "passwordInput").hasActiveFocus()
 
 
+def test_a_wrong_classic_password_is_cleared_from_its_field_at_once(qt_app, tmp_path):
+    with login_view(qt_app, tmp_path, loginStyle="classic", failed=True, password="wrong") as view:
+        assert child(view, "passwordInput").property("text") == ""
+
+
+def test_a_wrong_2000_password_stays_in_its_field_behind_the_logon_message_box(qt_app, tmp_path):
+    with login_view(qt_app, tmp_path, loginStyle="2000", failed=True, password="wrong") as view:
+        assert child(view, "passwordInput").property("text") == "wrong"
+
+
+def test_closing_the_logon_message_box_clears_the_wrong_2000_password(qt_app, tmp_path):
+    with login_view(qt_app, tmp_path, loginStyle="2000", failed=True, password="wrong") as view:
+        QTest.keyClick(view, Qt.Key_Return)
+        assert child(view, "passwordInput").property("text") == ""
+
+
 def test_a_wrong_2000_password_draws_no_dark_red_text(qt_app, tmp_path):
     image = render_login(qt_app, tmp_path, loginStyle="2000", failed=True)
     assert (0x80, 0, 0) not in {colour for _count, colour in image.convert("RGB").getcolors(1 << 24)}

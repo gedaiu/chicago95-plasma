@@ -83,6 +83,21 @@ def test_loader_progress_changes_only_the_bar(qt_app, tmp_path):
         assert diff.getbbox() == (0, 384, 640, 400)
 
 
+def test_the_status_banner_of_stock_xp_branding_is_its_413x77_lock_bitmap(qt_app, tmp_path):
+    banner = tmp_path / "banner.png"
+    shutdown = load_script("chicago95-shutdown")
+    look = {
+        **shutdown.chicago95ui.look_settings(tmp_path / "branding.rc"),
+        "style": "2001",
+        "osName": "Windows XP",
+        "osCompany": "Microsoft",
+        "osLogo": "",
+    }
+    assert shutdown.render_login_banner(look, banner, status=True)
+    with Image.open(banner) as drawn, Image.open(REPO / "data/xp-lock-banner.png") as bitmap:
+        assert_image(drawn.convert("RGB"), bitmap.convert("RGB"), tmp_path, "banner")
+
+
 def test_status_banner_is_visible_and_not_stretched(qt_app, tmp_path):
     banner = tmp_path / "banner.png"
     shutdown = load_script("chicago95-shutdown")

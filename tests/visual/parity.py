@@ -4093,8 +4093,8 @@ SESSION_CASES = session_cases(THEME_METADATA)
 @reference_parameters(("theme", "component", "state"), SESSION_CASES)
 def test_session_screen(theme, component, state, tmp_path, visual_output):
     # TODO: the Win7 sign-in and lock cases are approved with ClearType text, traced button art and submit orb residue.
-    # TODO: XP Classic's 96 DPI sign-in is approved with the Luna frame's title ramp, caption smoothing and button
-    # corner residue.
+    # TODO: XP Classic's 96 DPI sign-in and post-login are approved with the Luna frame's title ramp, caption
+    # smoothing and button corner residue.
     expected, actual, capture = session_screen_images(theme, component, state, tmp_path)
     # Exclude the personal account picture or the guest's software cursor.
     mask = compared_pixels(expected.size, capture, ("exclude",))

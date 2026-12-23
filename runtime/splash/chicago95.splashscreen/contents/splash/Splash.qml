@@ -71,17 +71,19 @@ Rectangle {
     }
     Loader {
         // 2000 leaves its bare desktop colour between the status dialog and the shell: plasmashell's stage here.
-        active: !root.booting && Settings.logonStyle === "2000" && root.stage < 5
+        active: root.sessionStatusShown
         visible: active
-        anchors.centerIn: parent
+        // XP's winlogon screen keeps Luna under the Classic theme and hangs the dialog a third of the way down.
+        x: Math.floor((parent.width - width) / 2)
+        y: Math.floor((parent.height - height) / 3)
+        anchors.centerIn: root.lunaDress ? undefined : parent
         anchors.verticalCenterOffset: -parent.height * 0.14
         scale: Math.min(1, parent.width / (width + 12), parent.height / (height + 12))
-        sourceComponent: Component {
-            StartupStatus {
-                statusText: root.sessionStatus
-                banner: root.statusBanner
-                stripPhase: root.statusStripPhase
-            }
+        source: !active ? "" : root.lunaDress ? "luna/splash/LunaStartupStatus.qml" : "StartupStatus.qml"
+        onLoaded: {
+            item.statusText = Qt.binding(() => root.sessionStatus);
+            item.banner = Qt.binding(() => root.statusBanner);
+            item.stripPhase = Qt.binding(() => root.statusStripPhase);
         }
     }
 
@@ -95,6 +97,8 @@ Rectangle {
         onLoaded: item.statusText = Qt.binding(() => root.stage < 2 ? qsTr("Welcome") : root.sessionStatus)
     }
 
+    readonly property bool sessionStatusShown: !booting && Settings.logonStyle === "2000" && stage < 5
+    readonly property bool lunaDress: Settings.dialogDress === "luna"
     readonly property bool modern: booting && Settings.style === "2000"
     readonly property bool stock2000: modern && Settings.brandText === "Windows 2000" && Settings.company === "Microsoft" && !Settings.companyLogo && (!Settings.brandLogo || /(?:waving-flag|logo-flag-16)\.png$/.test(Settings.brandLogo))
     readonly property bool luna: booting && Settings.style === "luna"
@@ -114,7 +118,7 @@ Rectangle {
         return Math.round(value * unit);
     }
 
-    color: booting ? (stock2000 ? "#ffffff" : "#f7f7f7") : Settings.desktopColor || "#008080"
+    color: booting ? (stock2000 ? "#ffffff" : "#f7f7f7") : sessionStatusShown && lunaDress ? "#000000" : Settings.desktopColor || "#008080"
 
     Loader {
         anchors.fill: parent
