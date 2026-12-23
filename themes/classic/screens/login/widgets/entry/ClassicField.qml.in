@@ -26,7 +26,7 @@ Bevel {
         anchors.rightMargin: 4 + field.arrowSpace
         readonly property bool largeLock: field.lockEntry && field.family.endsWith("120 DPI")
         anchors.topMargin: largeLock ? -4 : native9x ? -2 : 0
-        anchors.bottomMargin: native9x ? 2 : field.textRise
+        anchors.bottomMargin: (native9x ? 2 : 0) + field.textRise
         verticalAlignment: TextInput.AlignVCenter
         font.family: field.family
         font.pixelSize: field.family.endsWith("120 DPI") ? {{large-caption-size}} : {{caption-size}}
@@ -54,7 +54,7 @@ Bevel {
             height: input.largeLock ? 16 : 13
             Rectangle {
                 visible: input.cursorVisible && caret.lit
-                y: field.lockEntry ? 0 : -1
+                y: field.lockEntry || input.native9x ? 0 : -1
                 width: caret.nt ? 1 : caret.width
                 height: caret.nt ? 16 : input.largeLock ? 16 : caret.height
                 transformOrigin: Item.TopLeft

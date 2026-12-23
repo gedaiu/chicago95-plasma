@@ -15,7 +15,14 @@
       "rejected": {"frame": "lock-screen/rejected.png", "failed": true, "exclude": [64, 0, 84, 24]}
     },
     "sign-in": {
-      "640x480": {"frame": "sign-in.png"}
+      "640x480": {"frame": "sign-in.png", "user": "", "exclude": [318, 238, 334, 262]},
+      "640x480-typed": {
+        "frame": "sign-in/640x480-typed.png",
+        "user": "ref",
+        "entry": "typed",
+        "caret_visible": false,
+        "exclude": [318, 238, 334, 262]
+      }
     }
   },
   "boot_step": 0,

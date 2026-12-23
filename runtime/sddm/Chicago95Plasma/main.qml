@@ -39,7 +39,7 @@ Rectangle {
     // XP keeps Luna on its sign-in screen under the Classic theme: the 2000 dialog in Luna's frame and controls.
     readonly property bool lunaDress: small2000 && String(theme.dialogDress) === "luna"
     readonly property string uiFamily: strikes.family || (uiFont.status === FontLoader.Ready ? uiFont.name : "sans-serif")
-    readonly property bool win95: !modern && uiFamily === "Chicago95 Windows 95"
+    readonly property bool native9x: !modern && uiFamily.startsWith("Chicago95 Windows 9")
     property int sessionIndex: Math.max(0, sessionModel?.lastIndex ?? 0)
     property bool showOptions: false
     readonly property bool classicOptions: !modern && (showOptions || sessionNames.length > 1)
@@ -117,7 +117,8 @@ Rectangle {
         }
         edge: root.hair
         lockEntry: root.large
-        textRise: root.large ? root.hair : root.small2000 ? 2 : 0
+        // The 9x password box is a row taller than its text's.
+        textRise: root.large ? root.hair : root.small2000 ? 2 : height - dialog.rowHeight
         textInset: root.lunaDress ? 7 : root.small2000 ? 6 : defaultTextInset
         textOverhang: root.lunaDress ? 1 : 0
         onAccepted: root.logIn()
@@ -137,14 +138,14 @@ Rectangle {
         edge: root.hair
         width: root.large ? 88 * root.hair : 75
         height: root.large ? 28 * root.hair : 23
-        captionOffset: root.win95 || root.small2000 ? -1 : 0
+        captionOffset: root.native9x || root.small2000 ? -1 : 0
         captionXOffset: root.small2000 ? -1 : 0
     }
 
     // theme.conf can pin the title bar's colour, or start,end for a gradient, with titleActive.
     component TitleBar: ClassicTitleBar {
         family: root.uiFamily
-        captionInset: root.win95 ? 2 : 4
+        captionInset: root.native9x ? 2 : 4
         modern: root.modern
         pinned: root.theme.titleActive ? String(root.theme.titleActive) : ""
     }
@@ -454,7 +455,7 @@ Rectangle {
             y: 3 * root.hair
             width: parent.width - 2 * x
             height: dialog.px(18, 23)
-            captionInset: root.large ? 1.8 : root.win95 || root.small2000 ? 2 : 4
+            captionInset: root.large ? 1.8 : root.native9x || root.small2000 ? 2 : 4
             highColorScale: root.large ? root.screenPixels : 0
             truncatedGradient: root.small2000
             gradientSource: root.theme.titleGradient ? Qt.resolvedUrl(root.theme.titleGradient) : ""
@@ -494,7 +495,7 @@ Rectangle {
         RetroLabel {
             visible: !root.modern
             x: dialog.labelX
-            y: root.win95 ? 33 : 34
+            y: root.native9x ? 33 : 34
             width: okButton.x - x - 8
             wrapMode: Text.WordWrap
             maximumLineCount: 2
@@ -532,7 +533,7 @@ Rectangle {
 
         AccessLabel {
             anchors.verticalCenter: userField.verticalCenter
-            anchors.verticalCenterOffset: root.win95 ? -2 : 0
+            anchors.verticalCenterOffset: root.native9x ? -2 : 0
             text: root.modern ? "User name:" : "<u>U</u>ser name:"
             underlineWidth: root.small2000 ? 7 : 8 * root.hair
             sequence: "Alt+U"
@@ -573,7 +574,7 @@ Rectangle {
 
         AccessLabel {
             anchors.verticalCenter: passwordField.verticalCenter
-            anchors.verticalCenterOffset: root.win95 ? -1 : root.small2000 ? 1 : 0
+            anchors.verticalCenterOffset: root.native9x ? -1 : root.small2000 ? 1 : 0
             text: root.modern ? "Password:" : "<u>P</u>assword:"
             underlineWidth: root.small2000 ? 6 : 7 * root.hair
             sequence: "Alt+P"
@@ -637,6 +638,15 @@ Rectangle {
         }
 
         // 9x: a line of its own under the fields; the dialog grows by its row. 2000 opens the Logon Message box.
+        // The 9x guests show this dialog without the last column of its frame.
+        Rectangle {
+            visible: !root.modern
+            x: parent.width - 1
+            width: 1
+            height: parent.height
+            color: root.color
+        }
+
         RetroLabel {
             id: failure
             objectName: "failureLine"

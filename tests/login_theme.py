@@ -8,7 +8,7 @@ from pathlib import Path
 
 from conftest import REPO
 from login_preview import login_context, prepare_login_theme
-from PySide6.QtCore import Qt, QTimer, QUrl
+from PySide6.QtCore import QObject, Qt, QTimer, QUrl
 from PySide6.QtQuick import QQuickView
 from PySide6.QtTest import QTest
 
@@ -31,9 +31,11 @@ def login_view(
     can_hibernate=None,
     failed=False,
     caret_visible=None,
+    password="",
     **settings,
 ):
-    """The login screen shown in a QQuickView, 300ms after it loaded (and after a failed log on, when failed);
+    """The login screen shown in a QQuickView, 300ms after it loaded (and after a failed log on, when failed, or
+    with password typed into its field);
     folder receives a copy of the theme (with the UI font, when installed, and the banner picture, when given,
     as Setup puts them there) and the stand-in module."""
     folder = Path(folder)
@@ -61,6 +63,8 @@ def login_view(
         raise AssertionError(errors)
     view.rootObject().setProperty("showOptions", show_options)
     view.show()
+    if password:
+        view.rootObject().findChild(QObject, "passwordInput").setProperty("text", password)
     if failed:
         context_objects["sddm"].loginFailed.emit()
     QTimer.singleShot(300, app.quit)

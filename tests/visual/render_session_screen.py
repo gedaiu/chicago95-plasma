@@ -215,12 +215,14 @@ def render(manifest, component, state, destination):
             output.parent,
             size=size,
             # The accounts typed into the two guests.
-            user="Jim Midnite" if look == "1995" else "Midnite",
+            user=capture.get("user", "Jim Midnite" if look == "1995" else "Midnite"),
+            password="a" if capture.get("entry") == "typed" else "",
+            caret_visible=capture.get("caret_visible"),
             users=(),
             loginStyle="classic",
             loginTitle="Welcome to Windows",
             loginMessage="Type a user name and password to log on to Windows.",
-            titleActive="#000080" if look == "1995" else "#000080,#1084d0",
+            titleActive="#000080",
             loginFont=native.as_uri() if native.is_file() else "",
         )
     else:
@@ -311,6 +313,7 @@ def render(manifest, component, state, destination):
                     titleGradient="HighColorGradient.qml",
                     dialogDress=dress,
                     caret_visible=capture.get("caret_visible"),
+                    password="a" if capture.get("entry") == "typed" else "",
                     **native,
                 )
     if "bounds" in capture:

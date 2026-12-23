@@ -25,7 +25,7 @@
       "rejected": {"frame": "lock-screen/rejected.png", "failed": true, "exclude": [64, 0, 84, 24], "scale": 1.25}
     },
     "sign-in": {
-      "640x480": {"frame": "sign-in.png"}
+      "640x480": {"frame": "sign-in.png", "caret_visible": false, "exclude": [318, 238, 334, 262]}
     }
   },
   "boot_step": 18,

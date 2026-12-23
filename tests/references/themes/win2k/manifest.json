@@ -48,6 +48,17 @@
           917,
           724
         ]
+      },
+      "1024x768-typed": {
+        "frame": "sign-in/1024x768-typed.png",
+        "entry": "typed",
+        "caret_visible": false,
+        "exclude": [
+          900,
+          699,
+          917,
+          724
+        ]
       }
     },
     "post-login": {
