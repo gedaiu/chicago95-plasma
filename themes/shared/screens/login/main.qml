@@ -38,6 +38,8 @@ Rectangle {
     readonly property bool small2000: modern && !large
     // XP keeps Luna on its sign-in screen under the Classic theme: the 2000 dialog in Luna's frame and controls.
     readonly property bool lunaDress: small2000 && String(theme.dialogDress) === "luna"
+    // Luna underlines the access keys only once the keyboard moves the focus or Alt is pressed.
+    property bool keyboardCues: !lunaDress
     readonly property string uiFamily: strikes.family || (uiFont.status === FontLoader.Ready ? uiFont.name : "sans-serif")
     readonly property bool native9x: !modern && uiFamily.startsWith("Chicago95 Windows 9")
     property int sessionIndex: Math.max(0, sessionModel?.lastIndex ?? 0)
@@ -81,11 +83,12 @@ Rectangle {
         target: root.greeter
         enabled: !root.luna && !root.aero
         function onLoginFailed() {
-            passwordField.text = "";
+            // 2000 keeps the rejected password in its greyed field until the message box is closed.
             if (root.modern) {
                 logonMessage.visible = true;
                 return;
             }
+            passwordField.text = "";
             failure.text = "The password is incorrect. Try again.";
             passwordField.input.forceActiveFocus();
         }
@@ -100,8 +103,11 @@ Rectangle {
         family: root.uiFamily
         x: dialog.labelX
         hair: root.hair
-        underlined: root.modern && !root.lunaDress
-        underlineX: root.small2000 ? 0 : -root.hair
+        underlined: root.modern && root.keyboardCues
+        // The labels of the dialog a message box covers are greyed and embossed.
+        embossed: root.modern && !dialog.enabled
+        color: !root.modern || dialog.enabled ? "#000000" : root.lunaDress ? "#aca899" : "#808080"
+        underlineX: root.lunaDress ? -1 : root.small2000 ? 0 : -root.hair
         underlineDrop: root.hair
         shortcutEnabled: root.large && dialog.enabled
     }
@@ -109,6 +115,9 @@ Rectangle {
     component RetroField: ClassicField {
         family: root.uiFamily
         bare: root.lunaDress
+        passwordCharacter: root.lunaDress ? "\u25cf" : "*"
+        dimmed: root.modern && !dialog.enabled
+        dimmedText: root.lunaDress ? "#aca899" : shadow
         Loader {
             anchors.fill: parent
             z: -1
@@ -133,6 +142,7 @@ Rectangle {
             active: root.lunaDress
             sourceComponent: LunaDressButton {
                 button: retroButton
+                keyboardCues: root.keyboardCues
             }
         }
         edge: root.hair
@@ -147,7 +157,10 @@ Rectangle {
         family: root.uiFamily
         captionInset: root.native9x ? 2 : 4
         modern: root.modern
-        pinned: root.theme.titleActive ? String(root.theme.titleActive) : ""
+        // 2000 greys the title of the dialog its message box covers.
+        property bool active: true
+        pinned: !active && root.modern ? "#808080,#C0C0C0" : root.theme.titleActive ? String(root.theme.titleActive) : ""
+        captionColor: !active && root.modern ? "#d4d0c8" : "white"
     }
 
     // A sunken list of names under whatever opens it: the dropdowns' lists and the Shutdown... choices.
@@ -398,6 +411,12 @@ Rectangle {
     Bevel {
         id: dialog
         objectName: "logonDialog"
+        Keys.priority: Keys.BeforeItem
+        Keys.onPressed: event => {
+            if (event.key === Qt.Key_Alt || event.key === Qt.Key_Tab || event.key === Qt.Key_Backtab)
+                root.keyboardCues = true;
+            event.accepted = false;
+        }
         visible: !root.luna && !root.aero
         enabled: !logonMessage.visible
         // 2000's top edge sits a third of the way down the free space above its expanded size, like the
@@ -445,11 +464,13 @@ Rectangle {
             active: root.lunaDress
             sourceComponent: LunaDressFrame {
                 title: dialogTitle.title
+                variant: dialog.enabled ? "" : "-inactive"
             }
         }
         TitleBar {
             id: dialogTitle
             visible: !root.lunaDress
+            active: dialog.enabled
             title: String(root.theme.loginTitle || "Log On to %h").replace("%h", root.greeter?.hostName || "this computer")
             x: 3 * root.hair
             y: 3 * root.hair
@@ -701,7 +722,7 @@ Rectangle {
             x: dialog.px(329, 383)
             y: dialog.bottomButtonsY
             label: root.showOptions ? "Options <<" : "Options >>"
-            accessKeyWidth: root.large ? 10 * root.hair : root.lunaDress ? 0 : root.small2000 ? 8 : 0
+            accessKeyWidth: root.large ? 10 * root.hair : !root.keyboardCues ? 0 : root.lunaDress ? 9 : root.small2000 ? 8 : 0
             KeyNavigation.tab: sessionCombo.visible ? sessionCombo : userField.input
             onClicked: root.showOptions = !root.showOptions
         }
@@ -801,17 +822,34 @@ Rectangle {
         objectName: "logonMessage"
         readonly property alias title: messageTitle.title
         readonly property alias text: messageText.text
-        readonly property int textX: 52
-        readonly property int textWidth: 380
+        // The 96 DPI guests' boxes: 632 wide in 2000 and 614 in Luna, a few pixels right of and below the
+        // screen's centre.
+        readonly property bool measured: root.small2000
+        readonly property int textX: measured ? 65 : 52
+        readonly property int textWidth: root.lunaDress ? 539 : measured ? 557 : 380
+        readonly property int titleDrop: root.lunaDress ? 7 : 0
         visible: false
         z: 10
-        anchors.centerIn: parent
-        width: textX + textWidth + 14
-        height: messageOk.y + messageOk.height + 11
+        bare: root.lunaDress
+        anchors.centerIn: measured ? undefined : parent
+        x: measured ? Math.floor((parent.width - width) / 2) + 4 : 0
+        y: measured ? Math.floor((parent.height - height) / 2) + (root.lunaDress ? 28 : 6) : 0
+        width: textX + textWidth + (measured ? 10 : 14)
+        height: messageOk.y + messageOk.height + (measured ? 14 : 11)
+        Loader {
+            anchors.fill: parent
+            z: -1
+            active: root.lunaDress
+            sourceComponent: LunaDressFrame {
+                title: messageTitle.title
+                variant: "-message"
+            }
+        }
         scale: root.pixelScale
         style: "window"
         function close() {
             visible = false;
+            passwordField.text = "";
             passwordField.input.forceActiveFocus();
         }
         onVisibleChanged: {
@@ -820,31 +858,50 @@ Rectangle {
         }
         TitleBar {
             id: messageTitle
+            visible: !root.lunaDress
             title: "Logon Message"
+            height: logonMessage.measured ? 18 : implicitHeight
+            captionInset: logonMessage.measured ? 2 : 4
+            truncatedGradient: logonMessage.measured
+            buttonReserve: logonMessage.measured ? 20 : 0
+        }
+        RetroButton {
+            // Luna's close button is in its frame picture; this one only takes its clicks.
+            visible: logonMessage.measured
+            opacity: root.lunaDress ? 0 : 1
+            x: parent.width - (root.lunaDress ? 27 : 21)
+            y: root.lunaDress ? 4 : 5
+            width: root.lunaDress ? 21 : 16
+            height: root.lunaDress ? 21 : 14
+            glyph: "CaptionClose.svg"
+            activeFocusOnTab: false
+            onClicked: logonMessage.close()
         }
         Image {
             id: messageIcon
-            x: 11
-            y: 32
+            x: logonMessage.measured ? 14 : 11
+            y: logonMessage.measured ? 33 + logonMessage.titleDrop : 32
             width: 32
             height: 32
-            source: "error.svg"
+            smooth: !logonMessage.measured
+            source: root.lunaDress ? "LogonWarningXp.png" : logonMessage.measured ? "Warning9x.png" : "error.svg"
             sourceSize.width: Math.round(32 * root.pixelScale)
             sourceSize.height: Math.round(32 * root.pixelScale)
         }
         RetroLabel {
             id: messageText
             x: logonMessage.textX
-            y: 32 + Math.max(0, (messageIcon.height - implicitHeight) / 2)
+            y: logonMessage.measured ? 37 + logonMessage.titleDrop : 32 + Math.max(0, (messageIcon.height - implicitHeight) / 2)
             width: logonMessage.textWidth
             wrapMode: Text.WordWrap
-            text: "The system could not log you on. Make sure your User name and domain are correct, then type your password again. Letters in passwords must be typed using the correct case. Make sure that Caps Lock is not accidentally on."
+            readonly property string advice: "The system could not log you on.  Make sure your User name and domain are correct, then type your password again.  Letters in passwords must be typed using the correct case."
+            text: root.lunaDress ? advice : advice + "  Make sure that Caps Lock is not accidentally on."
         }
         RetroButton {
             id: messageOk
             objectName: "logonMessageOk"
-            x: Math.round((logonMessage.width - width) / 2)
-            y: Math.max(messageIcon.y + messageIcon.height, messageText.y + messageText.height) + 12
+            x: logonMessage.measured ? Math.floor((logonMessage.width - width) / 2) : Math.round((logonMessage.width - width) / 2)
+            y: logonMessage.measured ? 82 + logonMessage.titleDrop : Math.max(messageIcon.y + messageIcon.height, messageText.y + messageText.height) + 12
             label: "OK"
             isDefault: true
             onClicked: logonMessage.close()

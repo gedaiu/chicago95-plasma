@@ -11,7 +11,19 @@ ClassicText {
     property real underlineDrop: hair / 2
     property alias sequence: shortcut.sequence
     property alias shortcutEnabled: shortcut.enabled
+    // A disabled label: its white twin a pixel down and right, as Windows embosses greyed text but not its underline.
+    property bool embossed: false
     signal activated
+    ClassicText {
+        visible: label.embossed
+        x: label.hair
+        y: label.hair
+        z: -1
+        width: label.width
+        text: label.text
+        family: label.family
+        color: "#ffffff"
+    }
     Rectangle {
         visible: label.underlined
         x: label.underlineX

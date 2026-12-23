@@ -1941,6 +1941,13 @@ def test_dry_run_of_the_2001_login_screen_draws_the_luna_frame_of_its_sign_in_di
     ) in log
 
 
+@pytest.mark.parametrize("variant", ["", "-inactive", "-message"])
+def test_dry_run_of_the_2001_login_screen_copies_each_luna_frame_of_its_sign_in_into_the_theme(tmp_path, variant):
+    log = component_dry_run_log(tmp_path, "--look=2001", "--components=sddm")
+
+    assert f"luna-dialog-frame{variant}.png -> /usr/share/sddm/themes/Chicago95Plasma/luna-dialog-frame{variant}.png" in log
+
+
 def test_dry_run_of_the_2001_look_uses_the_xp_flag_and_the_xp_professional_banner(tmp_path):
     log = component_dry_run_log(tmp_path, "--look=2001", "--components=startmenu")
 

@@ -10,8 +10,8 @@ from PySide6.QtCore import QObject, QPointF, Qt
 from PySide6.QtTest import QTest
 
 W2K_LOGON_MESSAGE = (
-    "The system could not log you on. Make sure your User name and domain are correct, then type your "
-    "password again. Letters in passwords must be typed using the correct case. Make sure that Caps Lock is "
+    "The system could not log you on.  Make sure your User name and domain are correct, then type your "
+    "password again.  Letters in passwords must be typed using the correct case.  Make sure that Caps Lock is "
     "not accidentally on."
 )
 DIALOG_STATES = {

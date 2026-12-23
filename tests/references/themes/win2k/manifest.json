@@ -59,6 +59,16 @@
           917,
           724
         ]
+      },
+      "1024x768-rejected": {
+        "frame": "sign-in/1024x768-rejected.png",
+        "failed": true,
+        "exclude": [
+          900,
+          699,
+          917,
+          724
+        ]
       }
     },
     "post-login": {

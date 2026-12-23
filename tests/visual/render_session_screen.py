@@ -293,9 +293,7 @@ def render(manifest, component, state, destination):
             dress = "luna" if (look, scale) == ("2001", 1) else ""
             if dress:
                 shutdown = load_script("chicago95-shutdown")
-                shutdown.luna_dialog_frame(shutdown.LUNA_DIALOG_FRAME_PICTURE).save(
-                    str(theme / "luna-dialog-frame.png")
-                )
+                assert shutdown.save_luna_dialog_frames(str(theme / "luna-dialog-frame.png"))
             with themed(app, look):
                 actual = render_login(
                     app,
@@ -314,6 +312,8 @@ def render(manifest, component, state, destination):
                     dialogDress=dress,
                     caret_visible=capture.get("caret_visible"),
                     password="a" if capture.get("entry") == "typed" else "",
+                    failed=capture.get("failed", False),
+                    keyboard_cues=capture.get("keyboard_cues", False),
                     **native,
                 )
     if "bounds" in capture:

@@ -1352,9 +1352,12 @@ LUNA_WINDOW_TITLE, LUNA_WINDOW_BORDER, LUNA_WINDOW_END = 30, 4, 28
 LUNA_DIALOG_TITLE, LUNA_DIALOG_BORDER = 29, 3
 # The picture the sign-in dialog stretches down its body: as wide as the dialog, whose title does not stretch.
 LUNA_DIALOG_FRAME_PICTURE = QSize(417, 64)
+# The sign-in's other frames, saved beside that one: file name suffix to width, active title and close button.
+LUNA_DIALOG_FRAME_VARIANTS = {"": (417, True, False), "-inactive": (417, False, False), "-message": (614, True, True)}
+LUNA_CLOSE_BUTTON = QRectF(-27, 4, 21, 21)
 
 
-def luna_window_band(art, parts, width, height):
+def luna_window_band(art, parts, width, height, state=""):
     """A band of Luna's window frame across width: its two ends at their own size around the stretched middle."""
     band = QImage(width, height, QImage.Format_ARGB32_Premultiplied)
     band.fill(Qt.transparent)
@@ -1362,20 +1365,22 @@ def luna_window_band(art, parts, width, height):
     end = LUNA_WINDOW_END
     spans = QRectF(0, 0, end, height), QRectF(end, 0, width - 2 * end, height), QRectF(width - end, 0, end, height)
     for part, span in zip(parts, spans, strict=True):
-        art.render(painter, f"decoration-{part}", span)
+        art.render(painter, f"decoration-{state}{part}", span)
     painter.end()
     return band
 
 
-def luna_dialog_frame(size):
+def luna_dialog_frame(size, *, active=True, close=False):
     """The frame Luna gives a dialog: its window frame's 30-row title in 29 rows and its four-pixel borders in
-    three, each without the row or column the 96 DPI guest's stretch leaves out (tests/visual/parity.py)."""
+    three, each without the row or column the 96 DPI guest's stretch leaves out (tests/visual/parity.py). The
+    close button comes from the checkout's window frame, which only Setup draws from."""
     here = os.path.dirname(os.path.realpath(__file__))
+    state = "" if active else "inactive-"
     candidates = os.path.join(here, "..", LUNA_FRAME_ART[0]), os.path.expanduser(LUNA_FRAME_ART[1])
     art = QSvgRenderer(next(filter(os.path.isfile, candidates)))
     width, height = size.width(), size.height()
-    title = luna_window_band(art, ("topleft", "top", "topright"), width, LUNA_WINDOW_TITLE)
-    bottom = luna_window_band(art, ("bottomleft", "bottom", "bottomright"), width, LUNA_WINDOW_BORDER)
+    title = luna_window_band(art, ("topleft", "top", "topright"), width, LUNA_WINDOW_TITLE, state)
+    bottom = luna_window_band(art, ("bottomleft", "bottom", "bottomright"), width, LUNA_WINDOW_BORDER, state)
     frame = QImage(size, QImage.Format_ARGB32_Premultiplied)
     frame.fill(Qt.transparent)
     painter = QPainter(frame)
@@ -1388,9 +1393,24 @@ def luna_dialog_frame(size):
     border = LUNA_DIALOG_BORDER
     for part, left, shown in (("left", -1, 0), ("right", width - LUNA_WINDOW_END, width - border)):
         painter.setClipRect(QRect(shown, sides.top(), border, sides.height()))
-        art.render(painter, f"decoration-{part}", QRectF(left, sides.top(), LUNA_WINDOW_END, sides.height()))
+        art.render(painter, f"decoration-{state}{part}", QRectF(left, sides.top(), LUNA_WINDOW_END, sides.height()))
+    painter.setClipping(False)
+    if close:
+        button = QSvgRenderer(os.path.join(here, "..", "luna/aurorae/theme/close.svg"))
+        button.render(painter, "active-center", LUNA_CLOSE_BUTTON.translated(width, 0))
     painter.end()
     return frame
+
+
+def save_luna_dialog_frames(path):
+    """The sign-in dialog's frame at path with its inactive and message box variants beside it."""
+    stem, extension = os.path.splitext(path)
+    return all(
+        luna_dialog_frame(QSize(width, LUNA_DIALOG_FRAME_PICTURE.height()), active=active, close=close).save(
+            f"{stem}{suffix}{extension}"
+        )
+        for suffix, (width, active, close) in LUNA_DIALOG_FRAME_VARIANTS.items()
+    )
 
 
 class LunaStatusDialog(QWidget, StatusParts):
@@ -2179,7 +2199,7 @@ def main():
     if args.status_banner:
         return 0 if render_login_banner(chicago95ui.look_settings(), args.status_banner, status=True) else 1
     if args.luna_dialog_frame:
-        return 0 if luna_dialog_frame(LUNA_DIALOG_FRAME_PICTURE).save(args.luna_dialog_frame) else 1
+        return 0 if save_luna_dialog_frames(args.luna_dialog_frame) else 1
     if args.screenshot_safe:
         grab_widget(shutting_down_screen(QRect(0, 0, 1280, 720), hold_until_input=False), args.screenshot_safe)
         return 0

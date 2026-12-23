@@ -10,6 +10,8 @@ Rectangle {
     property bool isDefault: false
     // Nothing drawn: another look's dress stands in (the Luna dialog XP keeps on its sign-in screen).
     property bool bare: false
+    // A disabled text box: the face inside, where an enabled one is the scheme's base.
+    property bool dimmed: false
     // Face from the colour scheme ("Apply Plasma Settings" in System Settings > Login Screen copies it
     // to the login screen); light and shadow derive from it as #DFDFDF and #808080 do from #C0C0C0.
     SystemPalette {
@@ -31,7 +33,7 @@ Rectangle {
     readonly property color outerTopLeft: style === "pressed" ? dark : sunken ? shadow : style === "window" ? light : white
     readonly property color innerTopLeft: style === "pressed" ? shadow : sunken ? dark : style === "window" ? white : light
 
-    color: bare ? "transparent" : style === "sunken" && edge === 1 ? scheme.base : face
+    color: bare ? "transparent" : style === "sunken" && edge === 1 && !dimmed ? scheme.base : face
 
     Item {
         id: grid

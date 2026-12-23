@@ -453,6 +453,32 @@ def test_main_saves_the_luna_dialog_frame_with_its_blue_title_and_clear_corner(
     ) == (0, (417, 64), "#0058ee", 0, 0)
 
 
+def test_main_saves_the_inactive_luna_dialog_frame_beside_the_active_one_with_a_paler_title(
+    shutdown, app_for_main, monkeypatch, tmp_path
+):
+    run_main(shutdown, monkeypatch, "--luna-dialog-frame", str(tmp_path / "frame.png"))
+
+    active, inactive = QImage(str(tmp_path / "frame.png")), QImage(str(tmp_path / "frame-inactive.png"))
+    assert (
+        (inactive.width(), inactive.height()),
+        inactive.pixelColor(200, 10).lightness() > active.pixelColor(200, 10).lightness(),
+    ) == ((417, 64), True)
+
+
+def test_main_saves_the_614_pixel_luna_message_frame_beside_the_dialog_one_with_a_red_close_button(
+    shutdown, app_for_main, monkeypatch, tmp_path
+):
+    run_main(shutdown, monkeypatch, "--luna-dialog-frame", str(tmp_path / "frame.png"))
+
+    message = QImage(str(tmp_path / "frame-message.png"))
+    button = message.pixelColor(590, 14)
+    assert (
+        (message.width(), message.height()),
+        button.red() > 150 and button.blue() < 120,
+        message.pixelColor(300, 10).name(),
+    ) == ((614, 64), True, QImage(str(tmp_path / "frame.png")).pixelColor(300, 10).name())
+
+
 @pytest.mark.parametrize("style,name", [("2000", "Windows 2000"), ("2001", "Windows XP")])
 def test_unlock_banner_preserves_the_native_resource_and_honors_custom_branding(
     shutdown, app_for_main, monkeypatch, tmp_path, style, name

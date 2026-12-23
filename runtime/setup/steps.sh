@@ -2065,11 +2065,15 @@ step_sddm() { # login screen; system files, so it asks for the administrator pas
     record "$banner"
     commands+=("sudo cp $banner $SDDM_THEME_DIR/brand-banner.png")
   fi
-  local frame="$STATE_DIR/luna-dialog-frame.png"
+  # The sign-in dialog's Luna frame, its inactive twin and the frame of its message box.
+  local frame="$STATE_DIR/luna-dialog-frame.png" frames=() variant
   if xp_classic_login; then
     run env QT_QPA_PLATFORM=offscreen python3 "$REPO/bin/chicago95-shutdown" --luna-dialog-frame "$frame"
-    record "$frame"
-    commands+=("sudo cp $frame $SDDM_THEME_DIR/luna-dialog-frame.png")
+    for variant in "" -inactive -message; do
+      frames+=("${frame%.png}$variant.png")
+      record "${frame%.png}$variant.png"
+    done
+    commands+=("sudo cp ${frames[*]} $SDDM_THEME_DIR/")
   fi
   local brand_logo
   if xp_login; then
@@ -2134,10 +2138,10 @@ step_sddm() { # login screen; system files, so it asks for the administrator pas
     run sudo cp "$banner" "$SDDM_THEME_DIR/brand-banner.png"
     show_copy "$banner" "$SDDM_THEME_DIR/brand-banner.png"
   fi
-  if xp_classic_login; then
-    run sudo cp "$frame" "$SDDM_THEME_DIR/luna-dialog-frame.png"
-    show_copy "$frame" "$SDDM_THEME_DIR/luna-dialog-frame.png"
-  fi
+  for frame in "${frames[@]}"; do
+    run sudo cp "$frame" "$SDDM_THEME_DIR/${frame##*/}"
+    show_copy "$frame" "$SDDM_THEME_DIR/${frame##*/}"
+  done
   if [ "$SETUP_LOGIN_STYLE" = luna ]; then
     run sudo rm -rf "$SDDM_THEME_DIR/luna"
     run sudo mkdir -p "$SDDM_THEME_DIR/luna"

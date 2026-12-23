@@ -32,6 +32,7 @@ def login_view(
     failed=False,
     caret_visible=None,
     password="",
+    keyboard_cues=False,
     **settings,
 ):
     """The login screen shown in a QQuickView, 300ms after it loaded (and after a failed log on, when failed, or
@@ -63,6 +64,8 @@ def login_view(
         raise AssertionError(errors)
     view.rootObject().setProperty("showOptions", show_options)
     view.show()
+    if keyboard_cues:
+        view.rootObject().setProperty("keyboardCues", True)
     if password:
         view.rootObject().findChild(QObject, "passwordInput").setProperty("text", password)
     if failed:

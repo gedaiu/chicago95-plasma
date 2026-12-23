@@ -5,6 +5,8 @@ import QtQuick 2.15
 Item {
     id: dress
     required property Item button
+    // The dotted focus rectangle shows once the keyboard is in use.
+    property bool keyboardCues: false
     readonly property bool ringed: button.enabled && (button.isDefault || button.activeFocus)
     Rectangle {
         visible: dress.button.enabled
@@ -146,10 +148,54 @@ Item {
         border.width: 1
         border.color: dress.button.enabled ? "#003c74" : "#c9c7ba"
     }
+    // Windows draws the focus dots by inverting what is under them; over the ring that is this brown.
+    Repeater {
+        model: dress.button.activeFocus && dress.keyboardCues ? [3, dress.height - 4] : []
+        Row {
+            required property int modelData
+            x: 4
+            y: modelData
+            spacing: 1
+            Repeater {
+                model: Math.floor((dress.width - 7) / 2)
+                Rectangle {
+                    width: 1
+                    height: 1
+                    color: "#4f3a2e"
+                }
+            }
+        }
+    }
+    Repeater {
+        model: dress.button.activeFocus && dress.keyboardCues ? [3, dress.width - 4] : []
+        Column {
+            required property int modelData
+            x: modelData
+            y: 4
+            spacing: 1
+            Repeater {
+                model: Math.floor((dress.height - 7) / 2)
+                Rectangle {
+                    width: 1
+                    height: 1
+                    color: "#4f3a2e"
+                }
+            }
+        }
+    }
     ClassicText {
+        id: caption
         anchors.centerIn: parent
         text: dress.button.label
         family: dress.button.family
         color: dress.button.enabled ? "#000000" : "#a1a192"
+    }
+    Rectangle {
+        visible: dress.button.accessKeyWidth > 0
+        x: caption.x - 1
+        y: caption.y + caption.baselineOffset + 1
+        width: dress.button.accessKeyWidth
+        height: 1
+        color: caption.color
     }
 }

@@ -73,6 +73,7 @@
   "apps/control-panel/artwork/theme-previews/2001.jpg": "data/control-panel/theme-previews/2001.jpg",
   "apps/run/artwork/xp-run.svg": "data/run/xp-run.svg",
   "screens/login/artwork/LockErrorXp.png": "sddm/Chicago95Plasma/LockErrorXp.png",
+  "screens/login/artwork/LogonWarningXp.png": "sddm/Chicago95Plasma/LogonWarningXp.png",
   "screens/login/widgets/dialog-dress/LunaDressFrame.qml": "sddm/Chicago95Plasma/LunaDressFrame.qml",
   "screens/login/widgets/dialog-dress/LunaDressButton.qml": "sddm/Chicago95Plasma/LunaDressButton.qml",
   "screens/login/widgets/dialog-dress/LunaDressField.qml": "sddm/Chicago95Plasma/LunaDressField.qml",

@@ -44,6 +44,30 @@
           529,
           408
         ]
+      },
+      "1024x768-typed": {
+        "frame": "sign-in/1024x768-typed.png",
+        "entry": "typed",
+        "keyboard_cues": true,
+        "caret_visible": false,
+        "exclude": [
+          900,
+          699,
+          917,
+          724
+        ]
+      },
+      "1024x768-rejected": {
+        "frame": "sign-in/1024x768-rejected.png",
+        "entry": "typed",
+        "failed": true,
+        "keyboard_cues": true,
+        "exclude": [
+          900,
+          699,
+          917,
+          724
+        ]
       }
     },
     "lock-screen": {
