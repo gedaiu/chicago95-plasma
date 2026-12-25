@@ -1932,6 +1932,21 @@ def test_dry_run_of_the_2001_look_installs_the_luna_frame_of_its_shut_down_statu
     assert f"{REPO}/luna/aurorae/theme/decoration.svg -> {tmp_path}/.local/share/chicago95/luna-dialog-frame.svg" in log
 
 
+@pytest.mark.parametrize("look", ["2000", "2001"])
+@pytest.mark.parametrize("group", ["Colors:Window", "Colors:Button", "Colors:Header", "Colors:Complementary"])
+def test_dry_run_of_a_warm_grey_look_gives_the_alternate_background_its_face(tmp_path, look, group):
+    log = component_dry_run_log(tmp_path, f"--look={look}", "--components=look")
+
+    assert f"kwriteconfig6 --file kdeglobals --group {group} --key BackgroundAlternate 212,208,200" in log
+
+
+@pytest.mark.parametrize("look", ["2000", "2001"])
+def test_dry_run_of_a_warm_grey_look_gives_the_alternate_selection_its_colour(tmp_path, look):
+    log = component_dry_run_log(tmp_path, f"--look={look}", "--components=look")
+
+    assert "kwriteconfig6 --file kdeglobals --group Colors:Selection --key BackgroundAlternate 10,36,106" in log
+
+
 def test_dry_run_of_the_2001_login_screen_draws_the_luna_frame_of_its_sign_in_dialog(tmp_path):
     log = component_dry_run_log(tmp_path, "--look=2001", "--components=sddm")
 

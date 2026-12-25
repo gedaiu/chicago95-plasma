@@ -22,7 +22,16 @@
         "entry": "typed",
         "caret_visible": false,
         "exclude": [318, 238, 334, 262]
+      },
+      "640x480-rejected": {
+        "frame": "sign-in/640x480-rejected.png",
+        "user": "ref",
+        "failed": true,
+        "exclude": [566, 467, 583, 480]
       }
+    },
+    "post-login": {
+      "640x480": {"frame": "post-login/640x480.png", "exclude": [566, 467, 583, 480]}
     }
   },
   "boot_step": 0,

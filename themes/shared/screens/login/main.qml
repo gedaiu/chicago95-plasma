@@ -42,6 +42,7 @@ Rectangle {
     property bool keyboardCues: !lunaDress
     readonly property string uiFamily: strikes.family || (uiFont.status === FontLoader.Ready ? uiFont.name : "sans-serif")
     readonly property bool native9x: !modern && uiFamily.startsWith("Chicago95 Windows 9")
+    readonly property bool native98: native9x && uiFamily.endsWith("98")
     property int sessionIndex: Math.max(0, sessionModel?.lastIndex ?? 0)
     property bool showOptions: false
     readonly property bool classicOptions: !modern && (showOptions || sessionNames.length > 1)
@@ -75,7 +76,6 @@ Rectangle {
             userField.forceActiveFocus();
             return;
         }
-        failure.text = "";
         sddm.login(userField.text, passwordField.text, sessionIndex);
     }
 
@@ -83,14 +83,10 @@ Rectangle {
         target: root.greeter
         enabled: !root.luna && !root.aero
         function onLoginFailed() {
-            // 2000 keeps the rejected password in its greyed field until the message box is closed.
-            if (root.modern) {
-                logonMessage.visible = true;
-                return;
-            }
-            passwordField.text = "";
-            failure.text = "The password is incorrect. Try again.";
-            passwordField.input.forceActiveFocus();
+            // 2000 keeps the rejected password in its greyed field until the message box is closed; 9x clears it.
+            if (!root.modern)
+                passwordField.text = "";
+            logonMessage.visible = true;
         }
     }
 
@@ -159,8 +155,8 @@ Rectangle {
         modern: root.modern
         // 2000 greys the title of the dialog its message box covers.
         property bool active: true
-        pinned: !active && root.modern ? "#808080,#C0C0C0" : root.theme.titleActive ? String(root.theme.titleActive) : ""
-        captionColor: !active && root.modern ? "#d4d0c8" : "white"
+        pinned: !active ? (root.modern ? "#808080,#C0C0C0" : "#808080") : root.theme.titleActive ? String(root.theme.titleActive) : ""
+        captionColor: active ? "white" : root.modern ? "#d4d0c8" : "#c0c0c0"
     }
 
     // A sunken list of names under whatever opens it: the dropdowns' lists and the Shutdown... choices.
@@ -428,7 +424,7 @@ Rectangle {
         y: root.lunaDress ? Math.floor((parent.height - 314 * root.pixelScale) / 3) : root.large ? Math.floor((Math.round(parent.height * root.screenScale) - 295) / 3) / root.screenScale : root.modern ? Math.floor((parent.height - 256 * root.pixelScale) / 3) : Math.round((parent.height - 142 * root.pixelScale) * 0.2633)
         transformOrigin: root.modern ? Item.Top : Item.Center
         width: root.modern ? px(417, 486) : 459
-        height: root.modern ? px(230, 261) + dressDrop + rowPitch * root.optionRows : 142 + (root.classicOptions ? 30 : 0) + (failure.text ? 20 : 0)
+        height: root.modern ? px(230, 261) + dressDrop + rowPitch * root.optionRows : 142 + (root.classicOptions ? 30 : 0)
         scale: root.pixelScale
         style: "window"
         edge: root.hair
@@ -658,23 +654,13 @@ Rectangle {
             }
         }
 
-        // 9x: a line of its own under the fields; the dialog grows by its row. 2000 opens the Logon Message box.
-        // The 9x guests show this dialog without the last column of its frame.
+        // The 9x guests show this dialog without the last column of its frame; 95 draws it behind its message box.
         Rectangle {
-            visible: !root.modern
+            visible: !root.modern && (dialog.enabled || root.native98)
             x: parent.width - 1
             width: 1
             height: parent.height
             color: root.color
-        }
-
-        RetroLabel {
-            id: failure
-            objectName: "failureLine"
-            visible: !root.modern
-            x: dialog.labelX
-            y: dialog.height - 18
-            color: "#800000"
         }
 
         RetroButton {
@@ -682,7 +668,8 @@ Rectangle {
             x: root.modern ? dialog.px(root.showOptions ? 86 : 167, root.showOptions ? 100 : 194) : 371
             y: root.modern ? dialog.bottomButtonsY : 33
             label: "OK"
-            isDefault: true
+            // A 9x dialog behind its message box has no default button.
+            isDefault: root.modern || dialog.enabled
             KeyNavigation.tab: cancelButton
             onClicked: root.logIn()
         }
@@ -699,7 +686,6 @@ Rectangle {
             KeyNavigation.tab: root.modern ? shutDownButton : sessionCombo.visible ? sessionCombo : userField.input
             onClicked: {
                 passwordField.text = "";
-                failure.text = "";
                 userField.input.selectAll();
                 userField.input.forceActiveFocus();
             }
@@ -822,18 +808,18 @@ Rectangle {
         objectName: "logonMessage"
         readonly property alias title: messageTitle.title
         readonly property alias text: messageText.text
-        // The 96 DPI guests' boxes: 632 wide in 2000 and 614 in Luna, a few pixels right of and below the
-        // screen's centre.
-        readonly property bool measured: root.small2000
-        readonly property int textX: measured ? 65 : 52
-        readonly property int textWidth: root.lunaDress ? 539 : measured ? 557 : 380
+        // The 96 DPI guests' boxes: 632 wide in 2000, 614 in Luna and 296 in 9x, a few pixels right of and below
+        // the screen's centre; 98 hangs its box 13 rows lower than 95.
+        readonly property bool measured: root.small2000 || !root.modern
+        readonly property int textX: !root.modern ? 62 : measured ? 65 : 52
+        readonly property int textWidth: !root.modern ? 224 : root.lunaDress ? 539 : measured ? 557 : 380
         readonly property int titleDrop: root.lunaDress ? 7 : 0
         visible: false
         z: 10
         bare: root.lunaDress
         anchors.centerIn: measured ? undefined : parent
         x: measured ? Math.floor((parent.width - width) / 2) + 4 : 0
-        y: measured ? Math.floor((parent.height - height) / 2) + (root.lunaDress ? 28 : 6) : 0
+        y: measured ? Math.floor((parent.height - height) / 2) + (root.lunaDress ? 28 : root.modern ? 6 : root.native98 ? 22 : 9) : 0
         width: textX + textWidth + (measured ? 10 : 14)
         height: messageOk.y + messageOk.height + (measured ? 14 : 11)
         Loader {
@@ -859,7 +845,7 @@ Rectangle {
         TitleBar {
             id: messageTitle
             visible: !root.lunaDress
-            title: "Logon Message"
+            title: root.modern ? "Logon Message" : "Windows Networking"
             height: logonMessage.measured ? 18 : implicitHeight
             captionInset: logonMessage.measured ? 2 : 4
             truncatedGradient: logonMessage.measured
@@ -873,7 +859,9 @@ Rectangle {
             y: 5
             width: root.lunaDress ? 21 : 16
             height: root.lunaDress ? 21 : 14
-            glyph: "CaptionClose.svg"
+            // The 9x box cannot be closed from its title.
+            enabled: root.modern
+            glyph: root.modern ? "CaptionClose.svg" : "CaptionCloseDisabled.svg"
             activeFocusOnTab: false
             onClicked: logonMessage.close()
         }
@@ -884,18 +872,18 @@ Rectangle {
             width: 32
             height: 32
             smooth: !logonMessage.measured
-            source: root.lunaDress ? "LogonWarningXp.png" : logonMessage.measured ? "Warning9x.png" : "error.svg"
+            source: root.lunaDress ? "LogonWarningXp.png" : !root.modern ? "Error9x.png" : logonMessage.measured ? "Warning9x.png" : "error.svg"
             sourceSize.width: Math.round(32 * root.pixelScale)
             sourceSize.height: Math.round(32 * root.pixelScale)
         }
         RetroLabel {
             id: messageText
             x: logonMessage.textX
-            y: logonMessage.measured ? 37 + logonMessage.titleDrop : 32 + Math.max(0, (messageIcon.height - implicitHeight) / 2)
+            y: !root.modern ? 42 : logonMessage.measured ? 37 + logonMessage.titleDrop : 32 + Math.max(0, (messageIcon.height - implicitHeight) / 2)
             width: logonMessage.textWidth
             wrapMode: Text.WordWrap
             readonly property string advice: "The system could not log you on.  Make sure your User name and domain are correct, then type your password again.  Letters in passwords must be typed using the correct case."
-            text: root.lunaDress ? advice : advice + "  Make sure that Caps Lock is not accidentally on."
+            text: !root.modern ? "The Windows password you typed is incorrect." : root.lunaDress ? advice : advice + "  Make sure that Caps Lock is not accidentally on."
         }
         RetroButton {
             id: messageOk

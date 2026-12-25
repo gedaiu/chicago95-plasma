@@ -1,6 +1,6 @@
 """A wrong password on the login dialog. Windows 2000 answers with a modal "Logon Message" box over a
-disabled dialog (Microsoft KB 258289 quotes its text); the 9x dialog keeps its line of text on a row of its
-own. Nothing on any state of the dialog lies over anything else (tests/login_theme.overlapping_pairs)."""
+disabled dialog (Microsoft KB 258289 quotes its text); the 9x guests answer with a "Windows Networking"
+box of one line. Nothing on any state of the dialog lies over anything else (tests/login_theme.overlapping_pairs)."""
 
 import pytest
 from chicago95lunapreviews import copy_screen_trees
@@ -109,14 +109,25 @@ def test_a_wrong_2000_password_draws_no_dark_red_text(qt_app, tmp_path):
     assert (0x80, 0, 0) not in {colour for _count, colour in image.convert("RGB").getcolors(1 << 24)}
 
 
-def test_a_wrong_classic_password_shows_no_logon_message_box(qt_app, tmp_path):
+def test_a_wrong_classic_password_shows_the_windows_networking_message_box(qt_app, tmp_path):
     with login_view(qt_app, tmp_path, loginStyle="classic", failed=True) as view:
-        assert child(view, "logonMessage").isVisible() is False
+        message = child(view, "logonMessage")
+        assert [message.isVisible(), message.property("title"), message.property("text")] == [
+            True,
+            "Windows Networking",
+            "The Windows password you typed is incorrect.",
+        ]
 
 
-def test_a_wrong_classic_password_shows_the_line_under_the_fields(qt_app, tmp_path):
+def test_a_wrong_classic_password_leaves_the_dialog_142_rows_tall(qt_app, tmp_path):
     with login_view(qt_app, tmp_path, loginStyle="classic", failed=True) as view:
-        assert child(view, "failureLine").property("text") == "The password is incorrect. Try again."
+        assert child(view, "logonDialog").height() == 142
+
+
+def test_the_windows_networking_message_box_is_296x119(qt_app, tmp_path):
+    with login_view(qt_app, tmp_path, loginStyle="classic", failed=True) as view:
+        message = child(view, "logonMessage")
+        assert (message.width(), message.height()) == (296, 119)
 
 
 @pytest.mark.parametrize("size,confirm_origin", [((800, 600), (353, 476)), ((1280, 960), (593, 660))])

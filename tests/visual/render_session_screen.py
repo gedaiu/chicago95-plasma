@@ -208,6 +208,19 @@ def render(manifest, component, state, destination):
                 rejected=capture.get("failed", False),
                 caret_visible=capture.get("caret_visible"),
             )
+    elif component == "post-login" and look in ("1995", "1998"):
+        from test_loading_screen_reference import render_splash
+
+        # The 9x guests show their bare desktop colour between the logon dialog and the shell.
+        actual = render_splash(
+            app,
+            output.parent / "splash",
+            booting=False,
+            size=size,
+            stage=0,
+            logonStyle="classic",
+            desktopColor="#008080",
+        )
     elif look in ("1995", "1998"):
         native = Path.home() / ".local/share/fonts/Chicago95" / f"Windows{look[-2:]}" / "MS-Sans-Serif-96-Regular.ttf"
         actual = render_login(
@@ -218,6 +231,7 @@ def render(manifest, component, state, destination):
             user=capture.get("user", "Jim Midnite" if look == "1995" else "Midnite"),
             password="a" if capture.get("entry") == "typed" else "",
             caret_visible=capture.get("caret_visible"),
+            failed=capture.get("failed", False),
             users=(),
             loginStyle="classic",
             loginTitle="Welcome to Windows",

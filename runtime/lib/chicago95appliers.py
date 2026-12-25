@@ -1380,9 +1380,13 @@ def face_colors(setup):
     choices = setup.choices
     if not choices["FACE"]:
         return
-    for group in ("Colors:Window", "Colors:Button", "Colors:Header", "Colors:Complementary"):
-        setup.kconf("kdeglobals", group, "BackgroundNormal", choices["FACE"])
-    setup.kconf("kdeglobals", "Colors:Selection", "BackgroundNormal", choices["SELECTION"])
+    faces = [
+        (group, choices["FACE"])
+        for group in ("Colors:Window", "Colors:Button", "Colors:Header", "Colors:Complementary")
+    ]
+    for group, colour in [*faces, ("Colors:Selection", choices["SELECTION"])]:
+        for key in ("BackgroundNormal", "BackgroundAlternate"):
+            setup.kconf("kdeglobals", group, key, colour)
     if choices["WIDGET_STYLE"] != "aero":  # 2000's inactive title text is the face colour
         setup.kconf("kdeglobals", "WM", "inactiveForeground", choices["FACE"])
 
