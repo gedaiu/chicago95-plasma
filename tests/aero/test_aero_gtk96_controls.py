@@ -263,3 +263,11 @@ def test_combo_gloss_breaks_half_a_pixel_above_the_middle():
         face = layers(aero_gtk96.combo_box(aero_gtk96.RESTING)["background-image"])[-1]
     assert "calc(50% + -0.5px)" in face
 
+
+
+@pytest.mark.parametrize("name", ("FILL_ENDS", "VERTICAL_FILL_ENDS"))
+def test_shade_at_the_end_of_a_fill_weakens_towards_its_outer_edge(name):
+    shades = [stops for _, _, stops in getattr(aero_gtk96, name) if stops.startswith("rgba(0, 0, 0")]
+    first_opacities = [float(re.match(r"rgba\(0, 0, 0, ([\d.]+)\)", stops).group(1)) for stops in shades]
+    assert first_opacities[0] < first_opacities[1]
+    assert first_opacities[-1] < first_opacities[-2] < first_opacities[-3]
