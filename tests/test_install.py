@@ -1357,11 +1357,13 @@ def test_splash_image_tool_draws_the_2000_loading_screen_at_the_size_asked(tmp_p
     if text_loader:
         assert image.size == (640, 480)
         assert image.getpixel((10, 10)) == (0, 0, 0)
-        assert image.getpixel((0, 384)) == (51, 51, 51)
-        # The caption is baked into the loader; Plymouth supplies the moving blocks.
-        assert image.crop((180, 368, 460, 384)).getbbox() is not None
+        # A 640 pixel wide screen shows the 720x400 text mode at 8/9, 62 pixels down. The caption and the bar's
+        # empty cells are baked into the loader; Plymouth supplies the moving blocks.
+        assert image.crop((0, 377, 640, 387)).getcolors(maxcolors=4) is not None
+        assert image.crop((0, 377, 640, 387)).getextrema() == ((0, 168),) * 3
+        assert image.crop((232, 361, 381, 374)).getbbox() is not None
         block = Image.open(tmp_path / "loader-block.png").convert("RGB")
-        assert block.getpixel((0, 0)) == (170, 170, 170)
+        assert block.getpixel((0, 0)) == (168, 168, 168)
     else:
         assert (image.size, image.getpixel((10, 10)), image.getpixel((320, 420))) == (
             (640, 480),
@@ -3193,7 +3195,7 @@ def test_boot_export_applies_the_chosen_density_once(tmp_path):
             splash,
             "--text-loader",
             "--size",
-            "640x480",
+            "720x400",
             "--scale",
             "1.5",
             "--out",
@@ -3205,8 +3207,21 @@ def test_boot_export_applies_the_chosen_density_once(tmp_path):
         timeout=30,
     )
     with Image.open(image) as boot:
-        assert boot.size == (960, 720)
-        assert boot.convert("RGB").crop((0, 576, 960, 600)).getbbox() == (0, 0, 960, 24)
+        assert boot.size == (1080, 600)
+        # The first empty cell starts with its blank left half.
+        assert boot.convert("RGB").crop((0, 528, 1080, 552)).getbbox() == (6, 0, 1080, 24)
+        assert boot.convert("RGB").crop((0, 552, 1080, 600)).getbbox() is None
+
+
+def test_the_2000_plymouth_script_fills_the_80_cells_of_the_720_by_400_text_loader():
+    script = (REPO / "plymouth/Chicago95-2000/Chicago95-2000.script").read_text()
+    loader = script[script.index("loader_tick = 0;") : script.index("else if (booting && animate_strip)")]
+    assert (
+        "Math.Min(desktop_scale, Math.Min(screen_width / 720, screen_height / 400))" in loader,
+        "loader_x + i * 9 * loader_unit, loader_y + 352 * loader_unit" in loader,
+        loader.count("i < 80"),
+        [stale for stale in ("640", "480", "384", "72;", "71") if stale in loader],
+    ) == (True, True, 3, [])
 
 
 @pytest.mark.parametrize("stock", [False, True])

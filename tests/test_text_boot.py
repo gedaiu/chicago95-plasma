@@ -1,4 +1,4 @@
-"""Text-loader geometry from the supplied 2000 video, plus preview phase ordering."""
+"""Text-loader geometry from the 2000 guest's 720x400 text mode, plus preview phase ordering."""
 
 import pytest
 from conftest import REPO
@@ -14,7 +14,7 @@ from test_loading_screen_reference import splash_view
 def test_text_boot_renders_black_console_and_expected_caption(qt_app, tmp_path, nt, name):
     view = QQuickView()
     view.setResizeMode(QQuickView.SizeRootObjectToView)
-    view.resize(640, 480)
+    view.resize(*((720, 400) if nt else (640, 480)))
     view.setInitialProperties({"ntLoader": nt, "systemName": name, "progress": 1.0})
     view.setSource(QUrl.fromLocalFile(str(REPO / "splash/chicago95.splashscreen/contents/splash/TextBoot.qml")))
     assert not view.errors()
@@ -25,7 +25,10 @@ def test_text_boot_renders_black_console_and_expected_caption(qt_app, tmp_path, 
     assert actual.getpixel((320, 240)) == (0, 0, 0)
     if nt:
         # Fully loaded cells use █, a continuous solid bar.
-        assert actual.crop((0, 384, 640, 400)).getextrema() == ((170, 170),) * 3
+        assert actual.crop((0, 352, 720, 368)).getextrema() == ((168, 168),) * 3
+        # The caption fills cells 29 to 47 of row 21, and nothing else is written.
+        assert actual.crop((0, 0, 720, 352)).getbbox() == (261, 338, 428, 351)
+        assert actual.crop((0, 368, 720, 400)).getbbox() is None
     else:
         assert actual.crop((0, 0, 300, 25)).getbbox() is not None
         assert actual.crop((0, 32, 640, 480)).getbbox() is None

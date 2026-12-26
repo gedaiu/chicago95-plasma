@@ -49,7 +49,7 @@ def render(splash, size, stage, text, out, text_loader=False, ui_scale=1):
     stock2000 = view.rootObject().property("stock2000")
     if text_loader:
         block = QImage(1, 1, QImage.Format_RGB32)
-        block.fill(QColor("#aaaaaa"))
+        block.fill(QColor("#a8a8a8"))
         if not block.save(str(Path(out).with_name("loader-block.png"))):
             raise SystemExit("could not write loader-block.png")
     view.close()

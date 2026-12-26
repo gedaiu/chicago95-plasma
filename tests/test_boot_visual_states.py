@@ -48,24 +48,24 @@ def assert_image(actual, expected, folder, name, tolerance=0):
     assert max(channel[1] for channel in diff.getextrema()) <= tolerance
 
 
-@pytest.mark.parametrize(("size", "ui_scale"), [((640, 480), 1), ((1280, 960), 1), ((1280, 960), 2), ((1280, 720), 2)])
+@pytest.mark.parametrize(("size", "ui_scale"), [((720, 400), 1), ((1440, 800), 1), ((1440, 800), 2), ((1280, 720), 2)])
 @pytest.mark.parametrize("progress", [0, 0.25, 0.5, 1])
 def test_loader_fill_pixels_and_letterboxing(qt_app, tmp_path, size, ui_scale, progress):
     properties = {"ntLoader": True, "progress": progress, "uiScale": ui_scale}
     with rendered(qt_app, "TextBoot.qml", size, properties) as view:
         actual = grab(view, tmp_path / "screen.png")
         # The loader keeps the display's scale and shrinks only where the screen is too small for it.
-        scale = min(size[0] / 640, size[1] / 480, ui_scale)
-        left = (size[0] - 640 * scale) / 2
-        top = (size[1] - 480 * scale) / 2
-        # Sample each segment's interior, independent of subpixel edge rasterization.
-        row = Image.new("RGB", (71, 1))
-        expected = Image.new("RGB", (71, 1))
-        for index in range(71):
-            row.putpixel((index, 0), actual.getpixel((round(left + (index * 9 + 2) * scale), round(top + 392 * scale))))
-            expected.putpixel((index, 0), (170, 170, 170) if index < int(progress * 72) else (51, 51, 51))
-            gap = actual.getpixel((round(left + (index * 9 + 7) * scale), round(top + 392 * scale)))
-            assert gap == ((170, 170, 170) if index < int(progress * 72) else (0, 0, 0))
+        scale = min(size[0] / 720, size[1] / 400, ui_scale)
+        left = (size[0] - 720 * scale) / 2
+        top = (size[1] - 400 * scale) / 2
+        # Sample each of the 80 text cells inside its right half, which an unfilled cell shows, and its left one.
+        row = Image.new("RGB", (80, 1))
+        expected = Image.new("RGB", (80, 1), (168, 168, 168))
+        for index in range(80):
+            y = round(top + 360 * scale)
+            row.putpixel((index, 0), actual.getpixel((round(left + (index * 9 + 6) * scale), y)))
+            gap = actual.getpixel((round(left + (index * 9 + 2) * scale), y))
+            assert gap == ((168, 168, 168) if index < int(progress * 80) else (0, 0, 0))
         assert_image(row, expected, tmp_path, "segment-faces")
         if left:
             assert actual.crop((0, 0, int(left), size[1])).getbbox() is None
@@ -73,14 +73,14 @@ def test_loader_fill_pixels_and_letterboxing(qt_app, tmp_path, size, ui_scale, p
 
 
 def test_loader_progress_changes_only_the_bar(qt_app, tmp_path):
-    with rendered(qt_app, "TextBoot.qml", (640, 480), {"ntLoader": True, "progress": 0}) as view:
+    with rendered(qt_app, "TextBoot.qml", (720, 400), {"ntLoader": True, "progress": 0}) as view:
         before = grab(view, tmp_path / "empty.png")
         view.rootObject().setProperty("progress", 1)
         QTest.qWait(50)
         after = grab(view, tmp_path / "full.png")
         diff = ImageChops.difference(before, after)
         diff.save(tmp_path / "fill-diff.png")
-        assert diff.getbbox() == (0, 384, 640, 400)
+        assert diff.getbbox() == (0, 352, 715, 368)
 
 
 def test_the_status_banner_of_stock_xp_branding_is_its_413x77_lock_bitmap(qt_app, tmp_path):

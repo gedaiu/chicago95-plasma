@@ -26,6 +26,13 @@
     },
     "sign-in": {
       "640x480": {"frame": "sign-in.png", "caret_visible": false, "exclude": [318, 238, 334, 262]},
+      "640x480-typed": {
+        "frame": "sign-in/640x480-typed.png",
+        "user": "ref",
+        "entry": "typed",
+        "caret_visible": false,
+        "exclude": [318, 238, 334, 262]
+      },
       "640x480-rejected": {"frame": "sign-in/640x480-rejected.png", "failed": true, "exclude": [318, 238, 334, 262]}
     },
     "post-login": {

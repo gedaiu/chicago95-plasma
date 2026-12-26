@@ -88,6 +88,7 @@ Additional shell audit references (2026-11-12):
 | --- | --- |
 | `themes/win95/sign-in.png` | https://www.guidebookgallery.org/pics/gui/startupshutdown/login/win95.png (640×480, Windows 95 Welcome to Windows dialog) |
 | `themes/win98/sign-in.png` | https://www.guidebookgallery.org/pics/gui/startupshutdown/login/win98.png (640×480, Windows 98 Welcome to Windows dialog) |
+| `themes/win98/sign-in/640x480-typed.png` | Local Windows 98 SE guest (2026-12-26), 640×480, 96 DPI, user profiles on. Full frame of Welcome to Windows with `ref` and one password character typed, caret off. |
 
 The shipped `sddm/Chicago95Plasma/key-9x.png` is the isolated 45×48 key icon at
 (115, 122) in `themes/win95/sign-in.png`, with the face colour made transparent.
@@ -259,8 +260,8 @@ The `run/history-open.png` and `run/history-down.png` files are unscaled
 guest framebuffer crops of the Run history list after Alt+Down and after
 one Down press. The history consisted of commands already used in the
 reference guests. No command was executed during capture. The crop
-(left, top, right, bottom) is (62, 248, 337, 367) for 96-DPI Windows 95,
-(80, 198, 446, 344) for 120-DPI Windows 98, (62, 519, 337, 638) for
+(left, top, right, bottom) is (62, 248, 337, 367) for Windows 95 and
+Windows 98 (both 640 × 480 and 96 DPI), (62, 519, 337, 638) for
 Windows 2000, (62, 429, 337, 639) for XP Classic, and (69, 657, 389, 867)
 for XP Luna. Windows 2000 and XP Classic were at 1024 × 768, 96 DPI and
 24-bit colour, with `notepad` run once beforehand so the first two rows are
