@@ -3605,7 +3605,8 @@ class ClassicStyle(QProxyStyle):
         for page in (QStyle.SC_ScrollBarSubPage, QStyle.SC_ScrollBarAddPage):
             if enabled and scrolls_a_view(widget) and option.subControls & page and not pressed & page:
                 track = self.subControlRect(QStyle.CC_ScrollBar, option, page, widget)
-                self.paint_scrollbar_track(painter, track, palette)
+                origin = option.rect.topLeft() if self.look in ("1995", "1998") else track.topLeft()
+                self.paint_scrollbar_track(painter, track, origin, palette)
         for part in (QStyle.SC_ScrollBarSubLine, QStyle.SC_ScrollBarAddLine, QStyle.SC_ScrollBarSlider):
             if not option.subControls & part or pressed & part or (part == QStyle.SC_ScrollBarSlider and not enabled):
                 continue
@@ -3629,10 +3630,11 @@ class ClassicStyle(QProxyStyle):
                 self.draw_win95_scrollbar_arrow(painter, rect, horizontal, forward, ink)
 
     @staticmethod
-    def paint_scrollbar_track(painter, rect, palette):
-        """A list's own bar starts the checker afresh, on a white pixel, on each side of the thumb."""
+    def paint_scrollbar_track(painter, rect, origin, palette):
+        """The checker of a list's own bar, white at its origin: the bar's corner on 95 and 98, while 2000 and XP start
+        afresh on each side of the thumb."""
         painter.save()
-        painter.setBrushOrigin(rect.topLeft())
+        painter.setBrushOrigin(origin)
         painter.fillRect(rect, palette.light())
         painter.fillRect(rect, QBrush(palette.button().color(), Qt.Dense4Pattern))
         painter.restore()

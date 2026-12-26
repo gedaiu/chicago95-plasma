@@ -323,25 +323,37 @@ def test_display_properties_radios_match_windows_95_osr2(gallery, qt_app):
         assert vga.tobytes() == expected.tobytes()
 
 
-@pytest.mark.parametrize("track_top", [32, 47])
-def test_a_lists_track_starts_on_a_white_pixel_wherever_its_thumb_ends(qt_app, track_top):
-    """Pattern and wallpaper lists of tests/references/themes/win95/display-properties/background.png."""
+@pytest.mark.parametrize(("look", "below_thumb"), [("1995", "face"), ("1998", "face"), ("2000", "white")])
+def test_a_lists_track_below_a_thumb_ending_on_an_odd_row_starts_on(qt_app, look, below_thumb):
+    """The last rows of win95/control-panel/end.png and win2k/display-properties/background.png."""
     from chicago95ui import ClassicStyle, scrolls_a_view
-    from PySide6.QtCore import QRect
-    from PySide6.QtGui import QImage, QPainter, QPalette
-    from PySide6.QtWidgets import QListWidget
+    from PySide6.QtCore import Qt
+    from PySide6.QtWidgets import QListWidget, QStyle, QStyleOptionSlider
     from reference import qimage_to_pil
 
+    style = ClassicStyle("Windows")
+    style.look = look
     items = QListWidget()
-    track = QImage(16, 80, QImage.Format_RGB32)
-    painter = QPainter(track)
-    ClassicStyle.paint_scrollbar_track(painter, QRect(0, track_top, 16, 20), QPalette())
-    painter.end()
+    items.setVerticalScrollBarPolicy(Qt.ScrollBarAlwaysOn)
+    items.setFixedSize(60, 120)
+    bar = items.verticalScrollBar()
+    bar.setStyle(style)
+    items.show()
+    qt_app.processEvents()
+    bar.setRange(0, 100)
+    bar.setPageStep(20)
 
-    assert (scrolls_a_view(items.verticalScrollBar()), qimage_to_pil(track).getpixel((0, track_top))) == (
-        True,
-        (255, 255, 255),
-    )
+    def track_top(value):
+        bar.setValue(value)
+        option = QStyleOptionSlider()
+        bar.initStyleOption(option)
+        return style.subControlRect(QStyle.CC_ScrollBar, option, QStyle.SC_ScrollBarAddPage, bar).top()
+
+    top = next(row for row in map(track_top, range(100)) if row % 2)
+    first = qimage_to_pil(bar.grab().toImage()).getpixel((0, top))
+    items.close()
+
+    assert (scrolls_a_view(bar), first == (255, 255, 255)) == (True, below_thumb == "white")
 
 
 def test_a_scroll_bar_on_its_own_does_not_scroll_a_view(qt_app):
