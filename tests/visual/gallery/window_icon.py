@@ -4,6 +4,10 @@ from PIL import Image
 
 # The icon box starts two pixels inside the four-pixel frame, centred in the title rows: the row above it is title.
 ORIGIN = (6, 5)
+# Luna centres it in a 25 pixel caption.
+LUNA_ORIGIN = (6, 8)
+# Aero puts it at the client's left edge. Its title's halo starts right after the icon: the clear glass is before it.
+AERO_ORIGIN = (8, 7)
 TITLE_ROW = 4
 SMALL_ICON = 16
 
@@ -43,12 +47,15 @@ def uncomposited(over_active, over_inactive, active, inactive):
     return (*(min(255, round(255 * channel / -opacity)) for channel in premultiplied), -opacity)
 
 
-def native_window_icon(active, inactive, scale):
+def native_window_icon(active, inactive, scale, origin=ORIGIN):
     size = round(SMALL_ICON * scale)
     icon = Image.new("RGBA", (size, size))
     for y in range(size):
         for x in range(size):
-            at = (ORIGIN[0] + x, ORIGIN[1] + y)
-            titles = (caption.getpixel((at[0], TITLE_ROW)) for caption in (active, inactive))
+            at = (origin[0] + x, origin[1] + y)
+            # Luna's title runs down its rows; a classic one runs across them.
+            beside = origin[0] - 1 if origin == AERO_ORIGIN else origin[0] + size
+            behind = (at[0], TITLE_ROW) if origin == ORIGIN else (beside, at[1])
+            titles = (caption.getpixel(behind) for caption in (active, inactive))
             icon.putpixel((x, y), uncomposited(active.getpixel(at), inactive.getpixel(at), *titles))
     return icon

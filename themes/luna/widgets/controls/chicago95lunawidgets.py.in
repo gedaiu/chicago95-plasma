@@ -12,12 +12,12 @@ grips, frames, tree branch boxes and focus rectangles.
   focus         1px dotted #000000
 """
 
-from math import floor
+from math import ceil, floor
 
 from chicago95luna import (
     FIELD_BORDER,
-    blend_rows,
     device_pixels,
+    edge_rows_gradient,
     fill_rows,
     gradient_rows,
     rounded_path,
@@ -25,8 +25,8 @@ from chicago95luna import (
     stroke_rounded,
     window_cells,
 )
-from PySide6.QtCore import QPoint, QRect, Qt
-from PySide6.QtGui import QBrush, QColor, QLinearGradient, QPainter, QPalette, QPen
+from PySide6.QtCore import QPoint, QPointF, QRect, Qt
+from PySide6.QtGui import QBrush, QColor, QImage, QLinearGradient, QPainter, QPalette, QPen
 from PySide6.QtWidgets import QStyle, QWidget
 
 TOOL_HOVER_FACE, TOOL_HOVER_BORDER = "#FFFFFF", "#7A98AF"
@@ -34,7 +34,24 @@ TOOL_PRESSED_FACE = ["#DCDAD1", "#E1E0D8", "#EBEAE5"]
 TOOL_PRESSED_BORDER = "#9D9D92"
 TOOL_RADIUS = {{tool-radius}}
 TIP_FACE, TIP_BORDER = "#FFFFE1", "#000000"
-BAR_FACE, BAR_LINE = "#ECE9D8", "#ACA899"
+BAR_FACE = "#ECE9D8"
+STATUS_TOP_ROWS = ("#959385", "#BFBDB0", "#D7D4C5", "#E8E5D4", "#EEEBD9", "#ECE9D8")
+STATUS_BOTTOM_ROWS = (
+    "#ECE9D8",
+    "#EBE8D6",
+    "#EBE8D6",
+    "#EBE8D4",
+    "#EAE6D3",
+    "#E7E4D1",
+    "#E3E1CD",
+    "#DDDBC7",
+    "#D9D6C0",
+    "#DFDCCA",
+)
+# A cool light from the bar's left end: (pixels from the end, opacity), full in the face and faint at its edges.
+STATUS_GLOW = ((0, 0.5), (10, 0.41), (23, 0.31), (33, 0.19), (40, 0.125), (50, 0))
+STATUS_GLOW_BY_ROW = ((0, 0.3), (2, 0.7), (5, 1), (-8, 1), (-4, 0.4), (0, 0.35))
+STATUS_SEPARATOR_SHADE = ("#CBC7B5", "#C7C5B2", "#C4C1AE", "#C9C5B4")
 STATUS_120_TOP_ROWS = ("#969286", "#B8BCB0", "#D6D6C5", "#E8E4D2")
 STATUS_120_BOTTOM_ROWS = (
     "#EEEAD6",
@@ -59,11 +76,21 @@ STATUS_120_SEPARATOR = ("#CAC6B2", "#FFFFFF")
 STATUS_120_END_TINT = ((0, (236, 233, 176, 31)), (11, (236, 233, 176, 31)), (13, (236, 233, 176, 0)))
 GRIP_DOT, GRIP_SHADOW = "#ACA899", "#FFFFFF"
 BRANCH_BORDER = "#7898B5"
-BRANCH_FACE = ("#FFFFFF", "#D2CCBF")
 BRANCH_SIZE = 9
+BRANCH_RADIUS = 0.7
+# The centre of a branch's box or elbow in its cell: device pixels at 120 DPI.
+BRANCH_CENTRE = (12, 8)
 BRANCH_120_CENTRE = (13, 10)
-BRANCH_120_REACH = 8
-BRANCH_120_FACE = ((0, "#FFFFFF"), (0.45, "#F7F7F5"), (0.75, "#E0DBD2"), (1, "#C2B6A2"))
+BRANCH_REACH = 8
+BRANCH_FACE = (
+    (0, "#FCFCFB"),
+    (0.15, "#FFFFFF"),
+    (0.5, "#EFEEE9"),
+    (0.65, "#E7E5DE"),
+    (0.85, "#C2B9A8"),
+    (1, "#C1B8A8"),
+)
+BRANCH_SLANT = (1.73, 8.12)  # from the corner of the face to where its shade ends, 12 degrees off the vertical
 TREE_LINE = "#ACA899"
 FOCUS_COLOUR = "#000000"
 
@@ -95,6 +122,7 @@ def paint_menu_bar_area(painter, option):
 
 
 def paint_menu_bar_item(painter, option):
+    """XP underlines the access key of the selected title only until Alt is pressed."""
     selected = bool(option.state & (QStyle.State_Selected | QStyle.State_Sunken)) and bool(
         option.state & QStyle.State_Enabled
     )
@@ -104,7 +132,11 @@ def paint_menu_bar_item(painter, option):
         colour = QColor("#ACA899")
     painter.setPen(colour)
     painter.setFont(option.font)
-    painter.drawText(option.rect, Qt.AlignCenter | Qt.TextShowMnemonic | Qt.TextSingleLine, option.text)
+    flags = Qt.AlignCenter | Qt.TextShowMnemonic | Qt.TextSingleLine
+    if not selected:
+        flags |= Qt.TextHideMnemonic
+    title = option.rect if painter.device().devicePixelRatioF() == 1.25 else option.rect.translated(0, -1)
+    painter.drawText(title, flags, option.text)
 
 
 def fading(start, end, stops):
@@ -148,7 +180,7 @@ def paint_status_pane_end(painter, option):
     The last pane's frame reaches past the bar, whose end the separator keeps to."""
     scale = painter.device().devicePixelRatioF()
     if scale != 1.25:
-        return
+        return paint_status_separator(painter, option)
     bar_width, bar_height = device_extent(painter)
     end = min(floor((option.rect.left() + option.rect.width()) * scale + 0.5), bar_width)
     top = len(STATUS_120_TOP_ROWS)
@@ -159,11 +191,46 @@ def paint_status_pane_end(painter, option):
     painter.restore()
 
 
+def status_glow(height, scale):
+    """The light at the bar's left end as an image: it fades both along the bar and towards its shaded rows."""
+    width = STATUS_GLOW[-1][0]
+    image = QImage(ceil(width * scale), ceil(height * scale), QImage.Format_ARGB32_Premultiplied)
+    image.setDevicePixelRatio(scale)
+    along = [(distance, (242, 245, 248, round(255 * opacity))) for distance, opacity in STATUS_GLOW]
+    across = QLinearGradient(0, 0, 0, height)
+    for index, (row, share) in enumerate(STATUS_GLOW_BY_ROW):
+        from_top = row > 0 or index == 0
+        across.setColorAt((row if from_top else height + row) / height, QColor(0, 0, 0, round(255 * share)))
+    image.fill(Qt.transparent)
+    painter = QPainter(image)
+    painter.fillRect(QRect(0, 0, width, height), fading(0, width, along))
+    painter.setCompositionMode(QPainter.CompositionMode_DestinationIn)
+    painter.fillRect(QRect(0, 0, width, height), across)
+    painter.end()
+    return image
+
+
 def paint_status_bar(painter, option):
     if painter.device().devicePixelRatioF() == 1.25:
         return paint_status_bar_120(painter, option)
-    painter.fillRect(option.rect, QColor(BAR_FACE))
-    painter.fillRect(option.rect.left(), option.rect.top(), option.rect.width(), 1, QColor(BAR_LINE))
+    bar = option.rect
+    painter.fillRect(bar, edge_rows_gradient(bar, STATUS_TOP_ROWS, STATUS_BOTTOM_ROWS))
+    painter.drawImage(bar.topLeft(), status_glow(bar.height(), painter.device().devicePixelRatioF()))
+    end = bar.right() + 1
+    painter.fillRect(QRect(end - 13, bar.top(), 13, bar.height()), fading(end, end - 13, STATUS_120_END_TINT))
+
+
+def paint_status_separator(painter, option):
+    """XP's pane ends in a separator inside the bar's face; panes have no frame."""
+    bar = painter.device()
+    end = min(option.rect.right() + 1, bar.width())
+    dark, light = end - 2, end - 1
+    rows = QRect(dark, 4, 1, bar.height() - 6)
+    shade = QLinearGradient(0, rows.top(), 0, rows.bottom() + 1)
+    for index, colour in enumerate(STATUS_SEPARATOR_SHADE):
+        shade.setColorAt(index / (len(STATUS_SEPARATOR_SHADE) - 1), QColor(colour))
+    painter.fillRect(rows, shade)
+    painter.fillRect(QRect(light, rows.top(), 1, rows.height()), QColor("#FFFFFF"))
 
 
 def paint_size_grip(painter, option):
@@ -191,29 +258,19 @@ def paint_scroll_area_frame(painter, option, viewport):
     painter.restore()
 
 
-def branch_box(rect):
-    return QRect(
-        rect.left() + (rect.width() - BRANCH_SIZE) // 2,
-        rect.top() + (rect.height() - BRANCH_SIZE) // 2,
-        BRANCH_SIZE,
-        BRANCH_SIZE,
-    )
-
-
-def branch_face_120(inner):
-    """XP's 120-DPI box keeps its 96-DPI bitmap, which shades from its top left to its bottom right."""
-    face = QLinearGradient(inner.topLeft(), inner.bottomRight() + QPoint(1, 1))
-    face.setStops([(position, QColor(colour)) for position, colour in BRANCH_120_FACE])
+def branch_face(inner):
+    """XP shades the box from its top left down, leaning a little to the right."""
+    start = QPointF(inner.topLeft())
+    face = QLinearGradient(start, start + QPointF(*BRANCH_SLANT))
+    face.setStops([(position, QColor(colour)) for position, colour in BRANCH_FACE])
     return face
 
 
-def paint_branch_box(painter, box, opened, radius=2):
+def paint_branch_box(painter, box, opened):
     inner = box.adjusted(1, 1, -1, -1)
-    if radius == 2:
-        fill_rows(painter, inner, blend_rows(*BRANCH_FACE, inner.height()))
-    else:
-        painter.fillRect(inner, branch_face_120(inner))
-    stroke_rounded(painter, box, radius, BRANCH_BORDER)
+    painter.setBrushOrigin(0, 0)
+    painter.fillRect(inner, branch_face(inner))
+    stroke_rounded(painter, box, BRANCH_RADIUS, BRANCH_BORDER)
     painter.fillRect(box.left() + 2, box.center().y(), BRANCH_SIZE - 4, 1, QColor("#000000"))
     if not opened:
         painter.fillRect(box.center().x(), box.top() + 2, 1, BRANCH_SIZE - 4, QColor("#000000"))
@@ -225,7 +282,7 @@ def paint_branch_lines(painter, cell, centre, state, first_root):
     dots = QBrush(QColor(TREE_LINE), Qt.Dense4Pattern)
     painter.setBrushOrigin(centre + QPoint(1, 0))
     if state & QStyle.State_Item and not state & QStyle.State_Children:
-        painter.fillRect(QRect(centre, centre + QPoint(BRANCH_120_REACH, 0)), dots)
+        painter.fillRect(QRect(centre, centre + QPoint(BRANCH_REACH, 0)), dots)
     if state & QStyle.State_Sibling:
         painter.fillRect(QRect(centre, QPoint(centre.x(), cell.bottom())), dots)
     if state & (QStyle.State_Item | QStyle.State_Sibling) and not first_root:
@@ -235,15 +292,15 @@ def paint_branch_lines(painter, cell, centre, state, first_root):
 def paint_branch(painter, option):
     painter.save()
     painter.setRenderHint(QPainter.Antialiasing, False)
-    box, radius = branch_box(option.rect), 2
-    if painter.device().devicePixelRatioF() == 1.25:
-        cell = window_cells(painter, option.rect)
-        centre = cell.topLeft() + QPoint(*BRANCH_120_CENTRE)
-        paint_branch_lines(painter, cell, centre, option.state, option.rect.topLeft() == QPoint(0, 0))
-        box = QRect(centre.x() - BRANCH_SIZE // 2, centre.y() - BRANCH_SIZE // 2, BRANCH_SIZE, BRANCH_SIZE)
-        radius = 1
+    cell = window_cells(painter, option.rect)
+    at_120 = painter.device().devicePixelRatioF() == 1.25
+    centre = cell.topLeft() + QPoint(*(BRANCH_120_CENTRE if at_120 else BRANCH_CENTRE))
+    paint_branch_lines(painter, cell, centre, option.state, option.rect.topLeft() == QPoint(0, 0))
     if option.state & QStyle.State_Children:
-        paint_branch_box(painter, box, bool(option.state & QStyle.State_Open), radius)
+        box = QRect(centre.x() - BRANCH_SIZE // 2, centre.y() - BRANCH_SIZE // 2, BRANCH_SIZE, BRANCH_SIZE)
+        if not at_120 and option.rect.left() == 0:
+            painter.fillRect(box.left() - 1, centre.y(), 1, 1, QColor(TREE_LINE))
+        paint_branch_box(painter, box, bool(option.state & QStyle.State_Open))
     painter.restore()
 
 

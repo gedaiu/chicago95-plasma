@@ -234,7 +234,7 @@ def test_aero_caption_desktop_tints_to_the_median_recorded_glass_within_one_leve
     spec = importlib.util.spec_from_file_location("aero_palette", parity.REPO / "aero/palette.py")
     palette = importlib.util.module_from_spec(spec)
     spec.loader.exec_module(palette)
-    colour, alpha = palette.GLASS["active"]
+    colour, alpha = palette.FRAME_GLASS["active"]
     desktop = np.array(list(bytes.fromhex(parity.AERO_CAPTION_BACKGROUND[1:])))
     tint = np.array(list(bytes.fromhex(colour[1:])))
     ours = desktop + (tint - desktop) * alpha / 255

@@ -22,7 +22,7 @@ def progress(qt_app):
 @pytest.mark.parametrize("orientation", (Qt.Horizontal, Qt.Vertical))
 @pytest.mark.parametrize("value", (0, 1, 55, 100))
 @pytest.mark.parametrize("enabled", (True, False))
-def test_progress_has_white_inset_and_black_text(progress, orientation, value, enabled):
+def test_progress_keeps_its_shaded_frame_clear_of_the_fill_and_its_text_black(progress, orientation, value, enabled):
     bar = progress
     bar.setOrientation(orientation)
     bar.setEnabled(enabled)
@@ -34,16 +34,15 @@ def test_progress_has_white_inset_and_black_text(progress, orientation, value, e
     labelled = qimage_to_pil(bar.grab().toImage())
     assert any(max(pixel) < 50 for pixel in labelled.get_flattened_data())
     assert plain.tobytes() != labelled.tobytes()
-    # The full white ring must survive even at 100%, including disabled/vertical bars.
-    for x in range(2, plain.width - 2):
-        assert plain.getpixel((x, 1)) == plain.getpixel((x, plain.height - 2)) == (255, 255, 255)
-    for y in range(2, plain.height - 2):
-        assert plain.getpixel((1, y)) == plain.getpixel((plain.width - 2, y)) == (255, 255, 255)
-    greens = [
-        (x, y) for y in range(plain.height) for x in range(plain.width) if plain.getpixel((x, y)) == (57, 230, 58)
-    ]
+    # BLUE_PROGRESSTRACK: a grey line, its shadow above and to the left, and a light line inside each edge.
+    middle = plain.width // 2 if orientation == Qt.Vertical else plain.width - 6
+    column = [plain.getpixel((middle, y))[0] for y in (0, 1, 2, plain.height - 2, plain.height - 1)]
+    if orientation == Qt.Horizontal or value == 0:
+        assert column == [0x68, 0xBE, 0xEF, 0xEF, 0x68]
+    pixels = {(x, y): plain.getpixel((x, y)) for y in range(plain.height) for x in range(plain.width)}
+    greens = [place for place, (red, green, _) in pixels.items() if green - red > 100]
     assert bool(greens) == (value > 0)
-    assert all(2 <= x < plain.width - 2 and 2 <= y < plain.height - 2 for x, y in greens)
+    assert all(3 <= x < plain.width - 2 and 3 <= y < plain.height - 2 for x, y in greens)
 
 
 @pytest.mark.parametrize("orientation", (Qt.Horizontal, Qt.Vertical))

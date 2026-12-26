@@ -53,7 +53,7 @@ scale.horizontal {
 
 scale.horizontal > trough {
   margin: 0 -1px 3px;
-  background-image: linear-gradient(#9c9e9c, #9c9e9c), linear-gradient(to bottom, #f7f5f3, #f7ede3), linear-gradient(#ffffff, #ffffff);
+  background-image: linear-gradient(#9d9c99, #9d9c99), linear-gradient(to bottom, #f2f1e9, #f0ede0), linear-gradient(#ffffff, #ffffff);
   background-size: calc(100% - var(--device-overhang-x, 0px)) 0.8px, calc(100% - var(--device-overhang-x, 0px)) 1.6px, calc(100% - var(--device-overhang-x, 0px)) 0.8px;
   background-position: 0 0.8px, 0 1.6px, 0 3.2px;
   background-repeat: no-repeat;
@@ -86,7 +86,7 @@ scale.vertical {
 
 scale.vertical > trough {
   margin: -1px 5px -1px 0;
-  background-image: linear-gradient(#9c9694, #9c9694), linear-gradient(to right, #ebe7e3, #fbf7f3), linear-gradient(#ffffff, #ffffff);
+  background-image: linear-gradient(#989794, #989794), linear-gradient(to right, #ecebe4, #f3f2ea), linear-gradient(#fefefe, #fefefe);
   background-size: 0.8px calc(100% - var(--device-overhang-y, 0px)), 1.6px calc(100% - var(--device-overhang-y, 0px)), 0.8px calc(100% - var(--device-overhang-y, 0px));
   background-position: 0.8px 0, 1.6px 0, 3.2px 0;
   background-repeat: no-repeat;

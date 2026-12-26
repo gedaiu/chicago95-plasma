@@ -27,7 +27,7 @@ Item {
     // At 120 DPI the lettering covers device columns 41..88 and rows 11..25.
     readonly property real inkLeft: at120Dpi ? 41 / pixelScale : 35
     readonly property real inkWidth: at120Dpi ? 48 / pixelScale : 37
-    readonly property real inkHeight: at120Dpi ? 16 / pixelScale : 12
+    readonly property real inkHeight: at120Dpi ? 16 / pixelScale : 12.7
     readonly property real baselineRow: at120Dpi ? 26 / pixelScale : 21
     readonly property int probeSize: 100
     readonly property string lettering: text.toLowerCase()
@@ -103,7 +103,7 @@ Item {
     readonly property real letteringWidth: letters.tightBoundingRect.width * lettersPixelSize / probeSize * lettersStretch
 
     component Lettering: Text {
-        property int shadowOffset: 0
+        property point shadowOffset: Qt.point(0, 0)
         text: button.lettering
         visible: button.text !== ""
         font.family: button.lettersFamilies
@@ -111,18 +111,24 @@ Item {
         font.bold: true
         font.italic: true
         font.hintingPreference: Font.PreferNoHinting
-        x: button.lettersX + shadowOffset
-        y: button.baselineRow - baselineOffset + shadowOffset
+        x: button.lettersX + shadowOffset.x
+        y: button.baselineRow - baselineOffset + shadowOffset.y
         renderType: Text.CurveRendering
         transform: Scale {
             xScale: button.lettersStretch
         }
     }
 
-    Lettering {
-        color: "#404A10"
-        shadowOffset: 1
-        z: 1
+    // XP's lettering casts a soft olive shadow, spread two pixels to the right and down.
+    Repeater {
+        model: 16
+        Lettering {
+            required property int index
+            color: "#404A10"
+            opacity: 0.11
+            shadowOffset: Qt.point(index % 4 - 0.5, Math.floor(index / 4) - 0.5)
+            z: 1
+        }
     }
     Lettering {
         color: "#ffffff"

@@ -374,6 +374,17 @@ RIGHT_ITEMS = [
     ("Run...", "system-run", "run"),
 ]
 FOOTER_ITEMS = [("Log Off", "system-log-out", "log_off"), ("Turn Off Computer", "system-shutdown", "shut_down")]
+# The titles' access keys, shown once the menu is driven from the keyboard.
+ACCESS_KEYS = {
+    "My Recent Documents": "D",
+    "Control Panel": "C",
+    "Help and Support": "H",
+    "Search": "S",
+    "Run...": "R",
+    "All Programs": "P",
+    "Log Off": "L",
+    "Turn Off Computer": "u",
+}
 COMMAND_NAMES = [name for _text, _icon, name in RIGHT_ITEMS + FOOTER_ITEMS if name]
 
 
@@ -407,7 +418,7 @@ class RowLook:
     wrapped_baselines: tuple[int, ...] = ()
 
 
-LEFT_LOOK = RowLook(QSize(32, 32), QPoint(8, 4), 44, 23, 31, LEFT_TEXT, wrapped_baselines=(17, 30))
+LEFT_LOOK = RowLook(QSize(32, 32), QPoint(8, 3), 44, 23, 31, LEFT_TEXT, wrapped_baselines=(17, 30))
 PINNED_LOOK = RowLook(QSize(32, 32), QPoint(8, 4), 44, 18, 31, LEFT_TEXT)
 ALL_PROGRAMS_LOOK = RowLook(QSize(16, 24), QPoint(0, 5), 44, 21, 21, LEFT_TEXT)
 RIGHT_LOOK = RowLook(QSize(24, 24), QPoint(6, 3), 34, 19, 19, RIGHT_TEXT, wrapped_baselines=(13, 26))
@@ -542,19 +553,24 @@ def paint_green_arrow(painter, rect):
     painter.setRenderHint(QPainter.Antialiasing)
     painter.translate(rect.x(), rect.y())
     painter.scale(rect.width() / ARROW_DESIGN.width(), rect.height() / ARROW_DESIGN.height())
-    gradient = QRadialGradient(QPointF(4.5, 7.5), 12)
+    gradient = QRadialGradient(QPointF(4.8, 7.8), 11)
     gradient.setColorAt(0, QColor("#C0E9C0"))
     gradient.setColorAt(0.45, QColor("#85D785"))
     gradient.setColorAt(1, QColor("#00B400"))
     path = QPainterPath()
     path.moveTo(0.5, 2.5)
     path.quadTo(0.5, 0, 2.5, 1.5)
-    path.lineTo(14.5, 10.5)
-    path.quadTo(16.5, 12, 14.5, 13.5)
+    path.lineTo(14.2, 10.5)
+    path.quadTo(15.9, 12, 14.2, 13.5)
     path.lineTo(2.5, 22.5)
     path.quadTo(0.5, 24, 0.5, 21.5)
     path.closeSubpath()
-    painter.setBrush(gradient)
+    painter.fillPath(path, gradient)
+    painter.setPen(QPen(QColor(0, 180, 0, 130), 3, Qt.SolidLine, Qt.RoundCap, Qt.RoundJoin))
+    painter.save()
+    painter.setClipPath(path)
+    painter.drawPath(path)
+    painter.restore()
     painter.setPen(QPen(QColor("#207420"), 1, Qt.SolidLine, Qt.RoundCap, Qt.RoundJoin))
     painter.drawPath(path)
     painter.restore()
@@ -802,6 +818,20 @@ def row_lines(row, metrics, room):
     return [(row.look.baseline, row_title(row, metrics, room))]
 
 
+def access_key_index(title):
+    key = ACCESS_KEYS.get(title)
+    return None if key is None else title.index(key)
+
+
+def paint_access_key(painter, row, metrics, colour):
+    index = access_key_index(row.text)
+    if index is None:
+        return
+    left = row.rect.left() + row.look.text_x + metrics.horizontalAdvance(row.text[:index])
+    width = metrics.horizontalAdvance(row.text[index])
+    painter.fillRect(QRect(left, row.rect.top() + row.look.baseline + 1, width, 1), colour)
+
+
 def programs_popup_x(row):
     text_end = row.rect.x() + row.look.text_x + QFontMetrics(ui_font(row.bold)).horizontalAdvance(row.text)
     return max(ALL_PROGRAMS_POPUP_X, text_end + ALL_PROGRAMS_ARROW_GAP + row.look.icon_size.width())
@@ -810,13 +840,13 @@ def programs_popup_x(row):
 def highlight_rect(row):
     if row.look is ALL_PROGRAMS_LOOK:
         left = row.rect.x() + 4
-        return QRect(left, row.rect.y() + 4, programs_popup_x(row) - left, row.rect.height() - 9)
+        return QRect(left, row.rect.y() + 5, programs_popup_x(row) - left, row.rect.height() - 10)
     if row.look is RIGHT_LOOK:
-        return row.rect.adjusted(2, 2, 1, -3)
+        return row.rect.adjusted(2, 2, 1, -2)
     return row.rect
 
 
-def paint_row(painter, row, hovered):
+def paint_row(painter, row, hovered, access_keys=False):
     look = row.look
     selected = hovered and look.highlights
     if selected:
@@ -834,6 +864,8 @@ def paint_row(painter, row, hovered):
     painter.setPen(colour)
     for baseline, line in row_lines(row, metrics, room):
         painter.drawText(QPoint(text_x, row.rect.top() + baseline), line)
+    if access_keys:
+        paint_access_key(painter, row, metrics, colour)
     if row.subtitle:
         painter.setFont(ui_font(False))
         painter.setPen(WHITE if selected else SUBTITLE_TEXT)
@@ -1006,7 +1038,7 @@ class LunaMenu(QWidget):
         paint_avatar(painter, self.user_picture)
         paint_user_name(painter, self.user_name)
         for row in self.rows:
-            paint_row(painter, row, row is (self.submenu_row or self.hovered))
+            paint_row(painter, row, row is (self.submenu_row or self.hovered), bool(self.property("lunaShowMnemonics")))
         painter.setRenderHint(QPainter.Antialiasing)
         painter.setCompositionMode(QPainter.CompositionMode_Clear)
         painter.fillPath(corner_cutouts(), Qt.transparent)
@@ -1040,6 +1072,8 @@ class LunaMenu(QWidget):
     def keyPressEvent(self, event):
         steps = {Qt.Key_Down: 1, Qt.Key_Up: -1}
         rows = self.highlightable_rows()
+        self.setProperty("lunaShowMnemonics", True)
+        self.update()
         if event.key() == Qt.Key_Escape:
             self.close()
         elif event.key() in steps:

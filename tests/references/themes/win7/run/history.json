@@ -1,0 +1,15 @@
+{
+  "scale": 1,
+  "entries": [
+    "control folders",
+    "shutdown -l",
+    "control.exe",
+    "notepad",
+    "devmgmt.msc",
+    "control desk.cpl",
+    "regedit",
+    "cmd",
+    "desk.cpl",
+    "control"
+  ]
+}

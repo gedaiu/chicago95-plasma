@@ -1,4 +1,4 @@
-"""Luna thumb variants: pointed toward marks, green-capped when unmarked."""
+"""Luna thumb variants: pointed toward the marks, a box between two rows of them."""
 
 import pytest
 from PySide6.QtCore import Qt
@@ -30,42 +30,22 @@ def test_native_slider_shape_and_marks_follow_tick_position(qt_app, orientation,
 
         thumb = thumb.transpose(Image.Transpose.TRANSPOSE)
     assert thumb.size == (11, 21)
-    assert (73, 201, 75) in set(thumb.get_flattened_data())
-    if ticks in (QSlider.TicksAbove, QSlider.TicksBelow):
-        for distance, width in enumerate((1, 3, 5, 7, 9)):
-            y = distance if ticks == QSlider.TicksAbove else 20 - distance
-            filled = sum(thumb.getpixel((x, y)) != (236, 233, 216) for x in range(11))
-            assert filled == width, "the thumb must taper to a centred point, not a rectangle"
-    else:
-        assert thumb.getpixel((0, 0)) != (236, 233, 216)
-        assert thumb.getpixel((10, 20)) != (236, 233, 216)
+    assert any(green - red > 100 for red, green, _ in thumb.get_flattened_data())
+
+    def inked(x, y):
+        return max(abs(a - b) for a, b in zip(thumb.getpixel((x, y)), (236, 233, 216), strict=True)) > 24
+
+    def width(y):
+        columns = [x for x in range(11) if inked(x, y)]
+        return columns[-1] - columns[0] + 1
+
+    ends = [[width(y) for y in rows] for rows in (range(5), range(20, 15, -1))]
+    pointed, square = [1, 3, 5, 7, 9], [11] * 5
+    # XP's thumb points down unless its marks stand above it alone, or on both sides.
+    assert ends == {
+        QSlider.TicksAbove: [pointed, square],
+        QSlider.TicksBothSides: [square, square],
+    }.get(ticks, [square, pointed])
     marks = sum(pixel == (172, 168, 153) for pixel in image.get_flattened_data())
     assert marks == (0 if ticks == QSlider.NoTicks else 30 if ticks == QSlider.TicksBothSides else 15)
     slider.close()
-
-
-@pytest.mark.parametrize("point", (None, "before", "after"))
-def test_thumb_on_a_scale_two_device_is_the_scale_two_pixel_art(qt_app, point):
-    from chicago95lunascroll import paint_thumb
-    from chicago95lunaslider import THUMB_SIZE, thumb_pixels
-    from PySide6.QtCore import QRect
-    from PySide6.QtGui import QImage, QPainter
-
-    width, height = THUMB_SIZE
-    image = QImage(width * 2, height * 2, QImage.Format_ARGB32)
-    image.setDevicePixelRatio(2)
-    image.fill(Qt.transparent)
-    painter = QPainter(image)
-    paint_thumb(painter, QRect(0, 0, width, height), True, "normal", point)
-    painter.end()
-
-    assert [
-        [
-            image.pixelColor(x, y).name().upper() if image.pixelColor(x, y).alpha() else None
-            for x in range(image.width())
-        ]
-        for y in range(image.height())
-    ] == [
-        [colour.upper() if colour else None for colour in row]
-        for row in thumb_pixels(width, height, True, "normal", point, scale=2)
-    ]

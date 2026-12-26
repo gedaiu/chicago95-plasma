@@ -62,7 +62,7 @@
   },
   "taskbar_x": 535,
   "taskbar_band_screen": [1024, 768],
-  "run_scale": 1.5,
+  "run_scale": 1,
   "device_manager_scale": 1,
   "device_manager_crop": [0, 0, 778, 46],
   "device_manager_blank_band": [175, 23, 776, 46],
@@ -73,9 +73,9 @@
     "cursor": [[11, 8, 27, 23], [11, 8, 27, 23]]
   },
   "device_manager_tree_frame": true,
-  "properties_scale": 1.5,
+  "properties_scale": 1,
   "display_page": "Settings",
-  "display_resolution": "1280x960",
+  "display_resolution": "1024x768",
   "display_resolution_picker": {
     "scale": 1,
     "current": "800x600",
@@ -87,14 +87,14 @@
     ]
   },
   "control_panel_icons": {
-    "system-and-security": [108, 142, 186, 226],
-    "user-accounts-and-family-safety": [589, 142, 669, 226],
-    "clock-language-and-region": [589, 373, 669, 456],
-    "ease-of-access": [589, 456, 669, 539],
-    "network-and-internet": [108, 271, 186, 354],
-    "hardware-and-sound": [108, 410, 186, 495],
-    "programs": [108, 564, 186, 645],
-    "appearance-and-personalization": [589, 246, 669, 326]
+    "system-and-security": [72, 107, 124, 159],
+    "user-accounts-and-family-safety": [393, 109, 445, 157],
+    "clock-language-and-region": [393, 252, 445, 304],
+    "ease-of-access": [393, 306, 445, 357],
+    "network-and-internet": [72, 187, 124, 239],
+    "hardware-and-sound": [72, 267, 124, 319],
+    "programs": [72, 366, 124, 418],
+    "appearance-and-personalization": [393, 181, 445, 222]
   },
   "control_panel_hover_scale": 1,
   "control_panel_hover_exit": true,

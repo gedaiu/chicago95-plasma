@@ -364,20 +364,20 @@ def test_index_theme_parses_and_names_the_theme():
     )
 
 
-def test_titlebar_block_is_a_vertical_gradient_from_the_palette_with_six_pixel_corners():
+def test_titlebar_block_is_a_vertical_gradient_from_the_palette_with_eight_pixel_corners():
     block = subprocess.run(
         [sys.executable, str(GENERATOR), "--titlebar"], capture_output=True, text=True, check=True
     ).stdout
     active = rule_bodies(block, "headerbar.titlebar")[0]
 
     assert (
-        "linear-gradient(to bottom, #0058EE 0%" in active,
-        active.rstrip().count("#0043CF 100%") == 1,
-        "border-radius: 6px 6px 0 0;" in active,
-        'font-family: "Trebuchet MS"' in active,
+        "linear-gradient(to bottom, #0058EE 0.5px" in active,
+        active.rstrip().count("#0043CF 29.5px") == 1,
+        "border-radius: 8px 8px 0 0;" in active,
+        'font-family: "Chicago95 Windows XP Caption 96 DPI", "Trebuchet MS"' in active,
         "font-weight: bold;" in active,
         "color: #FFFFFF;" in active,
-        "text-shadow: 1px 1px 0 #0A246A;" in active,
+        "text-shadow: 1px 1px 0 #0A1883;" in active,
     ) == (True,) * 7
 
 
@@ -386,7 +386,7 @@ def test_inactive_titlebar_uses_the_inactive_palette_column():
         [sys.executable, str(GENERATOR), "--titlebar"], capture_output=True, text=True, check=True
     ).stdout
 
-    assert "linear-gradient(to bottom, #688DE0 0%" in block.split("\nheaderbar.titlebar:backdrop")[1]
+    assert "linear-gradient(to bottom, #688DE0 0.5px" in block.split("\nheaderbar.titlebar:backdrop")[1]
 
 
 def titlebar_text():
@@ -398,6 +398,14 @@ def titlebar_text():
 def titlebar_rules():
     block = titlebar_text()
     return re.findall(r"(?:^|\n)([^\n{]+) \{\n(.*?)\n\}", block, re.S)
+
+
+def caption_text_rules():
+    return [
+        body
+        for selectors, body in titlebar_rules()
+        if selectors.startswith("headerbar.titlebar") and selectors.strip().endswith(" .title")
+    ]
 
 
 def test_titlebar_block_paints_the_message_dialog_title_box_active_and_backdrop():
@@ -413,16 +421,13 @@ def test_titlebar_block_paints_the_message_dialog_title_box_active_and_backdrop(
 
 def test_title_labels_get_the_caption_text_but_no_second_gradient_of_their_own():
     assert [
-        ("background" in body, "color:" in body, "text-shadow: 1px 1px 0 #0A246A;" in body)
-        for selectors, body in titlebar_rules()
-        if selectors.strip().endswith(" .title")
-    ] == [(False, True, True)] * 2
+        ("background" in body, "color:" in body, "text-shadow: 1px 1px 0 #0A1883;" in body)
+        for body in caption_text_rules()
+    ] == [(False, True, True), (False, True, False)]
 
 
-def test_title_labels_use_the_ten_point_caption_kwin_draws_luna_windows_with():
-    assert [
-        "font-size: 10pt;" in body for selectors, body in titlebar_rules() if selectors.strip().endswith(" .title")
-    ] == [True] * 2
+def test_title_labels_use_the_13_pixel_caption_kwin_draws_luna_windows_with():
+    assert ["font-size: 9.75pt;" in body for body in caption_text_rules()] == [True] * 2
 
 
 @pytest.mark.parametrize("version", ["3.0", "4.0"])
@@ -641,8 +646,8 @@ def test_120dpi_radio_rim_is_a_soft_ring_that_fades_on_both_sides(state, rim):
     assert (
         '<radialGradient id="radioRim" gradientUnits="userSpaceOnUse" cx="8" cy="8" r="9">'
         f'<stop offset="0.7111" stop-color="{rim}" stop-opacity="0"/>'
-        f'<stop offset="0.8222" stop-color="{rim}"/>'
-        f'<stop offset="0.8278" stop-color="{rim}"/>'
+        f'<stop offset="0.8222" stop-color="{rim}" stop-opacity="1"/>'
+        f'<stop offset="0.8278" stop-color="{rim}" stop-opacity="1"/>'
         f'<stop offset="0.9222" stop-color="{rim}" stop-opacity="0"/></radialGradient>'
     ) in face
     assert face.endswith('<circle cx="8" cy="8" r="9" fill="url(#radioRim)"/></svg>\n')
@@ -768,23 +773,23 @@ def test_120dpi_gtk4_scroll_grip_sits_on_whole_device_pixels(orientation, size, 
     assert f"  background-position: {position};" in slider
 
 
-def test_120dpi_slider_thumb_is_one_pointed_outline_around_a_clipped_body_without_pixel_stripes():
-    thumb = generator.slider.thumb_120_svg(True, "normal")
+def test_120dpi_slider_thumb_is_one_pointed_outline_around_its_body_without_pixel_stripes():
+    thumb = generator.slider.thumb_svg(True, "normal", size=generator.slider.THUMB_120_SIZE)
     assert 'width="13" height="26" viewBox="0 0 13 26"' in thumb
-    assert '<path d="M1.5 0H11.5Q13 0 13 1.5V19.5L6.5 26L0 19.5V1.5Q0 0 1.5 0Z" fill="url(#edge)"/>' in thumb
-    assert '<path d="M1 19.1L6.5 24.6L12 19.1" fill="none" stroke="url(#tip)" stroke-width="2.4"/>' in thumb
+    assert '<path d="M1.5 0H11.5Q13 0 13 1.5V20L6.5 26.5L0 20V1.5Q0 0 1.5 0Z" fill="url(#edge)"/>' in thumb
+    assert '<path d="M1 17.5L6.5 23L12 17.5V19L6.5 24.5L1 19Z" fill="url(#tip)"/>' in thumb
     assert "crispEdges" not in thumb
-    assert thumb.count("<path") == 4, "the outline, the body, its clip and the accent along the point"
+    assert thumb.count("<path") == 3, "the outline, the body and the accent along the point"
 
 
 def test_120dpi_vertical_slider_thumb_is_the_horizontal_one_transposed():
-    across = generator.slider.thumb_120_svg(True, "disabled")
-    down = generator.slider.thumb_120_svg(False, "disabled")
+    across = generator.slider.thumb_svg(True, "disabled", size=generator.slider.THUMB_120_SIZE)
+    down = generator.slider.thumb_svg(False, "disabled", size=generator.slider.THUMB_120_SIZE)
     assert 'width="26" height="13" viewBox="0 0 26 13"' in down
     assert down.split("</defs>")[1] == '<g transform="matrix(0 1 1 0 0 0)">' + across.split("</defs>")[1].replace(
         "</svg>", "</g></svg>"
     )
-    assert 'stop-color="#bdbead"' in across
+    assert 'stop-color="#bfbcad"' in across
 
 
 @pytest.mark.parametrize(
@@ -794,7 +799,7 @@ def test_120dpi_vertical_slider_thumb_is_the_horizontal_one_transposed():
             "horizontal",
             "0 9px",
             "  margin: 0 -1px 3px;\n"
-            "  background-image: linear-gradient(#9c9e9c, #9c9e9c), linear-gradient(to bottom, #f7f5f3, #f7ede3), "
+            "  background-image: linear-gradient(#9d9c99, #9d9c99), linear-gradient(to bottom, #f2f1e9, #f0ede0), "
             "linear-gradient(#ffffff, #ffffff);\n"
             "  background-size: calc(100% - var(--device-overhang-x, 0px)) 0.8px, "
             "calc(100% - var(--device-overhang-x, 0px)) 1.6px, calc(100% - var(--device-overhang-x, 0px)) 0.8px;\n"
@@ -807,8 +812,8 @@ def test_120dpi_vertical_slider_thumb_is_the_horizontal_one_transposed():
             "vertical",
             "9px 0",
             "  margin: -1px 5px -1px 0;\n"
-            "  background-image: linear-gradient(#9c9694, #9c9694), linear-gradient(to right, #ebe7e3, #fbf7f3), "
-            "linear-gradient(#ffffff, #ffffff);\n"
+            "  background-image: linear-gradient(#989794, #989794), linear-gradient(to right, #ecebe4, #f3f2ea), "
+            "linear-gradient(#fefefe, #fefefe);\n"
             "  background-size: 0.8px calc(100% - var(--device-overhang-y, 0px)), "
             "1.6px calc(100% - var(--device-overhang-y, 0px)), 0.8px calc(100% - var(--device-overhang-y, 0px));\n"
             "  background-position: 0.8px 0, 1.6px 0, 3.2px 0;\n  background-repeat: no-repeat;",
@@ -1129,7 +1134,7 @@ def test_120dpi_gtk4_disabled_spin_box_keeps_a_white_compartment_around_its_plat
 
 def test_120dpi_progress_chunk_is_a_smooth_ramp_at_any_resolution():
     offsets = gradient_offsets(generator.kvantum.marks.progress_120_tile_svg(), "chunk")
-    assert offsets == [0, 0.35, 0.73, 1]
+    assert offsets == [0.04, 0.46, 0.54, 0.63, 0.96]
 
 
 def test_120dpi_gtk4_progress_trough_is_layered_rings_with_round_corners_ending_at_the_last_whole_pixel():
@@ -1150,7 +1155,7 @@ def test_120dpi_gtk4_progress_chunks_are_gap_stripes_over_the_smooth_ramp_withou
     assert rule_bodies(rules, "progressbar.horizontal > trough > progress:not(.pulse)") == [
         "  background-image: repeating-linear-gradient(to right, transparent 0px, transparent 4.8px, "
         "#ffffff 4.8px, #ffffff 6.4px), "
-        "linear-gradient(to bottom, #b6f0b9 0%, #28d32f 35%, #28d02f 73%, #95ea94 100%);\n"
+        "linear-gradient(to bottom, #abedac 4%, #35d538 46%, #28d22b 54%, #2ed331 63%, #8fe890 96%);\n"
         "  background-size: 100% 13.6px;\n  background-position: left 0.8px;\n  background-repeat: no-repeat;"
     ]
 
@@ -1161,7 +1166,7 @@ def test_120dpi_gtk4_vertical_progress_stacks_four_pixel_chunks_under_a_pale_ban
     assert rule_bodies(rules, "progressbar.vertical > trough > progress:not(.pulse)") == [
         "  background-image: repeating-linear-gradient(to top, transparent 0px, transparent 3.2px, "
         "#f7f3f7 3.2px, #f7f3f7 4.8px, #ffffff 4.8px, #ffffff 6.4px), "
-        "linear-gradient(to right, #b6f0b9 0%, #28d32f 35%, #28d02f 73%, #95ea94 100%);\n"
+        "linear-gradient(to right, #abedac 4%, #35d538 46%, #28d22b 54%, #2ed331 63%, #8fe890 96%);\n"
         "  background-size: 13.6px calc(100% - var(--device-overhang-y, 0px));\n"
         "  background-position: 0.8px top;\n  background-repeat: no-repeat;"
     ]
@@ -1173,7 +1178,7 @@ def test_120dpi_gtk4_right_to_left_progress_mirrors_the_trough_and_runs_chunks_f
     assert rule_bodies(rules, "progressbar.horizontal:dir(rtl) > trough > progress:not(.pulse)") == [
         "  background-image: repeating-linear-gradient(to left, transparent 0px, transparent 4.8px, "
         "#ffffff 4.8px, #ffffff 6.4px), "
-        "linear-gradient(to bottom, #b6f0b9 0%, #28d32f 35%, #28d02f 73%, #95ea94 100%);\n"
+        "linear-gradient(to bottom, #abedac 4%, #35d538 46%, #28d22b 54%, #2ed331 63%, #8fe890 96%);\n"
         "  background-size: calc(100% - var(--device-overhang-x, 0px)) 13.6px;\n"
         "  background-position: left 0.8px;"
     ]

@@ -9,8 +9,9 @@ import sys
 import numpy as np
 import pytest
 from conftest import REPO
-from PySide6.QtCore import QEvent
+from PySide6.QtCore import QEvent, Qt
 from PySide6.QtGui import QColor, QIcon, QPixmap
+from PySide6.QtTest import QTest
 from PySide6.QtWidgets import QApplication
 from reference import qimage_to_pil, screenshot
 
@@ -54,13 +55,17 @@ def sp3():
 
 
 @pytest.fixture
-def ours(qt_app):
+def ours_menu(qt_app):
     apps = [
         {"name": name, "icon": name, "categories": categories, "path": f"/apps/{index}.desktop"}
         for index, (name, categories) in enumerate(RTM_PROGRAMS)
     ]
-    menu = lunamenu.LunaMenu(apps, [], lambda _item: None, blank_icon, None, None, user_name="Nathan")
-    return np.asarray(qimage_to_pil(menu.grab().toImage()).convert("RGB"))
+    return lunamenu.LunaMenu(apps, [], lambda _item: None, blank_icon, None, None, user_name="Nathan")
+
+
+@pytest.fixture
+def ours(ours_menu):
+    return np.asarray(qimage_to_pil(ours_menu.grab().toImage()).convert("RGB"))
 
 
 def differing(ours, native, box):
@@ -348,3 +353,42 @@ def test_avatar_frame_top_edge_is_solid_ccd6eb_from_column_13_through_53(ours, s
         return np.flatnonzero((image[6, :, :] == [204, 214, 235]).all(axis=1)).tolist()
 
     assert solid_columns(ours) == solid_columns(sp3) == list(range(13, 54))
+
+
+def test_most_used_icons_start_162_202_242_282_and_322_rows_down_like_the_sp3_capture(ours_menu):
+    look = lunamenu.LEFT_LOOK
+    tops = [row.rect.top() + look.icon_offset.y() for row in ours_menu.rows if row.look is look]
+    assert tops == [162, 202, 242, 282, 322]
+
+
+def test_a_menu_opened_with_the_pointer_underlines_no_access_key(ours_menu):
+    pointer = np.asarray(qimage_to_pil(ours_menu.grab().toImage()).convert("RGB"))
+    assert (pointer[406, 226:236] == RIGHT_COLUMN_FILL).all()
+
+
+def test_a_pressed_arrow_key_underlines_the_r_of_run_like_the_sp3_capture(ours_menu, sp3):
+    QTest.keyClick(ours_menu, Qt.Key_Down)
+    keyboard = np.asarray(qimage_to_pil(ours_menu.grab().toImage()).convert("RGB"))
+
+    def underlined(image):
+        dark = (image[392:412, 226:240].astype(int).sum(axis=2) < 300).sum(axis=1)
+        return int(np.argmax(dark)), int(dark.max())
+
+    assert underlined(keyboard) == underlined(sp3)
+
+
+@pytest.mark.parametrize(
+    ("title", "key"),
+    [("My Documents", None), ("My Recent Documents", 10), ("All Programs", 4), ("Turn Off Computer", 1), ("MSN", None)],
+)
+def test_access_key_index_of_a_title(title, key):
+    assert lunamenu.access_key_index(title) == key
+
+
+@pytest.mark.parametrize(
+    ("title", "top", "height"), [("All Programs", 407, 24), ("My Recent Documents", 102, 26), ("My Computer", 192, 26)]
+)
+def test_the_selection_bar_covers_the_rows_the_guest_highlights(ours_menu, title, top, height):
+    (row,) = [row for row in ours_menu.rows if row.text == title]
+    bar = lunamenu.highlight_rect(row)
+    assert (bar.top(), bar.height()) == (top, height)

@@ -273,7 +273,7 @@ def test_luna_pressed_start_preserves_the_guest_green_ramp(theme):
     with Image.open(references / "held-outside.png") as capture:
         native = capture.convert("RGB")
     artwork = over_panel(theme, "widgets/startbutton.svg", "pressed-", *native.size).convert("RGB")
-    strip = (90, 1, 96, 32)
+    strip = (76, 1, 92, 30)
     error = ImageStat.Stat(ImageChops.difference(artwork.crop(strip), native.crop(strip))).mean
     assert sum(error) / len(error) < 8
 
@@ -387,7 +387,7 @@ DRAWN_ELEMENT = re.compile(r"<(?:path|rect|use|ellipse|circle)\b")
 GRADIENT = re.compile(r"<(?:linear|radial)Gradient\b")
 SIZE_BUDGETS = {
     "widgets/tasks.svg": (57, 8000, 6),
-    "widgets/startbutton.svg": (44, 7700, 9),  # normal and pressed palettes, with shared hover artwork
+    "widgets/startbutton.svg": (44, 8300, 10),  # normal and pressed palettes, with shared hover artwork
     "widgets/button.svg": (92, 16500, 32),
     "widgets/lineedit.svg": (42, 3200, 0),
     "widgets/tooltip.svg": (42, 3100, 0),

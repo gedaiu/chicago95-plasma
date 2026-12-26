@@ -168,7 +168,7 @@ def start_spec(look):
         uniform(0),
         radii=START_RADII,
         body=look["body"],
-        rings=(look["ring"],),
+        rings=tuple(ring for ring in (look["ring"], look.get("bevel")) if ring),
         halo=look["halo"],
         glow=look["glow"],
         shade=look["shade"],

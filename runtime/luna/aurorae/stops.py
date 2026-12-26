@@ -21,19 +21,31 @@ TITLE = {
         (1, "#3F97FF"),
         (2, "#2B90FF"),
         (3, "#0372FF"),
-        (6, "#0058E6"),
+        (4, "#0365F1"),
+        (5, "#005CE9"),
+        (7, "#0054E3"),
+        (14, "#0055E6"),
         (16, "#0055EA"),
+        (19, "#005BF5"),
         (22, "#026AFE"),
+        (25, "#026AFE"),
         (27, "#0060FC"),
+        (28, "#004DE3"),
         (29, "#0043CF"),
     ],
     "inactive": [
         (0, "#688DE0"),
         (1, "#98B2E8"),
         (2, "#9DB9EB"),
+        (3, "#8AACE7"),
         (4, "#7EA2E4"),
-        (10, "#7A96DF"),
+        (7, "#7996DE"),
+        (14, "#7B97E0"),
+        (18, "#7D9BE3"),
+        (21, "#80A5E7"),
         (24, "#82A9E9"),
+        (26, "#80A5E7"),
+        (28, "#7A93DF"),
         (29, "#7A93DF"),
     ],
     "maximized": [
@@ -90,10 +102,12 @@ INACTIVE_SIDE_OVERLAY = {
     "left": [(0, "#6064C9", 1.0), (4, "#758FDA", 0.76), (16, "#7CB3E6", 0.06)],
     "right": [(0, "#5D55BF", 1.0), (3, "#6F81D4", 0.87), (8, "#6366CD", 0.22), (28, "#6C1DC6", 0.0)],
 }
+# The line around the top left and the top right corner of the window region.
+CORNER_RIMS = {"active": ("#0048CD", "#0034CE"), "inactive": ("#5066CC", "#5464CC")}
 INACTIVE_BORDER_LEFT = ["#5B68CD", "#7480DC", "#758CDD", "#758CDC"]
 INACTIVE_BORDER_BOTTOM = ["#7586DC", "#7587DD", "#6D74CD", "#4F53BC"]
 
-BUTTON_CLOSE_STROKE = (5.46, 15.55, 2.37)
+BUTTON_CLOSE_STROKE = (5.45, 15.55, 2.1)
 BUTTON_RING_RADIUS = 3.27
 
 # The 120-DPI Notepad captures keep the same bends in the base ramp. The

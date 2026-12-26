@@ -820,12 +820,17 @@ def set_application_style(app, style):
         gc.enable()
 
 
+AERO_DISABLED_INK = QColor("#6d6d6d")
+
+
 def apply_style(app):
     """The controls, palette and font of the look's widget style: Luna's, else the classic ones."""
     if widget_style() == "aero":
+        from aero_qt96 import AeroStandardStyle
+
         base = QStyleFactory.create("kvantum")
         using_fallback = base is None
-        set_application_style(app, AeroDeviceStyle(base if base is not None else QStyleFactory.create("Fusion")))
+        set_application_style(app, AeroStandardStyle(base if base is not None else QStyleFactory.create("Fusion")))
         # Kvantum can supply its own palette before the KDE platform theme
         # loads. Use the installed Aero surface colors in either Qt backend.
         surface = read_scheme(
@@ -837,6 +842,8 @@ def apply_style(app):
         palette = app.palette()
         palette.setColor(QPalette.Window, surface["window"])
         palette.setColor(QPalette.Button, surface["button"])
+        for role in (QPalette.Text, QPalette.WindowText, QPalette.ButtonText):
+            palette.setColor(QPalette.Disabled, role, AERO_DISABLED_INK)
         app.setPalette(palette)
         if using_fallback:
             app.setStyleSheet("""

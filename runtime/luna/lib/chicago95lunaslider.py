@@ -1,119 +1,72 @@
-"""Pixel artwork shared by Luna's Qt and GTK track bars (no toolkit dependency)."""
+"""The artwork of Luna's track bars, shared by Qt and GTK (no toolkit dependency).
 
-GROOVE_ROWS = ("#9D9C96",)
-THUMB_STOPS = ("#F7F7F4", "#F3F3EF", "#DCDCD9", "#C3C3C0")
-THUMB_BORDER_LIGHT, THUMB_BORDER_DARK = "#B5C4CD", "#778892"
-THUMB_HOVER_ACCENT = ("#FBCB74", "#FAC158")
-THUMB_DISABLED = ("#F5F4EA", "#BFBCAD")
+XP keeps a track bar for 96 DPI and one for 120 DPI: a four-pixel groove and a thumb with a green cap that points at the
+tick marks, its accent running along both diagonals of the point. A thumb between marks on both sides is a box with a
+cap at either end.
+"""
+
+from collections import namedtuple
+
 THUMB_SIZE = (11, 21)
-
-
-def thumb_accent(state):
-    return {
-        "normal": ("#81DC83", "#49C94B"),
-        "hover": THUMB_HOVER_ACCENT,
-        "pressed": ("#409D42", "#2D8F30"),
-        "disabled": ("#DAD8CD", "#C9C7BA"),
-    }[state]
-
-
-def thumb_stops(state):
-    stops = THUMB_DISABLED if state == "disabled" else THUMB_STOPS
-    return stops[::-1] if state == "pressed" else stops
-
-
-def thumb_shades(state, length):
-    stops = thumb_stops(state)
-    colours = [tuple(bytes.fromhex(colour[1:])) for colour in stops]
-    rows = []
-    for index in range(length):
-        position = index * (len(colours) - 1) / max(length - 1, 1)
-        segment = min(int(position), len(colours) - 2)
-        weight = position - segment
-        rgb = [round(a + (b - a) * weight) for a, b in zip(colours[segment], colours[segment + 1], strict=True)]
-        rows.append("#" + bytes(rgb).hex())
-    return rows
-
-
-def thumb_pixels(width, height, horizontal, state, point=None, scale=1):
-    """A green-capped rectangle, or a pointer toward a single row of tick marks.
-
-    ``before`` points up/left and ``after`` down/right. Both-sided or unmarked
-    ranges use the rectangular thumb. Transparent pixels preserve the track.
-    ``scale`` draws at that many device pixels per logical pixel; the pointer's
-    taper still steps one device pixel per row so it stays a straight diagonal.
-    """
-    across, length = (width, height) if horizontal else (height, width)
-    shades = thumb_shades(state, length)
-    device_across, device_length = across * scale, length * scale
-    pixels = [[None] * device_across for _ in range(device_length)]
-    accent = thumb_accent(state)
-    taper_start = (length - across // 2 - 1) * scale + scale // 2
-    for device_y in range(device_length):
-        y = device_y // scale
-        inset = max(0, device_y - taper_start) if point else 0
-        left, right = inset, device_across - 1 - inset
-        inner_left, inner_right = left + scale, right - scale
-        pixels[device_y][left : right + 1] = [shades[y]] * (right - left + 1)
-        pixels[device_y][left:inner_left] = [THUMB_BORDER_LIGHT] * scale
-        pixels[device_y][inner_right + 1 : right + 1] = [THUMB_BORDER_DARK] * scale
-        if y == 0:
-            pixels[device_y][left : inner_right + 1] = [THUMB_BORDER_LIGHT] * (inner_right + 1 - left)
-        elif y in (1, 2):
-            pixels[device_y][inner_left : inner_right + 1] = [accent[y - 1]] * (inner_right + 1 - inner_left)
-        elif inset and inner_right >= inner_left:
-            pixels[device_y][inner_left : inner_left + scale] = [accent[0]] * scale
-            pixels[device_y][inner_right + 1 - scale : inner_right + 1] = [accent[1]] * scale
-        elif not point and y in (length - 3, length - 2):
-            pixels[device_y][inner_left : inner_right + 1] = [accent[length - 2 - y]] * (inner_right + 1 - inner_left)
-        if y == length - 1:
-            pixels[device_y][left : right + 1] = [THUMB_BORDER_DARK] * (right - left + 1)
-    if point == "before":
-        pixels.reverse()
-    return pixels if horizontal else [list(row) for row in zip(*pixels, strict=True)]
-
-
-# The 120-DPI track bar is its own resource: a four-pixel groove and a 13x26
-# thumb that points at the ticks, its accent running along both diagonals of the point.
-# Each groove's dark line, the two ends of its two-pixel face, and its bright line.
-# The vertical groove is its own resource, not the horizontal one turned.
-GROOVE_120 = {
-    "horizontal": ("#9c9e9c", ("#f7f5f3", "#f7ede3"), "#ffffff"),
-    "vertical": ("#9c9694", ("#ebe7e3", "#fbf7f3"), "#ffffff"),
-}
 THUMB_120_SIZE = (13, 26)
-THUMB_120_BODY_STOPS = (0.14, 0.22, 0.78, 0.864, 0.955)
-THUMB_120 = {
+ThumbShape = namedtuple("ThumbShape", "size outline body point box_outline box_body")
+THUMB_SHAPES = {
+    THUMB_SIZE: ThumbShape(
+        THUMB_SIZE,
+        "M1.5 0H9.5Q11 0 11 1.5V15.6L5.5 21.1L0 15.6V1.5Q0 0 1.5 0Z",
+        "M1 1H10V15L5.5 19.5L1 15Z",
+        "M1 13.5L5.5 18L10 13.5V15L5.5 19.5L1 15Z",
+        "M1.5 0H9.5Q11 0 11 1.5V19.5Q11 21 9.5 21H1.5Q0 21 0 19.5V1.5Q0 0 1.5 0Z",
+        "M1 1H10V20H1Z",
+    ),
+    THUMB_120_SIZE: ThumbShape(
+        THUMB_120_SIZE,
+        "M1.5 0H11.5Q13 0 13 1.5V20L6.5 26.5L0 20V1.5Q0 0 1.5 0Z",
+        "M1 1H12V19L6.5 24.5L1 19Z",
+        "M1 17.5L6.5 23L12 17.5V19L6.5 24.5L1 19Z",
+        "M1.5 0H11.5Q13 0 13 1.5V24.5Q13 26 11.5 26H1.5Q0 26 0 24.5V1.5Q0 0 1.5 0Z",
+        "M1 1H12V25H1Z",
+    ),
+}
+THUMB_BODY_STOPS = (0.055, 0.25, 0.72, 0.833, 0.944)
+THUMB_BODY = ("#f7f7f4", "#f3f3ef", "#f3f3ef", "#dcdcd9", "#c3c3c0")
+THUMB_EDGE = ("#b5c4cd", "#778892")
+THUMB_COLOURS = {
     "normal": {
-        "border": ("#b7c7ce", "#778a94"),
-        "cap": ("#63db63", "#48c946", "#13bb21"),
-        "accent": ("#21be21", "#189618"),
-        "body": ("#f7f7f7", "#f7f3ef", "#f7f3ef", "#dedfde", "#c6c3c6"),
+        "border": THUMB_EDGE,
+        "cap": ("#66ce64", "#47c446", "#21b81f"),
+        "accent": ("#21b81f", "#1a9118"),
+        "body": THUMB_BODY,
+    },
+    "hover": {
+        "border": THUMB_EDGE,
+        "cap": ("#fbcb74", "#fac158", "#f9b435"),
+        "accent": ("#f9b435", "#c48e2a"),
+        "body": THUMB_BODY,
+    },
+    "pressed": {
+        "border": THUMB_EDGE,
+        "cap": ("#66b65b", "#48a73b", "#229512"),
+        "accent": ("#229512", "#1b750e"),
+        "body": THUMB_BODY,
     },
     "disabled": {
-        "border": ("#d6d7c6", "#bdbead"),
-        "cap": ("#d6d3c6", "#cecfc6", "#cec7bd"),
-        "accent": ("#cec7bd", "#bdb6ad"),
-        "body": ("#f7f7ef", "#f7f7ef", "#f7f7ef", "#efebe7", "#e7e3de"),
+        "border": ("#d6d4c6", "#bfbcad"),
+        "cap": ("#d2d0c6", "#d0cec3", "#ceccc0"),
+        "accent": ("#cac7ba", "#b9b6a9"),
+        "body": ("#f7f6ee", "#f5f4ea", "#f5f4ea", "#ecebe2", "#e3e2d9"),
     },
 }
-
-
-def blend(first, second):
-    pair = zip(bytes.fromhex(first[1:]), bytes.fromhex(second[1:]), strict=True)
-    return "#" + bytes((a + b) // 2 for a, b in pair).hex()
-
-
-def thumb_120_colours(state):
-    if state in THUMB_120:
-        return THUMB_120[state]
-    top, bottom = thumb_accent(state)
-    return {**THUMB_120["normal"], "cap": (top, blend(top, bottom), bottom), "accent": (top, bottom)}
-
-
-THUMB_120_OUTLINE = "M1.5 0H11.5Q13 0 13 1.5V19.5L6.5 26L0 19.5V1.5Q0 0 1.5 0Z"
-THUMB_120_BODY = "M1 1H12V19.1L6.5 24.6L1 19.1Z"
-THUMB_120_POINT = "M1 19.1L6.5 24.6L12 19.1"
+# Each groove's dark line, the two rows of its face and its bright line. The vertical groove is its own resource, not
+# the horizontal one turned.
+GROOVE_ROWS = 4
+GROOVES = {
+    "horizontal": ("#9d9c99", ("#f2f1e9", "#f0ede0"), "#ffffff"),
+    "vertical": ("#989794", ("#ecebe4", "#f3f2ea"), "#fefefe"),
+}
+GROOVE_END_GLINT = "#faf9f5"
+# How far the groove stands in from the ends of its track bar, and how far down the thumb starts, by thumb.
+TRACK_INSETS = {THUMB_SIZE: (8, 2), THUMB_120_SIZE: (10, 3)}
 
 
 def gradient_stops(colours, offsets):
@@ -122,31 +75,35 @@ def gradient_stops(colours, offsets):
     )
 
 
-def thumb_120_svg(horizontal, state):
-    colours = thumb_120_colours(state)
+def thumb_svg(horizontal, state, point="after", *, size=THUMB_SIZE, scale=1):
+    """The thumb pointing "after" (down or right) or "before", or a box when there is no point."""
+    shape, colours = THUMB_SHAPES[size], THUMB_COLOURS[state]
+    across, along = size
+    outline, body = (shape.outline, shape.body) if point else (shape.box_outline, shape.box_body)
     definitions = (
-        f'<linearGradient id="edge" x2="1" y2="1">{gradient_stops(colours["border"], (0.3, 0.7))}</linearGradient>'
-        f'<linearGradient id="body" x2="1" y2="0">{gradient_stops(colours["body"], THUMB_120_BODY_STOPS)}'
-        "</linearGradient>"
-        f'<linearGradient id="cap" x2="0" y2="1">{gradient_stops(colours["cap"], (0, 0.5, 1))}</linearGradient>'
+        f'<linearGradient id="edge" x2="1" y2="0.5">{gradient_stops(colours["border"], (0.58, 0.8))}</linearGradient>'
+        f'<linearGradient id="body" x2="1" y2="0">{gradient_stops(colours["body"], THUMB_BODY_STOPS)}</linearGradient>'
+        f'<linearGradient id="cap" x2="0" y2="1">{gradient_stops(colours["cap"], (0.16, 0.5, 0.84))}</linearGradient>'
         f'<linearGradient id="tip" x2="1" y2="0">{gradient_stops(colours["accent"], (0.35, 0.65))}</linearGradient>'
         '<linearGradient id="lit" x2="1" y2="0"><stop offset="0" stop-color="#ffffff" stop-opacity="0.3"/>'
         '<stop offset="0.26" stop-color="#ffffff" stop-opacity="0"/>'
-        '<stop offset="0.83" stop-color="#000000" stop-opacity="0"/>'
+        '<stop offset="0.76" stop-color="#000000" stop-opacity="0"/>'
         '<stop offset="1" stop-color="#000000" stop-opacity="0.25"/></linearGradient>'
-        f'<clipPath id="inside"><path d="{THUMB_120_BODY}"/></clipPath>'
     )
-    shapes = (
-        f'<path d="{THUMB_120_OUTLINE}" fill="url(#edge)"/>'
-        f'<g clip-path="url(#inside)"><path d="{THUMB_120_BODY}" fill="url(#body)"/>'
-        '<rect x="1" y="1" width="11" height="3" fill="url(#cap)"/>'
-        '<rect x="1" y="1" width="11" height="3" fill="url(#lit)"/>'
-        f'<path d="{THUMB_120_POINT}" fill="none" stroke="url(#tip)" stroke-width="2.4"/></g>'
+    cap = f'width="{across - 2}" height="3"'
+    capped = f'<rect x="1" y="1" {cap} fill="url(#cap)"/><rect x="1" y="1" {cap} fill="url(#lit)"/>'
+    end = (
+        f'<path d="{shape.point}" fill="url(#tip)"/>'
+        if point
+        else f'<g transform="translate(0 {along}) scale(1 -1)">{capped}</g>'
     )
-    width, height = THUMB_120_SIZE if horizontal else THUMB_120_SIZE[::-1]
+    shapes = f'<path d="{outline}" fill="url(#edge)"/><path d="{body}" fill="url(#body)"/>{capped}{end}'
+    if point == "before":
+        shapes = f'<g transform="translate(0 {along}) scale(1 -1)">{shapes}</g>'
     if not horizontal:
         shapes = f'<g transform="matrix(0 1 1 0 0 0)">{shapes}</g>'
+    width, height = (across, along) if horizontal else (along, across)
     return (
-        f'<svg xmlns="http://www.w3.org/2000/svg" width="{width}" height="{height}" viewBox="0 0 {width} {height}">'
-        f"<defs>{definitions}</defs>{shapes}</svg>\n"
+        f'<svg xmlns="http://www.w3.org/2000/svg" width="{width * scale}" height="{height * scale}" '
+        f'viewBox="0 0 {width} {height}"><defs>{definitions}</defs>{shapes}</svg>\n'
     )

@@ -25,7 +25,9 @@ def gtk_menu(Gtk, modern):
     return bar
 
 
-def gtk_views(Gtk, kind, modern, *, classic=False, icon_size=16, device_scale=1, xp_origin=False):
+def gtk_views(
+    Gtk, kind, modern, *, classic=False, icon_size=16, device_scale=1, xp_origin=False, aero=False, luna=False
+):
     if kind == "toolbar":
         toolbar = Gtk.Box() if modern else Gtk.Toolbar()
         if modern:
@@ -57,11 +59,11 @@ def gtk_views(Gtk, kind, modern, *, classic=False, icon_size=16, device_scale=1,
                 button.set_homogeneous(False)
                 toolbar.insert(button, -1)
             button.set_sensitive(text != "Next")
-        if not modern:
+        if not modern or aero:
             # Win32's CCS_NORESIZE keeps this toolbar shorter than its contents.
             viewport = Gtk.ScrolledWindow()
             viewport.set_policy(Gtk.PolicyType.EXTERNAL, Gtk.PolicyType.EXTERNAL)
-            viewport.add(toolbar)
+            (viewport.set_child if modern else viewport.add)(toolbar)
             return viewport
         return toolbar
     if kind == "status-bar":
@@ -104,15 +106,15 @@ def gtk_views(Gtk, kind, modern, *, classic=False, icon_size=16, device_scale=1,
             model.append(parent, ["Document"])
             tree = Gtk.TreeView(model=model)
             tree.set_headers_visible(False)
-            if classic:
+            if classic or aero or luna:
                 from gtk_tree import classic_gtk3_tree
 
-                classic_gtk3_tree(tree, 0, xp_origin=xp_origin)
+                classic_gtk3_tree(tree, 0, **({"aero": True} if aero else {"xp_origin": xp_origin, "luna": luna}))
             else:
                 tree.append_column(Gtk.TreeViewColumn("", Gtk.CellRendererText(), text=0))
             tree.expand_all()
             tree.get_selection().select_path(Gtk.TreePath.new_from_string("0:0"))
-            return gtk_data_view(Gtk, tree) if classic else tree
+            return gtk_data_view(Gtk, tree) if classic or aero or luna else tree
         model = Gtk.ListStore(str, str)
         model.append(["Document", "File"])
         table = Gtk.TreeView(model=model)
@@ -123,11 +125,14 @@ def gtk_views(Gtk, kind, modern, *, classic=False, icon_size=16, device_scale=1,
                 # starts the first two pixels further in.
                 renderer.set_padding((3 if xp_origin else 1) if index == 0 else 3, 0)
                 renderer.set_alignment(0.0, 0.0)
+            elif aero or luna:
+                renderer.set_padding(4, 2 if aero else 0)
+                renderer.set_alignment(0.0, 0.5 if aero else 0.0)
             column = Gtk.TreeViewColumn(label, renderer, text=index)
             column.set_sizing(Gtk.TreeViewColumnSizing.FIXED)
             column.set_fixed_width(120)
             table.append_column(column)
-        if classic:
+        if classic or aero or luna:
             # The report's unused header area occupies the width after the last data column.
             filler = Gtk.TreeViewColumn("")
             filler.set_expand(True)

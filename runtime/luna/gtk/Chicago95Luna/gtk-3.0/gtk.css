@@ -80,7 +80,7 @@ messagedialog .titlebar {
 }
 
 button:active, button:checked {
-  background-image: linear-gradient(to bottom, #D0CBBF 0%, #E2E0D8 33%, #DFDFD6 67%, #F0F0EC 100%);
+  background-image: linear-gradient(to bottom, #D1CCC1 0%, #E5E4DD 17%, #E0E0D7 80%, #F2F1EE 100%);
   box-shadow: none;
 }
 
@@ -113,7 +113,7 @@ button.flat:hover, toolbar button:hover, button.flat:checked, toolbar button:che
 }
 
 button.flat:active, toolbar button:active {
-  background-image: linear-gradient(to bottom, #D0CBBF 0%, #E2E0D8 33%, #DFDFD6 67%, #F0F0EC 100%);
+  background-image: linear-gradient(to bottom, #D1CCC1 0%, #E5E4DD 17%, #E0E0D7 80%, #F2F1EE 100%);
   border-color: #003C74;
 }
 
@@ -221,8 +221,8 @@ check {
 }
 
 check:hover {
-  background-image: -gtk-scaled(url("assets/checkbox-frame.svg"), url("assets/checkbox-frame@2.svg")), linear-gradient(#E7E7E3, #E7E7E3), linear-gradient(to bottom right, #FFF0CF 12%, #F8B330 88%);
-  background-size: 100% 100%, calc(100% - 5px) calc(100% - 5px), 100% 100%;
+  background-image: -gtk-scaled(url("assets/checkbox-frame.svg"), url("assets/checkbox-frame@2.svg")), linear-gradient(#E7E7E3, #E7E7E3), linear-gradient(to bottom right, #FFF0CF 11.5%, #FEDF9C 27%, #FCD074 42.5%, #FAC04E 61.5%, #F8B330 88.5%);
+  background-size: 100% 100%, calc(100% - 6px) calc(100% - 6px), 100% 100%;
   box-shadow: none;
 }
 
@@ -245,8 +245,8 @@ check:checked {
 }
 
 check:checked:hover {
-  background-image: -gtk-scaled(url("assets/checkbox-frame.svg"), url("assets/checkbox-frame@2.svg")), -gtk-scaled(url("assets/tick-21A121.svg"), url("assets/tick-21A121@2.svg")), linear-gradient(#F4F4F2, #F4F4F2), linear-gradient(to bottom right, #FFF0CF 12%, #F8B330 88%);
-  background-size: 100% 100%, 100% 100%, calc(100% - 5px) calc(100% - 5px), 100% 100%;
+  background-image: -gtk-scaled(url("assets/checkbox-frame.svg"), url("assets/checkbox-frame@2.svg")), -gtk-scaled(url("assets/tick-21A121.svg"), url("assets/tick-21A121@2.svg")), linear-gradient(#F4F4F2, #F4F4F2), linear-gradient(to bottom right, #FFF0CF 11.5%, #FEDF9C 27%, #FCD074 42.5%, #FAC04E 61.5%, #F8B330 88.5%);
+  background-size: 100% 100%, 100% 100%, calc(100% - 6px) calc(100% - 6px), 100% 100%;
   box-shadow: none;
 }
 
@@ -269,8 +269,8 @@ check:indeterminate {
 }
 
 check:indeterminate:hover {
-  background-image: -gtk-scaled(url("assets/checkbox-frame.svg"), url("assets/checkbox-frame@2.svg")), url("assets/mixed-21A121.svg"), linear-gradient(#F4F4F2, #F4F4F2), linear-gradient(to bottom right, #FFF0CF 12%, #F8B330 88%);
-  background-size: 100% 100%, 100% 100%, calc(100% - 5px) calc(100% - 5px), 100% 100%;
+  background-image: -gtk-scaled(url("assets/checkbox-frame.svg"), url("assets/checkbox-frame@2.svg")), url("assets/mixed-21A121.svg"), linear-gradient(#F4F4F2, #F4F4F2), linear-gradient(to bottom right, #FFF0CF 11.5%, #FEDF9C 27%, #FCD074 42.5%, #FAC04E 61.5%, #F8B330 88.5%);
+  background-size: 100% 100%, 100% 100%, calc(100% - 6px) calc(100% - 6px), 100% 100%;
   box-shadow: none;
 }
 
@@ -346,7 +346,7 @@ notebook > header.top > tabs > tab {
 notebook > header.top > tabs > tab:hover {
   border-width: 0;
   border-image-source: none;
-  background-image: linear-gradient(to bottom, transparent 0px, transparent 2px, #919B9C 2px, #919B9C calc(100% - 1px), transparent calc(100% - 1px)), linear-gradient(to bottom, transparent 0px, transparent 2px, #919B9C 2px, #919B9C calc(100% - 1px), transparent calc(100% - 1px)), linear-gradient(to bottom, transparent 0px, transparent 2px, #FFC73C 2px, #FFC73C 4px, #FFFFFF 4px, #FEFEFE 4.5px, #FCFCFB 5.5px, #FAFAF9 6.5px, #F8F8F6 7.5px, #F6F6F3 8.5px, #F6F6F2 9.5px, #F5F5F1 10.5px, #F4F4F0 11.5px, #F3F3EF 12.5px, #F3F3EE 13.5px, #F2F2ED 14.5px, #F1F1ED 15.5px, #F1F1EC 16.5px, #F0F0EB 17.5px, #F0F0EA 18.5px, #ECEBE6 calc(100% - 2px), #ECEBE6 calc(100% - 1px), transparent calc(100% - 1px));
+  background-image: linear-gradient(to bottom, transparent 0px, transparent 2px, #919B9C 2px, #919B9C calc(100% - 1px), transparent calc(100% - 1px)), linear-gradient(to bottom, transparent 0px, transparent 2px, #919B9C 2px, #919B9C calc(100% - 1px), transparent calc(100% - 1px)), linear-gradient(to bottom, transparent 0px, transparent 2px, #E68B2C 2px, #E68B2C 3px, #FFC83C 3px, #FFC83C 4px, #FFC73C 4px, #FFC73C 5px, #FFFFFF 5px, #FEFEFE 4.5px, #FCFCFB 5.5px, #FAFAF9 6.5px, #F8F8F6 7.5px, #F6F6F3 8.5px, #F6F6F2 9.5px, #F5F5F1 10.5px, #F4F4F0 11.5px, #F3F3EF 12.5px, #F3F3EE 13.5px, #F2F2ED 14.5px, #F1F1ED 15.5px, #F1F1EC 16.5px, #F0F0EB 17.5px, #F0F0EA 18.5px, #ECEBE6 calc(100% - 2px), #ECEBE6 calc(100% - 1px), transparent calc(100% - 1px));
   background-size: 1px 100%, 1px 100%, 1px 100%;
   background-repeat: no-repeat, no-repeat, repeat-x;
   background-position: left top, right top, center;
@@ -399,7 +399,7 @@ notebook > header.bottom > tabs > tab {
 notebook > header.bottom > tabs > tab:hover {
   border-width: 0;
   border-image-source: none;
-  background-image: linear-gradient(to top, transparent 0px, transparent 2px, #919B9C 2px, #919B9C calc(100% - 1px), transparent calc(100% - 1px)), linear-gradient(to top, transparent 0px, transparent 2px, #919B9C 2px, #919B9C calc(100% - 1px), transparent calc(100% - 1px)), linear-gradient(to top, transparent 0px, transparent 2px, #FFC73C 2px, #FFC73C 4px, #FFFFFF 4px, #FEFEFE 4.5px, #FCFCFB 5.5px, #FAFAF9 6.5px, #F8F8F6 7.5px, #F6F6F3 8.5px, #F6F6F2 9.5px, #F5F5F1 10.5px, #F4F4F0 11.5px, #F3F3EF 12.5px, #F3F3EE 13.5px, #F2F2ED 14.5px, #F1F1ED 15.5px, #F1F1EC 16.5px, #F0F0EB 17.5px, #F0F0EA 18.5px, #ECEBE6 calc(100% - 2px), #ECEBE6 calc(100% - 1px), transparent calc(100% - 1px));
+  background-image: linear-gradient(to top, transparent 0px, transparent 2px, #919B9C 2px, #919B9C calc(100% - 1px), transparent calc(100% - 1px)), linear-gradient(to top, transparent 0px, transparent 2px, #919B9C 2px, #919B9C calc(100% - 1px), transparent calc(100% - 1px)), linear-gradient(to top, transparent 0px, transparent 2px, #E68B2C 2px, #E68B2C 3px, #FFC83C 3px, #FFC83C 4px, #FFC73C 4px, #FFC73C 5px, #FFFFFF 5px, #FEFEFE 4.5px, #FCFCFB 5.5px, #FAFAF9 6.5px, #F8F8F6 7.5px, #F6F6F3 8.5px, #F6F6F2 9.5px, #F5F5F1 10.5px, #F4F4F0 11.5px, #F3F3EF 12.5px, #F3F3EE 13.5px, #F2F2ED 14.5px, #F1F1ED 15.5px, #F1F1EC 16.5px, #F0F0EB 17.5px, #F0F0EA 18.5px, #ECEBE6 calc(100% - 2px), #ECEBE6 calc(100% - 1px), transparent calc(100% - 1px));
   background-size: 1px 100%, 1px 100%, 1px 100%;
   background-repeat: no-repeat, no-repeat, repeat-x;
   background-position: left top, right top, center;
@@ -452,7 +452,7 @@ notebook > header.left > tabs > tab {
 notebook > header.left > tabs > tab:hover {
   border-width: 0;
   border-image-source: none;
-  background-image: linear-gradient(to right, transparent 0px, transparent 2px, #919B9C 2px, #919B9C calc(100% - 1px), transparent calc(100% - 1px)), linear-gradient(to right, transparent 0px, transparent 2px, #919B9C 2px, #919B9C calc(100% - 1px), transparent calc(100% - 1px)), linear-gradient(to right, transparent 0px, transparent 2px, #FFC73C 2px, #FFC73C 4px, #FFFFFF 4px, #F0F0EA calc(100% - 2px), #ECEBE6 calc(100% - 2px), #ECEBE6 calc(100% - 1px), transparent calc(100% - 1px));
+  background-image: linear-gradient(to right, transparent 0px, transparent 2px, #919B9C 2px, #919B9C calc(100% - 1px), transparent calc(100% - 1px)), linear-gradient(to right, transparent 0px, transparent 2px, #919B9C 2px, #919B9C calc(100% - 1px), transparent calc(100% - 1px)), linear-gradient(to right, transparent 0px, transparent 2px, #E68B2C 2px, #E68B2C 3px, #FFC83C 3px, #FFC83C 4px, #FFC73C 4px, #FFC73C 5px, #FFFFFF 5px, #F0F0EA calc(100% - 2px), #ECEBE6 calc(100% - 2px), #ECEBE6 calc(100% - 1px), transparent calc(100% - 1px));
   background-size: 100% 1px, 100% 1px, 100% 1px;
   background-repeat: no-repeat, no-repeat, repeat-y;
   background-position: left top, left bottom, center;
@@ -505,7 +505,7 @@ notebook > header.right > tabs > tab {
 notebook > header.right > tabs > tab:hover {
   border-width: 0;
   border-image-source: none;
-  background-image: linear-gradient(to left, transparent 0px, transparent 2px, #919B9C 2px, #919B9C calc(100% - 1px), transparent calc(100% - 1px)), linear-gradient(to left, transparent 0px, transparent 2px, #919B9C 2px, #919B9C calc(100% - 1px), transparent calc(100% - 1px)), linear-gradient(to left, transparent 0px, transparent 2px, #FFC73C 2px, #FFC73C 4px, #FFFFFF 4px, #F0F0EA calc(100% - 2px), #ECEBE6 calc(100% - 2px), #ECEBE6 calc(100% - 1px), transparent calc(100% - 1px));
+  background-image: linear-gradient(to left, transparent 0px, transparent 2px, #919B9C 2px, #919B9C calc(100% - 1px), transparent calc(100% - 1px)), linear-gradient(to left, transparent 0px, transparent 2px, #919B9C 2px, #919B9C calc(100% - 1px), transparent calc(100% - 1px)), linear-gradient(to left, transparent 0px, transparent 2px, #E68B2C 2px, #E68B2C 3px, #FFC83C 3px, #FFC83C 4px, #FFC73C 4px, #FFC73C 5px, #FFFFFF 5px, #F0F0EA calc(100% - 2px), #ECEBE6 calc(100% - 2px), #ECEBE6 calc(100% - 1px), transparent calc(100% - 1px));
   background-size: 100% 1px, 100% 1px, 100% 1px;
   background-repeat: no-repeat, no-repeat, repeat-y;
   background-position: left top, left bottom, center;
@@ -704,12 +704,12 @@ progressbar {
 progressbar > trough {
   min-width: 0;
   min-height: 0;
-  padding: 1px;
   margin: 0;
-  border: 1px solid #68A3C6;
+  border: 1px solid #686868;
+  border-radius: 3px;
   background-color: #FFFFFF;
   background-image: none;
-  border-radius: 2px;
+  box-shadow: inset 2px 2px 0 #EFEFEF, inset -1px -1px 0 #EFEFEF, inset 1px 1px 0 #BEBEBE;
 }
 
 progressbar > trough > progress {
@@ -720,41 +720,44 @@ progressbar > trough > progress {
   border: none;
   border-radius: 0;
   background-color: transparent;
-  background-repeat: repeat;
-  background-position: left top;
-}
-
-progressbar.horizontal > trough > progress {
-  min-height: 13px;
-}
-
-progressbar.vertical > trough > progress {
-  min-width: 13px;
 }
 
 progressbar.horizontal > trough {
-  min-height: 13px;
-}
-
-progressbar.vertical > trough {
-  min-width: 13px;
+  padding: 2px 1px 2px 3px;
+  min-height: 11px;
 }
 
 progressbar.horizontal > trough > progress {
-  background-image: linear-gradient(to right, #39E63A 0px, #39E63A 8px, transparent 8px, transparent 10px);
-  background-size: 10px 100%;
-  background-position: left top;
+  background-image: repeating-linear-gradient(to right, transparent 0px, transparent 6px, #FFFFFF 6px, #FFFFFF 8px), linear-gradient(to bottom, #abedac 4%, #35d538 46%, #28d22b 54%, #2ed331 63%, #8fe890 96%);
+  min-height: 11px;
+}
+
+progressbar.horizontal > trough > progress.right:not(.left) {
+  background-image: repeating-linear-gradient(to left, transparent 0px, transparent 6px, #FFFFFF 6px, #FFFFFF 8px), linear-gradient(to bottom, #abedac 4%, #35d538 46%, #28d22b 54%, #2ed331 63%, #8fe890 96%);
+  background-size: calc(100% - 2px) 100%;
+  background-position: left center;
+  background-repeat: no-repeat;
+}
+
+progressbar.vertical > trough {
+  padding: 2px 2px 3px;
+  min-width: 11px;
 }
 
 progressbar.vertical > trough > progress {
-  background-image: linear-gradient(to top, #39E63A 0px, #39E63A 8px, transparent 8px, transparent 10px);
-  background-size: 100% 10px;
-  background-position: left bottom;
+  background-image: repeating-linear-gradient(to top, transparent 0px, transparent 4px, #F7F7F7 4px, #F7F7F7 6px, #FFFFFF 6px, #FFFFFF 8px), linear-gradient(to right, #abedac 4%, #35d538 46%, #28d22b 54%, #2ed331 63%, #8fe890 96%);
+  min-width: 11px;
+}
+
+progressbar.vertical > trough > progress.top:not(.bottom) {
+  background-image: repeating-linear-gradient(to bottom, #F7F7F7 0px, #F7F7F7 2px, transparent 2px, transparent 6px, #FFFFFF 6px, #FFFFFF 8px), linear-gradient(to right, #abedac 4%, #35d538 46%, #28d22b 54%, #2ed331 63%, #8fe890 96%);
+  background-size: 100% calc(100% - 1px);
+  background-position: center bottom;
+  background-repeat: no-repeat;
 }
 
 progressbar > trough > progress.pulse {
-  background-image: none;
-  background-color: #39E63A;
+  background-image: linear-gradient(to bottom, #abedac 4%, #35d538 46%, #28d22b 54%, #2ed331 63%, #8fe890 96%);
 }
 
 scale {
@@ -762,34 +765,10 @@ scale {
   margin: 0;
 }
 
-scale.horizontal.marks-before, scale.horizontal.marks-after {
-  min-height: 26px;
-}
-
-scale.vertical.marks-before, scale.vertical.marks-after {
-  min-width: 26px;
-}
-
 scale marks {
   padding: 0;
   margin: 0;
   border: 0;
-}
-
-scale.horizontal marks.bottom {
-  padding-top: 2px;
-}
-
-scale.horizontal marks.top {
-  padding-bottom: 2px;
-}
-
-scale.vertical marks.bottom {
-  padding-left: 2px;
-}
-
-scale.vertical marks.top {
-  padding-right: 2px;
 }
 
 scale mark indicator {
@@ -838,137 +817,137 @@ scale slider {
 }
 
 scale.horizontal trough {
-  min-height: 1px;
+  min-height: 4px;
   min-width: 0;
-  background-image: linear-gradient(to bottom, #9D9C96 0px, #9D9C96 1px);
-  background-size: 100% 1px;
-  background-position: center;
+  background-image: linear-gradient(to bottom, rgba(157, 156, 153, 0.35) 12.5%, #9d9c99 50%, rgba(157, 156, 153, 0.45) 87.5%), linear-gradient(to bottom, #faf9f5, #faf9f5), linear-gradient(to bottom, #9d9c99 12.5%, #f2f1e9 37.5%, #f0ede0 62.5%, #ffffff 87.5%);
+  background-size: 1px 100%, 1px 100%, 100% 100%;
+  background-position: left, right, center;
   background-repeat: no-repeat;
 }
 
 scale.horizontal slider {
   min-width: 11px;
   min-height: 21px;
-  margin: -8px 0;
+  margin: -8px 0 -9px;
 }
 
-scale.horizontal.marks-before slider, scale.horizontal.marks-after slider {
-  margin: 0;
+scale.horizontal.marks-before:not(.marks-after) slider {
+  margin: -9px 0 -8px;
 }
 
 scale.horizontal slider {
-  background-image: url("assets/slider-horizontal-normal.svg");
+  background-image: -gtk-scaled(url("assets/slider-horizontal-normal-after.svg"), url("assets/slider-horizontal-normal-after@2.svg"));
 }
 
 scale.horizontal.marks-before:not(.marks-after) slider {
   background-image: -gtk-scaled(url("assets/slider-horizontal-normal-before.svg"), url("assets/slider-horizontal-normal-before@2.svg"));
 }
 
-scale.horizontal.marks-after:not(.marks-before) slider {
-  background-image: -gtk-scaled(url("assets/slider-horizontal-normal-after.svg"), url("assets/slider-horizontal-normal-after@2.svg"));
+scale.horizontal.marks-before.marks-after slider {
+  background-image: -gtk-scaled(url("assets/slider-horizontal-normal-box.svg"), url("assets/slider-horizontal-normal-box@2.svg"));
 }
 
 scale.horizontal slider:hover {
-  background-image: url("assets/slider-horizontal-hover.svg");
+  background-image: -gtk-scaled(url("assets/slider-horizontal-hover-after.svg"), url("assets/slider-horizontal-hover-after@2.svg"));
 }
 
 scale.horizontal.marks-before:not(.marks-after) slider:hover {
   background-image: -gtk-scaled(url("assets/slider-horizontal-hover-before.svg"), url("assets/slider-horizontal-hover-before@2.svg"));
 }
 
-scale.horizontal.marks-after:not(.marks-before) slider:hover {
-  background-image: -gtk-scaled(url("assets/slider-horizontal-hover-after.svg"), url("assets/slider-horizontal-hover-after@2.svg"));
+scale.horizontal.marks-before.marks-after slider:hover {
+  background-image: -gtk-scaled(url("assets/slider-horizontal-hover-box.svg"), url("assets/slider-horizontal-hover-box@2.svg"));
 }
 
 scale.horizontal slider:active {
-  background-image: url("assets/slider-horizontal-pressed.svg");
+  background-image: -gtk-scaled(url("assets/slider-horizontal-pressed-after.svg"), url("assets/slider-horizontal-pressed-after@2.svg"));
 }
 
 scale.horizontal.marks-before:not(.marks-after) slider:active {
   background-image: -gtk-scaled(url("assets/slider-horizontal-pressed-before.svg"), url("assets/slider-horizontal-pressed-before@2.svg"));
 }
 
-scale.horizontal.marks-after:not(.marks-before) slider:active {
-  background-image: -gtk-scaled(url("assets/slider-horizontal-pressed-after.svg"), url("assets/slider-horizontal-pressed-after@2.svg"));
+scale.horizontal.marks-before.marks-after slider:active {
+  background-image: -gtk-scaled(url("assets/slider-horizontal-pressed-box.svg"), url("assets/slider-horizontal-pressed-box@2.svg"));
 }
 
 scale.horizontal slider:disabled {
-  background-image: url("assets/slider-horizontal-disabled.svg");
+  background-image: -gtk-scaled(url("assets/slider-horizontal-disabled-after.svg"), url("assets/slider-horizontal-disabled-after@2.svg"));
 }
 
 scale.horizontal.marks-before:not(.marks-after) slider:disabled {
   background-image: -gtk-scaled(url("assets/slider-horizontal-disabled-before.svg"), url("assets/slider-horizontal-disabled-before@2.svg"));
 }
 
-scale.horizontal.marks-after:not(.marks-before) slider:disabled {
-  background-image: -gtk-scaled(url("assets/slider-horizontal-disabled-after.svg"), url("assets/slider-horizontal-disabled-after@2.svg"));
+scale.horizontal.marks-before.marks-after slider:disabled {
+  background-image: -gtk-scaled(url("assets/slider-horizontal-disabled-box.svg"), url("assets/slider-horizontal-disabled-box@2.svg"));
 }
 
 scale.vertical trough {
   min-height: 0;
-  min-width: 1px;
-  background-image: linear-gradient(to right, #9D9C96 0px, #9D9C96 1px);
-  background-size: 1px 100%;
-  background-position: center;
+  min-width: 4px;
+  background-image: linear-gradient(to right, rgba(152, 151, 148, 0.35) 12.5%, #989794 50%, rgba(152, 151, 148, 0.45) 87.5%), linear-gradient(to right, #faf9f5, #faf9f5), linear-gradient(to right, #989794 12.5%, #ecebe4 37.5%, #f3f2ea 62.5%, #fefefe 87.5%);
+  background-size: 100% 1px, 100% 1px, 100% 100%;
+  background-position: top, bottom, center;
   background-repeat: no-repeat;
 }
 
 scale.vertical slider {
   min-width: 21px;
   min-height: 11px;
-  margin: 0 -8px;
+  margin: 0 -9px 0 -8px;
 }
 
-scale.vertical.marks-before slider, scale.vertical.marks-after slider {
-  margin: 0;
+scale.vertical.marks-before:not(.marks-after) slider {
+  margin: 0 -8px 0 -9px;
 }
 
 scale.vertical slider {
-  background-image: url("assets/slider-vertical-normal.svg");
+  background-image: -gtk-scaled(url("assets/slider-vertical-normal-after.svg"), url("assets/slider-vertical-normal-after@2.svg"));
 }
 
 scale.vertical.marks-before:not(.marks-after) slider {
   background-image: -gtk-scaled(url("assets/slider-vertical-normal-before.svg"), url("assets/slider-vertical-normal-before@2.svg"));
 }
 
-scale.vertical.marks-after:not(.marks-before) slider {
-  background-image: -gtk-scaled(url("assets/slider-vertical-normal-after.svg"), url("assets/slider-vertical-normal-after@2.svg"));
+scale.vertical.marks-before.marks-after slider {
+  background-image: -gtk-scaled(url("assets/slider-vertical-normal-box.svg"), url("assets/slider-vertical-normal-box@2.svg"));
 }
 
 scale.vertical slider:hover {
-  background-image: url("assets/slider-vertical-hover.svg");
+  background-image: -gtk-scaled(url("assets/slider-vertical-hover-after.svg"), url("assets/slider-vertical-hover-after@2.svg"));
 }
 
 scale.vertical.marks-before:not(.marks-after) slider:hover {
   background-image: -gtk-scaled(url("assets/slider-vertical-hover-before.svg"), url("assets/slider-vertical-hover-before@2.svg"));
 }
 
-scale.vertical.marks-after:not(.marks-before) slider:hover {
-  background-image: -gtk-scaled(url("assets/slider-vertical-hover-after.svg"), url("assets/slider-vertical-hover-after@2.svg"));
+scale.vertical.marks-before.marks-after slider:hover {
+  background-image: -gtk-scaled(url("assets/slider-vertical-hover-box.svg"), url("assets/slider-vertical-hover-box@2.svg"));
 }
 
 scale.vertical slider:active {
-  background-image: url("assets/slider-vertical-pressed.svg");
+  background-image: -gtk-scaled(url("assets/slider-vertical-pressed-after.svg"), url("assets/slider-vertical-pressed-after@2.svg"));
 }
 
 scale.vertical.marks-before:not(.marks-after) slider:active {
   background-image: -gtk-scaled(url("assets/slider-vertical-pressed-before.svg"), url("assets/slider-vertical-pressed-before@2.svg"));
 }
 
-scale.vertical.marks-after:not(.marks-before) slider:active {
-  background-image: -gtk-scaled(url("assets/slider-vertical-pressed-after.svg"), url("assets/slider-vertical-pressed-after@2.svg"));
+scale.vertical.marks-before.marks-after slider:active {
+  background-image: -gtk-scaled(url("assets/slider-vertical-pressed-box.svg"), url("assets/slider-vertical-pressed-box@2.svg"));
 }
 
 scale.vertical slider:disabled {
-  background-image: url("assets/slider-vertical-disabled.svg");
+  background-image: -gtk-scaled(url("assets/slider-vertical-disabled-after.svg"), url("assets/slider-vertical-disabled-after@2.svg"));
 }
 
 scale.vertical.marks-before:not(.marks-after) slider:disabled {
   background-image: -gtk-scaled(url("assets/slider-vertical-disabled-before.svg"), url("assets/slider-vertical-disabled-before@2.svg"));
 }
 
-scale.vertical.marks-after:not(.marks-before) slider:disabled {
-  background-image: -gtk-scaled(url("assets/slider-vertical-disabled-after.svg"), url("assets/slider-vertical-disabled-after@2.svg"));
+scale.vertical.marks-before.marks-after slider:disabled {
+  background-image: -gtk-scaled(url("assets/slider-vertical-disabled-box.svg"), url("assets/slider-vertical-disabled-box@2.svg"));
 }
 
 treeview header button, columnview header button, column-header button {
@@ -1132,15 +1111,49 @@ label:disabled, *:disabled {
 label.title, headerbar .title {
   font-weight: bold;
 }
+scale.horizontal marks.bottom {
+  padding-top: 11px;
+}
+
 scale.horizontal marks.top {
-  padding-bottom: 3px;
+  padding-bottom: 12px;
+}
+
+scale.horizontal.marks-before.marks-after marks.top {
+  padding-bottom: 11px;
+}
+
+scale.horizontal.marks-after:not(.marks-before) {
+  padding-top: 8px;
+  padding-bottom: 1px;
+}
+
+scale.horizontal.marks-before:not(.marks-after) {
+  padding-bottom: 8px;
+}
+
+scale.vertical marks.bottom {
+  padding-left: 11px;
 }
 
 scale.vertical marks.top {
-  padding-right: 3px;
+  padding-right: 12px;
 }
 
-scale.horizontal {
+scale.vertical.marks-before.marks-after marks.top {
+  padding-right: 11px;
+}
+
+scale.vertical.marks-after:not(.marks-before) {
+  padding-left: 8px;
+  padding-right: 1px;
+}
+
+scale.vertical.marks-before:not(.marks-after) {
+  padding-right: 8px;
+}
+
+scale.horizontal trough {
   padding: 0 5px;
 }
 
@@ -1149,7 +1162,7 @@ scale.horizontal mark indicator {
   min-width: 1px;
 }
 
-scale.vertical {
+scale.vertical trough {
   padding: 5px 0;
 }
 
@@ -1350,37 +1363,37 @@ scrolledwindow.frame list {
 }
 
 headerbar.titlebar, .titlebar.default-decoration, messagedialog .titlebar {
-  background-image: linear-gradient(to right, rgba(0, 5, 177, 0.78) 0px, rgba(0, 74, 218, 0.7) 3px, rgba(0, 83, 225, 0.48) 7px, rgba(22, 135, 250, 0.12) 16px, rgba(22, 135, 250, 0.12) 28px, transparent 28px), linear-gradient(to left, rgba(0, 0, 93, 0.83) 0px, rgba(0, 14, 206, 0.49) 3px, rgba(0, 0, 177, 0.21) 8px, rgba(0, 0, 163, 0.05) 28px, rgba(0, 0, 163, 0.05) 28px, transparent 28px), linear-gradient(to bottom, #0058EE 0%, #3F97FF 3%, #2B90FF 7%, #0372FF 10%, #0365F1 14%, #005CE9 17%, #0058E6 21%, #0054E3 24%, #0054E3 31%, #0055E5 34%, #0055E5 48%, #0055EA 52%, #0055EA 55%, #0058EE 59%, #005BF2 62%, #005AF5 66%, #0060F9 69%, #0164F9 72%, #026AFE 76%, #026AFE 86%, #0065FD 90%, #0060FC 93%, #004DE3 97%, #0043CF 100%);
+  background-image: linear-gradient(to right, rgba(0, 5, 177, 0.78) 0px, rgba(0, 74, 218, 0.7) 3px, rgba(0, 83, 225, 0.48) 7px, rgba(22, 135, 250, 0.12) 16px, rgba(22, 135, 250, 0.12) 28px, transparent 28px), linear-gradient(to left, rgba(0, 0, 93, 0.83) 0px, rgba(0, 14, 206, 0.49) 3px, rgba(0, 0, 177, 0.21) 8px, rgba(0, 0, 163, 0.05) 28px, rgba(0, 0, 163, 0.05) 28px, transparent 28px), linear-gradient(to bottom, #0058EE 0.5px, #3F97FF 1.5px, #2B90FF 2.5px, #0372FF 3.5px, #0365F1 4.5px, #005CE9 5.5px, #0054E3 7.5px, #0055E6 14.5px, #0055EA 16.5px, #005BF5 19.5px, #026AFE 22.5px, #026AFE 25.5px, #0060FC 27.5px, #004DE3 28.5px, #0043CF 29.5px);
   background-color: #0058EE;
-  border-radius: 6px 6px 0 0;
+  border-radius: 8px 8px 0 0;
   color: #FFFFFF;
-  text-shadow: 1px 1px 0 #0A246A;
-  font-family: "Trebuchet MS", "Fira Sans", sans-serif;
-  font-size: 10pt;
+  text-shadow: 1px 1px 0 #0A1883;
+  font-family: "Chicago95 Windows XP Caption 96 DPI", "Trebuchet MS", "Fira Sans", sans-serif;
+  font-size: 9.75pt;
   font-weight: bold;
 }
 headerbar.titlebar .title, .titlebar.default-decoration .title, messagedialog .titlebar .title {
   color: #FFFFFF;
-  text-shadow: 1px 1px 0 #0A246A;
-  font-family: "Trebuchet MS", "Fira Sans", sans-serif;
-  font-size: 10pt;
+  text-shadow: 1px 1px 0 #0A1883;
+  font-family: "Chicago95 Windows XP Caption 96 DPI", "Trebuchet MS", "Fira Sans", sans-serif;
+  font-size: 9.75pt;
   font-weight: bold;
 }
 headerbar.titlebar:backdrop, .titlebar.default-decoration:backdrop, messagedialog .titlebar:backdrop {
-  background-image: linear-gradient(to right, rgba(96, 100, 201, 1.0) 0px, rgba(117, 143, 218, 0.76) 4px, rgba(124, 179, 230, 0.06) 16px, rgba(124, 179, 230, 0.06) 28px, transparent 28px), linear-gradient(to left, rgba(93, 85, 191, 1.0) 0px, rgba(111, 129, 212, 0.87) 3px, rgba(99, 102, 205, 0.22) 8px, rgba(108, 29, 198, 0.0) 28px, rgba(108, 29, 198, 0.0) 28px, transparent 28px), linear-gradient(to bottom, #688DE0 0%, #98B2E8 3%, #9DB9EB 7%, #8AACE7 10%, #7EA2E4 14%, #7B9DE1 17%, #7A99E0 21%, #7996DE 24%, #7996DE 31%, #7A96DF 34%, #7A96DF 41%, #7A96E0 45%, #7B97E0 48%, #7B99E1 52%, #7B99E1 55%, #7D9BE3 59%, #7D9BE3 62%, #7F9FE6 66%, #7FA2E6 69%, #80A5E7 72%, #81A7E8 76%, #82A9E9 79%, #82A9E9 83%, #81A7E8 86%, #80A5E7 90%, #7E9DE5 93%, #7A93DF 97%, #7A93DF 100%);
+  background-image: linear-gradient(to right, rgba(96, 100, 201, 1.0) 0px, rgba(117, 143, 218, 0.76) 4px, rgba(124, 179, 230, 0.06) 16px, rgba(124, 179, 230, 0.06) 28px, transparent 28px), linear-gradient(to left, rgba(93, 85, 191, 1.0) 0px, rgba(111, 129, 212, 0.87) 3px, rgba(99, 102, 205, 0.22) 8px, rgba(108, 29, 198, 0.0) 28px, rgba(108, 29, 198, 0.0) 28px, transparent 28px), linear-gradient(to bottom, #688DE0 0.5px, #98B2E8 1.5px, #9DB9EB 2.5px, #8AACE7 3.5px, #7EA2E4 4.5px, #7996DE 7.5px, #7B97E0 14.5px, #7D9BE3 18.5px, #80A5E7 21.5px, #82A9E9 24.5px, #80A5E7 26.5px, #7A93DF 28.5px, #7A93DF 29.5px);
   background-color: #688DE0;
-  border-radius: 6px 6px 0 0;
+  border-radius: 8px 8px 0 0;
   color: #D8E4F8;
-  text-shadow: 1px 1px 0 #0A246A;
-  font-family: "Trebuchet MS", "Fira Sans", sans-serif;
-  font-size: 10pt;
+  text-shadow: none;
+  font-family: "Chicago95 Windows XP Caption 96 DPI", "Trebuchet MS", "Fira Sans", sans-serif;
+  font-size: 9.75pt;
   font-weight: bold;
 }
 headerbar.titlebar:backdrop .title, .titlebar.default-decoration:backdrop .title, messagedialog .titlebar:backdrop .title {
   color: #D8E4F8;
-  text-shadow: 1px 1px 0 #0A246A;
-  font-family: "Trebuchet MS", "Fira Sans", sans-serif;
-  font-size: 10pt;
+  text-shadow: none;
+  font-family: "Chicago95 Windows XP Caption 96 DPI", "Trebuchet MS", "Fira Sans", sans-serif;
+  font-size: 9.75pt;
   font-weight: bold;
 }
 headerbar {
@@ -1407,7 +1420,7 @@ headerbar button:hover {
 }
 
 headerbar button:active {
-  background-image: linear-gradient(to bottom, #D0CBBF 0%, #E2E0D8 33%, #DFDFD6 67%, #F0F0EC 100%);
+  background-image: linear-gradient(to bottom, #D1CCC1 0%, #E5E4DD 17%, #E0E0D7 80%, #F2F1EE 100%);
   box-shadow: none;
 }
 
@@ -1684,7 +1697,7 @@ window.maximized headerbar button.titlebutton.maximize:backdrop:disabled, window
 }
 window.csd:not(.popup):not(.unified):not(.maximized):not(.fullscreen):not(.tiled):not(.tiled-top):not(.tiled-bottom):not(.tiled-left):not(.tiled-right) > decoration {
   border: none;
-  border-radius: 6px 6px 0 0;
+  border-radius: 8px 8px 0 0;
   padding: 0 4px 4px;
   margin: 0;
   box-shadow: inset 0 -4px #0048F1, inset 4px 0 #0855DD, inset -4px 0 #0048F1, inset 0 -3px #003DDD, inset 3px 0 #166AEE, inset -3px 0 #003DDD, inset 0 -2px #001EA0, inset 2px 0 #0831D9, inset -2px 0 #001EA0, inset 0 -1px #00138C, inset 1px 0 #0019CF, inset -1px 0 #00138C;
@@ -1693,4 +1706,14 @@ window.csd:not(.popup):not(.unified):not(.maximized):not(.fullscreen):not(.tiled
 }
 window.csd:not(.popup):not(.unified):not(.maximized):not(.fullscreen):not(.tiled):not(.tiled-top):not(.tiled-bottom):not(.tiled-left):not(.tiled-right) > decoration:backdrop {
   box-shadow: inset 0 -4px #7586DC, inset 4px 0 #758CDC, inset -4px 0 #7586DC, inset 0 -3px #7587DD, inset 3px 0 #758CDD, inset -3px 0 #7587DD, inset 0 -2px #6D74CD, inset 2px 0 #7480DC, inset -2px 0 #6D74CD, inset 0 -1px #4F53BC, inset 1px 0 #5B68CD, inset -1px 0 #4F53BC;
+}
+window.csd:not(.popup):not(.unified):not(.maximized):not(.fullscreen):not(.tiled):not(.tiled-top):not(.tiled-bottom):not(.tiled-left):not(.tiled-right) headerbar.titlebar {
+  margin: 0 -4px;
+  padding: 4px 5px 0 6px;
+}
+window.csd:not(.popup):not(.unified):not(.maximized):not(.fullscreen):not(.tiled):not(.tiled-top):not(.tiled-bottom):not(.tiled-left):not(.tiled-right) headerbar.titlebar .title {
+  margin: 1px 0 0 2px;
+}
+window.csd:not(.popup):not(.unified):not(.maximized):not(.fullscreen):not(.tiled):not(.tiled-top):not(.tiled-bottom):not(.tiled-left):not(.tiled-right) headerbar.titlebar.chicago95-caption image {
+  margin: 0 0 2px;
 }

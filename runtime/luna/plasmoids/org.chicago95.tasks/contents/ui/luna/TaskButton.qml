@@ -18,10 +18,10 @@ Item {
     readonly property bool grid120: pixelScale === 1.25
     readonly property real pixel: 1 / pixelScale
     readonly property real buttonHeight: grid120 ? 29 * pixel : 25
-    readonly property real labelLeft: grid120 ? 34 * pixel : 29
+    readonly property real labelLeft: grid120 ? 34 * pixel : 31
     readonly property real buttonTop: grid120 ? 3 * pixel : 3
-    readonly property real iconLeft: grid120 ? 11 * pixel : 6
-    readonly property real iconTop: grid120 ? 5 * pixel : 4
+    readonly property real iconLeft: grid120 ? 11 * pixel : 11
+    readonly property real iconTop: grid120 ? 5 * pixel : 5
 
     HoverHandler {
         id: pointer

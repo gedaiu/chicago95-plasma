@@ -27,13 +27,17 @@ def taskbar_template_rect(x, y, width, height):
     return QRect((3 * x + 1) // 2 - 1, (13 * y + 4) // 8 - 3, (3 * width + 1) // 2, (13 * height + 4) // 8)
 
 
-@functools.lru_cache(maxsize=1)
 def taskbar_dialog_font():
     font = QFont()
     font.setFamilies(["Tahoma", "Segoe UI", "Noto Sans"])
     font.setPixelSize(11)
     font.setHintingPreference(QFont.PreferFullHinting)
-    raw = QRawFont.fromFont(font)
+    return font
+
+
+@functools.lru_cache(maxsize=1)
+def taskbar_dialog_glyphs():
+    raw = QRawFont.fromFont(taskbar_dialog_font())
     table = bytes(raw.fontTable("hdmx"))
     if not table:
         return raw, b""
@@ -49,7 +53,7 @@ class TaskbarCaption:
     def __init__(self, caption):
         self.text = caption.replace("&", "")
         self.mnemonic = caption.find("&")
-        self.font, widths = taskbar_dialog_font()
+        self.font, widths = taskbar_dialog_glyphs()
         self.glyphs = self.font.glyphIndexesForString(self.text)
         advances = (
             [widths[glyph] for glyph in self.glyphs]
@@ -72,6 +76,10 @@ class TaskbarCaption:
 
 
 class TaskbarTabBar(QTabBar):
+    def __init__(self):
+        super().__init__()
+        self.setFont(taskbar_dialog_font())
+
     def tabSizeHint(self, index):
         size = super().tabSizeHint(index)
         text = self.tabText(index)
@@ -102,6 +110,7 @@ class TaskbarGroupBox(QGroupBox):
         option = QStyleOptionGroupBox()
         self.initStyleOption(option)
         option.subControls = QStyle.SC_GroupBoxFrame
+        option.rect.adjust(0, 1, 0, 0)
         caption = TaskbarCaption(self.title())
         title = QRect(7, 0, caption.positions[-1] + 4, 14)
         painter.setClipRegion(QRegion(self.rect()) - QRegion(title))

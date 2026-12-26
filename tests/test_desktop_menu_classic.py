@@ -65,13 +65,14 @@ def drawn_menu(qt_app, tmp_path, request):
         ("win98", "1998", "#008080"),
         ("win2k", "2000", "#3a6ea5"),
         ("winxp-classic", "2001", "#3a6ea5"),
+        ("winxp", "luna", "#5a8ae0"),
     ],
 )
 def test_desktop_menu_equals_the_guests_at_96_dpi(drawn_menu, theme, look, desktop):
     with Image.open(THEMES / theme / "desktop/context-menu.png") as capture:
         expected = np.asarray(capture.convert("RGB")).copy()
     height, width = expected.shape[:2]
-    if look == "2001":
+    if look in ("2001", "luna"):
         expected = expected[:-XP_SHADOW, :-XP_SHADOW]
     actual = np.asarray(drawn_menu(look, (width, height), desktop))[: len(expected), : expected.shape[1]].copy()
     for pixels in (expected, actual):

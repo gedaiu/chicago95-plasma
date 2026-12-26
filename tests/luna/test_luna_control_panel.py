@@ -155,10 +155,10 @@ def test_status_bar_edges_draw_no_classic_bevel_colours(window):
     assert edge & (CLASSIC_BEVEL_COLOURS - {(0xC0, 0xC0, 0xC0)}) == set()
 
 
-def test_status_bar_is_flat_xp_face_with_the_acd899_top_line(window, picture):
+def test_status_bar_is_xp_face_under_the_959385_top_line_of_the_guests_console(window, picture):
     status = window.statusBar()
     image = grab_picture(status)
-    assert [image.getpixel((200, 0)), image.getpixel((200, 10))] == [hex_rgb("#ACA899"), hex_rgb(FACE)]
+    assert [image.getpixel((200, 0)), image.getpixel((200, 10))] == [hex_rgb("#959385"), hex_rgb(FACE)]
 
 
 def test_status_bar_keeps_the_three_panes(window):
@@ -216,3 +216,43 @@ def test_appearance_message_text_fits_above_its_ok_button(qt_app):
     text_bottom = message.top() + PREVIEW_TITLE_HEIGHT + 6 + QFontMetrics(QFont("Tahoma", 8)).height()
     button_top = message.bottom() - 30
     assert text_bottom < button_top
+
+
+@pytest.mark.parametrize(("scale", "look"), [(1.25, None), (1.5, None), (1, "2001")])
+def test_native_sheet_look_of_luna_at_a_scale(control_panel, monkeypatch, scale, look):
+    monkeypatch.setattr(control_panel.chicago95ui, "window_scale", lambda *_: scale)
+    assert control_panel.native_sheet_look({"LOOK": "luna"}) == look
+
+
+def test_selection_veil_leaves_white_clear_and_covers_red_with_half_of_the_highlight(control_panel):
+    from PySide6.QtCore import Qt
+    from PySide6.QtGui import QColor, QPainter, QPixmap
+
+    picture = QPixmap(2, 1)
+    picture.fill(Qt.white)
+    painter = QPainter(picture)
+    painter.fillRect(1, 0, 1, 1, QColor("#FF0000"))
+    painter.drawPixmap(0, 0, control_panel.selection_veil(picture.copy(), QColor("#0000FF")))
+    painter.end()
+    image = picture.toImage()
+
+    assert image.pixelColor(0, 0).getRgb()[:3] == (255, 255, 255)
+    assert image.pixelColor(1, 0).getRgb()[:3] == pytest.approx((127, 0, 128), abs=1)
+
+
+def test_message_box_at_96_dpi_has_a_75x23_ok_button_and_a_32_pixel_warning_sign(control_panel, monkeypatch):
+    from PySide6.QtCore import QTimer
+    from PySide6.QtWidgets import QApplication, QMessageBox, QWidget
+
+    monkeypatch.setattr(control_panel.chicago95ui, "window_scale", lambda *_: 1)
+    parent, seen = QWidget(), []
+
+    def look_at_the_box():
+        box = QApplication.activeModalWidget()
+        button = box.button(QMessageBox.Ok)
+        seen.append((button.width(), button.height(), box.iconPixmap().width(), box.font().family()))
+        box.done(0)
+
+    QTimer.singleShot(0, look_at_the_box)
+    control_panel.show_message(parent, "Blank Screen Saver", "This screen saver has no options that you can set.")
+    assert seen == [(75, 23, 32, "Tahoma")]

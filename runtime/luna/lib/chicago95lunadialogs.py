@@ -31,6 +31,7 @@ from pathlib import Path
 from xml.etree import ElementTree
 
 from chicago95luna import LunaStyle, luna_font, luna_palette, paint_push_button
+from chicago95lunapower import power_button_svg
 from PySide6.QtCore import QPointF, QRect, QRectF, QSizeF, Qt
 from PySide6.QtGui import (
     QColor,
@@ -405,6 +406,8 @@ def paint_large_power_cancel(painter, option):
 
 @lru_cache(maxsize=12)
 def power_icon_renderer(command, pressed, hot, enabled, large=False):
+    if enabled and not large:
+        return QSvgRenderer(power_button_svg(command, "pressed" if pressed else "hot" if hot else "normal").encode())
     idle, hover, down, pressed_glyph = POWER_BUTTON_COLOURS[command]
     top, middle, lit, edge = down if pressed else hover if hot else idle
     if not enabled:

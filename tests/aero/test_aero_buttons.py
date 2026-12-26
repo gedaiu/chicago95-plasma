@@ -652,3 +652,95 @@ def test_close_cross_has_slate_end_caps_at_columns_19_and_29(qt_app):
     slate = [[83, 86, 102]] * 4
     assert recorded[ends].tolist() == slate
     assert drawn[ends].tolist() == slate
+
+
+@pytest.fixture(scope="module")
+def gtk_caption():
+    spec = importlib.util.spec_from_file_location("gtk_caption", REPO / "aero/gtk/caption.py")
+    module = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(module)
+    return module
+
+
+@pytest.mark.parametrize(
+    ("state", "column"),
+    [
+        ("active", ["#020304", "#d1d1d2", *["#0a0f14"] * 26, "#949698", "#121417"]),
+        ("inactive", ["#010203", "#9c9d9e", *["#040709"] * 26, "#919393", "#0f1111"]),
+    ],
+)
+def test_gtk_frame_top_at_96_dpi_is_two_outer_lines_26_rows_of_glass_and_two_client_lines(
+    qt_app, gtk_caption, state, column
+):
+    from PySide6.QtCore import QByteArray
+    from PySide6.QtGui import QColor, QImage, QPainter
+    from PySide6.QtSvg import QSvgRenderer
+
+    renderer = QSvgRenderer(QByteArray(gtk_caption.frame_slice_svg(state, 96).encode()))
+    image = QImage(renderer.defaultSize(), QImage.Format_RGB32)
+    image.fill(QColor("black"))
+    painter = QPainter(image)
+    renderer.render(painter)
+    painter.end()
+    assert (image.width(), image.height()) == (8 + 16 + 8, 30 + 16 + 8)
+    painted = [image.pixelColor(8, row).getRgb()[:3] for row in range(30)]
+    expected = [QColor(colour).getRgb()[:3] for colour in column]
+    assert max(abs(a - b) for one, other in zip(painted, expected, strict=True) for a, b in zip(one, other)) <= 4
+
+
+@pytest.mark.parametrize("gtk4", [False, True], ids=["gtk3", "gtk4"])
+def test_gtk_title_glow_is_no_brighter_behind_an_inactive_title_than_3_of_5_layers(gtk_caption, tmp_path, gtk4):
+    css = gtk_caption.caption_css(tmp_path, gtk4)
+    glows = [body.split("text-shadow: ", 1)[1].split(";", 1)[0] for body in css.split(".title {")[1:] if "text-shadow" in body]
+    layer = f"0 0 {11 if gtk4 else 7}px white"
+    assert glows[-2:] == [", ".join([layer] * 5), ", ".join([layer] * 3)]
+
+
+@pytest.mark.parametrize("gtk4", [False, True], ids=["gtk3", "gtk4"])
+def test_gtk_restored_caption_at_96_dpi_leaves_its_30_rows_to_the_frame_image(gtk_caption, tmp_path, gtk4):
+    css = gtk_caption.caption_css(tmp_path, gtk4)
+    header = css.rsplit("> headerbar.titlebar:backdrop {", 1)[1].split("}", 1)[0]
+    borders = "0 6px 8px 8px" if gtk4 else "0 8px 8px 8px"
+    frame = css[css.rindex(f"border-width: {borders};") :].split("}", 1)[0]
+    # GTK 4 clips the caption to the padding box, which reaches Close's edge.
+    assert ("padding: 0 2px 0 0;" in css) == gtk4
+    assert "background: none;" in header
+    assert "box-shadow: none;" in header
+    assert "min-height: 30px;" in header
+    assert "border-bottom: none;" in header
+    assert " 30 8 8 8 stretch;" in frame
+    assert "border-image-width: 30px 8px 8px 8px;" in frame
+
+
+def test_gtk4_restored_caption_at_96_dpi_keeps_an_undimmed_black_title_and_ends_close_two_pixels_into_the_border(
+    gtk_caption, tmp_path
+):
+    css = gtk_caption.caption_css(tmp_path, True)
+    title = css[css.rindex("headerbar.titlebar .title {") :].split("}", 1)[0]
+    controls = css[css.rindex("> headerbar.titlebar windowcontrols {") :].split("}", 1)[0]
+    assert "color: #000000;" in title
+    assert "filter: none;" in title
+    assert "transform: translateX(2px);" in controls
+
+
+def test_gtk3_restored_caption_at_96_dpi_starts_faces_on_row_1_and_ends_close_two_pixels_into_the_border(
+    gtk_caption, tmp_path
+):
+    css = gtk_caption.caption_css(tmp_path, False)
+    title = css[css.rindex("headerbar.titlebar .title {") :].split("}", 1)[0]
+    header = css.rsplit("> headerbar.titlebar:backdrop {", 1)[1].split("}", 1)[0]
+    assert "filter" not in title
+    assert "margin-right: -2px;" in header
+    assert "headerbar button.titlebutton { margin-top: 1px; margin-bottom: 9px; }" in css
+
+
+@pytest.mark.parametrize("gtk4", [False, True], ids=["gtk3", "gtk4"])
+@pytest.mark.parametrize("state", ["active", "inactive"])
+def test_gtk_frame_at_96_dpi_lights_both_corners_and_30_5_percent_of_its_sides(gtk_caption, tmp_path, gtk4, state):
+    css = gtk_caption.caption_css(tmp_path, gtk4)
+    lights = ", ".join(
+        f'url("{(tmp_path if gtk4 else tmp_path.parent) / name}-{state}.svg")'
+        for name in ("glow-left", "glow-right", "reflection", "reflection")
+    )
+    assert lights in css
+    assert "224px 224px, 224px 224px, 6px 30.5%, 6px 30.5%" in css

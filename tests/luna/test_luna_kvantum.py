@@ -310,8 +310,7 @@ def test_stops_agree_with_the_qt_style_constants():
         list(stops.HOVER_RING_LIGHT),
         list(stops.HOVER_RING_DARK[::-1]),
         stops.GROUP_BORDER,
-        [colour for _, colour in stops.GRADIENTS["button-pressed"]],
-        stops.HOVER_BORDER,
+        [stops.GRADIENTS["button-pressed"][end][1] for end in (0, -1)],
     ) == (
         style.BUTTON_BORDER,
         style.FIELD_BORDER,
@@ -326,6 +325,5 @@ def test_stops_agree_with_the_qt_style_constants():
         style.HOVER_RING_LIGHT,
         style.HOVER_RING_DARK,
         style.GROUP_FRAME,
-        style.BUTTON_PRESSED_GRADIENT,
-        style.DROP_BUTTON_HOVER_BORDER,
+        [style.BUTTON_PRESSED_TOP[0], style.BUTTON_PRESSED_BOTTOM[-1]],
     )

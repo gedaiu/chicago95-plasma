@@ -260,7 +260,8 @@ def test_vector_button_states_keep_focus_and_press_visible(request, dialog_name,
         assert hot == idle
     else:
         assert focused == hot
-    assert focused.pixelColor(4, 16).lightness() > idle.pixelColor(4, 16).lightness()
+        assert focused.pixelColor(4, 16).lightness() > idle.pixelColor(4, 16).lightness()
+    assert focused != idle
     assert pressed.pixelColor(4, 16).lightness() < idle.pixelColor(4, 16).lightness()
 
 

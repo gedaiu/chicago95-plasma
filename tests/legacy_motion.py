@@ -4,42 +4,12 @@ import json
 import subprocess
 
 import numpy as np
-from PIL import Image
 
 CHOSEN = (("ANIM_MINIMIZE", "zoom"), ("ANIM_MAXIMIZE", "zoom"), ("ANIM_WINDOWS", "none"), ("ANIM_SPEED", "1"))
 
 
 def loaded(session):
     return {name.strip(" '\"()<>[],") for name in session["loaded_effects"].replace(",", " ").split()}
-
-
-def native_luna_title_strip(folder):
-    timestamps = json.loads((folder / "timestamps.json").read_text())
-    measured = {}
-    for action, samples in timestamps.items():
-        with Image.open(folder / f"{action}.png") as sheet:
-            tiles = np.asarray(sheet.convert("RGB"), dtype=np.int16)
-        height, width = tiles.shape[0] // 2, tiles.shape[1] // 7
-        frames = tiles.reshape(2, height, 7, width, 3).transpose(0, 2, 1, 3, 4).reshape(-1, height, width, 3)
-        assert len(samples) == len(frames)
-        initial, settled = frames[0], frames[-1]
-        client = frames[:, 44:96, 37:124]
-        visible = (client > 235).all(axis=3).mean(axis=(1, 2)) > 0.85
-        delta = np.abs(frames[:, 32:123] - initial[32:123]).max(axis=3)
-        width_by_row = (delta > 48).sum(axis=2)
-        client_has_original_visibility = visible if action == "minimize" else ~visible
-        moving = client_has_original_visibility & (width_by_row.max(axis=1) > 14)
-        rows = width_by_row[moving].argmax(axis=1)
-        timestamp = np.array([sample["sample_ms"] for sample in samples])[moving]
-        assert visible[0] != visible[-1] and not np.array_equal(initial, settled)
-        assert len(rows) >= 4 and np.all(np.diff(timestamp) > 0)
-        direction = 1 if action == "minimize" else -1
-        assert direction * np.polyfit(timestamp, rows, 1)[0] > 0
-        measured[action] = {
-            "sampled_travel_px": int(np.ptp(rows)) * 8,
-            "observed_movement_ms": float(np.ptp(timestamp)),
-        }
-    return measured
 
 
 def check_title_strip_speed(measured, spec):
@@ -51,7 +21,7 @@ def check_title_strip_speed(measured, spec):
         assert any(low - lower_slack <= speed <= high + upper_slack for speed in speeds), (speeds, [low, high])
 
 
-def measure_title_strip(desktops, video, look, scale, minimize_button, *, classic):
+def measure_title_strip(desktops, video, look, scale, minimize_button):
     screen = desktops(
         look,
         screen=(1024, 768),
@@ -112,14 +82,13 @@ def measure_title_strip(desktops, video, look, scale, minimize_button, *, classi
             "restore": float(np.ptp(restore) * 8 * scale),
         },
     }
-    if classic:
-        active_restore_rows = blue_width[restoring, restore_rows[restoring]]
-        assert np.count_nonzero(active_restore_rows >= 12) >= 4, "the restoring strip must use the active blue palette"
-        times = recorded_timestamps(video)
-        measured["speed_px_ms"] = {
-            "minimize": list(caption_speeds(minimize_rows, minimizing, times, scale)),
-            "restore": [-speed for speed in caption_speeds(restore_rows, restoring, times, scale)],
-        }
+    active_restore_rows = blue_width[restoring, restore_rows[restoring]]
+    assert np.count_nonzero(active_restore_rows >= 12) >= 4, "the restoring strip must use the active blue palette"
+    times = recorded_timestamps(video)
+    measured["speed_px_ms"] = {
+        "minimize": list(caption_speeds(minimize_rows, minimizing, times, scale)),
+        "restore": [-speed for speed in caption_speeds(restore_rows, restoring, times, scale)],
+    }
     return measured
 
 

@@ -7,7 +7,7 @@ from dataclasses import dataclass, field
 
 import chicago95ui
 from PySide6.QtCore import QEvent, QPoint, QRect, QSize, Qt, Signal
-from PySide6.QtGui import QColor, QFont, QFontDatabase, QFontMetrics, QImage, QPainter, QPalette, QPixmap
+from PySide6.QtGui import QColor, QFont, QFontDatabase, QFontMetrics, QIcon, QImage, QPainter, QPalette, QPixmap
 from PySide6.QtWidgets import (
     QAbstractButton,
     QFrame,
@@ -324,6 +324,16 @@ def xp_disabled(icon):
             grey = int(0.0722 * red + 0.7152 * green + 0.2126 * blue + 0.5)
             image.setPixelColor(x, y, QColor(grey, grey, grey, rounded_share(alpha, 150)))
     return image
+
+
+def xp_toolbar_icon(artwork, name):
+    """One of Explorer's XP toolbar pictures with its hot copy and its grey one."""
+    folder, stem = "native/winxp-classic/toolbar", name.lower()
+    resting = QImage(str(artwork(f"{folder}/{stem}.png")))
+    icon = QIcon(QPixmap.fromImage(resting))
+    icon.addPixmap(QPixmap(str(artwork(f"{folder}/{stem}-hot.png"))), QIcon.Active)
+    icon.addPixmap(QPixmap.fromImage(xp_disabled(resting)), QIcon.Disabled)
+    return icon
 
 
 class ExplorerMenuStyle(chicago95ui.ClassicStyle):
@@ -863,6 +873,7 @@ class XpTaskGroup(QWidget):
     HEADER_HEIGHT = 23
     PRIMARY_HEADER_HEIGHT = 25
     PICTURE_OVERHANG = 7
+    FIRST_LINK = 31
 
     def __init__(self, title, links, picture=None):
         super().__init__()
@@ -871,7 +882,7 @@ class XpTaskGroup(QWidget):
         self.header_height = self.PRIMARY_HEADER_HEIGHT if picture else self.HEADER_HEIGHT
         self.setAccessibleName(title)
         self.setFocusPolicy(Qt.TabFocus)
-        first = self.header_top + (33 if picture else 31)
+        first = self.header_top + (33 if picture else self.FIRST_LINK)
         for row, link in enumerate(links):
             link.setParent(self)
             link.setGeometry(QRect(QPoint(13, first + 20 * row), link.sizeHint()))
@@ -945,20 +956,21 @@ class XpClassicTaskPane(QWidget):
     view_requested = Signal()
     PAGE_WIDTH, GROUP_LEFT, GROUP_WIDTH = 211, 12, 186
     FIRST_GROUP_TOP, GROUP_GAP = 13, 15
+    GROUP = XpTaskGroup
 
     def __init__(self, artwork, open_address):
         super().__init__()
         self.setFixedWidth(self.PAGE_WIDTH)
         font = chicago95ui.classic_ui_font("2001")
-        ink, white = self.palette().text().color(), self.palette().base().color()
+        ink, view_paper, links_paper = self.link_colours()
 
-        def picture(name):
-            return blended(QImage(str(artwork(f"native/winxp-classic/{name}-16px.png"))), white, page_blend)
+        def picture(name, paper):
+            return blended(QImage(str(artwork(f"native/winxp-classic/{name}-16px.png"))), paper, page_blend)
 
-        self.view_link = PaneLink("Switch to Category View", font, ink, picture("control-panel"))
+        self.view_link = PaneLink("Switch to Category View", font, ink, picture("control-panel", view_paper))
         self.view_link.clicked.connect(self.view_requested)
         self.links = [
-            address_link(caption, address, font, ink, open_address, picture(icon))
+            address_link(caption, address, font, ink, open_address, picture(icon, links_paper))
             for caption, address, icon in (
                 ("Windows Update", f"{REPOSITORY}/releases", "task-update"),
                 ("Help and Support", f"{REPOSITORY}/issues", "task-help"),
@@ -966,14 +978,19 @@ class XpClassicTaskPane(QWidget):
         ]
         header_picture = QImage(str(artwork("native/winxp-classic/pane-control-panel.png")))
         self.groups = [
-            XpTaskGroup("Control Panel", [self.view_link], header_picture),
-            XpTaskGroup("See Also", self.links),
+            self.GROUP("Control Panel", [self.view_link], header_picture),
+            self.GROUP("See Also", self.links),
         ]
         for group in self.groups:
             group.setParent(self)
             group.installEventFilter(self)
         self.search = pane_search_field(self)
         self.place_groups()
+
+    def link_colours(self):
+        """The links' colour, then the paper under the view link and under the others."""
+        paper = self.palette().base().color()
+        return self.palette().text().color(), paper, paper
 
     def eventFilter(self, watched, event):
         if watched in self.groups and event.type() == QEvent.Resize:
@@ -1010,10 +1027,16 @@ class XpCategory(QAbstractButton):
     def sizeHint(self):
         return QSize(self.TITLE_LEFT + self.TITLE_WIDTH, self.PICTURE_SIDE)
 
+    def ink(self):
+        return self.HOVER_COLOUR if self.underMouse() else self.palette().text().color()
+
+    def paint_picture(self, painter):
+        painter.drawImage(0, 0, self.picture)
+
     def paintEvent(self, _event):
         painter = QPainter(self)
-        painter.drawImage(0, 0, self.picture)
-        ink = self.HOVER_COLOUR if self.underMouse() else self.palette().text().color()
+        self.paint_picture(painter)
+        ink = self.ink()
         painter.setPen(ink)
         lines = wrapped(self.text(), self.title_font, self.TITLE_WIDTH)
         baseline = self.SINGLE_BASELINE - TEXT_PITCH * (len(lines) - 1) // 2
@@ -1035,6 +1058,7 @@ class XpCategoryPage(QScrollArea):
     category_chosen = Signal(tuple)
     HEADING, FIRST, ROW_PITCH, ROWS = (24, 48), (21, 70), 62, 5
     LEAST_COLUMN_PITCH, SIDE_MARGINS = 262, 37
+    CATEGORY = XpCategory
 
     def __init__(self, categories):
         super().__init__()
@@ -1044,10 +1068,9 @@ class XpCategoryPage(QScrollArea):
         self.page = QWidget()
         self.page.setBackgroundRole(QPalette.Base)
         self.page.setAutoFillBackground(True)
-        paper = self.palette().base().color()
         self.categories = []
         for title, path, members in categories:
-            category = XpCategory(title, blended(QImage(str(path)), paper, page_blend))
+            category = self.CATEGORY(title, self.category_picture(path))
             category.setParent(self.page)
             category.clicked.connect(lambda _checked=False, names=members: self.category_chosen.emit(names))
             self.categories.append(category)
@@ -1068,14 +1091,22 @@ class XpCategoryPage(QScrollArea):
         font.setHintingPreference(QFont.PreferNoHinting)
         return font
 
+    def category_picture(self, path):
+        return blended(QImage(str(path)), self.palette().base().color(), page_blend)
+
+    def heading_colour(self):
+        return self.palette().text().color()
+
+    def paint_page(self, painter):
+        painter.setFont(self.heading_font())
+        painter.setPen(self.heading_colour())
+        painter.drawText(*self.HEADING, "Pick a category")
+
     def eventFilter(self, watched, event):
         if watched is self.page and event.type() == QEvent.Resize:
             self.place_categories()
         if watched is self.page and event.type() == QEvent.Paint:
-            painter = QPainter(self.page)
-            painter.setFont(self.heading_font())
-            painter.setPen(self.palette().text().color())
-            painter.drawText(*self.HEADING, "Pick a category")
+            self.paint_page(QPainter(self.page))
         return super().eventFilter(watched, event)
 
     def place_categories(self):

@@ -43,6 +43,23 @@ def test_glass_over_the_reference_desktop_matches_the_median_frame_glass_within_
     assert max(abs(b - m) for b, m in zip(blended, bytes.fromhex(measured[1:]), strict=True)) <= 3
 
 
+@pytest.mark.parametrize(
+    ("state", "desktop", "measured"),
+    [
+        ("active", (0, 0, 0), (10, 15, 20)),
+        ("inactive", (0, 0, 0), (4, 7, 9)),
+        # Row 22 under the restored faces in frame zero of motion/caption-*.png.
+        ("active", (110, 147, 186), (103, 138, 174)),
+    ],
+    ids=["active-over-black", "inactive-over-black", "active-over-the-recordings-desktop"],
+)
+def test_frame_glass_blends_within_two_levels_of_the_vm(state, desktop, measured):
+    colour, alpha = palette.FRAME_GLASS[state]
+    blended = [round(d + (c - d) * alpha / 255) for c, d in zip(bytes.fromhex(colour[1:]), desktop, strict=True)]
+
+    assert max(abs(b - m) for b, m in zip(blended, measured, strict=True)) <= 2
+
+
 @requires_sprites
 @pytest.mark.parametrize(
     ("face", "part_name"),

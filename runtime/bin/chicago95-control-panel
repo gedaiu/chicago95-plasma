@@ -35,7 +35,7 @@ import chicago95ui  # noqa: E401,E702
 import chicago95update  # noqa: E402
 import login_preview
 import post_xp_boot
-from chicago95aerobutton import AeroDialogButton, aero_button_artwork
+from chicago95aerobutton import AeroStandardButton, aero_button_artwork
 from chicago95aerotaskbar import (
     GroupingComboBox,
     TaskbarCheckBox,
@@ -80,6 +80,7 @@ from PySide6.QtGui import (
     QPalette,
     QPen,
     QPixmap,
+    QPolygonF,
     QTextDocument,
     QTextLayout,
     QTextOption,
@@ -897,6 +898,8 @@ AERO_CATEGORY_STYLE = (
 
 # Minimum card heights measured by the native heading intervals, excluding the 6 px gap.
 AERO_CATEGORY_HEIGHTS = (80, 80, 98, 0, 61, 80, 0, 0)
+# The 96-DPI guest's cards touch each other, so their heights are the whole heading intervals.
+AERO_CATEGORY_HEIGHTS_96 = (80, 80, 97, 0, 65, 80, 54, 0)
 # Windows 7 lists these categories down the left column, then down the right.
 AERO_CATEGORIES = {
     "System and Security": (
@@ -1456,24 +1459,60 @@ def choose_color_dialog(parent, current):
     return chosen.name().upper() if chosen.isValid() else ""
 
 
+# COLOR_3DLIGHT, COLOR_3DSHADOW and COLOR_3DDKSHADOW of XP's Luna scheme.
+LUNA_3D_COLOURS = {QPalette.Midlight: "#F1EFE2", QPalette.Dark: "#ACA899", QPalette.Shadow: "#716F64"}
+
+
+def luna_message_font():
+    """XP's message font at 96 DPI: Tahoma on GDI's pixel grid."""
+    font = QFont("Tahoma")
+    font.setPixelSize(11)
+    font.setKerning(False)
+    font.setHintingPreference(QFont.PreferFullHinting)
+    chicago95ui.font_rendering(font, QFont.NoAntialias)
+    return font
+
+
+@functools.cache
+def xp_message_button_style():
+    """desk.cpl's message boxes come without a manifest: XP Classic's button under Luna."""
+    style = chicago95ui.ClassicStyle("Windows")
+    style.look = "2001"
+    return style
+
+
 def show_message(parent, title, text):
     if not chicago95ui.luna_widgets():
         QMessageBox.warning(parent, title, text)
         return
     box = QMessageBox(QMessageBox.Warning, title, text, QMessageBox.Ok, parent)
-    box.setFont(parent.font())
+    at_96_dpi = chicago95ui.window_scale(box) == 1
+    font = luna_message_font() if at_96_dpi else parent.font()
+    box.setFont(font)
     box.findChild(QDialogButtonBox).setCenterButtons(True)
     warning = box.style().standardIcon(QStyle.SP_MessageBoxWarning)
-    box.setIconPixmap(warning.pixmap(QSize(24, 24), box.devicePixelRatioF()))
+    icon_side = 32 if at_96_dpi else 24
+    box.setIconPixmap(warning.pixmap(QSize(icon_side, icon_side), box.devicePixelRatioF()))
     label = box.findChild(QLabel, "qt_msgbox_label")
     if label is not None:
         label.setMinimumHeight(31)
         label.setAlignment(Qt.AlignLeading | Qt.AlignVCenter)
+        if at_96_dpi:
+            label.setIndent(0)
+            label.setFont(font)
     left_margin = 12 if chicago95ui.window_scale(box) == 1.25 else 11
-    box.layout().setContentsMargins(left_margin, 11, 11, 12)
+    box.layout().setContentsMargins(left_margin, 11, 7 if at_96_dpi else 11, 11 if at_96_dpi else 12)
     button = box.button(QMessageBox.Ok)
-    button.setStyle(chicago95ui.classic_style())
-    button.setFixedSize(80, 24)
+    button.setStyle(xp_message_button_style() if at_96_dpi else chicago95ui.classic_style())
+    button.setFixedSize(*((75, 23) if at_96_dpi else (80, 24)))
+    if at_96_dpi:
+        button.setFont(font)
+        palette = button.palette()
+        for role, shade in LUNA_3D_COLOURS.items():
+            palette.setColor(role, QColor(shade))
+        button.setPalette(palette)
+        box.findChild(QDialogButtonBox).layout().setContentsMargins(0, 0, 4, 0)
+        box.layout().setVerticalSpacing(9)
     box.exec()
 
 
@@ -1903,6 +1942,44 @@ def known_pages_menu(parent, pages, navigate):
     return menu
 
 
+def paint_small_triangle(widget, points, fill="#000000", rim=None):
+    """The navigation band's little arrows at 96 DPI, whole pixels wide like the guest's."""
+    painter = QPainter(widget)
+    painter.setPen(QPen(QColor(rim), 1) if rim else Qt.NoPen)
+    painter.setBrush(QColor(fill))
+    painter.drawPolygon(QPolygonF([QPointF(x, y) for x, y in points]))
+
+
+class AeroCrumbArrow(QToolButton):
+    """The arrow between two parts of the path."""
+
+    def __init__(self, inset):
+        super().__init__()
+        self.inset = inset
+
+    def paintEvent(self, event):
+        super().paintEvent(event)
+        if self.devicePixelRatioF() == 1:
+            x, y = self.inset, self.height() // 2 - 4
+            paint_small_triangle(self, ((x, y), (x + 4, y + 4), (x, y + 8)))
+
+
+class AeroDownArrow(QToolButton):
+    """The band's drop-down arrows: the guest's triangle with its light or shaded rim."""
+
+    def __init__(self, fill, rim):
+        super().__init__()
+        self.fill, self.rim = fill, rim
+        self.setProperty("ownPaint", True)
+
+    def paintEvent(self, event):
+        if self.devicePixelRatioF() != 1:
+            super().paintEvent(event)
+            return
+        x, y = self.width() / 2, self.height() // 2 - 1.5
+        paint_small_triangle(self, ((x - 4, y), (x + 4, y), (x, y + 4)), self.fill, self.rim)
+
+
 class AddressBar(QWidget):
     """Explorer's Address box as breadcrumbs: each part of the path is a button that goes there."""
 
@@ -1912,6 +1989,7 @@ class AddressBar(QWidget):
     def __init__(self, known_pages, aero=False, icon=None, dropdown_button=ArrowButton):
         super().__init__()
         self.aero = aero
+        self.standard = aero and chicago95ui.window_scale(self) == 1
         self.known_page_tuples = known_pages
         self.crumb_buttons = []
         height = max(24, self.fontMetrics().height() + 8) if aero else ADDRESS_BOX_HEIGHT
@@ -1940,13 +2018,18 @@ class AddressBar(QWidget):
         box_layout.addSpacing(2)
         box_layout.addWidget(self.icon)
         if aero:
-            separator = QLabel("▸")
-            separator.setAlignment(Qt.AlignCenter)
-            separator.setFixedWidth(13)
+            separator = AeroCrumbArrow(8) if self.standard else QLabel("▸")
+            if self.standard:
+                separator.setAttribute(Qt.WA_TransparentForMouseEvents)
+                separator.setFocusPolicy(Qt.NoFocus)
+                separator.setAutoRaise(True)
+            else:
+                separator.setAlignment(Qt.AlignCenter)
+            separator.setFixedWidth(14 if self.standard else 13)
             box_layout.addWidget(separator)
         crumbs = QWidget()
         self.crumb_layout = QHBoxLayout(crumbs)
-        self.crumb_layout.setContentsMargins(2, 0, 2, 0)
+        self.crumb_layout.setContentsMargins(0 if self.standard else 2, 0, 2, 0)
         self.crumb_layout.setSpacing(2)
         box_layout.addWidget(crumbs, 1)
         if aero:
@@ -1955,15 +2038,21 @@ class AddressBar(QWidget):
             self.setObjectName("aeroAddressFrame")
             self.setStyleSheet("QWidget#aeroAddressFrame { background: rgba(255, 255, 255, 95); }")
             self.box.setObjectName("aeroBreadcrumb")
+            edges = "#59656f; border-top-color: #394651" if self.standard else "#435564"
+            face = (
+                "stop:0 #f3f6fa,stop:.05 #c9dae7,stop:.5 #cfdeeb,stop:.92 #cbdcea,stop:1 #eff4f9"
+                if self.standard
+                else "stop:0 #f5f8fb,stop:.07 #becfe0,stop:.25 #c2d2e2,stop:.9 #c0d1e2,stop:1 #eff4f8"
+            )
+            ink = "#000000; padding: 0 2px 1px" if self.standard else "#172632; padding: 0 2px"
             self.box.setStyleSheet(
-                "QFrame#aeroBreadcrumb { border: 1px solid #435564; border-bottom-color: #799db9;"
-                " background: qlineargradient(x1:0,y1:0,x2:0,y2:1,stop:0 #f5f8fb,stop:.07 #becfe0,"
-                "stop:.25 #c2d2e2,stop:.9 #c0d1e2,stop:1 #eff4f8); }"
-                "QToolButton { color: #172632; padding: 0 2px; border: 1px solid transparent; }"
+                f"QFrame#aeroBreadcrumb {{ border: 1px solid {edges}; border-bottom-color: #799db9;"
+                f" background: qlineargradient(x1:0,y1:0,x2:0,y2:1,{face}); }}"
+                f"QToolButton {{ color: {ink}; border: 1px solid transparent; }}"
                 "QToolButton:hover { background: #d5eafd; border-color: #92b8d5; }"
                 "QToolButton::menu-indicator { image: none; }"
             )
-            self.dropdown = QToolButton()
+            self.dropdown = AeroDownArrow("#000061", "#dfe9f2")
             self.dropdown.setArrowType(Qt.DownArrow)
             self.dropdown.setPopupMode(QToolButton.InstantPopup)
             self.dropdown.setAutoRaise(True)
@@ -1972,15 +2061,20 @@ class AddressBar(QWidget):
         self.dropdown.setAccessibleName("Go to a Control Panel page")
         self.dropdown.setMenu(self.build_known_pages_menu())
         box_layout.addWidget(self.dropdown)
+        if self.standard:
+            self.dropdown.setFixedWidth(19)
         if aero:
             refresh = QToolButton()
             refresh.setObjectName("aeroAddressRefresh")
             refresh.setAccessibleName("Refresh")
             refresh.setToolTip("Refresh (F5)")
-            refresh.setIcon(QIcon(str(control_panel_asset("aero-refresh.svg"))))
+            refresh.setIcon(
+                QIcon(str(control_panel_asset("aero-refresh-96.svg" if self.standard else "aero-refresh.svg")))
+            )
             refresh.setIconSize(QSize(16, 16))
-            refresh.setFixedSize(22, height - 4)
-            refresh.setStyleSheet("QToolButton#aeroAddressRefresh { border-left: 1px solid #6f859b; }")
+            refresh.setFixedSize(25 if self.standard else 22, height - 4)
+            divider = "#585e64" if self.standard else "#6f859b"
+            refresh.setStyleSheet(f"QToolButton#aeroAddressRefresh {{ border-left: 1px solid {divider}; }}")
             refresh.clicked.connect(self.refresh_requested)
             box_layout.addWidget(refresh)
         layout.addWidget(self.box, 1)
@@ -2005,11 +2099,11 @@ class AddressBar(QWidget):
                 prefix = page[:depth]
                 children = [p for p in self.known_page_tuples if p[:-1] == prefix]
                 if children:
-                    arrow = QToolButton()
+                    arrow = AeroCrumbArrow(2)
                     arrow.setAutoRaise(True)
                     arrow.setAccessibleName(f"Locations in {part}")
                     arrow.setFixedWidth(13)
-                    arrow.setArrowType(Qt.RightArrow)
+                    arrow.setArrowType(Qt.NoArrow if self.standard else Qt.RightArrow)
                     arrow.setPopupMode(QToolButton.InstantPopup)
                     menu = QMenu(arrow)
                     for child in children:
@@ -2115,6 +2209,7 @@ class SettingsTab(QWidget):
         self.previews = []
         self.dialog_scale = None
         self.entry_focus = None
+        self.sheet_look = native_sheet_look(self.saved) or self.saved.get("LOOK")
 
     def use_dialog_units(self):
         """A page laid out as the guests' dialog templates are: every control placed by its own rectangle."""
@@ -2147,7 +2242,7 @@ class SettingsTab(QWidget):
         return button
 
     def place_caption(self, text, *units, buddy=None, enabled=True, alignment=Qt.AlignLeft):
-        label = classic_caption(self.saved.get("LOOK"), text)
+        label = classic_caption(self.sheet_look, text)
         label.setAlignment(alignment | Qt.AlignTop)
         label.setEnabled(enabled)
         if buddy is not None:
@@ -2333,20 +2428,25 @@ class ClassicColourButton(QPushButton):
         painter = QPainter(self)
         palette = self.palette()
         rect = chicago95ui.begin_device_pixel_paint(painter, self.rect())
-        if self.isDown():
+        themed = chicago95ui.luna_widgets()
+        if themed:
+            option = QStyleOptionButton()
+            self.initStyleOption(option)
+            self.style().drawControl(QStyle.CE_PushButtonBevel, option, painter, self)
+        elif self.isDown():
             painter.fillRect(rect, palette.dark())
             painter.fillRect(rect.adjusted(1, 1, -1, -1), palette.button())
             painter.translate(1, 1)
         else:
             chicago95ui.ClassicStyle.paint_win95_raised_panel(painter, rect, palette)
-        well = rect.adjusted(5, 4, -15, -4)
+        well = rect.adjusted(6, 5, -16, -5) if themed else rect.adjusted(5, 4, -15, -4)
         if self.colour:
             painter.fillRect(well, Qt.black)
             painter.fillRect(well.adjusted(1, 1, -1, -1), QColor(self.colour))
-        divider = rect.width() - 12
+        divider = rect.width() - (13 if themed else 12)
         painter.fillRect(divider, well.top(), 1, well.height(), palette.dark())
         painter.fillRect(divider + 1, well.top(), 1, well.height(), palette.light())
-        left, top = rect.width() - 9, rect.height() // 2 - 1
+        left, top = rect.width() - (10 if themed else 9), rect.height() // 2 - 1
         arrow = chicago95ui.triangle_rows(5)
         if not self.isEnabled():
             for row, inset, span in arrow:
@@ -3942,7 +4042,11 @@ class AppearanceSwitch(QStackedWidget):
 
         self.mocks = {
             "classic": AppearancePreview(classic_sheet),
-            "luna": chicago95lunacontrolpanel.LunaAppearancePreview(property_sheet=luna_sheet),
+            "luna": (
+                chicago95lunacontrolpanel.LunaSheetSample(chicago95lunacontrolpanel.APPEARANCE_SAMPLE_96)
+                if luna_sheet and chicago95ui.window_scale() == 1
+                else chicago95lunacontrolpanel.LunaAppearancePreview(property_sheet=luna_sheet)
+            ),
         }
         for mock in self.mocks.values():
             self.addWidget(mock)
@@ -4183,6 +4287,9 @@ class AeroNavigationButton(QToolButton):
             size = self.iconSize()
             bounds = QRectF(0, 0, size.width(), size.height())
             bounds.moveCenter(QRectF(self.rect()).center())
+            if self.devicePixelRatioF() == 1:
+                control_panel_picture("aero-navigation-disabled-96.svg").render(painter, QRectF(self.rect()))
+                return
             control_panel_picture("aero-navigation-disabled.svg").render(painter, bounds)
             return
         super().paintEvent(event)
@@ -4204,9 +4311,8 @@ class AeroCategoryHeading(QPushButton):
         font = self.font()
         font.setStretch(100 if native_advances else 108)
         if native_advances:
-            # SP1 advances 85px from the S in System to the S in Security without stretching the glyphs.
-            font.setLetterSpacing(QFont.PercentageSpacing, 100 * 16 / 15)
             font.setHintingPreference(QFont.PreferFullHinting)
+            self.setStyleSheet("font-size: 16px; margin: -1px 0 1px -1px;")
         self.setFont(font)
 
     def event(self, event):
@@ -4288,6 +4394,18 @@ class AeroCategoryCard(QFrame):
         painter.setBrush(Qt.NoBrush)
         painter.drawRoundedRect(outline.adjusted(1, 1, -1, -1), 1.4, 1.4)
         painter.setRenderHint(QPainter.Antialiasing, False)
+
+
+class AeroViewButton(QToolButton):
+    """The "View by" choice; the guest ends it with a whole-pixel arrow in the link's own colour."""
+
+    def paintEvent(self, event):
+        super().paintEvent(event)
+        if self.devicePixelRatioF() != 1:
+            return
+        painter = QPainter(self)
+        for row, width in enumerate(ARROW_ROWS):
+            painter.fillRect(self.width() - 6 - width // 2, self.height() // 2 - 1 + row, width, 1, QColor("#0066cc"))
 
 
 class AeroCategoryView(QWidget):
@@ -4729,15 +4847,15 @@ class PropertiesPage(QWidget):
         self.apply_changes = apply_changes
         self.tabs = window_chrome().tab_control()
         self.settings_tabs = [tab for _name, tab in tabs]
-        self.classic_display = title == "Display" and bool(tabs) and is_classic_display(self.settings_tabs[0].saved)
-        display_look = self.settings_tabs[0].saved.get("LOOK") if self.classic_display else None
+        display_look = native_sheet_look(self.settings_tabs[0].saved) if title == "Display" and tabs else None
+        self.classic_display = display_look is not None
         native_font = None
         self.luna_display = title == "Display" and chicago95ui.luna_widgets()
         aero_taskbar = title == "Taskbar" and chicago95ui.widget_style() == "aero"
         native_taskbar = bool(self.settings_tabs) and isinstance(self.settings_tabs[0], AeroTaskbarTab)
         if native_taskbar:
             self.tabs.setTabBar(TaskbarTabBar())
-        if self.luna_display:
+        if self.luna_display and not self.classic_display:
             font = chicago95ui.ui_font()
             font.setFamilies(["Tahoma", "Liberation Sans", "Noto Sans"])
             chicago95ui.font_rendering(font, QFont.NoAntialias)
@@ -4768,9 +4886,11 @@ class PropertiesPage(QWidget):
             tab.changed.connect(self.refresh_apply_button)
             if tab.dialog_scale is not None:
                 area.setViewportMargins(DIALOG_PAGE_INSET, 0, 0, 0)
+                area.setHorizontalScrollBarPolicy(Qt.ScrollBarAlwaysOff)
+                area.setVerticalScrollBarPolicy(Qt.ScrollBarAlwaysOff)
             if tab.entry_focus is not None:
                 self.tabs.currentChanged.connect(functools.partial(self.focus_entry, self.tabs.count() - 1))
-            if self.luna_display and name == "Settings":
+            if self.luna_display and not self.classic_display and name == "Settings":
 
                 def queue_slider_focus(_index, slider=tab.screen_area.slider):
                     def focus_slider():
@@ -4806,7 +4926,7 @@ class PropertiesPage(QWidget):
         for button in (self.ok_button, self.cancel_button, self.apply_button):
             if self.classic_display and at_120_dpi:
                 button.setFixedSize(80, 22)
-            elif self.luna_display:
+            elif self.luna_display and not self.classic_display:
                 button.setFixedSize(79, 21)
             buttons.addWidget(button)
         if guest_grid:
@@ -4830,7 +4950,7 @@ class PropertiesPage(QWidget):
             layout.setContentsMargins(6, 7, 6, 8)
             layout.setSpacing(6)
             buttons.setSpacing(6)
-            page_column.setContentsMargins(0, 0, 1, 0)
+            page_column.setContentsMargins(0, 0, 0 if native_taskbar else 1, 0)
 
     def focus_entry(self, index, current):
         if current == index:
@@ -4913,6 +5033,13 @@ def is_classic_display(settings):
     return settings.get("LOOK") in CLASSIC_DISPLAY_LOOKS and chicago95ui.widget_style() == "classic"
 
 
+def native_sheet_look(settings):
+    """The look whose dialog templates place the Display pages' controls: Luna's have only been measured at 96 DPI."""
+    if is_classic_display(settings):
+        return settings["LOOK"]
+    return "2001" if chicago95ui.luna_widgets() and chicago95ui.window_scale() == 1 else None
+
+
 class PropertySheetWindow(QDialog):
     """An applet in its own window, as Windows 98 opened Display Properties: a property sheet of fixed size whose
     title bar has only the ? and close buttons; closing it is Cancel."""
@@ -4939,6 +5066,8 @@ class PropertySheetWindow(QDialog):
         page.finished.connect(self.hide)
         if page.settings_tabs and page.settings_tabs[0].entry_focus is not None:
             page.settings_tabs[0].entry_focus.setFocus(Qt.TabFocusReason)
+        if isinstance(page.tabs, QTabWidget):
+            page.tabs.tabBar().setProperty("propertySheet", True)
         if page.title == "Display":
             if isinstance(page.tabs, QTabWidget):
                 page.tabs.setUsesScrollButtons(False)
@@ -4953,15 +5082,16 @@ class PropertySheetWindow(QDialog):
             self.setFixedSize(preferred.expandedTo(self.minimumSizeHint()))
         elif page.title == "Taskbar" and chicago95ui.widget_style() == "aero":
             self.setWindowTitle("Taskbar and Start Menu Properties")
-            page.tabs.tabBar().setStyleSheet(
-                "QTabBar::tab { padding: 1px 5px; border: 1px solid #898c95; border-bottom: 0; color: #151515;"
-                " background: qlineargradient(x1:0,y1:0,x2:0,y2:1, stop:0 #fcfcfc, stop:.11 #fcfcfc,"
-                " stop:.112 #f2f2f2, stop:.528 #ebebeb, stop:.529 #dddddd, stop:1 #cecece); margin-top: 2px; }"
-                "QTabBar::tab:first { margin-left: 2px; }"
-                "QTabBar::tab:selected { margin: 0 -2px; padding: 1px 7px 3px; background: white; }"
-                "QTabBar::tab:first:selected { margin-left: 0; }"
-                "QTabBar::tab:!selected:hover { background: #e4f2fc; }"
-            )
+            if not aero_taskbar_at_96_dpi():
+                page.tabs.tabBar().setStyleSheet(
+                    "QTabBar::tab { padding: 1px 5px; border: 1px solid #898c95; border-bottom: 0; color: #151515;"
+                    " background: qlineargradient(x1:0,y1:0,x2:0,y2:1, stop:0 #fcfcfc, stop:.11 #fcfcfc,"
+                    " stop:.112 #f2f2f2, stop:.528 #ebebeb, stop:.529 #dddddd, stop:1 #cecece); margin-top: 2px; }"
+                    "QTabBar::tab:first { margin-left: 2px; }"
+                    "QTabBar::tab:selected { margin: 0 -2px; padding: 1px 7px 3px; background: white; }"
+                    "QTabBar::tab:first:selected { margin-left: 0; }"
+                    "QTabBar::tab:!selected:hover { background: #e4f2fc; }"
+                )
             page.tabs.setTabText(0, "Taskbar")
             page.tabs.setTabText(2, "Toolbars")
             self.resize(SHEET_SIZE)
@@ -6110,7 +6240,7 @@ def appearance_tab(settings, actions, *, luna_sheet=False):
 
 def arrange_luna_appearance(tab, controls):
     """Show XP's everyday choices and keep the component editors under Advanced."""
-    classic = not chicago95ui.luna_widgets()
+    classic = native_sheet_look(tab.saved) is not None
     advanced = QDialog(tab)
     advanced.setWindowTitle("Advanced Appearance")
     tab.outer.removeItem(tab.form)
@@ -6138,7 +6268,7 @@ def arrange_luna_appearance(tab, controls):
     tab.windows_style.currentIndexChanged.connect(controls.setCurrentIndex)
 
     colours = chicago95ui.classic_combo(QComboBox())
-    plain_scheme = "Windows Standard" if classic else "Default"
+    plain_scheme = "Default" if chicago95ui.luna_widgets() else "Windows Standard"
     colours.addItem("Default (blue)")
     tab.windows_style.currentIndexChanged.connect(
         lambda: colours.setItemText(0, "Default (blue)" if tab.windows_style.currentData() == "luna" else plain_scheme)
@@ -6379,7 +6509,7 @@ def place_screen_area(tab, screen, title, units, *, ticks=False):
     if ticks:
         field.slider.setTickPosition(QSlider.TicksBelow)
     field.label = tab.place_caption("", *words, alignment=Qt.AlignHCenter)
-    if tab.saved["LOOK"] == "1998":
+    if tab.sheet_look == "1998":
         field.unit = " pixels "  # 98 centres its words with the space that ends them
     field.moved()
     if screen is not None:
@@ -6388,7 +6518,7 @@ def place_screen_area(tab, screen, title, units, *, ticks=False):
 
 
 def place_colours(tab, screen, title, group, combo, spectrum):
-    look = tab.saved["LOOK"]
+    look = tab.sheet_look
     tab.place_group(title, *group)
     colours = chicago95ui.classic_combo(QComboBox())
     depth = tab.actions.display_depth(screen.output) if screen is not None else 0
@@ -6401,7 +6531,7 @@ def classic_display_settings_tab(settings, actions):
     """desk.cpl's Settings: dialog 153 of Windows 95, 159 of 98, 157 of 2000 and themeui.dll's 1007 of XP."""
     tab = SettingsTab(settings, actions)
     tab.use_dialog_units()
-    look, screen = settings["LOOK"], actions.current_screen()
+    look, screen = tab.sheet_look, actions.current_screen()
     monitor_name = screen.output if screen else "Unknown monitor"
     place_monitor(tab, {"1995": 4, "1998": 14}.get(look, 7), xp=look == "2001")
     miniature = "winxp" if look == "2001" else "classic"
@@ -6507,7 +6637,7 @@ def place_later_settings(tab, look, screen):
 @tab_builder("Display", "Settings")
 def display_settings_tab(settings, actions):
     """Display Settings with a monitor preview, resolution slider, and access to advanced settings."""
-    if is_classic_display(settings):
+    if native_sheet_look(settings):
         return classic_display_settings_tab(settings, actions)
     tab = SettingsTab(settings, actions)
     luna = chicago95ui.luna_widgets()
@@ -6585,11 +6715,15 @@ SCREEN_LOCKING = ("kcmshell6", ["kcm_screenlocker"])
 SAVER_WITHOUT_OPTIONS = "This screen saver has no options that you can set."
 
 
+def saver_title(name):
+    return f"{name.removesuffix(' Screen')} Screen Saver"
+
+
 def classic_screen_saver_tab(settings, actions):
     """desk.cpl's dialog 150, and themeui.dll's 1015 of XP."""
     tab = SettingsTab(settings, actions)
     tab.use_dialog_units()
-    look = settings["LOOK"]
+    look = tab.sheet_look
     windows_95, xp = look == "1995", look == "2001"
     top = 118 if windows_95 else 113
     place_monitor(tab, 4 if look in ("1995", "1998") else 7, xp=xp)
@@ -6602,7 +6736,7 @@ def classic_screen_saver_tab(settings, actions):
     tab.saver_settings = tab.place_button(
         "Se&ttings" if xp else "Se&ttings...",
         *(132, top + 10, 50, 14),
-        clicked=lambda: actions.show_message(tab, f"{saver.currentText()} Screen Saver", SAVER_WITHOUT_OPTIONS),
+        clicked=lambda: actions.show_message(tab, saver_title(saver.currentText()), SAVER_WITHOUT_OPTIONS),
     )
     tab.preview_button = tab.place_button(
         "Pre&view",
@@ -6620,7 +6754,10 @@ def classic_screen_saver_tab(settings, actions):
     tab.wait_label = tab.place_caption("&Wait:", wait_left, top + 31, 17, 9, buddy=wait)
     tab.place(wait, spin_left, top + 29, spin_width, 12).setAlignment(Qt.AlignLeft if windows_95 else Qt.AlignRight)
     if not windows_95 and tab.dialog_scale != 1.25:
-        wait.lineEdit().setTextMargins(0, 0, -3, 0)
+        wait.lineEdit().setTextMargins(0, 0, -2 if chicago95ui.luna_widgets() else -3, 0)
+        strike = chicago95ui.dialog_strike(look, tab.dialog_scale)
+        if chicago95ui.luna_widgets() and strike is not None:
+            wait.lineEdit().setFont(strike)
     tab.wait_units = tab.place_caption("minutes", 69 if xp else 207, top + 31, 28, 9)
     tab.saver_controls = [
         *(tab.saver_settings, tab.preview_button, tab.password_box, tab.wait_label, wait, tab.wait_units)
@@ -6702,7 +6839,7 @@ def place_monitor_power(tab, look):
 
 @tab_builder("Display", "Screen Saver")
 def screen_saver_tab(settings, actions):
-    if is_classic_display(settings):
+    if native_sheet_look(settings):
         return classic_screen_saver_tab(settings, actions)
     tab = SettingsTab(settings, actions)
     luna = chicago95ui.luna_widgets()
@@ -6749,7 +6886,7 @@ def screen_saver_tab(settings, actions):
         tab.saver_settings.clicked.connect(
             lambda: actions.show_message(
                 tab,
-                "Blank Screen Saver" if saver.currentData() == "blank" else "Screen Saver Settings",
+                saver_title(saver.currentText()),
                 SAVER_WITHOUT_OPTIONS,
             )
         )
@@ -7079,7 +7216,8 @@ def place_classic_themes(themes, help_text):
     )
     themes.place_button("&Delete", 194, 40, 50, 14, enabled=False)
     themes.place_caption("Sample:", 7, 61, 100, 9)
-    themes.theme_preview = themes.place(ThemeSample(selector, themes.saved), 7, 70, 238, 141)
+    sample = LunaThemeSample if chicago95ui.luna_widgets() else ThemeSample
+    themes.theme_preview = themes.place(sample(selector, themes.saved), 7, 70, 238, 141)
 
 
 class EffectsDialog(QDialog):
@@ -7139,9 +7277,29 @@ class ThemeSample(QWidget):
         painter.drawPixmap(301, 184, self.bin)
 
 
+class LunaThemeSample(ThemeSample):
+    """The same preview in the Windows XP visual style: its window stands on the theme's wallpaper."""
+
+    def __init__(self, selector, settings):
+        super().__init__(selector, settings)
+        import chicago95lunacontrolpanel
+
+        self.sample = chicago95lunacontrolpanel.LunaSheetSample(
+            chicago95lunacontrolpanel.THEME_SAMPLE_96, icon=self.bin
+        )
+        self.wallpaper = QPixmap(resolved_look("luna", settings)["BACKGROUND_IMAGE"])
+
+    def paintEvent(self, event):  # noqa: N802
+        if self.look != "luna":
+            super().paintEvent(event)
+            return
+        self.sample.wallpaper = None if self.wallpaper.isNull() else self.wallpaper
+        self.sample.paint_sample(QPainter(self))
+
+
 def xp_display_tabs(settings, actions):
     """The XP Display sheet places Themes first and opens Effects from Appearance."""
-    classic = not chicago95ui.luna_widgets()
+    classic = native_sheet_look(settings) is not None
     appearance = appearance_tab(settings, actions, luna_sheet=True)
     themes = SettingsTab(settings, actions)
     selector = chicago95ui.classic_combo(QComboBox())
@@ -7206,7 +7364,7 @@ def web_tab(settings, actions):
     """The Active Desktop's page (shdoc401.dll's dialog 29953, shell32.dll's of 2000): Plasma has no web desktop."""
     tab = SettingsTab(settings, actions)
     tab.use_dialog_units()
-    look = settings["LOOK"]
+    look = tab.sheet_look
     place_monitor(tab, 4 if look == "1998" else 7)
     box, items, button_left, button_tops = WEB_CONTENT_UNITS[look]
     if look == "1998":
@@ -7340,8 +7498,8 @@ def lay_out_background(tab, *, luna, colour_button):
 
 
 def wallpaper_icon(settings, path):
-    look = settings.get("LOOK")
-    if not is_classic_display(settings):
+    look = native_sheet_look(settings)
+    if look is None:
         return QIcon.fromTheme("image-x-generic" if path else "dialog-cancel")
     if look == "1995":
         return QIcon()
@@ -7351,6 +7509,16 @@ def wallpaper_icon(settings, path):
     if kind == "none":
         icon.addFile(str(control_panel_asset(f"native/{folder}/wallpaper-none-selected-16px.png")), mode=QIcon.Selected)
     return icon
+
+
+def selection_veil(picture, highlight):
+    """Win32 blends a selected icon half and half with the highlight, but for its white key colour."""
+    veil = QPixmap(picture.size())
+    veil.setDevicePixelRatio(picture.devicePixelRatio())
+    highlight.setAlpha(128)
+    veil.fill(highlight)
+    veil.setMask(picture.createMaskFromColor(Qt.white, Qt.MaskInColor))
+    return veil
 
 
 class WallpaperDelegate(QStyledItemDelegate):
@@ -7367,8 +7535,11 @@ class WallpaperDelegate(QStyledItemDelegate):
         icon, name = index.data(Qt.DecorationRole), index.data(Qt.DisplayRole)
         rect, selected = option.rect, bool(option.state & QStyle.State_Selected)
         if icon is not None:
-            mode = QIcon.Selected if selected else QIcon.Normal
-            icon.paint(painter, QRect(rect.left() + self.name_left - 16, rect.top(), 16, 16), mode=mode)
+            cell = QRect(rect.left() + self.name_left - 16, rect.top(), 16, 16)
+            blended = selected and bool(index.data(Qt.UserRole))
+            icon.paint(painter, cell, mode=QIcon.Selected if selected and not blended else QIcon.Normal)
+            if blended:
+                painter.drawPixmap(cell, selection_veil(icon.pixmap(16, 16), option.palette.highlight().color()))
         metrics = QFontMetrics(option.font)
         words = QRect(rect.left() + self.name_left, rect.top(), metrics.horizontalAdvance(name) + 8, 17)
         if selected:
@@ -7380,13 +7551,18 @@ class WallpaperDelegate(QStyledItemDelegate):
             focus = QStyleOptionFocusRect()
             focus.rect, focus.palette, focus.state = words, option.palette, option.state
             focus.backgroundColor = option.palette.highlight().color()
+            if chicago95ui.luna_widgets():
+                from chicago95luna import paint_inverted_dots
+
+                paint_inverted_dots(painter, words, focus.backgroundColor, corner_dot=True)
+                return
             option.widget.style().drawPrimitive(QStyle.PE_FrameFocusRect, focus, painter, option.widget)
 
 
 def place_classic_background(tab, patterns):
     """Dialog 151 of Windows 95's desk.cpl, and the Active Desktop shells' 29952 of 98, 2000 and XP."""
     tab.use_dialog_units()
-    look = tab.saved["LOOK"]
+    look = tab.sheet_look
     place_monitor(tab, 4 if look in ("1995", "1998") else 7, xp=look == "2001")
     if look == "1995":
         place_windows_95_background(tab, patterns)
@@ -7468,7 +7644,7 @@ def background_tab(settings, actions, *, colour_field=None):
     Wallpaper list with (None) first, Browse..., Pattern... and Display. The desktop colour is Appearance's."""
     tab = SettingsTab(settings, actions)
     patterns = background_patterns(settings)
-    classic = is_classic_display(settings)
+    classic = native_sheet_look(settings) is not None
     tab.wallpapers = QListWidget()
     tab.wallpapers.addItem(QListWidgetItem(wallpaper_icon(settings, ""), "(None)"))
     for label, path in actions.wallpapers():
@@ -7487,7 +7663,7 @@ def background_tab(settings, actions, *, colour_field=None):
     else:
         lay_out_background(tab, luna=chicago95ui.luna_widgets(), colour_button=colour_field is not None)
     pattern = {"name": "none"}
-    windows_95 = classic and settings["LOOK"] == "1995"
+    windows_95 = classic and tab.sheet_look == "1995"
 
     def wallpaper():
         item = tab.wallpapers.currentItem()
@@ -7723,6 +7899,8 @@ class ResolutionPicker(QComboBox):
         low = QLabel("Low")
         low.setIndent(8)
         low.setFixedHeight(20)
+        if chicago95ui.window_scale(self) == 1:
+            low.setContentsMargins(0, 2, 0, 0)
         layout.addWidget(low)
 
         desktop = self.screen().geometry()
@@ -7773,6 +7951,10 @@ class ScreenResolutionPage(QWidget):
         self.change_screen_area = change_screen_area
         self.current_resolution = ""
         self.setFont(chicago95ui.ui_font(11))
+        standard = self.standard = chicago95ui.window_scale(self) == 1
+        button_size = (76, 23) if standard else (chicago95ui.DIALOG_BUTTON_SIZE[0], 22)
+        if standard:
+            self.setFont(chicago95ui.ui_font(12))
         self.setObjectName("screenResolution")
         self.setStyleSheet(
             "#screenResolution { background: white; }"
@@ -7783,10 +7965,10 @@ class ScreenResolutionPage(QWidget):
             "QPushButton[link=true]:focus { border: 1px dotted #0066cc; }"
         )
         layout = QVBoxLayout(self)
-        layout.setContentsMargins(0, 20, 0, 0)
+        layout.setContentsMargins(0, 16 if standard else 20, 0, 0)
         layout.setSpacing(0)
         form = QWidget()
-        form.setMaximumWidth(565)
+        form.setMaximumWidth(566 if standard else 565)
         fields = QVBoxLayout(form)
         fields.setContentsMargins(0, 0, 0, 0)
         fields.setSpacing(0)
@@ -7801,13 +7983,13 @@ class ScreenResolutionPage(QWidget):
         headline.setObjectName("resolutionHeading")
         headline.setFixedHeight(26)
         fields.addWidget(headline)
-        fields.addSpacing(6)
+        fields.addSpacing(9 if standard else 6)
         preview = QFrame()
         preview.setObjectName("resolutionPreview")
         preview.setFixedHeight(114)
         preview.setStyleSheet("#resolutionPreview { border: 1px solid #a0a0a0; }")
         preview_row = QHBoxLayout(preview)
-        preview_row.setContentsMargins(4, 0, 12, 0)
+        preview_row.setContentsMargins(2 if standard else 4, 0, 10 if standard else 12, 0)
         preview_row.setSpacing(12)
         self.monitor = QSvgWidget(str(control_panel_asset("aero-resolution-monitor.svg")))
         self.monitor.setFixedSize(128, 96)
@@ -7816,13 +7998,13 @@ class ScreenResolutionPage(QWidget):
         preview_row.addWidget(self.monitor, 0, Qt.AlignVCenter)
         preview_row.addStretch(1)
         tools = QVBoxLayout()
-        tools.setContentsMargins(0, 11, 0, 0)
-        tools.setSpacing(7)
+        tools.setContentsMargins(0, 10 if standard else 11, 0, 0)
+        tools.setSpacing(8 if standard else 7)
         artwork = aero_button_artwork()
-        detect = AeroDialogButton("Detect", artwork, self)
-        self.identify = AeroDialogButton("Identify", artwork, self)
+        detect = AeroStandardButton("Dete&ct", artwork, self)
+        self.identify = AeroStandardButton("&Identify", artwork, self)
         for button in (detect, self.identify):
-            button.setFixedSize(chicago95ui.DIALOG_BUTTON_SIZE[0], 22)
+            button.setFixedSize(*button_size)
         detect.clicked.connect(self.refresh_screen)
         self.identify.clicked.connect(self.identify_display)
         tools.addWidget(detect)
@@ -7830,55 +8012,59 @@ class ScreenResolutionPage(QWidget):
         tools.addStretch(1)
         preview_row.addLayout(tools)
         fields.addWidget(preview)
-        fields.addSpacing(16)
+        fields.addSpacing(15 if standard else 16)
 
         self.display = QComboBox()
         self.display.setMinimumWidth(171)
-        self.display.setFixedHeight(22)
+        self.display.setFixedHeight(23 if standard else 22)
         self.display.setSizeAdjustPolicy(QComboBox.AdjustToContents)
         self.resolutions = ResolutionPicker()
-        self.resolutions.setFixedSize(100, 24)
-        for label, combo in (("&Display:", self.display), ("&Resolution:", self.resolutions)):
+        self.resolutions.setFixedSize(*((94, 23) if standard else (100, 24)))
+        for label, combo in (("Di&splay:", self.display), ("&Resolution:", self.resolutions)):
             row = QHBoxLayout()
             row.setSpacing(0)
             caption = buddy_label(label, combo)
-            caption.setFixedWidth(103)
+            caption.setFixedWidth(104 if standard else 103)
             row.addWidget(caption)
             row.addWidget(combo)
             row.addStretch()
             fields.addLayout(row)
             fields.addSpacing(12)
 
-        fields.addSpacing(5)
+        fields.addSpacing(3 if standard else 5)
         fields.addWidget(self.link("Advanced settings", self.open_kde_display), 0, Qt.AlignRight)
         fields.addSpacing(6)
         fields.addWidget(self.rule(1))
-        fields.addSpacing(8)
+        fields.addSpacing(5 if standard else 8)
         for caption, command in (
             ("Connect to a projector", self.open_kde_display),
             ("Make text and other items larger or smaller", self.open_kde_display),
             ("What display settings should I choose?", self.show_help),
         ):
-            fields.addWidget(self.link(caption, command), 0, Qt.AlignLeft)
-            fields.addSpacing(6)
-        layout.addSpacing(10)
+            link = self.link(caption, command)
+            if command == self.open_kde_display and caption == "Connect to a projector":
+                fields.addLayout(self.projector_row(link))
+            else:
+                fields.addWidget(link, 0, Qt.AlignLeft)
+            fields.addSpacing(5 if standard else 6)
+        layout.addSpacing(11 if standard else 10)
         layout.addWidget(self.rule(1))
-        layout.addSpacing(10)
-        self.ok_button = AeroDialogButton("OK", artwork, self)
-        self.cancel_button = AeroDialogButton("Cancel", artwork, self)
-        self.apply_button = AeroDialogButton("Apply", artwork, self)
+        layout.addSpacing(9 if standard else 10)
+        self.ok_button = AeroStandardButton("OK", artwork, self)
+        self.cancel_button = AeroStandardButton("Cancel", artwork, self)
+        self.apply_button = AeroStandardButton("&Apply", artwork, self)
         self.apply_button.setEnabled(False)
         buttons = QHBoxLayout()
         buttons.setContentsMargins(12, 0, 0, 0)
         buttons.addStretch(1)
         button_group = QWidget()
-        button_group.setMaximumWidth(form.maximumWidth())
+        button_group.setMaximumWidth(form.maximumWidth() + (2 if standard else 0))
         button_row = QHBoxLayout(button_group)
         button_row.setContentsMargins(0, 0, 0, 0)
-        button_row.setSpacing(7)
+        button_row.setSpacing(6 if standard else 7)
         button_row.addStretch()
         for button in (self.ok_button, self.cancel_button, self.apply_button):
-            button.setFixedSize(chicago95ui.DIALOG_BUTTON_SIZE[0], 22)
+            button.setFixedSize(*button_size)
             button_row.addWidget(button)
         buttons.addWidget(button_group, 10)
         buttons.addStretch(1)
@@ -7908,11 +8094,30 @@ class ScreenResolutionPage(QWidget):
         button.clicked.connect(command)
         return button
 
+    @staticmethod
+    def projector_row(link):
+        row = QHBoxLayout()
+        row.setSpacing(0)
+        row.addWidget(link)
+        key = QSvgWidget(str(control_panel_asset("aero-windows-key.svg")))
+        key.setFixedSize(14, 14)
+        key.setAccessibleName("Windows logo")
+        row.addSpacing(3)
+        row.addWidget(QLabel("(or press the"))
+        row.addSpacing(3)
+        row.addWidget(key)
+        row.addSpacing(5)
+        row.addWidget(QLabel("key and tap P)"))
+        row.addStretch()
+        return row
+
     def refresh_screen(self):
         screen = self.actions.current_screen()
         self.current_resolution = screen.current if screen else ""
         self.display.clear()
         self.display.addItem(f"1. {screen.output}" if screen else "Unknown monitor")
+        if self.standard:
+            self.display.setFixedWidth(self.display.fontMetrics().horizontalAdvance(self.display.currentText()) + 25)
         self.display.setEnabled(screen is not None)
         self.identify.setEnabled(screen is not None)
         self.monitor.setVisible(screen is not None)
@@ -7953,7 +8158,8 @@ class ScreenResolutionPage(QWidget):
     def update_preview(self):
         selected = self.resolutions.currentData()
         if selected:
-            width, height = (max(1, round(int(side) / 10)) for side in selected.split("x"))
+            rounded = math.floor if self.standard else round
+            width, height = (max(1, rounded(int(side) / 10)) for side in selected.split("x"))
             size = QSize(width, height)
             limit = QSize(248, 96)
             if width > limit.width() or height > limit.height():
@@ -8090,7 +8296,6 @@ class XPCategoryPage(QWidget):
             # The paper and pencil sit at the lower-right of the page.
             width, height = 227, 244
             bounds = QRectF(self.width() - width, self.height() - height, width, height)
-            painter.setOpacity(0.65)
             self.watermark.render(painter, bounds)
 
 
@@ -8170,8 +8375,11 @@ class ControlPanel(QMainWindow):
         self.xp_device_grid = self.xp and scale == 1.25
         self.luna_header_96 = self.xp_luna and scale == 1
         self.explorer = None if self.xp_luna or self.xp_device_grid else chicago95explorer.LOOKS.get(look)
+        # Luna's page at 96 DPI has XP Classic's icons and pane positions under its own header and colours.
+        self.explorer_page = self.explorer or (chicago95explorer.XP_CLASSIC if self.luna_header_96 else None)
         if style != "classic":
             self.explorer = None
+            self.explorer_page = self.explorer_page if self.luna_header_96 else None
         self.xp_category = False
         self.xp_group = None
         self.uses_web_view = self.win98 or self.win2000 or self.xp
@@ -8216,9 +8424,9 @@ class ControlPanel(QMainWindow):
             view.setItemDelegate(AeroAppletDelegate(view))
         elif self.xp:
             art_by_applet = XP_APPLET_ART
-            if self.explorer:
+            if self.explorer_page:
                 art_by_applet = {name: art.replace("/winxp/", "/winxp-classic/") for name, art in art_by_applet.items()}
-                view.setItemDelegate(ExplorerAppletDelegate(view, art_by_applet, self.explorer.look))
+                view.setItemDelegate(ExplorerAppletDelegate(view, art_by_applet, self.explorer_page.look))
             else:
                 view.setItemDelegate(
                     ClassicAppletDelegate(view, art_by_applet, xp_classic=not self.xp_luna, xp_luna=self.xp_luna)
@@ -8241,7 +8449,7 @@ class ControlPanel(QMainWindow):
         for applet in self.applets:
             art = art_by_applet.get(applet.name)
             icon = (
-                control_panel_bitmap_icon(art, xp_grid=self.xp and not self.explorer)
+                control_panel_bitmap_icon(art, xp_grid=self.xp and not self.explorer_page)
                 if art
                 else themed_icon(applet.icon_names)
             )
@@ -8253,12 +8461,12 @@ class ControlPanel(QMainWindow):
         return view
 
     def build_web_view(self):
-        frame = chicago95explorer.ExplorerPageFrame(self.explorer) if self.explorer else QFrame()
-        if not self.explorer:
+        frame = chicago95explorer.ExplorerPageFrame(self.explorer_page) if self.explorer_page else QFrame()
+        if not self.explorer_page:
             frame.setFrameStyle(QFrame.StyledPanel | QFrame.Sunken)
             frame.setLineWidth(2)
         self.icon_view.setFrameShape(QFrame.NoFrame)
-        if self.explorer:
+        if self.explorer_page:
             self.sidebar = self.build_explorer_pane()
         else:
             self.sidebar = XPTaskPane(self.actions, luna=self.xp_luna)
@@ -8281,8 +8489,8 @@ class ControlPanel(QMainWindow):
             self.xp_views.addWidget(self.icon_view)
             self.xp_category_view = self.build_xp_categories()
             self.xp_views.addWidget(self.xp_category_view)
-            if self.explorer:
-                self.icon_view.setViewportMargins(0, XP_CLASSIC_ICON_VIEW_TOP, 0, 0)
+            if self.explorer_page:
+                self.icon_view.setViewportMargins(0, XP_CLASSIC_ICON_VIEW_TOP - self.luna_header_96, 0, 0)
                 self.icon_view.setBackgroundRole(QPalette.Base)
                 self.icon_view.setAutoFillBackground(True)
             row.addWidget(self.xp_views, 1)
@@ -8294,6 +8502,10 @@ class ControlPanel(QMainWindow):
         def open_address(address):
             self.actions.start_process("xdg-open", [address])
 
+        if self.luna_header_96:
+            from chicago95lunaexplorer import LunaTaskPane
+
+            return LunaTaskPane(control_panel_asset, open_address)
         if self.xp:
             return chicago95explorer.XpClassicTaskPane(control_panel_asset, open_address)
         look = self.explorer.look
@@ -8510,7 +8722,7 @@ class ControlPanel(QMainWindow):
 
         self.address_bar = AddressBar(
             known_pages,
-            icon=QIcon(str(control_panel_asset("xp-task-panel.svg"))),
+            icon=QIcon(str(control_panel_asset("native/winxp-classic/control-panel-16px.png"))),
             dropdown_button=luna_chrome.LunaAddressDrop,
         )
         self.address_bar.navigate.connect(self.navigate)
@@ -8522,7 +8734,7 @@ class ControlPanel(QMainWindow):
         self.address_bar.layout().setSpacing(0)
         caption = self.address_bar.layout().itemAt(0).widget()
         caption.setFixedWidth(43)
-        caption.setContentsMargins(0, 0, 0, 2)
+        caption.setStyleSheet("color: #7f7c73;")
         self.address_bar.box.setObjectName("lunaAddressField")
         self.address_bar.box.setStyleSheet(
             "QFrame#lunaAddressField { border: 1px solid #7f9db9; background: white; }"
@@ -8532,12 +8744,13 @@ class ControlPanel(QMainWindow):
         go.setFixedSize(55, 22)
         go.setAccessibleName(go.text())
         go_caption = QLabel(go.text())
+        go_caption.setFont(luna_chrome.explorer_font(self.address_bar))
         go.setText("")
         icon = QLabel()
-        icon.setPixmap(QIcon(str(control_panel_asset("xp-go.svg"))).pixmap(20, 20))
+        icon.setPixmap(QPixmap(str(control_panel_asset("native/winxp-classic/toolbar/go.png"))))
         contents = QHBoxLayout(go)
         contents.setContentsMargins(3, 0, 0, 0)
-        contents.setSpacing(3)
+        contents.setSpacing(4)
         contents.addWidget(icon)
         contents.addWidget(go_caption)
         contents.addStretch()
@@ -8588,19 +8801,28 @@ class ControlPanel(QMainWindow):
         layout = QVBoxLayout(self.header)
         layout.setContentsMargins(0, 0, 0, 0)
         layout.setSpacing(0)
+        standard = chicago95ui.window_scale(self) == 1
         self.toolbar = QFrame()
         self.toolbar.setObjectName("aeroNavigation")
+        edge, glass = (
+            (
+                "#b3cce0",
+                "stop:0 #91b4d1,stop:.05 #88abc8,stop:.1 #5a8fb9,stop:.2 #4682b4,stop:.5 #447fb0,"
+                "stop:.85 #467eac,stop:.92 #6396bf,stop:1 #80a8c9",
+            )
+            if standard
+            else ("#1b344d", "stop:0 #7398bc,stop:.18 #235f98,stop:.63 #245d94,stop:1 #486d93")
+        )
         self.toolbar.setStyleSheet(
-            "QFrame#aeroNavigation { border-bottom: 1px solid #1b344d; background: "
-            "qlineargradient(x1:0,y1:0,x2:1,y2:0,stop:0 #7398bc,stop:.18 #235f98,"
-            "stop:.63 #245d94,stop:1 #486d93); }"
+            f"QFrame#aeroNavigation {{ border-bottom: 1px solid {edge}; background: "
+            f"qlineargradient(x1:0,y1:0,x2:1,y2:0,{glass}); }}"
         )
         row = QHBoxLayout(self.toolbar)
         # Aero keeps the band compact when the rest of the shell is scaled up.
         compact = chicago95ui.window_scale(self) >= 1.5
         vertical_padding = 1 if compact else 3
         nav_size = 23 if compact else 27
-        row.setContentsMargins(1, vertical_padding, 2, vertical_padding)
+        row.setContentsMargins(*((2, 2, 0, 4) if standard else (1, vertical_padding, 2, vertical_padding)))
         row.setSpacing(2)
         self.toolbar_buttons = {}
         for name, icon, fallback, distance in (
@@ -8619,13 +8841,22 @@ class ControlPanel(QMainWindow):
             button.setStyleSheet("QToolButton { border: 0; padding: 0; }")
             self.toolbar_buttons[name] = button
             row.addWidget(button)
+            if standard and distance < 0:
+                row.addSpacing(-1)
         self.back_action = self.toolbar_buttons["Back"].defaultAction()
         self.forward_action = self.toolbar_buttons["Forward"].defaultAction()
         self.up_action = QAction("Up", self)
         self.up_action.setShortcut("Alt+Up")
         self.up_action.triggered.connect(lambda: self.navigate(parent_location(self.history.current)))
         self.addAction(self.up_action)
-        history = QToolButton()
+        if standard:
+            self.toolbar.setFixedHeight(34)
+            plate = QLabel(self.toolbar)
+            plate.setPixmap(QPixmap(str(control_panel_asset("aero-navigation-plate-96.svg"))))
+            plate.setAttribute(Qt.WA_TransparentForMouseEvents)
+            plate.setGeometry(0, 0, 58, 34)
+            plate.lower()
+        history = AeroDownArrow("#a9c5db", "#5f8bb2")
         history.setArrowType(Qt.DownArrow)
         history.setAccessibleName("Navigation history")
         history.setAutoRaise(True)
@@ -8657,13 +8888,23 @@ class ControlPanel(QMainWindow):
             "QLineEdit { background: white; color: #172632; border: 1px solid #435564;"
             " border-bottom-color: #799db9; padding: 0 3px; placeholder-text-color: #646464; }"
         )
-        search.addAction(QIcon.fromTheme("system-search"), QLineEdit.TrailingPosition).triggered.connect(
+        magnifier = QIcon(str(control_panel_asset("aero-search.svg"))) if standard else QIcon.fromTheme("system-search")
+        search.addAction(magnifier, QLineEdit.TrailingPosition).triggered.connect(
             lambda: search.setFocus(Qt.MouseFocusReason)
         )
         self.search = search
         search.textEdited.connect(self.search_applets)
-        row.addWidget(search, 2)
+        if standard:
+            row.addSpacing(2)
+            row.addWidget(self.framed_search(search))
+        else:
+            row.addWidget(search, 2)
         layout.addWidget(self.toolbar)
+        if standard:
+            rule = QWidget()
+            rule.setFixedHeight(1)
+            rule.setStyleSheet("background: #2b465b;")
+            layout.addWidget(rule)
 
         self.home_heading = QWidget()
         self.home_heading.setObjectName("aeroHomeHeading")
@@ -8677,14 +8918,21 @@ class ControlPanel(QMainWindow):
         )
         titles = QHBoxLayout(self.home_heading)
         heading = QLabel("Adjust your computer's settings")
-        heading.setStyleSheet("font-size: 15px; color: #003399;")
+        heading.setStyleSheet(f"font-size: {16 if standard else 15}px; color: #003399;")
         titles.addWidget(heading, 1)
-        titles.addWidget(QLabel("View by:"))
+        view_by = QLabel("View by:")
+        if standard:
+            view_by.setStyleSheet("padding-top: 3px;")
+        titles.addWidget(view_by)
+        if standard:
+            titles.addSpacing(-2)
         self.view_menu = QMenu(self)
-        self.view_button = QToolButton()
+        self.view_button = AeroViewButton()
         self.view_button.setAutoRaise(True)
         self.view_button.setStyleSheet(
-            "QToolButton::menu-indicator { subcontrol-position: right center; width: 8px; }"
+            "QToolButton::menu-indicator { image: none; } QToolButton { padding-right: 9px; padding-top: 3px; }"
+            if standard
+            else "QToolButton::menu-indicator { subcontrol-position: right center; width: 8px; }"
             "QToolButton { padding-right: 10px; }"
         )
         self.view_button.setPopupMode(QToolButton.InstantPopup)
@@ -8695,6 +8943,35 @@ class ControlPanel(QMainWindow):
         layout.addWidget(self.home_heading)
         self.setMenuWidget(self.header)
 
+    def home_heading_margins(self):
+        return (72, 18, 83, 14) if chicago95ui.window_scale(self) == 1 else (72, 18, 72, 18)
+
+    @staticmethod
+    def framed_search(search):
+        """The guest's search box keeps 242 pixels and its hint is italic until something is typed."""
+
+        def slant(text):
+            font = search.font()
+            font.setItalic(not text)
+            search.setFont(font)
+
+        search.setStyleSheet(
+            "QLineEdit { background: white; color: #000000; border: 1px solid #55636e;"
+            " border-top-color: #394651; border-bottom-color: #7b94a9; padding: 0 0 3px 6px;"
+            " placeholder-text-color: #6d6d6d; }"
+        )
+        search.textChanged.connect(slant)
+        slant(search.text())
+        frame = QWidget()
+        frame.setObjectName("aeroSearchFrame")
+        frame.setAttribute(Qt.WA_StyledBackground, True)
+        frame.setStyleSheet("QWidget#aeroSearchFrame { background: rgba(255, 255, 255, 95); }")
+        inside = QHBoxLayout(frame)
+        inside.setContentsMargins(1, 1, 1, 1)
+        inside.addWidget(search)
+        frame.setFixedSize(244, 24)
+        return frame
+
     def build_category_view(self):
         widget = AeroCategoryView()
         widget.setStyleSheet(AERO_CATEGORY_STYLE)
@@ -8702,10 +8979,12 @@ class ControlPanel(QMainWindow):
         layout = QHBoxLayout(widget)
         # At 144 DPI the native two-column inset leaves the middle split a
         # physical pixel farther left than Qt's equally rounded columns.
-        layout.setContentsMargins(70, 13, 72 if chicago95ui.window_scale(widget) == 1.5 else 70, 12)
-        layout.setSpacing(0)
         at_96_dpi = chicago95ui.window_scale(widget) == 1
-        heading_rise = 2 if at_96_dpi else 0
+        layout.setContentsMargins(
+            70, 14 if at_96_dpi else 13, 72 if chicago95ui.window_scale(widget) == 1.5 else 70, 12
+        )
+        layout.setSpacing(0)
+        heading_rise = 3 if at_96_dpi else 0
         for offset in (0, 4):
             column = QVBoxLayout()
             column.setSpacing(0)
@@ -8714,11 +8993,13 @@ class ControlPanel(QMainWindow):
                 list(AERO_CATEGORIES.items())[offset : offset + 4], start=offset
             ):
                 card = AeroCategoryCard()
-                card.setMinimumHeight(AERO_CATEGORY_HEIGHTS[index])
+                card.setMinimumHeight((AERO_CATEGORY_HEIGHTS_96 if at_96_dpi else AERO_CATEGORY_HEIGHTS)[index])
                 row = QHBoxLayout(card)
                 clock = category == "Clock, Language, and Region"
-                row.setContentsMargins(2 if offset == 0 else 0, 2 - heading_rise, 2, 0 if clock else 2)
-                row.setSpacing(10 if offset == 0 else 11)
+                row.setContentsMargins(
+                    2 if offset == 0 else 0, max(0, 2 - heading_rise), 2, 0 if clock else 1 if at_96_dpi else 2
+                )
+                row.setSpacing(10 if offset == 0 or at_96_dpi else 11)
                 picture = QToolButton()
                 picture.setAccessibleName(category)
                 picture.setIcon(control_panel_bitmap_icon(icon))
@@ -8727,6 +9008,8 @@ class ControlPanel(QMainWindow):
                 picture.setCursor(Qt.PointingHandCursor)
                 picture.setFocusPolicy(Qt.NoFocus)
                 picture_box = QVBoxLayout()
+                if at_96_dpi:
+                    picture.setFixedHeight(48 if clock else 49)
                 picture_box.setContentsMargins(0, heading_rise, 0, 0)
                 picture_box.addWidget(picture)
                 row.addLayout(picture_box)
@@ -8736,11 +9019,15 @@ class ControlPanel(QMainWindow):
                 row.addLayout(tasks, 1)
                 row.setAlignment(tasks, Qt.AlignTop)
                 heading = AeroCategoryHeading(category, native_advances=at_96_dpi)
+                if at_96_dpi and len(links) == 1:
+                    tasks.addSpacing(4)
                 tasks.addWidget(heading)
+                if at_96_dpi and len(links) == 1:
+                    tasks.addSpacing(4)
                 if heading_rise:
                     # On the 96-DPI guest the heading's text cell starts one row below the card's top and the
                     # first task follows it directly.
-                    tasks.addSpacing(-tasks.spacing())
+                    tasks.addSpacing(-tasks.spacing() - 1)
                 heading.clicked.connect(lambda _, title=category: self.navigate(HOME_PAGE + (title,)))
                 picture.clicked.connect(heading.click)
                 for text, applet, tab in links:
@@ -8750,7 +9037,7 @@ class ControlPanel(QMainWindow):
                     button.clicked.connect(lambda _, name=applet, section=tab: self.open_category_task(name, section))
                     tasks.addWidget(button)
                 column.addWidget(card)
-                if not clock:
+                if not clock and not at_96_dpi:
                     column.addSpacing(6)
             column.addStretch()
         return widget
@@ -8896,7 +9183,9 @@ class ControlPanel(QMainWindow):
     def show_aero_home(self, text):
         category = self.view_button.text() == "Category" and not text
         if self.home_heading.property("category") != category:
-            self.home_heading.layout().setContentsMargins(*((72, 18, 72, 18) if category else (18, 9, 16, 9)))
+            self.home_heading.layout().setContentsMargins(
+                *(self.home_heading_margins() if category else (18, 9, 16, 9))
+            )
             self.home_heading.setProperty("category", category)
             style = self.home_heading.style()
             style.unpolish(self.home_heading)
@@ -8970,7 +9259,7 @@ class ControlPanel(QMainWindow):
 
     def go_up(self):
         current = self.history.current
-        if self.explorer and parent_location(current) == current:
+        if self.explorer_page and parent_location(current) == current:
             self.actions.start_process("xdg-open", ["computer:/"])
             return
         self.navigate(parent_location(current))
@@ -9082,8 +9371,11 @@ class ControlPanel(QMainWindow):
             (folders, QIcon(str(control_panel_asset("xp-toolbar-folders.svg"))), True, None),
             (views, QIcon(str(control_panel_asset("xp-toolbar-views.svg"))), False, drop),
         ):
-            if not icon.isNull():
-                action.setIcon(icon)
+            shown = (
+                chicago95explorer.xp_toolbar_icon(control_panel_asset, action.text()) if self.luna_header_96 else icon
+            )
+            if not shown.isNull():
+                action.setIcon(shown)
             control = toolbar.add_button()
             control.setDefaultAction(action)
             if labelled:
@@ -9124,14 +9416,18 @@ class ControlPanel(QMainWindow):
             self.icon_view.item(index).setHidden(outside_group or query not in applet.name.casefold())
 
     def build_xp_categories(self):
-        if not self.explorer:
+        if not self.explorer_page:
             return self.build_styled_xp_categories()
-        page = chicago95explorer.XpCategoryPage(
-            [
-                (title, control_panel_asset(XP_CATEGORY_ART[primary].replace("/winxp/", "/winxp-classic/")), members)
-                for title, primary, members in XP_CATEGORIES
-            ]
-        )
+        categories = [
+            (title, control_panel_asset(XP_CATEGORY_ART[primary].replace("/winxp/", "/winxp-classic/")), members)
+            for title, primary, members in XP_CATEGORIES
+        ]
+        if self.luna_header_96:
+            from chicago95lunaexplorer import LunaCategoryPage
+
+            page = LunaCategoryPage(categories, control_panel_asset("xp-category-watermark.svg"))
+        else:
+            page = chicago95explorer.XpCategoryPage(categories)
         page.category_chosen.connect(self.open_xp_category)
         return page
 
@@ -9209,7 +9505,10 @@ class ControlPanel(QMainWindow):
         self.sidebar.view_link.setText("Switch to Classic View" if self.xp_category else "Switch to Category View")
         show_categories = self.xp_category and self.xp_group is None and self.sidebar.search.isHidden()
         self.xp_views.setCurrentWidget(self.xp_category_view if show_categories else self.icon_view)
-        if self.explorer:
+        if self.luna_header_96:
+            self.sidebar.beside_categories = show_categories
+            self.sidebar.update()
+        if self.explorer_page:
             self.toolbar_buttons["Views"].defaultAction().setEnabled(not show_categories)
         self.filter_web_applets(self.sidebar.search.text())
         if not show_categories and self.sidebar.search.isHidden():
@@ -9242,7 +9541,7 @@ class ControlPanel(QMainWindow):
         for row in range(self.icon_view.count()):
             item = self.icon_view.item(row)
             applet = item.data(Qt.UserRole)
-            if self.xp and not self.explorer and name == "Large Icons":
+            if self.xp and not self.explorer_page and name == "Large Icons":
                 caption = XP_ICON_CAPTIONS.get(applet.name, applet.name)
                 item.setText(caption)
                 item.setToolTip(applet.name if caption != applet.name else "")
@@ -9479,7 +9778,7 @@ class ControlPanel(QMainWindow):
             self.address_bar.show_page(current)
         self.back_action.setEnabled(self.history.can_go_back)
         self.forward_action.setEnabled(self.history.can_go_forward)
-        self.up_action.setEnabled(bool(self.explorer) or parent_location(current) != current)
+        self.up_action.setEnabled(bool(self.explorer_page) or parent_location(current) != current)
         if self.aero:
             self.home_heading.setVisible(current == HOME_PAGE)
             return

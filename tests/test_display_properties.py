@@ -141,9 +141,9 @@ def test_luna_screen_saver_tab_opens_monitor_power_settings(control_panel, qt_ap
     )
     tab = control_panel.screen_saver_tab({"SAVER": "blank"}, actions)
     controls = {button.text(): button for button in tab.findChildren(QPushButton)}
-    controls["Preview"].click()
-    controls["Po&wer..."].click()
-    controls["&Settings"].click()
+    controls["Pre&view"].click()
+    controls["P&ower..."].click()
+    controls["Se&ttings"].click()
     assert messages == [("Blank Screen Saver", "This screen saver has no options that you can set.")]
     assert started == [
         (control_panel.tool_path("chicago95-screensaver"), ["--hack", "blank"]),
@@ -366,7 +366,7 @@ def test_aero_screen_resolution_applies_reverts_and_discards_changes(control_pan
         assert not (tmp_path / "setup.conf").exists()
 
         current = None
-        next(button for button in page.findChildren(QPushButton) if button.text() == "Detect").click()
+        next(button for button in page.findChildren(QPushButton) if button.text() == "Dete&ct").click()
         assert not page.resolutions.isEnabled() and not page.identify.isEnabled()
     finally:
         panel.close()
@@ -459,7 +459,8 @@ page = panel.PropertiesPage("Display", entries, lambda _: True)
 window = panel.PropertySheetWindow(page, None)
 window.show()
 if look == "luna":
-    assert (window.width(), window.height()) == (422, 414), window.size()
+    xp_sheet = (398, 423) if sys.argv[2] == "1" else (422, 414)
+    assert (window.width(), window.height()) == xp_sheet, window.size()
 for index, (name, tab) in enumerate(entries):
     page.tabs.setCurrentIndex(index)
     for item in range(tab.items.count()) if name == "Appearance" else [None]:
@@ -808,3 +809,32 @@ def test_classic_monitor_power_button_opens_the_power_settings(classic_display, 
 )
 def test_dialog_units_7_118_238_48_map_to_the_guests_pixels(control_panel, scale, rect):
     assert control_panel.dialog_rect((7, 118, 238, 48), scale).getRect() == rect
+
+
+def test_aero_search_hint_is_italic_until_something_is_typed(control_panel, qt_app, tmp_path, monkeypatch):
+    monkeypatch.setattr(control_panel.chicago95ui, "widget_style", lambda: "aero")
+    panel = control_panel.ControlPanel(settings_path=tmp_path / "setup.conf", actions=control_panel.Actions())
+    slants = [panel.search.font().italic()]
+    for text in ("mouse", ""):
+        panel.search.setText(text)
+        slants.append(panel.search.font().italic())
+    assert slants == [True, False, True]
+
+
+def test_aero_category_view_ends_its_view_button_with_a_seven_pixel_0066cc_arrow(
+    control_panel, qt_app, tmp_path, monkeypatch
+):
+    monkeypatch.setattr(control_panel.chicago95ui, "widget_style", lambda: "aero")
+    panel = control_panel.ControlPanel(settings_path=tmp_path / "setup.conf", actions=control_panel.Actions())
+    panel.show()
+    qt_app.processEvents()
+    try:
+        button = panel.view_button
+        image, top = button.grab().toImage(), button.height() // 2 - 1
+        ink = [
+            sum(image.pixelColor(x, top + line).name() == "#0066cc" for x in range(button.width() - 10, button.width()))
+            for line in range(5)
+        ]
+        assert ink == [7, 5, 3, 1, 0]
+    finally:
+        panel.close()

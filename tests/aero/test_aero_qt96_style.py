@@ -1,0 +1,306 @@
+"""Windows 7 controls in Qt at 96 DPI against the colours measured on the VM's widget gallery."""
+
+import pytest
+import aero_qt96
+from aero_qt96 import AeroStandardStyle, evaluate_length
+from chicago95ui import AeroDeviceStyle
+from conftest import REPO
+from PySide6.QtCore import QEvent, QRect, Qt
+from PySide6.QtGui import QColor, QFont, QImage
+from PySide6.QtWidgets import (
+    QApplication,
+    QCheckBox,
+    QComboBox,
+    QLineEdit,
+    QProgressBar,
+    QPushButton,
+    QScrollBar,
+    QSlider,
+    QSpinBox,
+    QStyle,
+    QStyleFactory,
+    QStyleOptionSlider,
+    QTabWidget,
+    QTreeWidget,
+    QTreeWidgetItem,
+    QWidget,
+)
+
+
+@pytest.fixture
+def style(qt_app):
+    return AeroStandardStyle(QStyleFactory.create("Fusion"))
+
+
+def rendered(widget, style, size, scale=1):
+    for part in (widget, *widget.findChildren(QWidget)):
+        part.setStyle(style)
+    widget.resize(*size)
+    widget.setAttribute(Qt.WA_DontShowOnScreen)
+    widget.show()
+    QApplication.processEvents()
+    image = QImage(round(size[0] * scale), round(size[1] * scale), QImage.Format_RGB32)
+    image.setDevicePixelRatio(scale)
+    image.fill(Qt.white)
+    widget.render(image)
+    return image
+
+
+def column(image, x, rows):
+    return tuple(image.pixelColor(x, y).name() for y in rows)
+
+
+def row(image, y, columns):
+    return tuple(image.pixelColor(x, y).name() for x in columns)
+
+
+@pytest.mark.parametrize(
+    ("length", "error"), [("", ValueError), ("__import__('os')", ValueError), ("10em", ValueError)]
+)
+def test_length_outside_the_sheets_own_grammar_is_rejected(length, error):
+    with pytest.raises(error):
+        evaluate_length(length, 100)
+
+
+@pytest.mark.parametrize(
+    ("length", "expected"),
+    [
+        ("0", 0),
+        ("7px", 7),
+        ("100%", 80),
+        ("calc(100% - 3px)", 77),
+        ("calc(50% + 0.5px)", 40.5),
+        ("calc((16px - 100%) * 100)", -6400),
+    ],
+)
+def test_length_of_an_80_pixel_box(length, expected):
+    assert evaluate_length(length, 80) == expected
+
+
+def test_144_dpi_controls_keep_the_device_style_drawing(style):
+    boxes = [
+        rendered(QComboBox(), each, (120, 24), 1.5) for each in (style, AeroDeviceStyle(QStyleFactory.create("Fusion")))
+    ]
+    assert boxes[0] == boxes[1]
+
+
+def test_resting_button_is_707070_over_an_fcfcfc_rim(style):
+    image = rendered(QPushButton(), style, (83, 24))
+    assert column(image, 40, (1, 2, 3)) == ("#707070", "#fcfcfc", "#f2f2f2")
+
+
+def test_default_button_glows_30d4ff_and_98e7fd(style):
+    button = QPushButton()
+    button.setDefault(True)
+    assert column(rendered(button, style, (83, 24)), 40, (1, 2, 3)) == ("#3c7fb1", "#30d4ff", "#98e7fd")
+
+
+def test_disabled_check_box_has_no_blue_in_its_mark(style):
+    box = QCheckBox()
+    box.setChecked(True)
+    box.setEnabled(False)
+    image = rendered(box, style, (30, 22))
+    colours = [image.pixelColor(x, y) for x in range(13) for y in range(4, 17)]
+    assert max(colour.blue() - colour.red() for colour in colours) <= 2
+
+
+def test_spin_arrows_run_from_434b6a_at_the_tip_to_blue(style):
+    image = rendered(QSpinBox(), style, (75, 24))
+    ink = [image.pixelColor(x, y) for y in range(5, 9) for x in range(60, 70)]
+    marks = [colour for colour in ink if colour.lightness() < 170]
+    assert max(colour.blue() - colour.red() for colour in marks) > 50
+    assert marks[0].lightness() < marks[-1].lightness()
+
+
+def test_horizontal_scroll_thumb_covers_columns_46_to_65_at_a_value_of_25(style):
+    bar = QScrollBar(Qt.Horizontal)
+    bar.setRange(0, 80)
+    bar.setPageStep(20)
+    bar.setValue(25)
+    image = rendered(bar, style, (146, 18))
+    edges = [x for x in range(40, 70) if image.pixelColor(x, 9).name() == "#979797"]
+    assert edges == [46, 65]
+
+
+@pytest.mark.parametrize(("orientation", "size"), [(Qt.Horizontal, (146, 18)), (Qt.Vertical, (18, 104))])
+def test_disabled_scroll_bar_draws_no_thumb(style, orientation, size):
+    bars = []
+    for value in (0, 80):
+        bar = QScrollBar(orientation)
+        bar.setRange(0, 80)
+        bar.setValue(value)
+        bar.setEnabled(False)
+        bars.append(rendered(bar, style, size))
+    assert bars[0] == bars[1]
+
+
+def test_vertical_slider_starts_at_its_top_when_its_appearance_is_inverted(style):
+    slider = QSlider(Qt.Vertical)
+    slider.setInvertedAppearance(True)
+    slider.setRange(0, 100)
+    slider.resize(30, 104)
+    option = QStyleOptionSlider()
+    slider.initStyleOption(option)
+    handle = style.subControlRect(QStyle.CC_Slider, option, QStyle.SC_SliderHandle, slider)
+    assert handle == QRect(2, 8, 19, 11)
+
+
+def test_tab_labels_are_never_elided(style):
+    tabs = QTabWidget()
+    for title in ("General", "Details"):
+        tabs.addTab(QWidget(), title)
+    bar = tabs.tabBar()
+    rendered(tabs, style, (173, 62))
+    assert [bar.tabRect(i).width() - bar.fontMetrics().horizontalAdvance(bar.tabText(i)) for i in (0, 1)] == [14, 14]
+
+
+def test_tab_pane_starts_twenty_pixels_down_in_898c95(style):
+    tabs = QTabWidget()
+    tabs.addTab(QWidget(), "General")
+    image = rendered(tabs, style, (173, 62))
+    assert column(image, 150, (20, 21)) == ("#898c95", "#ffffff")
+
+
+def test_half_full_bar_ends_68_pixels_in(style):
+    bar = QProgressBar()
+    bar.setTextVisible(False)
+    bar.setValue(50)
+    image = rendered(bar, style, (138, 18))
+    assert [image.pixelColor(x, 12).green() > image.pixelColor(x, 12).red() + 60 for x in (67, 68)] == [True, False]
+
+
+def test_password_is_masked_with_the_segoe_bullet(style):
+    entry = QLineEdit("Sample")
+    entry.setStyle(style)
+    assert style.styleHint(QStyle.SH_LineEdit_PasswordCharacter, None, entry) == 0x25CF
+
+
+def test_tree_indents_nineteen_pixels(style):
+    tree = QTreeWidget()
+    tree.setStyle(style)
+    assert style.pixelMetric(QStyle.PM_TreeViewIndentation, None, tree) == 19
+
+
+def test_applied_aero_palette_writes_disabled_text_in_6d6d6d_instead_of_the_base_styles_ink(tmp_path):
+    import os
+    import subprocess
+    import sys
+
+    settings = tmp_path / ".config/chicago95rc"
+    settings.parent.mkdir()
+    settings.write_text("[Look]\nwidgetStyle=aero\n")
+    script = f"""
+import sys
+sys.path.insert(0, {str(REPO / "lib")!r})
+import chicago95ui
+from PySide6.QtGui import QPalette
+from PySide6.QtWidgets import QApplication, QLineEdit
+app = QApplication([])
+chicago95ui.apply_style(app)
+field = QLineEdit("Sample")
+field.setEnabled(False)
+roles = (QPalette.Text, QPalette.WindowText, QPalette.ButtonText)
+print(*(field.palette().color(QPalette.Disabled, role).name() for role in roles))
+"""
+    environment = os.environ | {
+        "HOME": str(tmp_path),
+        "XDG_CONFIG_HOME": str(settings.parent),
+        "QT_QPA_PLATFORM": "offscreen",
+    }
+    result = subprocess.run([sys.executable, "-c", script], env=environment, capture_output=True, text=True, timeout=60)
+    assert result.stdout.split() == ["#6d6d6d"] * 3, result.stderr
+
+
+def test_middle_resting_tab_reaches_its_right_edge_above_an_unbroken_898c95_pane_line(style):
+    tabs = QTabWidget()
+    for title in ("Taskbar", "Start Menu", "Toolbars"):
+        tabs.addTab(QWidget(), title)
+    image = rendered(tabs, style, (300, 90))
+    middle, last = (tabs.tabBar().tabRect(index) for index in (1, 2))
+    assert row(image, 10, (middle.right(), last.left())) == ("#898c95", "#898c95")
+    assert set(row(image, 20, range(middle.left() + 1, 298))) == {"#898c95"}
+
+
+def test_tab_page_starts_5_pixels_inside_the_pane(style):
+    tabs = QTabWidget()
+    tabs.addTab(QWidget(), "General")
+    rendered(tabs, style, (300, 90))
+    page = tabs.currentWidget()
+    assert page.mapTo(tabs, page.rect().topLeft()).toTuple() == (5, 25)
+
+
+def test_polishing_a_combo_box_takes_away_the_base_styles_event_filter(qt_app):
+    from PySide6.QtWidgets import QProxyStyle
+
+    painted = []
+
+    class Painting(QProxyStyle):
+        def polish(self, target):
+            if isinstance(target, QWidget):
+                target.installEventFilter(self)
+            return super().polish(target)
+
+        def eventFilter(self, watched, event):
+            painted.append(type(watched))
+            return False
+
+    base = Painting("Fusion")
+    style = AeroStandardStyle(base)
+    combo, edit = QComboBox(), QLineEdit()
+    for widget in (combo, edit):
+        style.polish(widget)
+        painted.clear()
+        QApplication.sendEvent(widget, QEvent(QEvent.User))
+        assert painted == ([] if widget is combo else [QLineEdit])
+
+
+def test_vertical_slider_at_25_of_100_in_104_pixels_puts_its_thumb_at_27(style):
+    slider = QSlider(Qt.Vertical)
+    slider.setInvertedAppearance(True)
+    slider.setRange(0, 100)
+    slider.setValue(25)
+    slider.resize(30, 104)
+    option = QStyleOptionSlider()
+    slider.initStyleOption(option)
+    handle = style.subControlRect(QStyle.CC_Slider, option, QStyle.SC_SliderHandle, slider)
+    assert (handle.top(), handle.bottom()) == (27, 37)
+
+
+def test_unfocused_tree_caption_is_f0f0f0_from_3_pixels_past_a_guide_dot(style):
+    tree = QTreeWidget()
+    tree.setHeaderHidden(True)
+    tree.setAllColumnsShowFocus(False)
+    parent = QTreeWidgetItem(tree, ["Folder"])
+    child = QTreeWidgetItem(parent, ["Document"])
+    tree.expandAll()
+    child.setSelected(True)
+    image = rendered(tree, style, (160, 90))
+    cell = tree.visualItemRect(child).translated(tree.viewport().pos())
+    columns = range(cell.left(), cell.left() + 4)
+    assert (row(image, cell.top() + 8, columns)[:3], row(image, cell.top(), columns)) == (
+        ("#ffffff", "#6d6d6d", "#ffffff"),
+        ("#ffffff", "#ffffff", "#ffffff", "#f0f0f0"),
+    )
+
+
+@pytest.mark.parametrize("width", (86, 87))
+def test_button_caption_starts_on_a_whole_pixel_when_its_box_is_86_or_87_wide(style, width):
+    def ink(size):
+        button = QPushButton("Button")
+        font = button.font()
+        font.setStyleStrategy(QFont.PreferAntialias | QFont.NoSubpixelAntialias)
+        button.setFont(font)
+        image = rendered(button, style, (size, 24))
+        strips = [column(image, x, range(5, 11)) for x in range(6, size - 6)]
+        return [strip for strip in strips if any(QColor(colour).lightness() < 200 for colour in strip)]
+
+    assert ink(width) == ink(85)
+
+
+@pytest.mark.parametrize(("box", "left"), ((41, 10), (42, 11)))
+def test_line_26_wide_starts_on_a_whole_pixel_of_its_box(box, left):
+    assert aero_qt96.centred_line(QRect(3, 0, box, 20), 26).left() == left
+
+
+def test_centred_line_wider_than_its_box_overhangs_both_sides():
+    assert aero_qt96.centred_line(QRect(10, 0, 20, 20), 25).left() == 7

@@ -7,8 +7,7 @@
     "checked-pressed"
   ],
   "start_menu_interaction": {
-    "scale": 1.25,
-    "rgb565": true
+    "scale": 1
   },
   "look": "luna",
   "motion": {
@@ -16,20 +15,33 @@
   },
   "desktop_samples": {
     "screen": [
-      1280,
-      1024
+      1024,
+      768
     ],
-    "scale": 1.25,
-    "rgb565": true,
+    "scale": 1,
     "launchers": [],
+    "menu_at": [
+      300,
+      200
+    ],
     "cursor": [
-      640,
-      512,
-      662,
-      536
+      900,
+      58,
+      922,
+      83
+    ],
+    "unplaced_shortcuts": [
+      [
+        860,
+        492
+      ],
+      [
+        0,
+        0
+      ]
     ]
   },
-  "file_manager_scale": 1.25,
+  "file_manager_scale": 1,
   "session_screens": {
     "sign-in": {
       "1280x1024": {
@@ -52,6 +64,18 @@
           1016,
           624
         ],
+        "account_name": [
+          610,
+          345,
+          870,
+          367
+        ],
+        "account_picture": [
+          547,
+          347,
+          599,
+          399
+        ],
         "portrait": "lock-screen/chess.png"
       }
     }
@@ -65,8 +89,7 @@
     183
   ],
   "run_states": {
-    "scale": 1.25,
-    "rgb565": true,
+    "scale": 1,
     "text": {
       "empty": "",
       "typed": "notepad",
@@ -89,7 +112,14 @@
     },
     "space_held": {
       "cancel-held": "Cancel"
-    }
+    },
+    "keyboard_cues": [
+      "empty",
+      "typed",
+      "ok-focus",
+      "cancel-focus",
+      "cancel-held"
+    ]
   },
   "aliases": {
     "xprun.png": "run.png",
@@ -115,18 +145,17 @@
     600
   ],
   "start_button": {
-    "scale": 1.25,
+    "scale": 1,
     "screen": [
-      1280,
-      1024
+      1024,
+      768
     ],
     "bounds": [
       0,
-      990,
-      113,
-      1024
-    ],
-    "rgb565": true
+      738,
+      100,
+      768
+    ]
   },
   "device_manager_scale": 1,
   "device_manager_blank_band": [
@@ -136,15 +165,14 @@
     46
   ],
   "device_manager_console_states": {
-    "rgb565": true,
-    "scale": 1.25,
+    "scale": 1,
     "client_size": [
       632,
-      411
+      417
     ],
     "origin": [
       52,
-      27
+      24
     ],
     "cursor": [
       [
@@ -167,104 +195,107 @@
     620,
     46
   ],
-  "properties_scale": 1.25,
+  "properties_scale": 1,
   "control_panel_icons": {
     "date-and-time": [
-      292,
-      186,
-      328,
-      223
+      605,
+      87,
+      641,
+      124
     ],
     "display": [
-      386,
-      186,
-      422,
-      223
+      680,
+      86,
+      716,
+      123
     ],
     "mouse": [
-      480,
-      280,
-      516,
-      317
+      605,
+      162,
+      641,
+      199
     ],
     "power-options": [
-      386,
-      374,
-      422,
-      411
+      380,
+      237,
+      416,
+      274
     ],
     "printers-and-faxes": [
-      480,
-      374,
-      516,
-      411
+      455,
+      237,
+      491,
+      274
     ]
   },
+  "control_panel_link_sample": [
+    18,
+    42
+  ],
   "control_panel_category": true,
   "control_panel_category_icons": {
     "appearance-and-themes": [
-      285,
-      170,
-      341,
-      223
+      227,
+      152,
+      283,
+      205
     ],
     "network-and-internet": [
-      285,
-      235,
-      341,
-      288
+      227,
+      214,
+      283,
+      267
     ],
     "add-or-remove-programs": [
-      285,
-      300,
-      341,
-      353
+      227,
+      276,
+      283,
+      329
     ],
     "sounds-speech-and-audio": [
-      285,
-      365,
-      341,
-      418
+      227,
+      338,
+      283,
+      391
     ],
     "performance-and-maintenance": [
-      285,
-      430,
-      341,
-      483
+      227,
+      400,
+      283,
+      453
     ],
     "printers-and-other-hardware": [
-      532,
-      170,
-      588,
-      223
+      501,
+      152,
+      557,
+      205
     ],
     "user-accounts": [
-      532,
-      235,
-      588,
-      288
+      501,
+      214,
+      557,
+      267
     ],
     "date-time-and-region": [
-      532,
-      300,
-      588,
-      353
+      501,
+      276,
+      557,
+      329
     ],
     "accessibility-options": [
-      532,
-      365,
-      588,
-      418
+      501,
+      338,
+      557,
+      391
     ],
     "security-center": [
-      532,
-      430,
-      588,
-      483
+      501,
+      400,
+      557,
+      453
     ]
   },
   "control_panel_end": "Wireless Network Setup Wizard",
-  "properties_rgb565": true,
   "display_page": "Settings",
   "display_pages": {
     "themes": "Themes",
@@ -274,35 +305,104 @@
     "screen-saver-settings": "Screen Saver",
     "appearance": "Appearance"
   },
-  "display_resolution": "1280x1024",
+  "display_resolution": "1024x768",
   "shutdown_scale": 1.25,
   "shutdown_os_name": "Windows XP",
-  "shutdown_rgb565": true,
   "shutdown_standard_dpi": "shutdown-96dpi.png",
+  "shutdown_button_scale": 1,
+  "shutdown_cancel_cursor": [
+    30,
+    11,
+    45,
+    24
+  ],
   "shutdown_cancel_crop": [
-    322,
-    205,
-    406,
-    234
+    242,
+    166,
+    305,
+    190
   ],
   "shutdown_button_crops": {
     "stand_by": [
-      72,
-      98,
-      116,
-      140
+      54,
+      80,
+      89,
+      115
     ],
     "turn_off": [
-      186,
-      98,
-      230,
-      140
+      140,
+      80,
+      175,
+      115
     ],
     "restart": [
-      300,
-      98,
-      344,
-      140
+      225,
+      80,
+      260,
+      115
     ]
-  }
+  },
+  "display_state": {
+    "choices": {
+      "SAVER": "blank",
+      "IDLE_MIN": "10",
+      "BACKGROUND_FILL": "stretch"
+    },
+    "savers": [
+      [
+        "blank",
+        "Windows XP"
+      ]
+    ],
+    "lock": 0,
+    "wallpapers": [
+      "Ascent.jpg",
+      "Autumn.jpg",
+      "Azul.jpg",
+      "Bliss.bmp",
+      "Blue Lace 16.bmp",
+      "Coffee Bean.bmp",
+      "Crystal.jpg",
+      "FeatherTexture.bmp",
+      "Follow.jpg",
+      "Friend.jpg",
+      "Gone Fishing.bmp",
+      "Greenstone.bmp",
+      "Home.jpg",
+      "Moon flower.jpg",
+      "Peace.jpg",
+      "Power.jpg",
+      "Prairie Wind.bmp",
+      "Purple flower.jpg",
+      "Radiance.jpg",
+      "Red moon desert.jpg",
+      "Rhododendron.bmp",
+      "Ripple.jpg",
+      "River Sumida.bmp",
+      "Santa Fe Stucco.bmp",
+      "Soap Bubbles.bmp",
+      "Stonehenge.jpg",
+      "Tulips.jpg",
+      "Vortec space.jpg",
+      "Wind.jpg",
+      "Windows XP.jpg",
+      "Zapotec.bmp"
+    ],
+    "modes": [
+      "800x600",
+      "1024x768",
+      "1280x1024"
+    ],
+    "monitor": "Default Monitor on Cirrus Logic 5446 Compatible Graphics Adapter",
+    "depth": 24,
+    "wallpaper": "Bliss.bmp"
+  },
+  "shutdown_keyboard_cues": [
+    "shutdown",
+    "shutdown-keyboard-focus-cancel",
+    "shutdown-keyboard-focus-restart",
+    "shutdown-keyboard-focus-stand-by",
+    "shutdown-keyboard-focus-turn-off"
+  ],
+  "start_menu_keyboard_cues": true
 }

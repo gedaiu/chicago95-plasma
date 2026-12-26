@@ -277,3 +277,15 @@ def test_setup_names_the_saved_copy_of_a_bundled_flag_for_the_luna_start_button(
     saved.write_bytes(b"custom")
 
     assert (as_saved_copy, chicago95appliers.panel_start_logo(setup)) == (kind, str(saved))
+
+
+def test_task_button_caption_starts_31_pixels_in_at_96_dpi_like_the_guests_untitled_notepad(
+    qt_app, qml_root, installed, tmp_path
+):
+    image = render_task(qt_app, qml_root, installed, tmp_path, text="Untitled - Notepad", pressed=True)
+    ink = [x for x in range(160) if any(image.getpixel((x, y)) == (255, 255, 255) for y in range(8, 24))]
+    native = Image.open(REPO.parent / "tests/references/themes/winxp/taskbar/populated.png").convert("RGB")
+    white = (255, 255, 255)
+    native_ink = [x - 106 for x in range(134, 260) if any(native.getpixel((x, y)) == white for y in range(8, 24))]
+
+    assert ink[0] == native_ink[0] == 31

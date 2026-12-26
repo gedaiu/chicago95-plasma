@@ -19,7 +19,13 @@ from pathlib import Path
 
 import chicago95explorer  # noqa: E402
 import chicago95ui  # noqa: E401,E702
-from chicago95aerobutton import AeroDialogButton, aero_button_artwork, mnemonic_caption, paint_mnemonic_underline
+from chicago95aerobutton import (
+    AeroDialogButton,
+    AeroStandardButton,
+    aero_button_artwork,
+    mnemonic_caption,
+    paint_mnemonic_underline,
+)
 from PySide6.QtCore import QEvent, QPoint, QPointF, QRect, QRectF, QSize, Qt, QTimer, Signal
 from PySide6.QtGui import (
     QColor,
@@ -33,6 +39,7 @@ from PySide6.QtGui import (
     QPen,
     QPixmap,
     QPolygonF,
+    QTextLayout,
 )
 from PySide6.QtWidgets import (
     QComboBox,
@@ -67,10 +74,11 @@ RunLayout = namedtuple(
 # and the buttons 114 rows down.
 LAYOUTS = {
     "aero": RunLayout((379, 194), (12, 22), (60, 21), (12, 82), (60, 77), 305, 22, 147, (104, 194, 284), 35),
+    "aero-96": RunLayout((397, 174), (12, 21), (63, 20), (12, 72), (63, 69), 320, 23, 131, (109, 203, 298), 30),
     "classic": RunLayout((341, 139), (11, 19), (55, 18), (11, 66), (54, 61), 275, 21, 103, (93, 174, 255), 30),
     "win98-hidpi": RunLayout((362, 136), (10, 18), (57, 17), (11, 65), (57, 60), 293, 19, 101, (99, 185, 271), 30),
     "nt-classic": RunLayout((341, 155), (11, 19), (54, 18), (11, 66), (54, 61), 275, 21, 115, (93, 174, 255), 30),
-    "luna": RunLayout((341, 154), (11, 19), (54, 18), (11, 66), (54, 60), 275, 21, 114, (93, 174, 255), 30),
+    "luna": RunLayout((341, 154), (11, 18), (54, 18), (11, 66), (54, 60), 275, 21, 114, (93, 174, 255), 30),
     "luna-hidpi": RunLayout((318, 152), (9, 17), (49, 16), (8, 63), (50, 59), 256, 19, 112, (87, 162, 238), 30),
 }
 NT_PROMPT = "Type the name of a program, folder, document, or\nInternet resource, and {os} will open it for you."
@@ -279,7 +287,37 @@ class AeroRunContent(QWidget):
         painter.fillRect(pane.adjusted(pixel, pixel, -pixel, -pixel), Qt.white)
 
 
-class AeroRunButton(AeroDialogButton):
+class AeroRunPrompt(QLabel):
+    """Windows 7 sets Segoe UI's lines 15 pixels apart at 96 DPI; Qt leaves 16."""
+
+    LINE = 15
+
+    def paintEvent(self, _event):
+        painter = QPainter(self)
+        painter.setPen(self.palette().windowText().color())
+        layout = QTextLayout(self.text(), self.font(), self)
+        layout.beginLayout()
+        while (line := layout.createLine()).isValid():
+            line.setLineWidth(self.width())
+            line.setPosition(QPointF(0, line.lineNumber() * self.LINE))
+        layout.endLayout()
+        layout.draw(painter, QPointF())
+
+
+class AeroRunLabel(QLabel):
+    """Windows 7 underlines the access key one pixel below the letters."""
+
+    def paintEvent(self, _event):
+        painter = QPainter(self)
+        caption = mnemonic_caption(self.text())
+        painter.setPen(self.palette().windowText().color())
+        painter.drawText(self.rect(), Qt.AlignLeft | Qt.AlignTop, caption[0])
+        if self.style().styleHint(QStyle.SH_UnderlineShortcut, None, self):
+            line = QRectF(0, 0, self.fontMetrics().horizontalAdvance(caption[0]), self.fontMetrics().height())
+            paint_mnemonic_underline(painter, caption, line, self.palette().windowText())
+
+
+class AeroRunButton(AeroStandardButton):
     def paint_caption(self, painter, option):
         scale = self.devicePixelRatioF()
         offset = {"OK": -0.25, "Cancel": 0.375, "&Browse...": -0.125}.get(option.text)
@@ -372,15 +410,20 @@ class RunHistoryField(QComboBox):
         if self.count():
             self.opening.emit()
         super().showPopup()
+        if self.isEditable() and not self.currentText():
+            self.view().clearSelection()
 
 
 class AeroRunHistoryField(RunHistoryField):
-    """Draw the edit border on the 144-DPI device grid."""
+    """Draw the edit border on the device grid."""
 
     def paintEvent(self, event):
         super().paintEvent(event)
         painter = QPainter(self)
         transform = painter.deviceTransform()
+        if transform.m11() == 1:
+            self.paint_standard_field(painter)
+            return
         bounds = transform.mapRect(QRectF(self.rect())).toRect()
         inverse, _ = transform.inverted()
         x, y, width, height = bounds.getRect()
@@ -392,6 +435,15 @@ class AeroRunHistoryField(RunHistoryField):
         )
         for left, top, wide, tall, colour in edges:
             painter.fillRect(inverse.mapRect(QRectF(left, top, wide, tall)), QColor(colour))
+
+    def paint_standard_field(self, painter):
+        from aero_qt96 import edit_box, paint_box
+
+        paint_box(painter, self.rect(), edit_box(":focus-within", "#ffffff"))
+        painter.setPen(Qt.NoPen)
+        painter.setBrush(QColor("#000000"))
+        tip = QPointF(self.width() - 8.5, 14)
+        painter.drawPolygon(QPolygonF([tip - QPointF(4, 4), tip - QPointF(-4, 4), tip]))
 
 
 class RunHistoryScrollBar(QScrollBar):
@@ -459,14 +511,17 @@ class RunHistoryRows(chicago95ui.ListRowDelegate):
         self.label_offset = (3, 1) if style in ("1995", "1998") else (0, 0)
         if style == "1998" and scale == 1.25:
             self.label_offset = (3, 0)
-        if native_96dpi or (style in ("2000", "2001") and scale == 1):
+        if style == "aero" or native_96dpi or (style in ("2000", "2001", "luna") and scale == 1):
             self.label_offset = (2, 0)
         self.scale = scale
+        self.row_height = 15 if style == "aero" else None
 
     def sizeHint(self, option, index):  # noqa: N802
         hint = super().sizeHint(option, index)
         scale = self.scale
-        if scale == 1.25:
+        if self.row_height is not None:
+            hint.setHeight(self.row_height)
+        elif scale == 1.25:
             # Qt accepts integer logical row sizes. Round the boundaries as a
             # group, and put the remaining fraction against the bottom edge.
             pixels = floor(chicago95ui.LIST_ROW_HEIGHT * scale)
@@ -511,6 +566,12 @@ class RunBehaviour:
         self.layout_scale = chicago95ui.window_scale(self)
         self.native_font = self.original_font()
         self.button_size = (82, 28) if self.style == "aero" else chicago95ui.DIALOG_BUTTON_SIZE
+        self.aero_96 = self.style == "aero" and self.layout_scale == 1
+        if self.aero_96:
+            self.layout = LAYOUTS["aero-96"]
+            self.button_size = (88, 26)
+            self.setProperty("keyboardCues", True)
+            self.resize_body(*self.layout.body)
         self.win98_hidpi = self.style == "1998" and self.layout_scale == 1.25
         self.luna_hidpi = self.style == "luna" and self.layout_scale == 1.25
         if self.win98_hidpi:
@@ -540,6 +601,9 @@ class RunBehaviour:
         font.setBold(True)
         return font
 
+    def pane_height(self):
+        return 114 if self.aero_96 else 127
+
     def build(self):
         body, layout = self.body, self.layout
         native_96dpi = self.native_font is not None and self.layout_scale == 1
@@ -551,7 +615,7 @@ class RunBehaviour:
             body.setObjectName("aeroRunBody")
             body.setStyleSheet("QWidget#aeroRunBody { background: #f0f0f0; }")
             self.aero_content = AeroRunContent(body)
-            self.aero_content.setGeometry(0, 0, layout.body[0], 127)
+            self.aero_content.setGeometry(0, 0, layout.body[0], self.pane_height())
         elif self.style in ("2000", "2001", "luna"):
             family = chicago95ui.NT_CLASSIC_FONT_FAMILIES.get(self.style, "Tahoma")
             font = QFont(family)
@@ -572,9 +636,9 @@ class RunBehaviour:
         filenames = {"aero": "aero-run.svg", "2001": "xp-run.svg", "luna": "xp-run.svg"}
         filename = filenames.get(self.style, "classic-run.svg")
         roots = (Path(__file__).resolve().parents[1] / "data/run", Path.home() / ".local/share/chicago95/run")
-        names = [f"native/{self.style}/run.png", filename]
+        names = [f"native/{'2001' if self.style == 'luna' else self.style}/run.png", filename]
         # XP's bitmap is the 96 DPI one: the drawing serves the other scales.
-        if self.style == "2001" and self.layout_scale != 1:
+        if self.style in ("2001", "luna") and self.layout_scale != 1:
             names.reverse()
         candidates = [root / name for name in names for root in roots]
         asset = next((path for path in candidates if path.is_file()), None)
@@ -589,7 +653,7 @@ class RunBehaviour:
             icon.setFixedSize(ceil(33 / scale), ceil(32 / scale))
         else:
             pixmap = graphic.pixmap(QSize(32, 32), scale)
-            stretched = self.style == "2001" and asset is not None and asset.suffix == ".png"
+            stretched = self.style in ("2001", "luna") and asset is not None and asset.suffix == ".png"
             if stretched:
                 pixmap = chicago95explorer.xp_dialog_icon(asset, body.palette().window().color())
             if self.style == "aero" and scale == 1.5 and asset and asset.suffix == ".png":
@@ -600,13 +664,17 @@ class RunBehaviour:
             icon.setPixmap(pixmap)
             icon.setFixedSize(32, 33 if stretched else 32)
         icon.move(*layout.icon_at)
-        prompt_class = NativeRunPrompt if self.win98_hidpi and self.native_font is not None else QLabel
+        prompt_class = QLabel
+        if self.win98_hidpi and self.native_font is not None:
+            prompt_class = NativeRunPrompt
+        elif self.aero_96:
+            prompt_class = AeroRunPrompt
         prompt = prompt_class(chicago95ui.fill_placeholders(PROMPTS[self.style], self.look), body)
         prompt.setWordWrap(True)
         prompt.setGeometry(
             layout.text_at[0], layout.text_at[1], layout.body[0] - layout.text_at[0] - 12, layout.prompt_height
         )
-        open_label = QLabel("&Open:", body)
+        open_label = (AeroRunLabel if self.aero_96 else QLabel)("&Open:", body)
         open_label.move(*layout.label_at)
         if native_96dpi:
             prompt.move(prompt.pos() - QPoint(1, 0))
@@ -622,9 +690,9 @@ class RunBehaviour:
         elif native_tahoma and self.luna_hidpi:
             prompt.move(prompt.pos() + QPoint(2, -1))
             open_label.move(open_label.pos() + QPoint(1, -1))
-        elif self.style == "aero" and QFontDatabase.hasFamily("Segoe UI"):
+        elif self.style == "aero" and not self.aero_96 and QFontDatabase.hasFamily("Segoe UI"):
             prompt.move(prompt.pos() + QPoint(-1, 1))
-        field_type = AeroRunHistoryField if self.style == "aero" and scale == 1.5 else RunHistoryField
+        field_type = AeroRunHistoryField if self.style == "aero" and scale in (1, 1.5) else RunHistoryField
         self.field = chicago95ui.classic_combo(field_type(body))
         open_label.setBuddy(self.field)
         self.field.setEditable(True)
@@ -644,7 +712,7 @@ class RunBehaviour:
         elif self.layout_scale == 1 and self.style == "luna":
             # Luna's edit control starts its insertion caret five pixels inside the field's border, one row up.
             self.field.lineEdit().setTextMargins(2, -1, 0, 1)
-        if self.style != "aero":
+        if self.style != "aero" or self.aero_96:
             self.field.setMaxVisibleItems(9 if self.style in ("1995", "1998") else HISTORY_LENGTH)
             view = self.field.view()
             if self.style in ("1995", "1998", "2000", "2001"):
@@ -670,7 +738,7 @@ class RunBehaviour:
             arrow = next((root / "aero-down.svg" for root in roots if (root / "aero-down.svg").is_file()), None)
             arrow_rule = (
                 f'QComboBox::down-arrow {{ image: url("{arrow.as_posix()}"); width: 8px; height: 6px; }}'
-                if arrow is not None
+                if arrow is not None and not self.aero_96
                 else ""
             )
             border = "transparent" if field_type is AeroRunHistoryField else "#b5cfe7"
@@ -684,6 +752,8 @@ class RunBehaviour:
                 + arrow_rule
             )
             self.field.lineEdit().setFont(body.font())
+            if self.aero_96:
+                self.field.lineEdit().setTextMargins(-1, -2, 0, 2)
         self.field.lineEdit().textEdited.connect(self.search)
         self.field.lineEdit().installEventFilter(self)
         self.field.view().installEventFilter(self)
@@ -804,7 +874,7 @@ class RunBehaviour:
         self.results.setVisible(count > 0)
         self.resize_body(layout.body[0], layout.body[1] + extra)
         if self.aero_content is not None:
-            self.aero_content.resize(layout.body[0], 127 + extra)
+            self.aero_content.resize(layout.body[0], self.pane_height() + extra)
         self.place_buttons(extra)
 
     def browse(self):

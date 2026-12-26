@@ -5,7 +5,7 @@ import importlib.util
 import re
 
 import pytest
-from conftest import REPO
+from conftest import REPO, run_bash_with_steps
 
 THEME = REPO / "aero/aurorae/theme"
 spec = importlib.util.spec_from_file_location("make_aero_aurorae", REPO / "aero/aurorae/make_aero_aurorae.py")
@@ -119,7 +119,34 @@ def test_kwin_restored_frame_takes_whole_logical_borders_around_the_vm_margins_a
     }
     assert frame["borderLeftMaximized"] == 0
     assert call(theme_library, "metrics", 0, 1, 1.5)["borderLeft"] == 0
-    assert call(theme_library, "metrics", 3, 1, 1)["borderLeft"] == 6
+
+
+def test_kwin_restored_frame_keeps_the_8_pixel_borders_and_30_row_top_of_the_vm_at_96_dpi(theme_library):
+    from js_library import call
+
+    edges = ("borderLeft", "borderRight", "borderBottom", "borderTop")
+    assert [call(theme_library, "metrics", 0, 1, 1)[edge] for edge in edges] == [0, 0, 0, 30]
+    assert [call(theme_library, "metrics", 1, 1, 1)[edge] for edge in edges] == [0, 0, 4, 30]
+    assert [call(theme_library, "metrics", 4, 1, 1)[edge] for edge in edges] == [8, 8, 8, 30]
+
+
+@pytest.mark.parametrize(
+    ("decoration", "dpi", "preset"),
+    [("classic", 96, "Normal"), ("luna", 96, "Normal"), ("aero", 144, "Normal"), ("aero", 96, "Large")],
+)
+def test_setup_gives_the_decoration_the_border_preset_its_frame_fits(tmp_path, decoration, dpi, preset):
+    script = f"SETUP_DECORATION={decoration}; SETUP_DPI={dpi}; decoration_border_size"
+    assert run_bash_with_steps(tmp_path, script) == [preset]
+
+
+def test_setup_keeps_kwin_from_choosing_the_aero_border_preset(tmp_path):
+    (tmp_path / ".config").mkdir()
+    script = "SETUP_DECORATION=aero; SETUP_DPI=96; SETUP_DRY_RUN=0; apply_decoration_border"
+    run_bash_with_steps(tmp_path, script)
+    settings = configparser.ConfigParser()
+    settings.optionxform = str
+    settings.read(tmp_path / ".config/kwinrc")
+    assert dict(settings["org.kde.kdecoration2"]) == {"BorderSize": "Large", "BorderSizeAuto": "false"}
 
 
 @pytest.mark.parametrize(
@@ -244,3 +271,92 @@ def test_144_dpi_frame_rounds_the_client_lines_at_the_bottom_left_corner_like_th
     # The VM's light line turns the corner through a partly covered pixel: 76 between the glass's 15 and its own 150.
     assert 15 < corner.pixelColor(9, 1).green() < 100
     assert corner.pixelColor(8, 2).name() == VM_GLASS
+
+
+@pytest.mark.parametrize("artwork", ["decoration.svg", "decoration-native.svg"])
+def test_decoration_lacks_no_corner_glow_or_side_reflection(artwork):
+    lights = {
+        f"{light}-{state}" for light in ("glow-left", "glow-right", "reflection") for state in ("active", "inactive")
+    }
+    assert lights - element_ids(THEME / artwork) == set()
+
+
+# The widget gallery's side border at 96 DPI, 358 rows high: 210 at row 106, 127 at row 108 and 73 at row 110.
+def test_side_reflection_is_not_cut_off_at_full_light(qt_app):
+    share = generator.palette.SIDE_REFLECTION_SHARE
+    light = frame_piece_pixels(qt_app, "reflection-active", "black")
+    tint = generator.palette.FRAME_GLASS["active"][1] / 255
+    levels = [
+        light.pixelColor(1, round((row + 0.5) / (share * 358) * light.height() - 0.5)).green() * (1 - tint) + 15
+        for row in (106, 108)
+    ]
+    assert round(share * 358) == 109
+    assert levels[0] > 185
+    assert 40 < levels[1] < 125
+    assert light.pixelColor(1, light.height() - 1).green() < 55
+    main = (REPO / "aero/aurorae/caption/contents/ui/main.qml").read_text()
+    assert f"frame.height * {share:g})" in main
+
+
+# Glass (10, 15, 20) or (4, 7, 9) lit by DWM on the widget gallery's right side, mirrored, in the green channel. The
+# light falls faster down the caption's 30 rows than along the side border.
+@pytest.mark.parametrize(
+    ("state", "glass", "measured"),
+    [
+        (
+            "active",
+            15,
+            {(3, 45): 115, (111, 2): 86, (147, 2): 57, (174, 2): 35, (111, 26): 52, (138, 26): 26, (3, 124): 57, (3, 148): 30},
+        ),
+        (
+            "inactive",
+            7,
+            {(3, 45): 65, (111, 2): 42, (147, 2): 27, (174, 2): 16, (111, 26): 25, (138, 26): 12, (3, 124): 31, (3, 148): 18},
+        ),
+    ],
+)
+def test_corner_glow_lights_the_glass_within_6_levels_of_the_vm(qt_app, state, glass, measured):
+    glow = frame_piece_pixels(qt_app, f"glow-left-{state}", "black")
+    tint = generator.palette.FRAME_GLASS[state][1] / 255
+    lit = {at: glow.pixelColor(*at).green() * (1 - tint) + glass for at in measured}
+    assert (glow.width(), glow.height()) == (224, 224)
+    assert max(abs(lit[at] - level) for at, level in measured.items()) <= 6, lit
+    assert glow.pixelColor(0, 0).green() == 0
+    assert glow.pixelColor(199, 60).green() == 0
+
+
+def test_corner_glow_leaves_the_opaque_dark_line_around_the_client_unlit(qt_app):
+    # The VM's dark line is 21 where the glass beside it is 118 and 15 alike; the light line outside it brightens.
+    glow = frame_piece_pixels(qt_app, "glow-left-active", "black")
+    assert [glow.pixelColor(x, 60).green() for x in (7, 8)] == [0, 0]
+    assert [glow.pixelColor(60, y).green() for y in (29, 30)] == [0, 0]
+    assert min(glow.pixelColor(6, 60).green(), glow.pixelColor(60, 28).green()) > 80
+
+
+def test_side_reflection_is_no_narrower_than_the_glass_and_both_light_lines_beside_it(qt_app):
+    # Columns 1 to 6 of the VM's border brighten; the outer line and the client's dark one do not.
+    main = (REPO / "aero/aurorae/caption/contents/ui/main.qml").read_text()
+    assert frame_piece_pixels(qt_app, "reflection-active", "black").width() == 6
+    assert "onSide ? 6 : 224" in main
+    assert "(onSide ? 1 : 0)" in main
+
+
+def test_corner_glow_is_not_bluer_than_the_warm_white_of_the_vm(qt_app):
+    # 5 rows down, the lit glass gains (102, 100, 98) over its own (10, 15, 20).
+    red, green, blue, _ = frame_piece_pixels(qt_app, "glow-left-active", "black").pixelColor(30, 10).getRgb()
+    assert 1 <= red - green <= 4
+    assert 1 <= green - blue <= 4
+
+
+@pytest.mark.parametrize(
+    ("piece", "measured"),
+    [
+        # The VM's line in the corner over black: covered pixels, and the ones it leaves to the desktop or the glass.
+        ("decoration-topleft", {(3, 1): 4, (4, 1): 18, (5, 1): 127, (6, 1): 226, (1, 3): 4, (1, 5): 127}),
+        ("decoration-bottomleft", {(1, 1): 207, (1, 2): 129, (1, 3): 19, (3, 6): 4, (4, 6): 19, (5, 6): 127}),
+    ],
+)
+def test_restored_frame_outline_turns_its_corner_24_levels_or_less_from_the_vm_on_average(qt_app, piece, measured):
+    corner = frame_piece_pixels(qt_app, piece, "black")
+    drawn = {at: corner.pixelColor(*at).green() for at in measured}
+    assert sum(abs(drawn[at] - level) for at, level in measured.items()) / len(measured) <= 24, drawn

@@ -354,7 +354,7 @@ are lossless and retain the guest pixel grid.
 | `win7-sp1-aero-calendar.png` | Calendar client at (672, 465), 336 × 247 |
 | [Screen Resolution](../../docs/compare/win7-sp1-screen-resolution.png) | Native display settings opened with `control desk.cpl` |
 | `themes/win7/control-panel/hover-opening.png` | Five consecutive 8 × 8 samples at (362, 163) over the System and Security card, from its last idle frame through its first four highlighted frames |
-| `themes/win7/control-panel/hover-exit.png` | Three 60 Hz trials at 144 DPI on a 1280 × 960 desktop. Each row contains five consecutive 12 × 12 samples from (611, 224), beginning with the final highlighted frame. The pointer moved from (235, 210) to (155, 183). The frame sampled 33 ms after the host move still showed the highlight. The 50 ms frame showed the idle fill in all three trials. |
+| `themes/win7/control-panel/hover-exit.png` | Three 60 Hz trials at 144 DPI on a 1280 × 960 desktop. Each row contains five consecutive 12 × 12 samples from (611, 224), beginning with the final highlighted frame. The pointer moved from (235, 210) to (155, 183). The frame sampled 33 ms after the host move still showed the highlight. The 50 ms frame showed the idle fill in all three trials. The timing is from those trials; the highlighted faces were replaced by the 96-DPI face of `control-panel/hover.png` on 2026-12-26. |
 | `themes/win7/control-panel/category-press.png` | Six 8 × 8 samples at (362, 163) from the Windows 7 SP1 reference VM at 800 × 600 and 96 DPI. Samples show idle, hover, left press on System and Security, pointer outside while held, pointer over the heading again while held, and release outside. The crop stays clear of the pointer and labels. |
 | `themes/win7/control-panel/hover-outline.png` | System and Security card at (78, 135), 320 × 80, with the pointer over the heading in the same 96-DPI VM session. The test compares the two outer rows and columns on each edge to cover the complete border. |
 | `themes/win7/control-panel/category-focus.png` | System and Security heading at (130, 135), 165 × 24, in the same capture sequence after release outside. The pointer stays outside the crop and the heading remains focused. |
@@ -768,7 +768,14 @@ and use exclusive right and bottom edges.
 | `win2k` | 1280×1024, 120 DPI | (166, 189, 966, 879) | Appearance (193, 215, 721, 734) |
 | `winxp-classic` | 1280×1024, 120 DPI | (166, 189, 958, 758) | Settings (30, 53, 558, 572) |
 | `winxp` | 1280×1024, 120 DPI | (166, 246, 958, 806) | Settings (57, 105, 585, 622) |
-| `win7` | 1280×960, 144 DPI | (61, 50, 1239, 893) | Screen Resolution content (61, 89, 1239, 893) |
+| `win7` | 1024×768, 96 DPI | (8, 30, 792, 552) | Screen Resolution content (8, 65, 792, 552) |
+
+The Windows 7 crops were taken again on 2026-12-26 from the SP1 guest with Aero glass at
+1024×768 and 96 DPI, and replace the earlier 144-DPI ones. The same session gave `run.png`
+(16, 542, 413, 716) and the history list `run/history-open.png` and `run/history-down.png`
+(79, 459, 399, 611), opened with Alt+Down and then moved by one Down press. The guest's own
+command history is listed in `run/history.json`. `control-panel/hover-exit.png` is a composition: its
+hover frames repeat the 96-DPI face of `control-panel/hover.png`, not a frame-by-frame recording.
 
 A fresh capture of the Windows 98 SE Appearance tab at 120 DPI matched the
 existing (165, 188, 693, 707) crop pixel for pixel. The VM used 256 colors,
@@ -791,7 +798,7 @@ warning. `screen-saver-settings.png` crops its native client at
 (449, 490)–(836, 603) after moving the cursor away.
 
 The Windows 7 manifest's `control_panel_icons` sample all eight category
-icons from the existing 144-DPI Category View. The VM and live Qt crops
+icons from the 96-DPI Category View. The VM and live Qt crops
 use the same physical coordinates.
 
 The Windows 95 OSR2 Control Panel was opened by running `control` at 120 DPI.
@@ -923,3 +930,30 @@ the 120-DPI taskbars:
   Notepad carry that level in their colours, so they equal the guest's desktop when Plasma blends them.
 - `data/toolbar-icons/1998` holds the coloured Explorer buttons from the guest's `BROWSEUI.DLL`. Its bitmaps and tiles
   are listed in `data/toolbar-icons/sources.tsv`.
+
+### Windows XP Luna at 96 DPI, 2026-12-26
+
+These captures replace the 120-DPI and RGB565 files of the same names in `themes/winxp/`. Where an older paragraph
+gives a 120-DPI origin for one of them, this table is the current one. All are unscaled QEMU framebuffer crops from a
+throwaway overlay of the SP3 guest at 1024×768 in 24-bit colour.
+
+| File | Origin and size |
+| --- | --- |
+| `desktop.png`, `desktop/context-menu.png`, `desktop/hover-band.png` | (0, 0), 1024×738; (300, 200), 132×140; (412, 203), 1×17 |
+| `taskbar/populated.png`, `taskbar/start-button/*.png` | (0, 738), 420×30 and 100×30 |
+| `start-menu/programs-selection.png`, `programs-popup.png` | (20, 666), 3×28; (145, 385), 5×24 |
+| `start-menu/recent-selection.png`, `recent-popup.png` | (369, 361), 3×30; (372, 363), 5×22 |
+| `run/96dpi-*.png`, `run/history-{open,down}.png` | (6, 577), 341×154; (60, 427), 275×210 |
+| `device-manager/console-tree-states.png` | Seven states, 27×23 each at (127, 96) |
+| `file-manager/navigation.png` | (48, 88), 520×86 |
+| `control-panel.png`, `control-panel/category.png` | (92, 146), 792×566 |
+| `control-panel/end.png` | (26, 59), 792×566. XP shows the item's tooltip as soon as End selects it, so the strip it covers, 314×32 at (286, 468) in the crop, is taken from another frame of the same recording |
+| `control-panel/category-link-hover.png` | Idle, near and left, 42×30 each at (396, 309), clear of the descenders that touch the underline |
+| `display-properties.png`, `display-properties/*.png` | 398×423 sheets; the saver's message box is 312×94 |
+| `shutdown/button-states.png` | Stand By, Turn Off and Restart rows, 35×35 each at (410, 270), (496, 270) and (581, 270). Focus moved by keyboard stands in for the hover, which shows the same pixels wherever the pointer does not cover them |
+| `shutdown/cancel-states.png`, `keyboard-focus-*.png` | Cancel 63×24 at (598, 356); the others as above |
+| `sequence/{01,03,04}-*.png` | Whole 1024×768 frames of automatic log-on, the greyed desktop and shutting down |
+| `start-menu-programs/*.png` | The 32×32 icons of the menu's seven programs, extracted from the guest's own executables |
+
+The guest was driven from the keyboard, so its Start menu, Run box, shutdown chooser and Display Properties underline
+their access keys. The fixtures ask for the same state.

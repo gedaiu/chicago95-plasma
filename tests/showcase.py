@@ -431,7 +431,7 @@ def scenes(app, look, scratch):
     return panels + bars
 
 
-def luna_start_menu_apps(programs=None):
+def luna_start_menu_apps(programs=None, icons=None):
     """The showcase's programs, or a capture's own names for them: the browser, the mail client, the most used."""
     names = ("Firefox", "Thunderbird", *(f"Tool {index}" for index in range(8)))
     apps = [
@@ -456,20 +456,13 @@ def luna_start_menu_apps(programs=None):
         entry.update(name=name, icon=icon)
     if programs is None:
         return apps
-    xp_icons = {
-        "MSN": "im-msn",
-        "Windows Media Player": "emblem-videos",
-        "Windows Messenger": "empathy",
-        "Tour Windows XP": "tour",
-        "Files and Settings Transfer Wizard": "wizard",
-    }
     return [
-        entry | {"name": name, "icon": xp_icons.get(name, entry["icon"])}
+        entry | {"name": name, "icon": str(icons / f"{name.lower().replace(' ', '-')}.png") if icons else entry["icon"]}
         for entry, name in zip(apps, programs, strict=False)
     ]
 
 
-def start_menus(app, look, scratch, *, user="Alex", portrait=None, programs=None):
+def start_menus(app, look, scratch, *, user="Alex", portrait=None, programs=None, icons=None, access_keys=False):
     """Real root menus, with installed icon artwork and a highlighted item; the Luna one can take a capture's
     user, portrait and programs."""
     from conftest import load_script
@@ -482,7 +475,7 @@ def start_menus(app, look, scratch, *, user="Alex", portrait=None, programs=None
         import chicago95lunamenu
 
         menu = chicago95lunamenu.LunaMenu(
-            luna_start_menu_apps(programs),
+            luna_start_menu_apps(programs, icons),
             [],
             lambda _: None,
             startmenu.luna_icon,
@@ -491,6 +484,7 @@ def start_menus(app, look, scratch, *, user="Alex", portrait=None, programs=None
             user_name=user,
             user_picture=portrait,
         )
+        menu.setProperty("lunaShowMnemonics", access_keys)
         menu.adjustSize()
         rows.append(("Start menu · normal", None, qimage_to_pil(menu.grab().toImage())))
         for title in ("Internet", "My Documents", "All Programs"):

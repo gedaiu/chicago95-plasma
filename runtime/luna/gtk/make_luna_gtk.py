@@ -27,9 +27,12 @@ from gtk_header import restored_csd  # noqa: E402
 THEME_NAME = "Chicago95Luna"
 FONT_FAMILY = 'Tahoma, "Wine Tahoma", "DejaVu Sans Condensed", sans-serif'
 CAPTION_FONT = '"Trebuchet MS", "Fira Sans", sans-serif'
-CAPTION_SHADOW = "#0A246A"
+CAPTION_SHADOW = "#0A1883"
+# The face Setup freezes from Trebuchet at 13 pixels, the height Windows grid-fits it to at 96 DPI.
+CAPTION_96 = dict(font_family='"Chicago95 Windows XP Caption 96 DPI", ' + CAPTION_FONT, font_size="9.75pt")
 CAPTION_SIZE = "10pt"  # kdeglobals WM activeFont, the Luna font step's Trebuchet MS 10
 TITLE_RADIUS = 6
+NATIVE_TITLE_RADIUS = 8  # device pixels at any DPI: the stair of the window region is this circle's
 INACTIVE_CAPTION = "#D8E4F8"
 VERSIONS = ("3.0", "4.0")
 # A fixed size XP dialog has a 3 pixel frame where a resizable window has 4: per side it keeps these bands of the
@@ -212,7 +215,8 @@ def indicator_svg(kind, colour, scale=1):
         if scale == 1:
             mark = f'<g shape-rendering="crispEdges">{mark}</g>'
     elif kind == "mixed":
-        mark = f'<rect x="3" y="3" width="7" height="7" fill="{colour}"/>'
+        opacity = 1 if colour == stops.CHECK_MARK_DISABLED else kvantum.marks.MIXED_OPACITY
+        mark = f'<rect x="3" y="3" width="7" height="7" fill="{colour}" fill-opacity="{opacity:g}"/>'
     else:
         side = 13 if scale == 1 else 25
         radius = kvantum.marks.RADIO_RADIUS[side]
@@ -257,10 +261,11 @@ def checkbox_rules():
                 layers.extend(
                     [
                         f"linear-gradient({centre}, {centre})",
-                        "linear-gradient(to bottom right, #FFF0CF 12%, #F8B330 88%)",
+                        "linear-gradient(to bottom right, #FFF0CF 11.5%, #FEDF9C 27%, #FCD074 42.5%, #FAC04E 61.5%, "
+                        "#F8B330 88.5%)",
                     ]
                 )
-                sizes = ["100% 100%"] * (len(layers) - 2) + ["calc(100% - 5px) calc(100% - 5px)", "100% 100%"]
+                sizes = ["100% 100%"] * (len(layers) - 2) + ["calc(100% - 6px) calc(100% - 6px)", "100% 100%"]
             else:
                 if disabled:
                     colours = "#FFFFFF, #FFFFFF"
@@ -329,7 +334,9 @@ def notebook_rules():
                     "transparent 0px, transparent 2px, #919B9C 2px, #919B9C calc(100% - 1px), "
                     "transparent calc(100% - 1px)"
                 )
-                accent = "#FFC73C 2px, #FFC73C 4px, #FFFFFF 4px" if hovered else "#91A7B4 2px, #91A7B4 3px, #FFFFFF 3px"
+                accent = "#91A7B4 2px, #91A7B4 3px, #FFFFFF 3px"
+                if hovered:
+                    accent = "#E68B2C 2px, #E68B2C 3px, #FFC83C 3px, #FFC83C 4px, #FFC73C 4px, #FFC73C 5px, #FFFFFF 5px"
                 # The native 21px tab has a faster falloff near its white edge.
                 # Place each colour at its sample centre to interpolate between rows at higher DPI.
                 face = "#F0F0EA calc(100% - 2px)"
@@ -456,51 +463,78 @@ def switch_rules():
         yield block(f"switch{pseudo} slider", background_image=f'url("assets/switch-thumb-{thumb}.svg")')
 
 
-def slider_svg(horizontal, state, point=None, scale=1):
-    width, height = slider.THUMB_SIZE if horizontal else slider.THUMB_SIZE[::-1]
-    colours = slider.thumb_stops(state)
-    gradient = "".join(f'<stop offset="{i / (len(colours) - 1)}" stop-color="{c}"/>' for i, c in enumerate(colours))
-    light, dark = slider.THUMB_BORDER_LIGHT, slider.THUMB_BORDER_DARK
-    top, bottom = slider.thumb_accent(state)
-    if point:
-        # Overlapping outlines form the light and dark bevel on the two sides
-        # of the pointer. Each diagonal continues in a straight line at any scale.
-        body = (
-            f'<path d="M0 0h11v15.5L5.5 21 0 15.5z" fill="{dark}"/>'
-            f'<path d="M0 0h10v15.5L5.5 20h-1L0 15.5z" fill="{light}"/>'
-            '<path d="M1 1h9v14.5L5.5 20 1 15.5z" fill="url(#fill)"/>'
-            f'<path d="M1.5 16h1l3.5 3.5-.5.5z" fill="{top}"/>'
-            f'<path d="M8.5 16h1l-4 4-.5-.5z" fill="{bottom}"/>'
+def groove_layers(orientation):
+    """The two round ends and the rows of a track bar's groove."""
+    edge, face, glint = slider.GROOVES[orientation]
+    across = "bottom" if orientation == "horizontal" else "right"
+    rows = f"{edge} 12.5%, {face[0]} 37.5%, {face[1]} 62.5%, {glint} 87.5%"
+    ends = (f"{rgba(edge, 0.35)} 12.5%, {edge} 50%, {rgba(edge, 0.45)} 87.5%", solid_stops(slider.GROOVE_END_GLINT))
+    return ", ".join(f"linear-gradient(to {across}, {stops})" for stops in (*ends, rows))
+
+
+def solid_stops(colour):
+    return f"{colour}, {colour}"
+
+
+def progress_rules():
+    """XP's progress bar at any density: a grey frame with an inner shadow, and segments of a green highlight."""
+    marks = kvantum.marks
+    period, chunk = marks.PROGRESS_120_PERIOD, marks.PROGRESS_120_CHUNK
+    ramp = ", ".join(f"{colour} {at * 100:g}%" for at, colour in marks.PROGRESS_120_RAMP)
+    yield block(
+        "progressbar > trough",
+        min_width="0",
+        min_height="0",
+        margin="0",
+        border="1px solid #686868",
+        border_radius="3px",
+        background_color="#FFFFFF",
+        background_image="none",
+        box_shadow="inset 2px 2px 0 #EFEFEF, inset -1px -1px 0 #EFEFEF, inset 1px 1px 0 #BEBEBE",
+    )
+    yield block(
+        "progressbar > trough > progress",
+        min_width="0",
+        min_height="0",
+        padding="0",
+        margin="0",
+        border="none",
+        border_radius="0",
+        background_color="transparent",
+    )
+    segment = f"transparent 0px, transparent {chunk}px, #FFFFFF {chunk}px"
+    rising = f"transparent 0px, transparent {chunk - 2}px, #F7F7F7 {chunk - 2}px, #F7F7F7 {chunk}px, #FFFFFF {chunk}px"
+    falling = f"#F7F7F7 0px, #F7F7F7 2px, transparent 2px, transparent {chunk}px, #FFFFFF {chunk}px"
+    for orientation, across, padding, near, far, bands in (
+        ("horizontal", "bottom", "2px 1px 2px 3px", "left", "right", (segment, segment)),
+        ("vertical", "right", "2px 2px 3px", "bottom", "top", (rising, falling)),
+    ):
+        level = orientation == "horizontal"
+        cross = {"min_height" if level else "min_width": "11px"}
+        bar = f"progressbar.{orientation} > trough"
+        fills = [
+            f"repeating-linear-gradient(to {travel}, {band}, #FFFFFF {period}px), linear-gradient(to {across}, {ramp})"
+            for travel, band in zip((far, near), bands, strict=True)
+        ]
+        yield block(bar, padding=padding, **cross)
+        yield block(f"{bar} > progress", background_image=fills[0], **cross)
+        # A right-to-left or inverted bar counts its segments from the other end, on the fifth pixel of the track.
+        yield block(
+            f"{bar} > progress.{far}:not(.{near})",
+            background_image=fills[1],
+            background_size="calc(100% - 2px) 100%" if level else "100% calc(100% - 1px)",
+            background_position=f"{near} center" if level else f"center {near}",
+            background_repeat="no-repeat",
         )
-    else:
-        body = (
-            f'<rect width="11" height="21" fill="{dark}"/><rect width="10" height="20" fill="{light}"/>'
-            '<rect x="1" y="1" width="9" height="19" fill="url(#fill)"/>'
-            f'<path d="M1 18.5h9" stroke="{bottom}"/><path d="M1 19.5h9" stroke="{top}"/>'
-        )
-    body += f'<path d="M1 1.5h9" stroke="{top}"/><path d="M1 2.5h9" stroke="{bottom}"/>'
-    if point == "before":
-        body = f'<g transform="translate(0 21) scale(1 -1)">{body}</g>'
-    if not horizontal:
-        body = f'<g transform="matrix(0 1 1 0 0 0)">{body}</g>'
-    if point and scale == 1:
-        body = f'<g shape-rendering="crispEdges">{body}</g>'
-    return (
-        f'<svg xmlns="http://www.w3.org/2000/svg" width="{width * scale}" height="{height * scale}" '
-        f'viewBox="0 0 {width} {height}"><defs><linearGradient id="fill" gradientUnits="userSpaceOnUse" '
-        f'x1="0" y1=".5" x2="0" y2="20.5">{gradient}</linearGradient></defs>{body}</svg>\n'
+    yield block(
+        "progressbar > trough > progress.pulse",
+        background_image=f"linear-gradient(to bottom, {ramp})",
     )
 
 
 def scale_rules():
     yield block("scale", padding="0", margin="0")
-    yield block("scale.horizontal.marks-before, scale.horizontal.marks-after", min_height="26px")
-    yield block("scale.vertical.marks-before, scale.vertical.marks-after", min_width="26px")
     yield block("scale marks", padding="0", margin="0", border="0")
-    yield block("scale.horizontal marks.bottom", padding_top="2px")
-    yield block("scale.horizontal marks.top", padding_bottom="2px")
-    yield block("scale.vertical marks.bottom", padding_left="2px")
-    yield block("scale.vertical marks.top", padding_right="2px")
     yield block(
         "scale mark indicator",
         color="#ACA899",
@@ -533,67 +567,64 @@ def scale_rules():
         background_repeat="no-repeat",
         background_size="100% 100%",
     )
-    for orientation, direction in (("horizontal", "bottom"), ("vertical", "right")):
+    for orientation in ("horizontal", "vertical"):
         horizontal = orientation == "horizontal"
-        bands = ", ".join(f"{colour} {i}px, {colour} {i + 1}px" for i, colour in enumerate(slider.GROOVE_ROWS))
         yield block(
             f"scale.{orientation} trough",
-            min_height="1px" if horizontal else "0",
-            min_width="0" if horizontal else "1px",
-            background_image=f"linear-gradient(to {direction}, {bands})",
-            background_size="100% 1px" if horizontal else "1px 100%",
-            background_position="center",
+            min_height="4px" if horizontal else "0",
+            min_width="0" if horizontal else "4px",
+            background_image=groove_layers(orientation),
+            background_size="1px 100%, 1px 100%, 100% 100%" if horizontal else "100% 1px, 100% 1px, 100% 100%",
+            background_position="left, right, center" if horizontal else "top, bottom, center",
             background_repeat="no-repeat",
         )
         yield block(
             f"scale.{orientation} slider",
             min_width="11px" if horizontal else "21px",
             min_height="21px" if horizontal else "11px",
-            margin="-8px 0" if horizontal else "0 -8px",
+            margin="-8px 0 -9px" if horizontal else "0 -9px 0 -8px",
         )
-        yield block(f"scale.{orientation}.marks-before slider, scale.{orientation}.marks-after slider", margin="0")
+        before = f"scale.{orientation}.marks-before:not(.marks-after)"
+        yield block(f"{before} slider", margin="-9px 0 -8px" if horizontal else "0 -8px 0 -9px")
         for state, pseudo in (("normal", ""), ("hover", ":hover"), ("pressed", ":active"), ("disabled", ":disabled")):
-            yield block(
-                f"scale.{orientation} slider{pseudo}",
-                background_image=f'url("assets/slider-{orientation}-{state}.svg")',
-            )
-            for point in ("before", "after"):
-                other = "after" if point == "before" else "before"
+            for selector, point in (
+                (f"scale.{orientation}", "after"),
+                (before, "before"),
+                (f"scale.{orientation}.marks-before.marks-after", "box"),
+            ):
                 yield block(
-                    f"scale.{orientation}.marks-{point}:not(.marks-{other}) slider{pseudo}",
+                    f"{selector} slider{pseudo}",
                     background_image=density_pair(f"slider-{orientation}-{state}-{point}"),
                 )
 
 
 def scale_backend_rules(version):
-    # GTK3 positions the thumb centre at the track ends; GTK4 keeps the whole
-    # thumb inside its allocation. Reserve half a thumb at each end in GTK3,
-    # and inset only the painted track in GTK4.
+    """GTK 4 keeps the thumb inside its trough; GTK 3 centres it on the ends of the trough's content, which stops half
+    a thumb short of the groove. The marks stand two pixels clear of the thumb, which overhangs the groove."""
+    gtk3 = version == "3.0"
     rules = []
-    if version == "3.0":
-        rules.append(block("scale.horizontal marks.top", padding_bottom="3px"))
-        rules.append(block("scale.vertical marks.top", padding_right="3px"))
-    for orientation in ("horizontal", "vertical"):
+    for orientation, before, after in (("horizontal", "bottom", "top"), ("vertical", "right", "left")):
+        scale = f"scale.{orientation}"
+        rules += [
+            block(f"{scale} marks.bottom", **{f"padding_{after}": "11px"}),
+            block(f"{scale} marks.top", **{f"padding_{before}": f"{11 + gtk3}px"}),
+            block(f"{scale}.marks-before.marks-after marks.top", **{f"padding_{before}": f"{10 + gtk3}px"}),
+            block(f"{scale}.marks-after:not(.marks-before)", **{f"padding_{after}": "8px", f"padding_{before}": "1px"}),
+            block(f"{scale}.marks-before:not(.marks-after)", **{f"padding_{before}": "8px"}),
+        ]
+    if not gtk3:
+        return "\n".join(rules)
+    for orientation, padding in (("horizontal", "0 5px"), ("vertical", "5px 0")):
         horizontal = orientation == "horizontal"
-        if version == "3.0":
-            rules.append(block(f"scale.{orientation}", padding="0 5px" if horizontal else "5px 0"))
-            # GTK3 draws its indicator line with inclusive endpoints (2 CSS pixels become 3).
-            rules.append(
-                block(
-                    f"scale.{orientation} mark indicator",
-                    min_height="2px" if horizontal else "1px",
-                    min_width="1px" if horizontal else "2px",
-                )
+        rules.append(block(f"scale.{orientation} trough", padding=padding))
+        # GTK3 draws its indicator line with inclusive endpoints (2 CSS pixels become 3).
+        rules.append(
+            block(
+                f"scale.{orientation} mark indicator",
+                min_height="2px" if horizontal else "1px",
+                min_width="1px" if horizontal else "2px",
             )
-        else:
-            rules.append(
-                block(
-                    f"scale.{orientation} trough",
-                    background_size="calc(100% - 10px) 1px" if horizontal else "1px calc(100% - 10px)",
-                    background_position="center",
-                    background_repeat="no-repeat",
-                )
-            )
+        )
     return "\n".join(rules)
 
 
@@ -707,15 +738,25 @@ def title_120_svg(name):
     )
 
 
-def titlebar_state(state, gradient, overlay, caption, *, device_face=None):
+def top_corners(dpi):
+    radius = NATIVE_TITLE_RADIUS if dpi == 96 else TITLE_RADIUS
+    return f"{radius}px {radius}px 0 0"
+
+
+def title_rows(state):
+    """The window decoration's own curve, a stop on the middle of each row it bends at."""
+    curve = aurorae_stops.TITLE["inactive" if state else "active"]
+    return f"linear-gradient(to bottom, {', '.join(f'{colour} {row + 0.5}px' for row, colour in curve)})"
+
+
+def titlebar_state(state, gradient, overlay, caption, *, device_face=None, dpi=96):
     """The bar paints the gradient; its title label only the caption text, or it would lay a shorter gradient of its
     own over the bar's."""
     bars = [bar + state for bar in TITLE_BARS]
     text = dict(
         color=caption,
-        text_shadow=f"1px 1px 0 {CAPTION_SHADOW}",
-        font_family=CAPTION_FONT,
-        font_size=CAPTION_SIZE,
+        text_shadow="none" if state else f"1px 1px 0 {CAPTION_SHADOW}",
+        **(CAPTION_96 if dpi == 96 else dict(font_family=CAPTION_FONT, font_size=CAPTION_SIZE)),
         font_weight="bold",
     )
     face, unit = dict(background_color=GRADIENTS[gradient][0][1]), 1
@@ -732,9 +773,9 @@ def titlebar_state(state, gradient, overlay, caption, *, device_face=None):
         ", ".join(bars),
         background_image=f"{side_shading(overlay['left'], 'right', unit)}, "
         f"{side_shading(overlay['right'], 'left', unit)}, "
-        + (caption_url(device_face) if device_face else vertical(gradient)),
+        + (caption_url(device_face) if device_face else title_rows(state) if dpi == 96 else vertical(gradient)),
         **face,
-        border_radius=f"{TITLE_RADIUS}px {TITLE_RADIUS}px 0 0",
+        border_radius=top_corners(dpi),
         **text,
     ) + block(", ".join(f"{bar} .title" for bar in bars), **text)
 
@@ -905,7 +946,7 @@ def window_frame_css(gtk3, dpi):
 
     active = dict(
         border="none",
-        border_radius=f"{TITLE_RADIUS}px {TITLE_RADIUS}px 0 0",
+        border_radius=top_corners(dpi),
         padding=f"0 {width:g}px {bottom_padding:g}px",
         margin="0",
         **painted(palette.PALETTE["border_left"], palette.PALETTE["border_bottom"]),
@@ -930,10 +971,24 @@ def window_frame_css(gtk3, dpi):
         # The theme's 96 DPI rule keeps its inset bands in this state unless they are taken away here too.
         inactive = dict(box_shadow="none", background_image=inactive["background_image"])
     rules = block(frame, **active) + block(f"{frame}:backdrop", **inactive)
+    if dpi == 96:
+        # XP's title bitmap spans the frame's sides: the bar reaches over them.
+        rules += block(
+            f"{restored_csd(False)} headerbar.titlebar",
+            margin=f"0 -{width}px",
+            padding="4px 5px 0 6px" if gtk3 else "4px 6px 0",
+        )
+        # The faces, the icon and the text each stand on a row of their own.
+        rules += block(f"{restored_csd(False)} headerbar.titlebar .title", margin="1px 0 0 2px")
+        rules += block(f"{restored_csd(False)} headerbar.titlebar.chicago95-caption image", margin="0 0 2px")
+        if not gtk3:
+            # An odd row to spare would set the faces on half a pixel.
+            bars = f"{restored_csd(False)} headerbar.titlebar", "window.maximized headerbar.titlebar"
+            rules += block(", ".join(f"{bar} windowcontrols" for bar in bars), margin="0 0 1px")
     if dpi == 120 and gtk3:
         # A custom single-line GTK 3 title has no subtitle row contributing
         # to its natural minimum. Keep the 36-device-pixel restored caption.
-        rules += block(f"{restored_csd(False)} headerbar.titlebar", padding="0 4px 1px", min_height="28px")
+        rules += block(f"{restored_csd(False)} headerbar.titlebar", margin="0", padding="0 4px 1px", min_height="28px")
     if dpi == 120 and not gtk3:
         # XP's title bitmap spans the frame's sides, so the bar reaches over them. GTK lays out whole pixels: the
         # frame takes three, and five from the right edge the caption faces are half a device pixel short of XP's.
@@ -964,9 +1019,9 @@ def window_frame_css(gtk3, dpi):
 def titlebar_block(active, inactive, caption, assets=Path("../caption"), *, gtk3=False, dpi=96):
     faces = {name: assets / TITLE_120_FACES[name] if dpi == 120 and not gtk3 else None for name in (active, inactive)}
     return (
-        titlebar_state("", active, aurorae_stops.SIDE_OVERLAY, "#FFFFFF", device_face=faces[active])
+        titlebar_state("", active, aurorae_stops.SIDE_OVERLAY, "#FFFFFF", device_face=faces[active], dpi=dpi)
         + titlebar_state(
-            ":backdrop", inactive, aurorae_stops.INACTIVE_SIDE_OVERLAY, caption, device_face=faces[inactive]
+            ":backdrop", inactive, aurorae_stops.INACTIVE_SIDE_OVERLAY, caption, device_face=faces[inactive], dpi=dpi
         )
         + caption_controls(assets, gtk3=gtk3, dpi=dpi)
         + window_frame_css(gtk3, dpi)
@@ -1192,56 +1247,7 @@ def widget_rules():
         ),
         *scrollbar_thumb_rules(),
         block("progressbar", padding="0", border="none", background_image="none"),
-        block(
-            "progressbar > trough",
-            min_width="0",
-            min_height="0",
-            padding="1px",
-            margin="0",
-            border="1px solid #68A3C6",
-            background_color="#FFFFFF",
-            background_image="none",
-            border_radius="2px",
-        ),
-        block(
-            "progressbar > trough > progress",
-            min_width="0",
-            min_height="0",
-            padding="0",
-            margin="0",
-            border="none",
-            border_radius="0",
-            background_color="transparent",
-            background_repeat="repeat",
-            background_position="left top",
-        ),
-        block("progressbar.horizontal > trough > progress", min_height="13px"),
-        block("progressbar.vertical > trough > progress", min_width="13px"),
-        block("progressbar.horizontal > trough", min_height="13px"),
-        block("progressbar.vertical > trough", min_width="13px"),
-        *[
-            block(
-                f"progressbar.{orientation} > trough > progress",
-                background_image=(
-                    f"linear-gradient(to {direction}, {stops.GRADIENTS['progress-chunk'][1][1]} 0px, "
-                    f"{stops.GRADIENTS['progress-chunk'][1][1]} {stops.PROGRESS_CHUNK_WIDTH}px, "
-                    f"transparent {stops.PROGRESS_CHUNK_WIDTH}px, "
-                    f"transparent {stops.PROGRESS_CHUNK_WIDTH + stops.PROGRESS_CHUNK_GAP}px)"
-                ),
-                background_size=(
-                    f"{stops.PROGRESS_CHUNK_WIDTH + stops.PROGRESS_CHUNK_GAP}px 100%"
-                    if orientation == "horizontal"
-                    else f"100% {stops.PROGRESS_CHUNK_WIDTH + stops.PROGRESS_CHUNK_GAP}px"
-                ),
-                background_position="left top" if orientation == "horizontal" else "left bottom",
-            )
-            for orientation, direction in (("horizontal", "right"), ("vertical", "top"))
-        ],
-        block(
-            "progressbar > trough > progress.pulse",
-            background_image="none",
-            background_color=stops.GRADIENTS["progress-chunk"][1][1],
-        ),
+        *progress_rules(),
         *scale_rules(),
         block(
             "treeview header button, columnview header button, column-header button",
@@ -1736,7 +1742,7 @@ def device_scale_rules():
     for orientation in ("horizontal", "vertical"):
         horizontal = orientation == "horizontal"
         length = f"calc(100% - {DEVICE_OVERHANG_X if horizontal else DEVICE_OVERHANG_Y})"
-        edge, face, glint = slider.GROOVE_120[orientation]
+        edge, face, glint = slider.GROOVES[orientation]
         across = "bottom" if horizontal else "right"
         yield block(f"scale.{orientation}", padding="0 9px" if horizontal else "9px 0")
         yield block(
@@ -2312,9 +2318,9 @@ def write_theme(out):
     radio_assets.mkdir(parents=True, exist_ok=True)
     marks = kvantum.marks
     for state in ("normal", "hover", "pressed", "disabled"):
-        (radio_assets / f"face-{state}.svg").write_text(marks.radio_120_face_svg(state))
+        (radio_assets / f"face-{state}.svg").write_text(marks.soft_radio_face_svg(state))
     for state in ("normal", "disabled"):
-        (radio_assets / f"mark-{state}.svg").write_text(marks.radio_120_mark_svg(state))
+        (radio_assets / f"mark-{state}.svg").write_text(marks.soft_radio_mark_svg(state))
     (out / "radio-120dpi.css").write_text("\n".join(radio_rules("radio-120dpi")))
     button_assets = out / "button-120dpi"
     button_assets.mkdir(parents=True, exist_ok=True)
@@ -2555,7 +2561,7 @@ def write_theme(out):
     for orientation in ("horizontal", "vertical"):
         for state in ("normal", "hover", "pressed", "disabled"):
             (slider_assets / f"{orientation}-{state}.svg").write_text(
-                slider.thumb_120_svg(orientation == "horizontal", state)
+                slider.thumb_svg(orientation == "horizontal", state, size=slider.THUMB_120_SIZE)
             )
     scroll_assets = out / "scrollbar-120dpi"
     scroll_assets.mkdir(parents=True, exist_ok=True)
@@ -2680,10 +2686,10 @@ def write_theme(out):
             horizontal = orientation == "horizontal"
             for state in ("normal", "hover", "pressed", "disabled"):
                 name = f"slider-{orientation}-{state}"
-                (assets / f"{name}.svg").write_text(slider_svg(horizontal, state))
-                for point in ("before", "after"):
-                    (assets / f"{name}-{point}.svg").write_text(slider_svg(horizontal, state, point))
-                    (assets / f"{name}-{point}@2.svg").write_text(slider_svg(horizontal, state, point, 2))
+                for point in ("box", "before", "after"):
+                    for density, scale in (("", 1), ("@2", 2)):
+                        art = slider.thumb_svg(horizontal, state, None if point == "box" else point, scale=scale)
+                        (assets / f"{name}-{point}{density}.svg").write_text(art)
         for state in ("normal", "hovered", "pressed", "disabled"):
             (assets / f"switch-thumb-{state}.svg").write_text(switch_svg("thumb", state=state))
         for state in ("normal", "disabled", "focused"):

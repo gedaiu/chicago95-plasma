@@ -2303,8 +2303,8 @@ def test_luna_decoration_writes_the_vertical_title_gradient_into_the_gtk_css(tmp
     css = "\n".join(lines)
 
     assert (
-        "linear-gradient(to bottom, #0058EE 0%" in css,
-        "border-radius: 6px 6px 0 0;" in css,
+        f"linear-gradient(to bottom, #0058EE {'0.5px' if dpi == 96 else '0%'}" in css,
+        f"border-radius: {8 if dpi == 96 else 6}px" in css,
         "Trebuchet MS" in css,
         "linear-gradient(to right, #000080" in css,
     ) == (True, True, True, False)
@@ -2396,8 +2396,8 @@ def test_progress_override_is_shared_and_leaves_gtk3_user_styles_at_user_priorit
     assert gtk3_user.read_text() == personal
     run_bash_with_steps(tmp_path, "import_gtk_progress Chicago95Luna")
     assert gtk3_user.read_text() == personal
-    for selector in ("progressbar", "frame > label", "spinbutton"):
-        assert selector not in gtk4.read_text()
+    for classic_rules in (source, "Shared native dropdown/spin-box geometry", "Classic trackbars"):
+        assert classic_rules not in gtk4.read_text()
 
 
 def test_win98_thunar_menu_installs_its_grip_and_switches_with_the_look(tmp_path):
@@ -2529,6 +2529,11 @@ def test_gtk3_etched_separator_geometry_follows_installed_dpi(tmp_path, look, th
         assert "transform: scaleY(1.333333)" in gtk4.read_text()
 
     run_bash_with_steps(tmp_path, f"SETUP_LOOK={look} SETUP_DPI=96 import_gtk_progress {theme}")
+    if theme != "Chicago95":
+        # The 96 DPI sheets have a separator rule of their own.
+        assert f"white {width}px" not in sheet.read_text()
+        assert "transform: scaleY(1.333333)" not in gtk4.read_text()
+        return
     assert selector not in sheet.read_text()
     assert selector not in gtk4.read_text()
 

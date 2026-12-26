@@ -2,11 +2,9 @@
   <linearGradient id="face" x2="0" y2="1">
     <stop stop-color="white"/>
     <stop offset=".16" stop-color="white"/>
-    <stop offset=".28" stop-color="#f7f1f3"/>
-    <stop offset=".55" stop-color="#f7f6ee"/>
-    <stop offset=".83" stop-color="#f3f0eb"/>
-    <stop offset=".89" stop-color="#eae7da"/>
-    <stop offset="1" stop-color="#d6c4c4"/>
+    <stop offset=".5" stop-color="#f5f5ef"/>
+    <stop offset=".8" stop-color="#ece9e1"/>
+    <stop offset="1" stop-color="#d0ccc0"/>
   </linearGradient>
-  <rect x=".5" y=".5" width="22" height="21" rx="2.49" fill="url(#face)" stroke="#cecfc2"/>
+  <rect x=".5" y=".5" width="22" height="21" rx="2.9" fill="url(#face)" stroke="#cecec3"/>
 </svg>

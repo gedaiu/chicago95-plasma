@@ -292,15 +292,15 @@ def test_aero_run_uses_native_geometry_and_keeps_the_action_area_below_matches(r
     dialog = run.RunDialog({"style": "aero", "widgetStyle": "aero"}, APPLICATIONS, [], history=[])
     dialog.show()
     try:
-        assert dialog.size().toTuple() == (379, 194)
-        assert dialog.field.geometry().getRect() == (60, 77, 305, 22)
-        assert dialog.buttons["OK"].geometry().getRect() == (104, 147, 82, 28)
+        assert dialog.size().toTuple() == (397, 174)
+        assert dialog.field.geometry().getRect() == (63, 69, 320, 23)
+        assert dialog.buttons["OK"].geometry().getRect() == (109, 131, 88, 26)
         top = dialog.aero_content.height()
         dialog.field.lineEdit().setText("cal")
         dialog.field.lineEdit().textEdited.emit("cal")
         assert dialog.buttons["OK"].isEnabled()
         assert dialog.results.isVisible()
-        assert dialog.aero_content.height() - top == dialog.height() - 194
+        assert dialog.aero_content.height() - top == dialog.height() - 174
         assert dialog.results.geometry().bottom() < dialog.aero_content.height()
     finally:
         dialog.close()
@@ -310,4 +310,18 @@ def test_the_start_menu_opens_our_run_dialog_when_installed_and_krunner_otherwis
     assert (startmenu.run_command(lambda _path: True), startmenu.run_command(lambda _path: False)) == (
         [os.path.expanduser("~/.local/bin/chicago95-run")],
         ["krunner"],
+    )
+
+
+def test_aero_run_label_underlines_its_mnemonic_only_when_the_window_asks_for_keyboard_cues(run, qt_app):
+    from aero_qt96 import KEYBOARD_CUES, AeroStandardStyle
+    from PySide6.QtWidgets import QPushButton, QStyle, QStyleFactory
+
+    style = AeroStandardStyle(QStyleFactory.create("Fusion"))
+    button = QPushButton("&Browse...")
+    hidden = style.styleHint(QStyle.SH_UnderlineShortcut, None, button)
+    button.setProperty(KEYBOARD_CUES, True)
+    assert (hidden, style.styleHint(QStyle.SH_UnderlineShortcut, None, button)) == (
+        QStyleFactory.create("Fusion").styleHint(QStyle.SH_UnderlineShortcut, None, button),
+        1,
     )

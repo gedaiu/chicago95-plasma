@@ -476,9 +476,17 @@ elif sys.argv[3] == "Chicago95Luna" and sys.argv[7] == "120":
         for folder, installed in (("assets", "gtk-4.0/assets"), ("slider-120dpi", "slider-120dpi")):
             controls = controls.replace(f'url("{folder}/', f'url("{theme.as_uri()}/{installed}/')
         block += controls
+if sys.argv[3] == "Chicago95Luna" and sys.argv[7] == "96":
+    sys.path.insert(0, str(source.parent.parent / "luna/lib"))
+    from chicago95lunagtk96 import luna_gtk96_controls_css
+    assets = Path.home() / ".themes/Chicago95Luna/controls-96dpi"
+    block += luna_gtk96_controls_css(assets, gtk3=sys.argv[4] == "3.0")
 if sys.argv[3] == "Chicago95Aero" and sys.argv[7] == "96":
     from aero_navigation import navigation_css
     block += navigation_css(gtk3=sys.argv[4] == "3.0")
+    from aero_gtk96 import aero_gtk96_controls_css
+    assets = Path.home() / ".themes/Chicago95Aero/controls-96dpi"
+    block += aero_gtk96_controls_css(assets, gtk3=sys.argv[4] == "3.0")
 if sys.argv[3] == "Chicago95Aero" and sys.argv[7] == "144":
     from aero_progress import aero_progress_css
     block += aero_progress_css(gtk3=sys.argv[4] == "3.0")
@@ -1278,6 +1286,17 @@ write_look_rc() { python_applier look_rc; }
 
 sync_gtk_palette() { python_applier gtk_palette; }
 
+# KWin's Normal preset holds a border to six pixels; at 96 DPI the Aero frame's is eight.
+decoration_border_size() {
+  if [ "${SETUP_DECORATION:-}" = aero ] && [ "${SETUP_DPI:-96}" = 96 ]; then echo Large; else echo Normal; fi
+}
+
+apply_decoration_border() {
+  kconf kwinrc org.kde.kdecoration2 BorderSize "$(decoration_border_size)"
+  # KWin otherwise takes the preset the decoration engine recommends.
+  kconf kwinrc org.kde.kdecoration2 BorderSizeAuto false
+}
+
 step_look() { # decoration, Plasma style, colours, widget style, DPI
   SHELL_CHANGED=1
   apply_shell_menu
@@ -1291,7 +1310,7 @@ step_look() { # decoration, Plasma style, colours, widget style, DPI
   if wants_luna; then install_luna_theme_files || return 1; fi
   [ "$SETUP_TASKBAR_STYLE" != aero ] || put_tree "$REPO/aero/plasma-style/theme" "$AERO_PLASMA_STYLE"
   apply_decoration
-  kconf kwinrc org.kde.kdecoration2 BorderSize Normal
+  apply_decoration_border
   apply_color_scheme
   apply_icon_set || setup_abort "Could not apply the selected icon theme."
   if [ "$SETUP_WIDGET_STYLE" = aero ] || [ "$(kreadconfig6 --file kcminputrc --group Mouse --key cursorTheme 2>/dev/null)" = Windows-7-Aero-Cursors_Default ]; then
@@ -1420,6 +1439,7 @@ install_nt_task_fonts() {
   build_nt_strike make_nt_field_font.py "$root/WindowsXP/tahoma.ttf" "$root/WindowsXP/Tahoma-120-Regular.ttf"
   build_nt_strike make_nt_field_font.py "$root/WindowsXP/tahoma.ttf" "$root/WindowsXP/Tahoma-96-Regular.ttf" field-96
   build_nt_strike make_nt_field_font.py "$root/WindowsXP/tahomabd.ttf" "$root/WindowsXP/Tahoma-96-Bold.ttf" caption-96
+  build_nt_strike make_nt_caption_font.py "$root/WindowsXP/trebucbd.ttf" "$root/WindowsXP/Caption-96-Bold.ttf"
   build_nt_strike make_nt_field_font.py "$root/WindowsXP/tahoma.ttf" "$root/WindowsXP/Menu-120-Regular.ttf" menu
 }
 
@@ -2532,7 +2552,13 @@ step_luna_fonts() {
   [ "${SETUP_FONT_SCOPE:-everywhere}" = none ] && return 0
   [ "${SETUP_FONT_SCOPE:-everywhere}" = everywhere ] && for key in "${APP_FONT_KEYS[@]}"; do kconf kdeglobals General "$key" "Tahoma,8,-1,5,50,0,0,0,0,0"; done
   widget_style_is_luna && [ "${SETUP_FONT_SCOPE:-everywhere}" = everywhere ] && apply_luna_gtk_font
-  kconf kdeglobals WM activeFont "Trebuchet MS,10,-1,5,75,0,0,0,0,0"
+  # Windows grid-fits the caption's 13 pixel Trebuchet at 96 DPI: the frozen face has those outlines.
+  install_nt_task_fonts
+  if [ "${SETUP_DPI:-96}" = 96 ] && [ -f "${XDG_DATA_HOME:-$HOME/.local/share}/fonts/Chicago95/WindowsXP/Caption-96-Bold.ttf" ]; then
+    kconf kdeglobals WM activeFont "Chicago95 Windows XP Caption 96 DPI,9.75,-1,5,75,0,0,0,0,0"
+  else
+    kconf kdeglobals WM activeFont "Trebuchet MS,10,-1,5,75,0,0,0,0,0"
+  fi
   return 0
 }
 
@@ -2677,7 +2703,7 @@ applier_decoration() {
   ! look_step_done || return 0
   [ "$SETUP_DECORATION" != luna ] || [ -d ~/.local/share/aurorae/themes/Chicago95Luna ] || install_luna_theme_files
   apply_decoration
-  kconf kwinrc org.kde.kdecoration2 BorderSize Normal
+  apply_decoration_border
 }
 
 applier_plasma_style() {

@@ -42,7 +42,7 @@ TREE_BOX_FILL = "#FFFFFF"
 FOCUS_DOTS = "#000000"
 
 GRADIENTS = {
-    "button-pressed": [(0, "#D0CBBF"), (1 / 3, "#E2E0D8"), (2 / 3, "#DFDFD6"), (1, "#F0F0EC")],
+    "button-pressed": [(0, "#D1CCC1"), (1 / 6, "#E5E4DD"), (0.8, "#E0E0D7"), (1, "#F2F1EE")],
     "default-ring": [
         (0, DEFAULT_RING_TOP[0]),
         (0.15, DEFAULT_RING_TOP[1]),

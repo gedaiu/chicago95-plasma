@@ -91,21 +91,22 @@ START = {
     "halo": {"colour": "#2672E7", "opacity": 0.9, "width": 1},
 }
 
-# Pressed Start in the Windows XP SP3 framebuffer at 120 DPI.
+# Pressed Start in the Windows XP SP3 framebuffer at 96 DPI.
 START_PRESSED = {
     "body": [
-        (1, "#164B16"),
-        (2, "#2C692C"),
-        (3.5, "#298A29"),
-        (6, "#188A18"),
-        (13, "#189218"),
-        (21, "#189618"),
-        (26, "#189A18"),
-        (28, "#219A21"),
+        (2, "#2E642E"),
+        (3, "#327732"),
+        (5, "#288A28"),
+        (7, "#1C8A1C"),
+        (13, "#1B8F1B"),
+        (21, "#1E981E"),
+        (25, "#219A21"),
+        (27, "#258F25"),
     ],
-    "ring": {"left": "#084508", "right": "#075707", "top": "#002400", "bottom": "#219421"},
-    "glow": {"centre": (0, 14), "radii": (55, 27), "opacity": 0.21, "colour": "#000000"},
-    "shade": START["shade"],
+    "ring": {"left": "#074307", "right": "#095109", "top": "#062906", "bottom": "#125E12"},
+    "bevel": {"left": "#135813", "top": "#174017", "bottom": "#257B25"},
+    "glow": {"centre": (0, 10), "radii": (42, 22), "opacity": 0.3, "colour": "#000000"},
+    "shade": ((84, 0), (88, 0.06), (91, 0.1), (94, 0.25), (96, 0.42)),
     "halo": START["halo"],
 }
 

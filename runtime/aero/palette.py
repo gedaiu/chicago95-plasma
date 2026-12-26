@@ -22,6 +22,31 @@ FRAME_LINES = {
 # on Sky itself) and the colour is solved to give the median.
 REFERENCE_DESKTOP = "#4395D1"
 GLASS = {"active": ("#6081A2", 130), "inactive": ("#77C1FF", 128)}
+# The restored frame's glass where a plain fill stands in for DWM, solved from two VM backdrops: black, which
+# shows (10,15,20) active and (4,7,9) inactive in the widget gallery, and the caption recordings' desktop.
+FRAME_GLASS = {"active": ("#3D5B79", 42), "inactive": ("#66B2E6", 10)}
+# The warm white light DWM lays on that glass, measured on the widget gallery's right side, which the screen-wide
+# streaks leave clear. The glow of each upper corner fades along x + lean y, in pixels from the corner, steeper in the
+# caption's rows than down the side border; the reflection on the side borders brightens down to 30% of the window's
+# height and fades out over the next two rows. An inactive window's reflection keeps the given share.
+LIGHT = "#FFFAF5"
+CORNER_GLOW_SIZE = 224
+CORNER_GLOW_LEAN = {"caption": 1.85, "side": 1.19}
+CORNER_GLOW = {
+    "active": (
+        (0, 0.4), (60, 0.392), (80, 0.38), (98, 0.348), (108, 0.32), (116, 0.296), (124, 0.266), (132, 0.238),
+        (140, 0.21), (148, 0.177), (156, 0.144), (164, 0.11), (172, 0.084), (180, 0.059), (188, 0.039), (196, 0.027),
+        (204, 0.016), (212, 0.008), (222, 0),
+    ),
+    "inactive": (
+        (0, 0.232), (60, 0.228), (80, 0.216), (98, 0.192), (108, 0.172), (116, 0.156), (124, 0.137), (132, 0.121),
+        (140, 0.105), (148, 0.088), (156, 0.072), (164, 0.055), (172, 0.04), (180, 0.028), (188, 0.018), (196, 0.011),
+        (204, 0.006), (214, 0),
+    ),
+}
+SIDE_REFLECTION_SHARE = 0.305
+SIDE_REFLECTION = ((0, 0), (0.44, 0), (0.53, 0.04), (0.64, 0.135), (0.7, 0.225), (0.76, 0.32), (0.866, 0.6), (0.984, 0.77), (1, 0))
+INACTIVE_REFLECTION = 0.15
 # Maximized Notepad's caption is darker than the restored window over the
 # same Sky desktop. Leave the background visible through its stronger tint.
 # Row 19 below Restore in the 96-DPI motion recording is #62809F over the equivalent #6E93BA desktop.
@@ -30,7 +55,7 @@ MAXIMIZED_GLASS = {"active": ("#5D7894", 182), "inactive": GLASS["inactive"]}
 # Geometry measured on win7dragedge.png (active Notepad) and win7screenres.png (inactive window), in pixels at 96 DPI.
 BORDER = 8  # sides and bottom: outer, highlight, 4 glass, client light, client dark
 TITLE_HEIGHT = 30  # outer, highlight, 26 glass, client light, client dark
-TOP_RADIUS, BOTTOM_RADIUS = 6, 5
+TOP_RADIUS, BOTTOM_RADIUS = 7.75, 7.75
 # The caption buttons, right to left from 6 pixels inside the outer edge, directly under the outer line. DWM draws
 # each atlas cell without its duplicated outer ring and the cells abut: Notepad's light outline is column 412, the
 # dark seams that start Maximize and Close are 441 and 468, the last light column is 516, on rows 220..239.

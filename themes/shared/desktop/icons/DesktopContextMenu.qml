@@ -29,7 +29,7 @@ Controls.Menu {
     readonly property bool luna: look === "luna"
     readonly property bool nt: look === "2000" || look === "2001"
     readonly property bool etched: win9x || nt
-    readonly property bool classic96: etched && windowScale === 1
+    readonly property bool classic96: (etched || luna) && windowScale === 1
     // XP and 7 cast a soft shadow four pixels past the right and bottom edges of their menus.
     readonly property bool castsShadow: look === "2001" || luna || aero
     // The profiles count the guests' 120 DPI pixels. Aero's and the classic menus' 96 DPI layouts count their own.
@@ -64,6 +64,7 @@ Controls.Menu {
             },
             "luna": {
                 width: 159,
+                width96: 127,
                 rows: ["arrange-by", "refresh", "", "paste", "paste-shortcut", "", "new", "", "properties"],
                 heights: [21, 21, 12, 21, 21, 12, 21, 12, 21]
             },
@@ -193,7 +194,7 @@ Controls.Menu {
         folder.updateActions();
         // Screen.devicePixelRatio is 2 under 125% scaling; only the window knows its device pixel.
         x = Math.round(point.x * windowScale) / windowScale;
-        // Windows 2000 and XP open their menus a row below the pointer.
+        // Windows 2000 and classic XP open their menus a row below the pointer, Luna right at it.
         y = Math.round(point.y * windowScale) / windowScale + (classic96 && nt ? 1 : 0);
         open();
     }
@@ -329,16 +330,16 @@ Controls.Menu {
                         readonly property bool shadow: index === 0
                         readonly property int mnemonic: item.text.indexOf("&")
                         visible: !shadow || (!item.enabled && desktopMenu.etched)
-                        x: ((desktopMenu.classic96 && desktopMenu.nt ? 20 : 24) + (shadow ? 1 : 0)) * desktopMenu.unit - desktopMenu.padding - item.leftPadding
+                        x: ((desktopMenu.classic96 && !desktopMenu.win9x ? 20 : 24) + (shadow ? 1 : 0)) * desktopMenu.unit - desktopMenu.padding - item.leftPadding
                         y: ((desktopMenu.win9x && !desktopMenu.classic96 ? 2 : 1) + (shadow ? 1 : 0)) * desktopMenu.unit - item.topPadding
                         text: item.text.replace("&", "")
                         textFormat: Text.PlainText
                         // Match the subpixel origin used by the other native 120 DPI Plasma labels.
                         leftPadding: desktopMenu.bitmapText && desktopMenu.windowScale === 1.25 ? 0.125 : 0
-                        font.family: desktopMenu.menuStrike || desktopMenu.nativeFont || "MS W98 UI"
+                        font.family: desktopMenu.font.family
                         font.pixelSize: 11
                         font.kerning: !desktopMenu.classic96
-                        font.hintingPreference: desktopMenu.classic96 && desktopMenu.nt ? Font.PreferFullHinting : Font.PreferNoHinting
+                        font.hintingPreference: desktopMenu.classic96 && !desktopMenu.win9x ? Font.PreferFullHinting : Font.PreferNoHinting
                         renderType: Text.NativeRendering
                         antialiasing: false
                         color: shadow || item.highlighted && item.enabled ? "white" : item.enabled ? "black" : desktopMenu.luna ? "#aca899" : "#808080"

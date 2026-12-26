@@ -24,8 +24,10 @@ from math import ceil, floor
 from weakref import WeakKeyDictionary
 
 import chicago95lunaplates
+import chicago95lunatiles
 from PySide6.QtCore import QEvent, QPoint, QPointF, QRect, QRectF, QSize, Qt
 from PySide6.QtGui import (
+    QBrush,
     QColor,
     QFont,
     QIcon,
@@ -41,14 +43,18 @@ from PySide6.QtGui import (
 )
 from PySide6.QtSvg import QSvgRenderer
 from PySide6.QtWidgets import (
+    QAbstractItemView,
     QAbstractScrollArea,
+    QAbstractSpinBox,
     QApplication,
     QComboBox,
     QDialog,
     QFrame,
+    QLabel,
     QLineEdit,
     QListView,
     QProxyStyle,
+    QStatusBar,
     QStyle,
     QStyleOptionButton,
     QStyleOptionTab,
@@ -59,7 +65,11 @@ from PySide6.QtWidgets import (
 
 BUTTON_BORDER = "#003C74"
 BUTTON_BORDER_DISABLED = "#C9C7BA"
-BUTTON_PRESSED_GRADIENT = ["#D0CBBF", "#E2E0D8", "#DFDFD6", "#F0F0EC"]
+BUTTON_PRESSED_TOP = ["#D1CCC1", "#DCD8CF", "#E5E4DD", "#E6E6E0", "#E5E4DE", "#E4E3DC"]
+BUTTON_PRESSED_BOTTOM = ["#E0E0D7", "#E0E0D7", "#E2E2DA", "#EAE9E3", "#F2F1EE"]
+# How a pressed face darkens into its left edge and lightens into its right one: opacity by pixels from the edge.
+BUTTON_PRESSED_SHADE = ("#75603F", (0.105, 0.045, 0.012, 0))
+BUTTON_PRESSED_LIGHT = ("#FFFFFF", (0.08, 0.05, 0.02, 0))
 BUTTON_FACE_DISABLED = "#F5F4EA"
 BUTTON_GRADIENT = [
     "#FFFFFF", "#FEFEFE", "#FCFCFB", "#FAFAF9", "#F8F8F6", "#F6F6F3", "#F6F6F2", "#F5F5F1",
@@ -102,23 +112,16 @@ DEFAULT_RING_BOTTOM = ["#89ADE4", "#6982EE"]
 DEFAULT_RING_SIDES = ("#BAD2F5", "#89ADE4")
 HOVER_RING_LIGHT = ["#FFF0CF", "#FDD889"]
 HOVER_RING_DARK = ["#F8B330", "#E59700"]
-BUTTON_RADIUS = 2.5
+HOVER_RING_SIDES = ((0, "#FEDF9A"), (0.35, "#FCD27C"), (0.6, "#FBC761"), (0.8, "#F9BA41"), (1, "#F8B232"))
+BUTTON_RADIUS = 2.2
 
 FIELD_BORDER = "#7F9DB9"
 FIELD_BORDER_DISABLED = "#C9C7BA"
 FIELD_DISABLED_FILL = "#ECE9D8"
 FIELD_DISABLED_RING = "#F5F4EA"
 PLATE_120_WIDTH = 19
-DROP_BUTTON_GRADIENT = ("#C9D8FC", "#B7C9F3")
-DROP_BUTTON_HOVER_GRADIENT = ("#E1EAFE", "#CBDAFA")
-# xpdisplayprop-1x.png, the drop button on x=354..368 y=322..338: the face's corners at 355,323 367,323 355,337 and
-# 367,337; the edge is the face under a faint line, dark on the top and left and grey on the right and bottom.
-DROP_PLATE_CORNERS = ("#E1EAFE", "#BCCEFA", "#B7CBF9", "#AEC8F7")
-DROP_PLATE_LIT_EDGE = (27, 111, 235, 24)
-DROP_PLATE_SHADED_EDGE = (190, 130, 130, 15)
-DROP_BUTTON_HOVER_BORDER = "#FFC73C"
+PLATE_WIDTH = 15
 DROP_ARROW = "#4D6185"
-DROP_ARROW_DISABLED = "#ACA899"
 DROP_COLUMN_WIDTH = 17
 FIELD_HEIGHT = 21
 
@@ -128,12 +131,29 @@ INDICATOR_FILL = [
     "#DCDCD7", "#DEDED9", "#E0E0DB", "#E2E2DE", "#E5E5E2", "#E8E8E5", "#ECECE9", "#EFEFEC", "#F1F1EF",
     "#F3F3F1", "#F5F5F4", "#F7F7F6", "#F9F9F8", "#FBFBFA", "#FDFDFC", "#FEFEFE", "#FFFFFF",
 ]  # fmt: skip
-INDICATOR_FILL_PRESSED = ("#C3C1B7", "#DEDECF")
+INDICATOR_FILL_SELECTED = [
+    "#E2E2DD", "#E3E3DF", "#E5E5E1", "#E7E7E3", "#EAEAE6", "#ECECE9", "#EFEFEC",
+    "#F1F1EF", "#F3F3F1", "#F5F5F3", "#F7F7F6", "#F9F9F8", "#FAFAF9", "#FCFCFB", "#FDFDFD", "#FEFEFE", "#FFFFFF",
+]  # fmt: skip
+INDICATOR_FILL_PRESSED = [
+    "#B0B0A7", "#B3B3AA", "#B7B7AD", "#BCBBB1", "#C1C1B6", "#C7C6BB", "#CDCCC0", "#D2D1C5", "#D7D5C8",
+    "#DBDACC", "#DFDDCF", "#E3E1D3", "#E6E5D6", "#EAE8D9", "#EDEBDB", "#EFEDDD", "#F1EFDF",
+]  # fmt: skip
 INDICATOR_FILL_DISABLED = "#FFFFFF"
-INDICATOR_GLOW_LIGHT = "#FDDFA2"
-INDICATOR_GLOW_DARK = "#FAC45D"
+# A hovered box is a gold ring, two pixels wide and shaded along the diagonal, round a flat centre.
+INDICATOR_GLOW = [
+    "#FFF0CF", "#FFEDC6", "#FFE9BA", "#FEE4AC", "#FEDF9C", "#FDD98C", "#FDD684", "#FCD37C", "#FCD074", "#FBCC6B",
+    "#FBC863", "#FAC55A", "#FAC254", "#FAC04E", "#F9BD48", "#F9BB43", "#F9B93E", "#F9B73A", "#F8B636", "#F8B433",
+    "#F8B330",
+]  # fmt: skip
+INDICATOR_HOVER_CENTRE = "#E7E7E3"
+INDICATOR_HOVER_CENTRE_SELECTED = "#F8F8F7"
+# A ticked box is lit from just above its middle while hovered: opacity of white by distance from there.
+INDICATOR_HOVER_LIT_FROM = 5.5
+INDICATOR_HOVER_LIGHT = ((5.5, 0.3), (6.5, 0))
 INDICATOR_BORDER_DISABLED = "#CAC8BB"
 INDICATOR_MARK = "#21A121"
+INDICATOR_MARK_PRESSED = ("#187416", "#1F941C")
 INDICATOR_MARK_DISABLED = "#CAC8BB"
 MENU_TICK = [
     ".....##",
@@ -145,6 +165,7 @@ MENU_TICK = [
     "...#...",
 ]
 
+MENU_BAR_HEIGHT = 19
 MENU_FRAME = "#ACA899"
 MENU_ROW_HEIGHT = 21
 MENU_SEPARATOR_HEIGHT = 6
@@ -158,7 +179,8 @@ GROUP_FRAME = "#D0D0BF"
 GROUP_TITLE = "#0046D5"
 GROUP_RADIUS = 4
 GROUP_RADIUS_120 = 3
-GROUP_TITLE_LEFT = 7
+GROUP_TITLE_LEFT = 9
+GROUP_TITLE_LEFT_120 = 7
 GROUP_CHECK_GAP = 4
 
 TAB_BORDER = "#919B9C"
@@ -170,13 +192,13 @@ TAB_GRADIENT = [
     "#F4F4F0", "#F3F3EF", "#F3F3EE", "#F2F2ED", "#F1F1ED", "#F1F1EC", "#F0F0EB", "#F0F0EA",
 ]  # fmt: skip
 TAB_BOTTOM_ROW = "#ECEBE6"
-TAB_HOVER_TOP = ["#FFC73C", "#FFC73C"]
 TAB_HEIGHT = 21
 TAB_RAISE = 2
 TAB_120_HEIGHT = 20
 TAB_120_STRIP_ROWS = 23
-TAB_120_SPREAD = 2
-TAB_120_END_ROOM = 2
+TAB_SPREAD = 2
+TAB_END_ROOM = 2
+SHEET_TAB_LAST_ROOM = 5  # a property sheet ends its row three columns past its last tab's own width
 TAB_BASE_OVERLAP = 1
 METRICS_120 = {
     QStyle.PM_TabBarTabHSpace: 9,
@@ -184,45 +206,50 @@ METRICS_120 = {
     QStyle.PM_TreeViewIndentation: 15,
     QStyle.PM_ToolBarFrameWidth: 0,
     QStyle.PM_ToolBarItemMargin: 0,
+    QStyle.PM_MenuBarItemSpacing: 6,
 }
 TREE_120_ROW_HEIGHT = 15
+TREE_ROW_HEIGHT = 16
+TREE_INDENT = 19
+REPORT_CELL_INSET = 3
 # With its one-pixel frame, this starts a text area's text three pixels in, as XP's edit control does.
 TEXT_AREA_MARGIN = 2
 # A Luna toolbar button fills its bar, so its caption row starts two device rows further down it than a classic one.
 TOOL_120_CAPTION_TOP = 19
-TREE_120_TEXT_GAP = 3
+TOOL_CAPTION_GAP = 3
+# Three device pixels at 120 DPI between a tree item's cell and its text; three before the whole tree at 96 DPI.
+TREE_TEXT_GAP = 3
 TAB_PAGE_FILL = ("#FCFCFE", "#F4F3EE")
-# Where the page's fill leaves its top colour and where it reaches its bottom one, by scale: XP's tab body reaches
-# its beige before the lower fifth of a 96-DPI page and by the middle of a 120-DPI one, which also keeps a white
-# edge inside its left and bottom border.
-TAB_PAGE_SHADOW = ("#D6CFBD", "#E7E3D6")
-TAB_PAGE_FADE = {1: (0.035, 0.8), 1.25: (0.08, 0.57)}
+# Where the page's fill leaves its top colour and where it reaches its bottom one.
+TAB_PAGE_SHADOW = ("#D0CEBF", "#E3E0D0")
+TAB_PAGE_FADE = (0.08, 0.57)
+TAB_PAGE_ROWS_96 = ((0, "#FCFCFE"), (83, "#FAFAFA"), (180, "#F7F6F4"), (240, "#F4F4EF"), (300, "#F3F2ED"))
+TAB_PAGE_EDGE = "#FCFCFE"
+TAB_LIP = "#F1EFDF"
+TAB_RADIUS = 2.5
+TAB_EDGE_SHADE = ("#866850", (0.1, 0.048, 0.01, 0))
 NORTH_TAB_SHAPES = (QTabBar.RoundedNorth, QTabBar.TriangularNorth)
 
-PROGRESS_FRAME = "#68A3C6"
-PROGRESS_CHUNK = "#39E63A"
-PROGRESS_CHUNK_WIDTH = 8
-PROGRESS_CHUNK_GAP = 2
 PROGRESS_THICKNESS = 17
-PROGRESS_INSET = 2
 
-HEADER_FACE = "#ECE9D8"
-HEADER_FACE_PRESSED = "#D6D2C2"
-HEADER_LINE = "#ACA899"
-HEADER_HOVER_ROWS = ["#F8A900", "#F6C456", "#F8B31F"]
+HEADER_FACE = "#EBEADB"
+HEADER_BLANK_FACE = "#EEEAD8"
+# The hot and pressed sections of the theme's ListViewHeader bitmap: orange rows under a paler face, and a sunken
+# face in a dark line, shaded over two pixels from the top and the left.
+HEADER_FACE_HOVER = "#FAF8F3"
+HEADER_HOVER_ROWS = ["#FAAB00", "#FCC247", "#FAB218"]
+HEADER_FACE_PRESSED = "#DEDFD8"
+HEADER_PRESSED_LINE = "#A5A597"
+HEADER_PRESSED_SHADES = ("#C1C2B8", "#D0D1C9")
+HEADER_HEIGHT = 24
 HEADER_120_HEIGHT = 20
-HEADER_120_BOTTOM_ROWS = ["#E2DECD", "#D6D2C2", "#CBC7B8"]
-HEADER_120_SEPARATOR = ("#C7C5B2", "#FFFFFF")
+HEADER_BOTTOM_ROWS = ["#E2DECD", "#D6D2C2", "#CBC7B8"]
+HEADER_SEPARATOR = ("#C7C5B2", "#FFFFFF")
 HEADER_120_LABEL_SHIFT = (8, 1)
+HEADER_LABEL_SHIFT = (7, -1)
 
 DISABLED_TEXT = "#A1A192"
 BUTTON_SHADOW = "#ACA899"
-
-ARROWS = {
-    "combo": [".#.....#.", "###...###", ".###.###.", "..#####..", "...###...", "....#...."],
-    "down": ["###.###", ".#####.", "..###..", "...#..."],
-    "up": ["...#...", "..###..", ".#####.", "###.###"],
-}
 
 
 def luna_palette():
@@ -297,6 +324,28 @@ def fill_rows(painter, rect, colours):
 def fill_columns(painter, rect, colours):
     for index, colour in enumerate(colours):
         painter.fillRect(rect.left() + index, rect.top(), 1, rect.height(), QColor(colour))
+
+
+def edge_rows_gradient(rect, top_colours, bottom_colours):
+    """A continuous gradient whose colours keep their distance from the top and bottom edge at every height."""
+    gradient = QLinearGradient(0, rect.top(), 0, rect.top() + rect.height())
+    rows = [index + 0.5 for index in range(len(top_colours))]
+    rows += [rect.height() - len(bottom_colours) + index + 0.5 for index in range(len(bottom_colours))]
+    for row, colour in zip(rows, [*top_colours, *bottom_colours], strict=True):
+        gradient.setColorAt(min(max(row / rect.height(), 0), 1), QColor(colour))
+    return gradient
+
+
+def paint_edge_fade(painter, rect, ink, opacities, from_right=False):
+    """Ink fading out from the left or right edge of a rect, one opacity a pixel."""
+    reach = len(opacities)
+    start, end = (rect.right() + 1, rect.right() + 1 - reach) if from_right else (rect.left(), rect.left() + reach)
+    fade = QLinearGradient(start, 0, end, 0)
+    for index, opacity in enumerate(opacities):
+        colour = QColor(ink)
+        colour.setAlphaF(opacity)
+        fade.setColorAt((index + 0.5) / reach, colour)
+    painter.fillRect(QRect(min(start, end), rect.top(), reach, rect.height()), fade)
 
 
 def stroke_rect(painter, rect, colour):
@@ -415,21 +464,27 @@ def paint_default_ring(painter, face, ring):
 
 def paint_hover_ring(painter, face, ring):
     paint_button_gradient(painter, face, ring)
-    light, dark = gradient_rows(HOVER_RING_LIGHT, ring), gradient_rows(HOVER_RING_DARK[::-1], ring)
-    for depth in range(ring):
-        painter.fillRect(face.left() + depth, face.top(), 1, face.height(), QColor(light[depth]))
-        painter.fillRect(face.right() - depth, face.top(), 1, face.height(), QColor(dark[depth]))
-        painter.fillRect(face.left(), face.top() + depth, face.width(), 1, QColor(light[depth]))
-        painter.fillRect(face.left(), face.bottom() - depth, face.width(), 1, QColor(dark[depth]))
+    sides = QLinearGradient(0, face.top(), 0, face.bottom() + 1)
+    for position, colour in HOVER_RING_SIDES:
+        sides.setColorAt(position, QColor(colour))
+    painter.fillRect(QRect(face.left(), face.top(), ring, face.height()), sides)
+    painter.fillRect(QRect(face.right() - ring + 1, face.top(), ring, face.height()), sides)
+    fill_rows(painter, QRect(face.left(), face.top(), face.width(), ring), gradient_rows(HOVER_RING_LIGHT, ring))
+    lower = QRect(face.left(), face.bottom() - ring + 1, face.width(), ring)
+    fill_rows(painter, lower, gradient_rows(HOVER_RING_DARK, ring))
+
+
+def paint_pressed_face(painter, face, ring):
+    painter.fillRect(face, edge_rows_gradient(face, BUTTON_PRESSED_TOP, BUTTON_PRESSED_BOTTOM))
+    paint_edge_fade(painter, face, *BUTTON_PRESSED_SHADE)
+    paint_edge_fade(painter, face, *BUTTON_PRESSED_LIGHT, from_right=True)
 
 
 BUTTON_FACES = {
     "normal": paint_button_gradient,
     "default": paint_default_ring,
     "hover": paint_hover_ring,
-    "pressed": lambda painter, face, ring: fill_rows(
-        painter, face, gradient_rows(BUTTON_PRESSED_GRADIENT, face.height())
-    ),
+    "pressed": paint_pressed_face,
     "disabled": lambda painter, face, ring: painter.fillRect(face, QColor(BUTTON_FACE_DISABLED)),
 }
 
@@ -499,16 +554,10 @@ def paint_push_button(painter, option):
     painter.restore()
 
 
-def field_border(painter, option):
-    """XP greys the border of a disabled edit control at 96 DPI only: at 120 DPI it stays blue."""
-    enabled = bool(option.state & QStyle.State_Enabled)
-    return FIELD_BORDER if enabled or painter.device().devicePixelRatioF() == 1.25 else FIELD_BORDER_DISABLED
-
-
-def paint_field_frame(painter, rect, option):
-    colour = field_border(painter, option)
+def paint_field_frame(painter, rect):
+    """XP keeps the blue border of a disabled edit control; only a disabled combo box turns grey."""
     painter.save()
-    stroke_rect(painter, window_cells(painter, rect), colour)
+    stroke_rect(painter, window_cells(painter, rect), FIELD_BORDER)
     painter.restore()
 
 
@@ -516,21 +565,28 @@ def paint_line_edit_panel(painter, option):
     editable = bool(option.state & QStyle.State_Enabled) and not option.state & QStyle.State_ReadOnly
     painter.fillRect(option.rect, option.palette.brush(QPalette.Base if editable else QPalette.Window))
     if getattr(option, "lineWidth", 1) > 0:
-        paint_field_frame(painter, option.rect, option)
+        paint_field_frame(painter, option.rect)
 
 
 def field_font_families(families, scale):
     """XP links Tahoma into a field for glyphs its font lacks: the password bullet is one."""
-    from chicago95ui import XP_FIELD_LINKED_FAMILY_120
+    from chicago95ui import XP_FIELD_LINKED_FAMILIES
 
-    return [*families, XP_FIELD_LINKED_FAMILY_120] if scale == 1.25 else families
+    return [*families, XP_FIELD_LINKED_FAMILIES["120" if scale == 1.25 else "96"]]
 
 
-def field_text_rect(rect, scale, combo_editor=False):
-    """XP's edit control starts its text at the top of the field. At 120 DPI the field is taller than its font
-    needs, and the middle Qt chooses lies three pixels lower. A combo box fits its editor to the font, which
-    leaves the text in the middle."""
-    return rect.translated(0, -3) if scale == 1.25 and not combo_editor else rect
+def field_text_rect(rect, scale, editor):
+    """XP's edit control starts its text at the top of the field, whatever its height, where Qt centres it. A combo
+    box fits its editor to the font, which leaves the text in the middle."""
+    owner = editor.parentWidget()
+    if isinstance(owner, QComboBox):
+        return rect
+    if scale == 1.25:
+        return rect.translated(0, -3)
+    if isinstance(owner, QAbstractSpinBox):
+        return rect.translated(0, 1 - max(rect.height() - editor.fontMetrics().height(), 0) // 2)
+    masked = editor.echoMode() in (QLineEdit.Password, QLineEdit.PasswordEchoOnEdit)
+    return rect.translated(0, -3 if masked else -2)
 
 
 def indicator_box(rect):
@@ -547,20 +603,35 @@ def indicator_colours(option):
     )
 
 
-def paint_indicator_gradient(painter, inner, shades):
+def indicator_mark_brush(option, box):
+    """The mark's green, which a pressed box darkens and shades along its diagonal."""
+    if indicator_state(option) != "pressed":
+        return QBrush(QColor(indicator_colours(option)[1]))
+    well = QRectF(box).adjusted(3, 3, -3, -3)
+    shade = QLinearGradient(well.topLeft(), well.bottomRight())
+    for at, colour in enumerate(INDICATOR_MARK_PRESSED):
+        shade.setColorAt(at, QColor(colour))
+    return QBrush(shade)
+
+
+def paint_indicator_gradient(painter, inner, shades, start=2):
     for y in range(inner.height()):
         for x in range(inner.width()):
-            shade = shades[min(max(x + y - 2, 0), len(shades) - 1)]
+            shade = shades[min(max(x + y - start, 0), len(shades) - 1)]
             painter.fillRect(inner.left() + x, inner.top() + y, 1, 1, QColor(shade))
 
 
-def paint_indicator_glow(painter, inner):
-    for depth in range(2):
-        ring = inner.adjusted(depth, depth, -depth, -depth)
-        painter.fillRect(ring.left(), ring.top(), ring.width(), 1, QColor(INDICATOR_GLOW_LIGHT))
-        painter.fillRect(ring.left(), ring.top(), 1, ring.height(), QColor(INDICATOR_GLOW_LIGHT))
-        painter.fillRect(ring.left(), ring.bottom(), ring.width(), 1, QColor(INDICATOR_GLOW_DARK))
-        painter.fillRect(ring.right(), ring.top(), 1, ring.height(), QColor(INDICATOR_GLOW_DARK))
+def paint_indicator_glow(painter, inner, selected, ticked):
+    paint_indicator_gradient(painter, inner, INDICATOR_GLOW, start=0)
+    if ticked:
+        reach = INDICATOR_HOVER_LIGHT[-1][0]
+        lit_from = QPointF(inner.topLeft()) + QPointF(1, 1) * (INDICATOR_HOVER_LIT_FROM - 1)
+        light = QRadialGradient(lit_from, reach)
+        for radius, opacity in INDICATOR_HOVER_LIGHT:
+            light.setColorAt(radius / reach, QColor.fromRgbF(1, 1, 1, opacity))
+        painter.fillRect(inner, light)
+    centre = INDICATOR_HOVER_CENTRE_SELECTED if selected else INDICATOR_HOVER_CENTRE
+    painter.fillRect(inner.adjusted(2, 2, -2, -2), QColor(centre))
 
 
 def indicator_state(option):
@@ -574,19 +645,21 @@ def indicator_state(option):
 
 INDICATOR_FILLERS = {
     "disabled": lambda painter, inner: painter.fillRect(inner, QColor(INDICATOR_FILL_DISABLED)),
-    "pressed": lambda painter, inner: paint_indicator_gradient(
-        painter, inner, blend_rows(*INDICATOR_FILL_PRESSED, len(INDICATOR_FILL))
-    ),
-    "hover": lambda painter, inner: (
-        paint_indicator_gradient(painter, inner, INDICATOR_FILL),
-        paint_indicator_glow(painter, inner),
-    ),
+    "pressed": lambda painter, inner: paint_indicator_gradient(painter, inner, INDICATOR_FILL_PRESSED),
     "normal": lambda painter, inner: paint_indicator_gradient(painter, inner, INDICATOR_FILL),
 }
 
 
 def paint_indicator_fill(painter, box, option):
-    INDICATOR_FILLERS[indicator_state(option)](painter, box.adjusted(1, 1, -1, -1))
+    state, inner = indicator_state(option), box.adjusted(1, 1, -1, -1)
+    selected = bool(option.state & (QStyle.State_On | QStyle.State_NoChange))
+    if state == "hover":
+        paint_indicator_glow(painter, inner, selected, bool(option.state & QStyle.State_On))
+        return
+    if state == "normal" and selected:
+        paint_indicator_gradient(painter, inner, INDICATOR_FILL_SELECTED)
+        return
+    INDICATOR_FILLERS[state](painter, inner)
 
 
 @lru_cache(maxsize=12)
@@ -624,13 +697,16 @@ def paint_check_box(painter, option):
         painter.drawImage(indicator_120_cells(painter, option), image)
         return
     box = indicator_box(option.rect)
-    border, mark = indicator_colours(option)
+    border = indicator_colours(option)[0]
     painter.save()
     painter.setRenderHint(QPainter.Antialiasing, False)
     paint_indicator_fill(painter, box, option)
     stroke_rect(painter, box, border)
     if option.state & QStyle.State_NoChange:
-        painter.fillRect(box.adjusted(3, 3, -3, -3), QColor(mark))
+        from chicago95lunamarks import MIXED_OPACITY
+
+        painter.setOpacity(MIXED_OPACITY if indicator_state(option) == "normal" else 1)
+        painter.fillRect(box.adjusted(3, 3, -3, -3), indicator_mark_brush(option, box))
     elif option.state & QStyle.State_On:
         from chicago95lunamarks import native_size, tick_arms
 
@@ -641,63 +717,38 @@ def paint_check_box(painter, option):
         painter.scale(side, side)
         painter.setRenderHint(QPainter.Antialiasing, scale > 1)
         painter.setPen(Qt.NoPen)
-        painter.setBrush(QColor(mark))
+        painter.setBrush(indicator_mark_brush(option, QRect(0, 0, source, source)))
         for arm in tick_arms(source):
             painter.drawPolygon(QPolygonF([QPointF(x, y) for x, y in arm]))
     painter.restore()
 
 
-@lru_cache(maxsize=15)
-def radio_face_renderer(size, state):
-    from chicago95lunamarks import radio_face_svg
+@lru_cache(maxsize=30)
+def radio_renderer(size, state, checked):
+    """The layers of a radio button. XP has its own, larger pictures from 185 DPI, with plain edges."""
+    from chicago95lunamarks import SOFT_RADIOS, radio_face_svg, radio_mark_svg, soft_radio_face_svg, soft_radio_mark_svg
 
-    return QSvgRenderer(radio_face_svg(size, state, size).encode())
-
-
-@lru_cache(maxsize=10)
-def radio_120_image(state, checked):
-    from chicago95lunamarks import radio_120_face_svg, radio_120_mark_svg
-
-    image = QImage(16, 16, QImage.Format_ARGB32_Premultiplied)
-    image.fill(Qt.transparent)
-    painter = QPainter(image)
-    for svg in [radio_120_face_svg(state), *([radio_120_mark_svg(state, extent=4.5)] if checked else [])]:
-        QSvgRenderer(svg.encode()).render(painter)
-    painter.end()
-    return image
+    face = "checked" if checked and state == "normal" else state
+    if size in SOFT_RADIOS:
+        # QtSvg spreads the feathered edge of the 16-pixel mark a row too far down.
+        layers = [soft_radio_face_svg(face, size), soft_radio_mark_svg(state, size, 4.5 if size == 16 else None)]
+    else:
+        layers = [radio_face_svg(size, face, size), radio_mark_svg(size, state)]
+    return [QSvgRenderer(layer.encode()) for layer in layers[: 1 + checked]]
 
 
 def paint_radio_button(painter, option):
-    from chicago95lunamarks import RADIO_DISABLED, RADIO_GLOSS, RADIO_RADIUS, native_size
+    from chicago95lunamarks import native_size
 
-    if abs(painter.device().devicePixelRatioF() - 1.25) < 0.001:
-        image = radio_120_image(indicator_state(option), bool(option.state & QStyle.State_On))
-        painter.drawImage(indicator_120_cells(painter, option), image)
-        return
+    scale = painter.device().devicePixelRatioF()
+    if abs(scale - 1.25) < 0.001:
+        box = indicator_120_cells(painter, option)
+    else:
+        box = QRectF(indicator_box(option.rect))
     painter.save()
-    # Round the painted face to the display grid before the SVG draws its
-    # border. At 120 DPI a 13-unit allocation contains a 16-pixel radio.
-    box, scale = device_pixels(painter, indicator_box(option.rect))
-    source = native_size(scale)
-    state = indicator_state(option)
-    checked = bool(option.state & QStyle.State_On)
-    radio_face_renderer(source, "checked" if checked and state == "normal" else state).render(painter, QRectF(box))
-    if checked:
-        radius = RADIO_RADIUS[source] * box.width() / source
-        centre = QRectF(box).center()
-        painter.setPen(Qt.NoPen)
-        painter.setRenderHint(QPainter.Antialiasing, scale > 1)
-        if option.state & QStyle.State_Enabled:
-            x, y, extent, colours = RADIO_GLOSS[source]
-            gradient = QRadialGradient(
-                centre + QPointF((x - 0.5) * 2 * radius, (y - 0.5) * 2 * radius), extent * 2 * radius
-            )
-            for i, colour in enumerate(colours):
-                gradient.setColorAt(i / 2, QColor(colour))
-            painter.setBrush(gradient)
-        else:
-            painter.setBrush(QColor(RADIO_DISABLED))
-        painter.drawEllipse(centre, radius, radius)
+    painter.setRenderHint(QPainter.Antialiasing)
+    for layer in radio_renderer(native_size(scale), indicator_state(option), bool(option.state & QStyle.State_On)):
+        layer.render(painter, box)
     painter.restore()
 
 
@@ -827,11 +878,11 @@ def paint_group_frame(painter, rect):
     painter.restore()
 
 
-def group_box_rects(rect, title, indicator):
-    """XP runs the frame of a group box through the middle of its title, which stands seven pixels in behind its
-    check box."""
+def group_box_rects(rect, title, indicator, title_left=GROUP_TITLE_LEFT):
+    """XP runs the frame of a group box through the middle of its title, which stands in behind its check
+    box."""
     height = max(title.height(), indicator)
-    lead = rect.left() + GROUP_TITLE_LEFT
+    lead = rect.left() + title_left
     label_lead = lead + (indicator + GROUP_CHECK_GAP if indicator else 0)
     return {
         QStyle.SC_GroupBoxFrame: rect.adjusted(0, height // 2, 0, 0),
@@ -841,8 +892,8 @@ def group_box_rects(rect, title, indicator):
 
 
 def paint_group_label(painter, option, label_rect, mnemonic_flags):
-    enabled = bool(option.state & QStyle.State_Enabled)
-    painter.setPen(QColor(GROUP_TITLE if enabled else DISABLED_TEXT))
+    """XP keeps the title blue when the box is disabled."""
+    painter.setPen(QColor(GROUP_TITLE))
     painter.drawText(label_rect, Qt.AlignLeft | Qt.AlignVCenter | mnemonic_flags | Qt.TextSingleLine, option.text)
 
 
@@ -859,26 +910,43 @@ def metric_at(metric, scale):
     return (METRICS_120 if scale == 1.25 else PIXEL_METRICS).get(metric)
 
 
-def tool_button_size(base, captioned_at_120_dpi):
-    """A Win32 toolbar pads a captioned button four pixels less than Fusion does, and XP's 120-DPI captions are
-    laid out on that tighter row."""
-    return QSize(base.width() - 4, base.height()) if captioned_at_120_dpi else base
+def tool_button_size(base, has_caption):
+    """A Win32 toolbar pads a captioned button four pixels less than Fusion does."""
+    return QSize(base.width() - 4, base.height()) if has_caption else base
 
 
-def captioned_at_120_dpi(option, widget, scale):
+def menu_title_size(base, scale):
+    """XP leaves 13 pixels around a menu bar title's text, and none between titles."""
+    return base if scale == 1.25 else QSize(base.width() + 4, max(base.height(), MENU_BAR_HEIGHT))
+
+
+def captioned(option, widget):
     from chicago95ui import captioned_toolbar_button
 
-    return scale == 1.25 and captioned_toolbar_button(option, widget)
+    return captioned_toolbar_button(option, widget)
+
+
+def ringed_view(widget):
+    """XP leaves a pixel of the view's own white between a list's border and its rows."""
+    from chicago95ui import is_drop_down_list
+
+    return isinstance(widget, QAbstractItemView) and not is_drop_down_list(widget) and layout_scale(widget) != 1.25
+
+
+def view_text_rect(rect, option, view):
+    """Where XP starts an item's text at 96 DPI."""
+    if isinstance(view, QListView):
+        offset = (-1, 0)
+    elif isinstance(view, QTreeView):
+        offset = (-1, -1) if view.rootIsDecorated() else (REPORT_CELL_INSET, 0)
+    else:
+        return rect
+    return rect.translated(-offset[0] if option.direction == Qt.RightToLeft else offset[0], offset[1])
 
 
 def tree_row_size(base, scale):
-    """XP's 120-DPI tree row is 18 device rows high."""
-    return QSize(base.width(), max(base.height(), TREE_120_ROW_HEIGHT)) if scale == 1.25 else base
-
-
-def tree_text_gap(scale):
-    """XP's 120-DPI tree leaves three device pixels between an item's cell and its text."""
-    return TREE_120_TEXT_GAP / scale if scale == 1.25 else 0
+    """XP's tree row is 16 pixels high, and 18 device rows at 120 DPI."""
+    return QSize(base.width(), max(base.height(), TREE_120_ROW_HEIGHT if scale == 1.25 else TREE_ROW_HEIGHT))
 
 
 def unfocused_selection(palette):
@@ -895,6 +963,9 @@ def tree_selection(style, option, tree):
     text = style.subElementRect(QStyle.SE_ItemViewItemText, option, tree)
     margin = style.pixelMetric(QStyle.PM_FocusFrameHMargin, option, tree) + 1
     text_end = text.left() + option.fontMetrics.horizontalAdvance(option.text) + 2 * margin
+    if layout_scale(tree) != 1.25:
+        text_end -= 1
+        boxed.textElideMode = Qt.ElideNone
     boxed.rect.setRight(min(option.rect.right(), text_end - 1))
     if not tree.hasFocus():
         boxed.palette = unfocused_selection(option.palette)
@@ -905,36 +976,30 @@ def tab_height(scale):
     return TAB_120_HEIGHT if scale == 1.25 else TAB_HEIGHT
 
 
-def tab_end_room(index, count, scale):
-    """XP's 120 DPI tabs stand two pixels in from the bar's start, and its last tab spreads two past its end when
-    selected: the first and last tab are that much wider than their bodies."""
-    if scale != 1.25:
-        return 0
-    return TAB_120_END_ROOM * ((index == 0) + (index == count - 1))
+def tab_last_room(bar):
+    in_sheet = bar is not None and bar.property("propertySheet") and layout_scale(bar) == 1
+    return SHEET_TAB_LAST_ROOM if in_sheet else TAB_END_ROOM
 
 
-def tab_body(rect, position, scale):
-    if scale != 1.25:
-        return rect
+def tab_end_room(index, count, last_room=TAB_END_ROOM):
+    """XP's tabs stand two pixels in from the bar's start, and its last tab spreads two past its end when selected:
+    the first and last tab are that much wider than their bodies."""
+    return TAB_END_ROOM * (index == 0) + last_room * (index == count - 1)
+
+
+def tab_body(rect, position, last_room=TAB_END_ROOM):
     lone = position == QStyleOptionTab.TabPosition.OnlyOneTab
     first = lone or position == QStyleOptionTab.TabPosition.Beginning
     last = lone or position == QStyleOptionTab.TabPosition.End
-    return rect.adjusted(TAB_120_END_ROOM * first, 0, -TAB_120_END_ROOM * last, 0)
+    return rect.adjusted(TAB_END_ROOM * first, 0, -last_room * last, 0)
 
 
 def tab_size(option, base, widget):
     if widget is None:
         return QSize(base.width(), max(base.height(), TAB_HEIGHT))
     scale = layout_scale(widget)
-    room = tab_end_room(option.tabIndex, widget.count(), scale) if isinstance(widget, QTabBar) else 0
+    room = tab_end_room(option.tabIndex, widget.count(), tab_last_room(widget)) if isinstance(widget, QTabBar) else 0
     return QSize(base.width() + room, max(base.height(), tab_height(scale)))
-
-
-def tab_edges(option):
-    position = option.position
-    open_left = position in (option.TabPosition.Beginning, option.TabPosition.OnlyOneTab)
-    open_right = position in (option.TabPosition.End, option.TabPosition.OnlyOneTab)
-    return (0 if open_left else 2, 0 if open_right else 2)
 
 
 def tab_body_rows(rect, selected):
@@ -942,21 +1007,9 @@ def tab_body_rows(rect, selected):
     return first_row, rect.bottom() - (0 if selected else 1)
 
 
-def paint_selected_tab(painter, rect):
-    top, bottom = rect.top(), rect.bottom()
-    painter.fillRect(rect.left(), top, rect.width(), bottom - top + 1, QColor(TAB_SELECTED_FILL))
-    fill_rows(painter, rect, TAB_SELECTED_TOP)
-    painter.fillRect(rect.left(), top, 1, bottom - top + 1, QColor(TAB_BORDER))
-    painter.fillRect(rect.right(), top, 1, bottom - top + 1, QColor(TAB_BORDER))
-    painter.fillRect(rect.left(), top, 1, 1, QColor(TAB_SELECTED_TOP[0]))
-    painter.fillRect(rect.right(), top, 1, 1, QColor(TAB_SELECTED_TOP[0]))
-
-
-def paint_selected_tab_120(painter, rect):
+def paint_tab_cap(painter, rect):
+    """The orange rows over a selected or hovered tab, rounded at the corners."""
     cap_height = len(TAB_SELECTED_TOP)
-    body = rect.adjusted(0, cap_height, 0, 0)
-    painter.fillRect(body, QColor(TAB_BORDER))
-    painter.fillRect(body.adjusted(1, 0, -1, 0), QColor(TAB_SELECTED_FILL))
     cap = QRectF(rect.left(), rect.top(), rect.width(), cap_height)
     gradient = QLinearGradient(0, cap.top() + 0.5, 0, cap.bottom() - 0.5)
     for index, colour in enumerate(TAB_SELECTED_TOP):
@@ -970,15 +1023,31 @@ def paint_selected_tab_120(painter, rect):
     painter.restore()
 
 
-def paint_unselected_tab(painter, rect, hovered=False, side=TAB_BORDER):
+def paint_selected_tab(painter, rect):
+    body = rect.adjusted(0, len(TAB_SELECTED_TOP), 0, 0)
+    painter.fillRect(body, QColor(TAB_BORDER))
+    painter.fillRect(body.adjusted(1, 0, -1, 0), QColor(TAB_SELECTED_FILL))
+    paint_tab_cap(painter, rect)
+
+
+def paint_unselected_tab(painter, rect, hovered=False):
+    """A tab with rounded top corners, whose sides wear the blue-grey of its top line and run on under the page."""
     top, bottom = tab_body_rows(rect, False)
-    body = QRect(rect.left(), top + 1, rect.width(), bottom - top)
-    fill_rows(painter, body, gradient_rows(TAB_GRADIENT, body.height() - 1) + [TAB_BOTTOM_ROW])
-    painter.fillRect(rect.left(), top, rect.width(), 1, QColor(TAB_TOP_BORDER))
+    outline = QRect(rect.left(), top, rect.width(), bottom - top + 1)
+    inner = outline.adjusted(1, 1, -1, 0)
+    painter.save()
+    painter.setRenderHint(QPainter.Antialiasing)
+    painter.setClipRect(outline, Qt.IntersectClip)
+    round_all_over = outline.adjusted(0, 0, 0, ceil(TAB_RADIUS) + 1)
+    painter.save()
+    painter.setClipPath(rounded_path(round_all_over, TAB_RADIUS), Qt.IntersectClip)
+    painter.fillRect(inner, edge_rows_gradient(inner, TAB_GRADIENT[:6], [TAB_GRADIENT[-1], TAB_BOTTOM_ROW]))
+    paint_edge_fade(painter, inner, *TAB_EDGE_SHADE, from_right=True)
+    painter.restore()
+    stroke_rounded(painter, round_all_over, TAB_RADIUS, TAB_TOP_BORDER)
     if hovered:
-        fill_rows(painter, QRect(rect.left() + 1, top, rect.width() - 2, 2), TAB_HOVER_TOP)
-    painter.fillRect(rect.left(), top, 1, bottom - top + 1, QColor(side))
-    painter.fillRect(rect.right(), top, 1, bottom - top + 1, QColor(side))
+        paint_tab_cap(painter, outline)
+    painter.restore()
 
 
 def half_up(value):
@@ -1004,6 +1073,22 @@ def window_cells(painter, rect):
     return QRect(left - snapped.x(), top - snapped.y(), right - left, bottom - top)
 
 
+def paint_inverted_dots(painter, rect, ground, *, corner_dot=False):
+    """DrawFocusRect over a selection: every other pixel of the ring black, the ones between inverted."""
+    inverted = QColor.fromRgb(ground.rgb() ^ 0xFFFFFF)
+    ring = [(x, y) for y in (rect.top(), rect.bottom()) for x in range(rect.left(), rect.right() + 1)]
+    ring += [(x, y) for x in (rect.left(), rect.right()) for y in range(rect.top() + 1, rect.bottom())]
+    for x, y in ring:
+        between = (x - rect.left() + y - rect.top()) % 2 == corner_dot
+        painter.fillRect(x, y, 1, 1, inverted if between else QColor(Qt.black))
+
+
+def marks_focused_choice(option, combo):
+    if combo is None or option.editable:
+        return False
+    return bool(combo.property("lunaSelectionOnFocus")) or layout_scale(combo) != 1.25
+
+
 def native_text_tab_layout(bar, option):
     if not isinstance(bar, QTabBar) or option.direction != Qt.LeftToRight or bar.tabAt(option.rect.center()) < 0:
         return False
@@ -1019,11 +1104,14 @@ def native_text_tab_layout(bar, option):
     )
 
 
-def paint_tab_shape_120(painter, option, bar=None):
-    """XP's 120 DPI tabs keep the two pixel spread of the selected tab in device pixels, on both sides of every
-    tab, and their resting tabs wear the blue-grey of their top line all round."""
-    selected = bool(option.state & QStyle.State_Selected)
-    body = tab_body(option.rect, option.position, 1.25)
+def tab_cells(painter, option, bar):
+    """The body of a tab as painted: at 120 DPI in device pixels, a strip XP makes 24 rows high."""
+    scale = painter.device().devicePixelRatioF()
+    body = tab_body(option.rect, option.position, tab_last_room(bar))
+    if scale == 1:
+        body.setRight(max(body.right(), option.rect.right() - TAB_SPREAD))
+    if scale != 1.25:
+        return body
     transform = painter.deviceTransform()
     rect = window_cells(painter, QRect(option.rect.topLeft(), body.bottomRight()))
     if native_text_tab_layout(bar, option):
@@ -1031,34 +1119,31 @@ def paint_tab_shape_120(painter, option, bar=None):
 
         span = native_tab_span_120(bar, option.rect, rect, transform)
         rect.moveLeft(rect.left() + span.left())
-        rect.setWidth(span.width() - TAB_120_SPREAD * (body.right() < option.rect.right()))
+        rect.setWidth(span.width() - TAB_SPREAD * (body.right() < option.rect.right()))
     if body.left() > option.rect.left():
-        rect.setLeft(rect.left() + TAB_120_SPREAD)
+        rect.setLeft(rect.left() + TAB_SPREAD)
     rect.setHeight(TAB_120_STRIP_ROWS + 1)
-    if selected:
-        paint_selected_tab_120(painter, rect.adjusted(-TAB_120_SPREAD, 0, TAB_120_SPREAD, 0))
-        return
-    if option.position == QStyleOptionTab.TabPosition.End:
-        top, bottom = tab_body_rows(rect, False)
-        lip = QRect(rect.right() - TAB_120_END_ROOM + 1, top, TAB_120_END_ROOM, bottom - top + 1)
-        painter.fillRect(lip, QColor("#f7efde"))
-        rect.setRight(lip.left() - 1)
-    paint_unselected_tab(painter, rect, bool(option.state & QStyle.State_MouseOver), TAB_TOP_BORDER)
+    return rect
 
 
 def paint_tab_shape(painter, option, bar=None):
+    """The selected tab spreads two pixels over what stands on either side of it."""
     painter.save()
     painter.setRenderHint(QPainter.Antialiasing, False)
-    if painter.device().devicePixelRatioF() == 1.25:
-        paint_tab_shape_120(painter, option, bar)
+    rect = tab_cells(painter, option, bar)
+    if option.state & QStyle.State_Selected:
+        paint_selected_tab(painter, rect.adjusted(-TAB_SPREAD, 0, TAB_SPREAD, 0))
         painter.restore()
         return
-    left_spread, right_spread = tab_edges(option) if option.state & QStyle.State_Selected else (0, 0)
-    rect = option.rect.adjusted(-left_spread, 0, right_spread, 0)
-    if option.state & QStyle.State_Selected:
-        paint_selected_tab(painter, rect)
-    else:
-        paint_unselected_tab(painter, rect, bool(option.state & QStyle.State_MouseOver))
+    at_96 = painter.device().devicePixelRatioF() == 1
+    ends_row = option.position == QStyleOptionTab.TabPosition.End
+    if at_96 or ends_row:
+        top, bottom = tab_body_rows(rect, False)
+        room = TAB_END_ROOM if ends_row and tab_last_room(bar) == TAB_END_ROOM else 1
+        lip = QRect(rect.right() - room + 1, top, room, bottom - top + 1)
+        painter.fillRect(lip, QColor(TAB_LIP))
+        rect.setRight(lip.left() - 1)
+    paint_unselected_tab(painter, rect, bool(option.state & QStyle.State_MouseOver))
     painter.restore()
 
 
@@ -1068,7 +1153,8 @@ def paint_tab_page_shadow(painter, rect):
         painter.fillRect(rect.left(), rect.bottom() - inset, rect.width() - inset, 1, QColor(colour))
 
 
-def paint_tab_page(painter, option):
+def paint_tab_page(painter, option, *, dialog_texture=False):
+    """XP stretches the page's shading over a tab control, but a dialog's page wears it at its natural height."""
     scale = painter.device().devicePixelRatioF()
     painter.save()
     painter.setRenderHint(QPainter.Antialiasing, False)
@@ -1076,18 +1162,19 @@ def paint_tab_page(painter, option):
     rect = window_cells(painter, option.rect.adjusted(0, -strip, 0, 0))
     if strip:
         rect.setTop(rect.top() + TAB_120_STRIP_ROWS)
-    if scale == 1.25:
-        paint_tab_page_shadow(painter, rect)
-        rect = rect.adjusted(0, 0, -len(TAB_PAGE_SHADOW), -len(TAB_PAGE_SHADOW))
+    paint_tab_page_shadow(painter, rect)
+    rect = rect.adjusted(0, 0, -len(TAB_PAGE_SHADOW), -len(TAB_PAGE_SHADOW))
     inner = rect.adjusted(1, 1, -1, -1)
-    top, bottom = (QColor(colour) for colour in TAB_PAGE_FILL)
-    gradient = QLinearGradient(0, inner.top(), 0, inner.bottom() + 1)
-    start, end = TAB_PAGE_FADE.get(scale, TAB_PAGE_FADE[1])
-    gradient.setStops([(0, top), (start, top), (end, bottom), (1, bottom)])
+    if dialog_texture and scale != 1.25:
+        gradient = QLinearGradient(0, inner.top(), 0, inner.top() + TAB_PAGE_ROWS_96[-1][0])
+        gradient.setStops([(row / TAB_PAGE_ROWS_96[-1][0], QColor(colour)) for row, colour in TAB_PAGE_ROWS_96])
+    else:
+        top, bottom = (QColor(colour) for colour in TAB_PAGE_FILL)
+        gradient = QLinearGradient(0, inner.top(), 0, inner.bottom() + 1)
+        start, end = TAB_PAGE_FADE
+        gradient.setStops([(0, top), (start, top), (end, bottom), (1, bottom)])
     painter.fillRect(inner, gradient)
-    if scale == 1.25:
-        stroke_rect(painter, inner, "#FFFFFF")
-        painter.fillRect(inner.left(), inner.top(), inner.width(), 1, gradient)
+    stroke_rect(painter, inner, TAB_PAGE_EDGE)
     stroke_rect(painter, rect, TAB_BORDER)
     painter.restore()
 
@@ -1099,101 +1186,12 @@ def paint_tab_base(painter, option):
     painter.restore()
 
 
-def blue_button_rows(height, pressed):
-    colours = blend_rows(*DROP_BUTTON_GRADIENT, height)
-    return colours[::-1] if pressed else colours
-
-
-@lru_cache(maxsize=32)
-def corner_lit_patch(width, height, inset, corners):
-    """A face that blends between its four corner colours (top left, top right, bottom left, bottom right), which
-    lie inset pixels inside the patch: the margin repeats the face's outer pixels."""
-    patch = QImage(width, height, QImage.Format_ARGB32_Premultiplied)
-    lower = QImage(patch.size(), QImage.Format_ARGB32_Premultiplied)
-    for image, (left, right) in ((patch, corners[:2]), (lower, corners[2:])):
-        across = QLinearGradient(inset + 0.5, 0, width - inset - 0.5, 0)
-        across.setStops([(0, QColor(left)), (1, QColor(right))])
-        painter = QPainter(image)
-        painter.fillRect(image.rect(), across)
-        painter.end()
-    down = QLinearGradient(0, inset + 0.5, 0, height - inset - 0.5)
-    down.setStops([(0, QColor(0, 0, 0, 0)), (1, QColor(0, 0, 0, 255))])
-    painter = QPainter(lower)
-    painter.setCompositionMode(QPainter.CompositionMode_DestinationIn)
-    painter.fillRect(lower.rect(), down)
-    painter.end()
-    painter = QPainter(patch)
-    painter.drawImage(0, 0, lower)
-    painter.end()
-    return patch
-
-
-def paint_drop_plate(painter, rect):
-    """XP's resting drop button: a face lit from its top left corner, a darker line along the lit sides and a
-    greyer one along the others, each corner pixel half given to the field."""
-    scale = painter.device().devicePixelRatioF()
-    patch = corner_lit_patch(
-        round(rect.width() * scale), round(rect.height() * scale), round(scale), DROP_PLATE_CORNERS
-    )
-    painter.save()
-    painter.setRenderHint(QPainter.Antialiasing)
-    painter.setClipPath(rounded_path(rect, 1.5, 0), Qt.IntersectClip)
-    painter.drawImage(rect, patch)
-    for edge in (rect.adjusted(0, 0, 0, 1 - rect.height()), rect.adjusted(0, 1, 1 - rect.width(), 0)):
-        painter.fillRect(edge, QColor(*DROP_PLATE_LIT_EDGE))
-    for edge in (rect.adjusted(rect.width() - 1, 1, 0, 0), rect.adjusted(1, rect.height() - 1, -1, 0)):
-        painter.fillRect(edge, QColor(*DROP_PLATE_SHADED_EDGE))
-    painter.restore()
-
-
-def paint_blue_button(painter, rect, pressed=False, hovered=False):
-    if not pressed and not hovered:
-        paint_drop_plate(painter, rect)
-        return
-    rows = (
-        blend_rows(*DROP_BUTTON_HOVER_GRADIENT, rect.height()) if hovered else blue_button_rows(rect.height(), pressed)
-    )
-    painter.save()
-    painter.setRenderHint(QPainter.Antialiasing)
-    painter.setClipPath(rounded_path(rect, 2.5), Qt.IntersectClip)
-    painter.setRenderHint(QPainter.Antialiasing, False)
-    fill_rows(painter, rect, rows)
-    painter.restore()
-    if hovered:
-        stroke_rounded(painter, rect, 2.5, DROP_BUTTON_HOVER_BORDER)
-
-
-def paint_disabled_blue_button(painter, rect):
-    painter.fillRect(rect, QColor(BUTTON_FACE_DISABLED))
-    stroke_rounded(painter, rect, 2.5, BUTTON_BORDER_DISABLED)
-
-
-def drop_button_painter(option, sub_control):
-    state = option.state
-    if not state & QStyle.State_Enabled:
-        return paint_disabled_blue_button
-    active = bool(option.activeSubControls & sub_control)
-    pressed = active and bool(state & QStyle.State_Sunken)
-    hovered = active and bool(state & QStyle.State_MouseOver) and not pressed
-    return lambda painter, rect: paint_blue_button(painter, rect, pressed, hovered)
-
-
-def arrow_colour(option):
-    return DROP_ARROW if option.state & QStyle.State_Enabled else DROP_ARROW_DISABLED
-
-
 def drop_column(rect):
     return QRect(rect.right() - DROP_COLUMN_WIDTH, rect.top() + 1, DROP_COLUMN_WIDTH, rect.height() - 2)
 
 
-def paint_field_background(painter, option):
-    enabled = bool(option.state & QStyle.State_Enabled)
-    painter.fillRect(option.rect, option.palette.brush(QPalette.Base if enabled else QPalette.Window))
-    paint_field_frame(painter, option.rect, option)
-
-
 @cache
-def plate_120(svg):
+def plate(svg):
     return QSvgRenderer(svg.encode())
 
 
@@ -1206,48 +1204,59 @@ def plate_state(option, sub_control, rest):
     return "hover" if active and option.state & QStyle.State_MouseOver else rest
 
 
-def paint_field_120(painter, option, disabled_border, disabled_ring):
-    """A 120-DPI field in device pixels, and the cell of its button plate: 19 pixels wide inside a white ring. A
-    disabled field shows the window face up to that ring."""
+def paint_chevron(painter, origin, chevron, ink):
+    """XP's arrows are whole pixels at 96 DPI, and smooth where a display has more of them."""
+    painter.save()
+    painter.translate(origin)
+    painter.setRenderHint(QPainter.Antialiasing, painter.device().devicePixelRatioF() != 1)
+    painter.setPen(Qt.NoPen)
+    painter.setBrush(QColor(ink))
+    for points in chicago95lunatiles.chevron_polygons(*chevron):
+        painter.drawPolygon(QPolygonF([QPointF(x, y) for x, y in points]))
+    painter.restore()
+
+
+def paint_field(painter, option, disabled_border, disabled_ring, plate_width):
+    """A field, and the cell of its button plate inside a white ring. A disabled field shows the window face up to
+    that ring."""
     enabled = bool(option.state & QStyle.State_Enabled)
     cells = window_cells(painter, option.rect)
     painter.fillRect(cells, QColor("#FFFFFF"))
     stroke_rect(painter, cells, FIELD_BORDER if enabled else disabled_border)
-    plate = QRect(cells.right() - 1 - PLATE_120_WIDTH, cells.top() + 2, PLATE_120_WIDTH, cells.height() - 4)
+    button = QRect(cells.right() - 1 - plate_width, cells.top() + 2, plate_width, cells.height() - 4)
     if not enabled:
-        field = QRect(cells.topLeft() + QPoint(1, 1), QPoint(plate.left() - 2, cells.bottom() - 1))
+        field = QRect(cells.topLeft() + QPoint(1, 1), QPoint(button.left() - 2, cells.bottom() - 1))
         painter.fillRect(field, QColor(FIELD_DISABLED_RING))
         painter.fillRect(field.adjusted(*disabled_ring), QColor(FIELD_DISABLED_FILL))
-    return plate
+    return button
 
 
-def paint_combo_box_120(painter, option):
-    plate = paint_field_120(painter, option, FIELD_BORDER_DISABLED, (1, 1, -1, -1))
-    state = plate_state(option, QStyle.SC_ComboBoxArrow, "rest")
-    plate_120(chicago95lunaplates.combo_120_svg(state)).render(painter, QRectF(plate))
+def paint_drop_tile(painter, rect, state):
+    """The drop-down button of 96 DPI."""
+    tiles = chicago95lunatiles
+    plate(tiles.tile_svg("tile", state, rect.width(), rect.height())).render(painter, QRectF(rect))
+    paint_chevron(painter, rect.topLeft(), tiles.drop_chevron(rect.width(), rect.height()), tiles.TILE_INKS[state])
 
 
-def paint_spin_box_120(painter, option):
-    """XP keeps the blue border of a disabled spin box, and its plates know no hover or pressed look."""
-    plate = paint_field_120(painter, option, FIELD_BORDER, (0, 0, 0, 0))
-    state = "normal" if option.state & QStyle.State_Enabled else "disabled"
-    upper, lower = spin_halves(plate)
-    plate_120(chicago95lunaplates.spin_120_svg("up", state, lit_rim=True)).render(painter, QRectF(upper))
-    plate_120(chicago95lunaplates.spin_120_svg("down", state, lit_rim=True)).render(painter, QRectF(lower))
+def paint_spin_tile(painter, rect, kind, state):
+    tiles = chicago95lunatiles
+    plate(tiles.tile_svg(kind, state, rect.width(), rect.height())).render(painter, QRectF(rect))
+    chevron = tiles.spin_chevron(kind, rect.width(), rect.height())
+    paint_chevron(painter, rect.topLeft(), chevron, tiles.TILE_INKS[state])
 
 
 def paint_combo_box(painter, option):
     painter.save()
     painter.setRenderHint(QPainter.Antialiasing, False)
-    if painter.device().devicePixelRatioF() == 1.25:
-        paint_combo_box_120(painter, option)
-        painter.restore()
-        return
-    paint_field_background(painter, option)
-    button = drop_column(option.rect).adjusted(1, 1, -1, -1)
-    drop_button_painter(option, QStyle.SC_ComboBoxArrow)(painter, button)
-    # XP sets the chevron's spare row above it: six rows down a 17-row button.
-    paint_centred_pixels(painter, button.adjusted(0, 1, 0, 0), ARROWS["combo"], arrow_colour(option))
+    at_120 = painter.device().devicePixelRatioF() == 1.25
+    button = paint_field(
+        painter, option, FIELD_BORDER_DISABLED, (1, 1, -1, -1), PLATE_120_WIDTH if at_120 else PLATE_WIDTH
+    )
+    if at_120:
+        state = plate_state(option, QStyle.SC_ComboBoxArrow, "rest")
+        plate(chicago95lunaplates.combo_120_svg(state)).render(painter, QRectF(button))
+    else:
+        paint_drop_tile(painter, button, plate_state(option, QStyle.SC_ComboBoxArrow, "normal"))
     painter.restore()
 
 
@@ -1260,107 +1269,77 @@ def spin_halves(button):
 
 
 def paint_spin_box(painter, option):
+    """XP keeps the blue border of a disabled spin box."""
     painter.save()
     painter.setRenderHint(QPainter.Antialiasing, False)
-    if painter.device().devicePixelRatioF() == 1.25:
-        paint_spin_box_120(painter, option)
-        painter.restore()
-        return
-    paint_field_background(painter, option)
-    button = drop_column(option.rect).adjusted(1, 1, -1, -1)
-    upper, lower = spin_halves(button)
-    # One continuous column: clip state painting to each half without adding an inner border.
-    for half, sub_control in ((upper, QStyle.SC_SpinBoxUp), (lower, QStyle.SC_SpinBoxDown)):
-        painter.save()
-        painter.setClipRect(half, Qt.IntersectClip)
-        drop_button_painter(option, sub_control)(painter, button)
-        painter.restore()
-    paint_centred_pixels(painter, upper, ARROWS["up"], arrow_colour(option))
-    paint_centred_pixels(painter, lower, ARROWS["down"], arrow_colour(option))
+    at_120 = painter.device().devicePixelRatioF() == 1.25
+    button = paint_field(painter, option, FIELD_BORDER, (0, 0, 0, 0), PLATE_120_WIDTH if at_120 else PLATE_WIDTH)
+    halves = zip(("up", "down"), spin_halves(button), (QStyle.SC_SpinBoxUp, QStyle.SC_SpinBoxDown), strict=True)
+    for direction, half, sub_control in halves:
+        if at_120:
+            state = "normal" if option.state & QStyle.State_Enabled else "disabled"
+            art = chicago95lunaplates.spin_120_svg(direction, state, lit_rim=True)
+            plate(art).render(painter, QRectF(half))
+        else:
+            paint_spin_tile(painter, half, f"spin-{direction}", plate_state(option, sub_control, "normal"))
     painter.restore()
 
 
-def progress_120_dpi(painter):
-    return abs(painter.device().devicePixelRatioF() - 1.25) < 0.001
+def begin_progress_paint(painter, rect):
+    """XP draws a progress bar the same in device pixels at 96 and 120 DPI; denser displays get whole multiples."""
+    from chicago95ui import begin_device_pixel_paint
+
+    unit = max(1, int(painter.device().devicePixelRatioF()))
+    cells = begin_device_pixel_paint(painter, rect)
+    painter.scale(unit, unit)
+    return QRect(0, 0, cells.width() // unit, cells.height() // unit)
 
 
 def paint_progress_groove(painter, option):
-    if progress_120_dpi(painter):
-        from chicago95ui import begin_device_pixel_paint
-
-        rect = begin_device_pixel_paint(painter, option.rect)
-        painter.fillRect(rect, Qt.white)
-        painter.setRenderHint(QPainter.Antialiasing)
-        painter.setPen(Qt.NoPen)
-        for inset, colour, radius in ((0, "#696969", 3), (1, "#eeeeee", 2.375)):
-            painter.setBrush(QColor(colour))
-            painter.drawRoundedRect(QRectF(rect.adjusted(inset, inset, -inset, -inset)), radius, radius)
-        painter.setRenderHint(QPainter.Antialiasing, False)
-        painter.fillRect(2, 1, max(0, rect.width() - 4), 1, QColor("#bdbdbd"))
-        painter.fillRect(1, 2, 1, max(0, rect.height() - 4), QColor("#bdbdbd"))
-        painter.setRenderHint(QPainter.Antialiasing)
-        painter.setBrush(Qt.white)
-        painter.drawRoundedRect(QRectF(rect.adjusted(3, 3, -2, -2)), 2, 2)
-        painter.restore()
-        return
-    painter.save()
+    rect = begin_progress_paint(painter, option.rect)
     painter.setRenderHint(QPainter.Antialiasing)
-    painter.fillPath(rounded_path(option.rect, 2), QColor("#FFFFFF"))
-    stroke_rounded(painter, option.rect, 2, PROGRESS_FRAME)
+    painter.setPen(Qt.NoPen)
+    for inset, colour, radius in ((0, "#686868", 2.6), (1, "#efefef", 1.6)):
+        painter.setBrush(QColor(colour))
+        painter.drawRoundedRect(QRectF(rect.adjusted(inset, inset, -inset, -inset)), radius, radius)
+    painter.setRenderHint(QPainter.Antialiasing, False)
+    painter.fillRect(2, 1, max(0, rect.width() - 4), 1, QColor("#bebebe"))
+    painter.fillRect(1, 2, 1, max(0, rect.height() - 4), QColor("#bebebe"))
+    painter.setRenderHint(QPainter.Antialiasing)
+    painter.setBrush(Qt.white)
+    painter.drawRoundedRect(QRectF(rect.adjusted(3, 3, -2, -2)), 1, 1)
     painter.restore()
 
 
 def paint_progress_chunks(painter, option):
-    if progress_120_dpi(painter) and option.maximum > option.minimum:
-        from chicago95lunamarks import PROGRESS_120_CHUNK, PROGRESS_120_PERIOD, PROGRESS_120_RAMP
-        from chicago95ui import begin_device_pixel_paint
-
-        rect = begin_device_pixel_paint(painter, option.rect)
-        horizontal = bool(option.state & QStyle.State_Horizontal)
-        reverse = (option.direction == Qt.RightToLeft) if horizontal else True
-        reverse ^= option.invertedAppearance
-        length = rect.width() if horizontal else rect.height()
-        travel = max(0, length - 5)
-        fraction = max(0, min(1, (option.progress - option.minimum) / (option.maximum - option.minimum)))
-        filled = min(travel, ceil(travel * fraction / PROGRESS_120_PERIOD) * PROGRESS_120_PERIOD)
-        cross = (rect.height() if horizontal else rect.width()) - 6
-        if filled and cross > 0:
-            ramp = QLinearGradient(0, 3, 0, 3 + cross) if horizontal else QLinearGradient(3, 0, 3 + cross, 0)
-            for position, colour in PROGRESS_120_RAMP:
-                ramp.setColorAt(position, QColor(colour))
-            for offset in range(0, filled, PROGRESS_120_PERIOD):
-                chunk = min(PROGRESS_120_CHUNK, filled - offset)
-                if horizontal:
-                    start = length - 4 - offset - chunk if reverse else 4 + offset
-                    painter.fillRect(QRect(start, 3, chunk, cross), ramp)
-                else:
-                    start = length - 4 - offset - chunk if reverse else 4 + offset
-                    painter.fillRect(QRect(3, start, cross, min(2, chunk)), QColor("#f7f7f7"))
-                    if chunk > 2:
-                        painter.fillRect(QRect(3, start + 2, cross, chunk - 2), ramp)
-        painter.restore()
+    if option.maximum <= option.minimum:
         return
-    inner = option.rect.adjusted(PROGRESS_INSET, PROGRESS_INSET, -PROGRESS_INSET, -PROGRESS_INSET)
+    from chicago95lunamarks import PROGRESS_120_CHUNK, PROGRESS_120_PERIOD, PROGRESS_120_RAMP
+
+    rect = begin_progress_paint(painter, option.rect)
     horizontal = bool(option.state & QStyle.State_Horizontal)
-    length = inner.width() if horizontal else inner.height()
-    span = max(option.maximum - option.minimum, 1)
-    filled = int(length * max(0, min(1, (option.progress - option.minimum) / span)))
     reverse = (option.direction == Qt.RightToLeft) if horizontal else True
     reverse ^= option.invertedAppearance
-    painter.save()
-    painter.setClipRect(inner, Qt.IntersectClip)
-    for offset in range(0, filled, PROGRESS_CHUNK_WIDTH + PROGRESS_CHUNK_GAP):
-        chunk = min(PROGRESS_CHUNK_WIDTH, filled - offset)
-        # Anchor the repeated artwork like GTK: left for horizontal bars and
-        # bottom for vertical bars, independently of the fill's growing edge.
-        start = length - filled if reverse else 0
-        position = start + (offset if horizontal else filled - offset - chunk)
-        rect = (
-            QRect(inner.x() + position, inner.y(), chunk, inner.height())
-            if horizontal
-            else QRect(inner.x(), inner.y() + position, inner.width(), chunk)
-        )
-        painter.fillRect(rect, QColor(PROGRESS_CHUNK))
+    length = rect.width() if horizontal else rect.height()
+    travel = max(0, length - 5)
+    fraction = max(0, min(1, (option.progress - option.minimum) / (option.maximum - option.minimum)))
+    filled = min(travel, ceil(travel * fraction / PROGRESS_120_PERIOD) * PROGRESS_120_PERIOD)
+    cross = (rect.height() if horizontal else rect.width()) - 6
+    ramp = QLinearGradient(0, 3, 0, 3 + cross) if horizontal else QLinearGradient(3, 0, 3 + cross, 0)
+    for position, colour in PROGRESS_120_RAMP:
+        ramp.setColorAt(position, QColor(colour))
+    chunk = PROGRESS_120_CHUNK
+    # The end of the track cuts the last chunk of a full bar short.
+    track = rect.adjusted(3, 3, -1, -3) if horizontal else rect.adjusted(3, 3, -3, -2)
+    painter.setClipRect(track, Qt.IntersectClip)
+    for offset in range(0, filled if cross > 0 else 0, PROGRESS_120_PERIOD):
+        start = length - 4 - offset - chunk if reverse else 4 + offset
+        if horizontal:
+            painter.fillRect(QRect(start, 3, chunk, cross), ramp)
+            continue
+        # XP's upright chunk keeps its two-pixel gap above it, in a faint grey.
+        painter.fillRect(QRect(3, start, cross, 2), QColor("#f7f7f7"))
+        painter.fillRect(QRect(3, start + 2, cross, chunk - 2), ramp)
     painter.restore()
 
 
@@ -1383,54 +1362,58 @@ def paint_progress_label(painter, option):
 
 
 def header_size(base, scale):
-    """XP's 120-DPI header is 25 device rows high."""
-    return QSize(base.width(), HEADER_120_HEIGHT) if scale == 1.25 else base
+    """XP's header is 24 pixels high, and 25 device rows at 120 DPI."""
+    return QSize(base.width(), HEADER_120_HEIGHT if scale == 1.25 else HEADER_HEIGHT)
 
 
 def header_label_shift(scale):
-    """XP's 120-DPI header starts its label 8 device pixels further in and a row lower than Qt centres it."""
-    return tuple(offset / scale for offset in HEADER_120_LABEL_SHIFT) if scale == 1.25 else (0, 0)
+    """XP's header starts its label further in than Qt does."""
+    return tuple(offset / scale for offset in HEADER_120_LABEL_SHIFT) if scale == 1.25 else HEADER_LABEL_SHIFT
 
 
-def paint_header_face_120(painter, option):
-    """The face of a 120-DPI header in device pixels, and the rows its separators span."""
-    pressed = bool(option.state & QStyle.State_Sunken)
-    hovered = bool(option.state & QStyle.State_MouseOver) and not pressed
+def paint_pressed_header(painter, rect):
+    painter.fillRect(rect, QColor(HEADER_PRESSED_LINE))
+    for inset, colour in enumerate((*HEADER_PRESSED_SHADES, HEADER_FACE_PRESSED), 1):
+        painter.fillRect(rect.adjusted(inset, inset, -1, -1), QColor(colour))
+
+
+def paint_header_face(painter, option, face):
+    """The face of a header in device pixels, and the rows its separators span."""
+    hovered = bool(option.state & QStyle.State_MouseOver)
+    at_120 = painter.device().devicePixelRatioF() == 1.25
     rect = window_cells(painter, option.rect)
-    painter.fillRect(rect, QColor(HEADER_FACE_PRESSED if pressed else HEADER_FACE))
-    painter.fillRect(rect.left(), rect.top(), rect.width(), 1, QColor("#FFFFFF"))
+    painter.fillRect(rect, QColor(HEADER_FACE_HOVER if hovered else face))
+    if at_120:
+        painter.fillRect(rect.left(), rect.top(), rect.width(), 1, QColor("#FFFFFF"))
     bottom_rows = QRect(rect.left(), rect.bottom() - 2, rect.width(), 3)
-    fill_rows(painter, bottom_rows, HEADER_HOVER_ROWS if hovered else HEADER_120_BOTTOM_ROWS)
-    return rect.adjusted(0, 4, 0, -4)
-
-
-def paint_header_section_120(painter, option):
-    painter.save()
-    separator = paint_header_face_120(painter, option)
-    dark, light = HEADER_120_SEPARATOR
-    painter.fillRect(separator.right(), separator.top(), 1, separator.height(), QColor(dark))
-    if option.position in (option.SectionPosition.Middle, option.SectionPosition.End):
-        painter.fillRect(separator.left(), separator.top(), 1, separator.height(), QColor(light))
-    painter.restore()
-
-
-def paint_header_empty_area_120(painter, option):
-    painter.save()
-    separator = paint_header_face_120(painter, option)
-    painter.fillRect(separator.left(), separator.top(), 1, separator.height(), QColor(HEADER_120_SEPARATOR[1]))
-    painter.restore()
+    fill_rows(painter, bottom_rows, HEADER_HOVER_ROWS if hovered else HEADER_BOTTOM_ROWS)
+    return rect.adjusted(0, 4 if at_120 else 3, 0, -4)
 
 
 def paint_header_section(painter, option):
+    painter.save()
+    if option.state & QStyle.State_Sunken:
+        paint_pressed_header(painter, window_cells(painter, option.rect))
+        painter.restore()
+        return
+    separator = paint_header_face(painter, option, HEADER_FACE)
+    dark, light = HEADER_SEPARATOR
     if painter.device().devicePixelRatioF() == 1.25:
-        return paint_header_section_120(painter, option)
-    pressed = bool(option.state & QStyle.State_Sunken)
-    rect = option.rect
-    painter.fillRect(rect, QColor(HEADER_FACE_PRESSED if pressed else HEADER_FACE))
-    painter.fillRect(rect.right(), rect.top(), 1, rect.height(), QColor(HEADER_LINE))
-    painter.fillRect(rect.left(), rect.bottom(), rect.width(), 1, QColor(HEADER_LINE))
-    if option.state & QStyle.State_MouseOver and not pressed:
-        fill_rows(painter, QRect(rect.left(), rect.bottom() - 2, rect.width() - 1, 3), HEADER_HOVER_ROWS)
+        painter.fillRect(separator.right(), separator.top(), 1, separator.height(), QColor(dark))
+        if option.position in (option.SectionPosition.Middle, option.SectionPosition.End):
+            painter.fillRect(separator.left(), separator.top(), 1, separator.height(), QColor(light))
+    else:
+        painter.fillRect(separator.right() - 1, separator.top(), 1, separator.height(), QColor(dark))
+        painter.fillRect(separator.right(), separator.top(), 1, separator.height(), QColor(light))
+    painter.restore()
+
+
+def paint_header_empty_area(painter, option):
+    painter.save()
+    separator = paint_header_face(painter, option, HEADER_BLANK_FACE)
+    if painter.device().devicePixelRatioF() == 1.25:
+        painter.fillRect(separator.left(), separator.top(), 1, separator.height(), QColor(HEADER_SEPARATOR[1]))
+    painter.restore()
 
 
 def group_label_rect_clip(frame_rect, label_rect):
@@ -1445,22 +1428,62 @@ PIXEL_METRICS = {
     QStyle.PM_ExclusiveIndicatorWidth: INDICATOR_SIZE,
     QStyle.PM_ExclusiveIndicatorHeight: INDICATOR_SIZE,
     QStyle.PM_TabBarTabHSpace: 12,
-    QStyle.PM_TreeViewIndentation: 20,
+    QStyle.PM_TreeViewIndentation: TREE_INDENT,
+    QStyle.PM_ToolBarFrameWidth: 0,
+    QStyle.PM_ToolBarItemMargin: 0,
     QStyle.PM_TabBarTabVSpace: 8,
     QStyle.PM_TabBarBaseOverlap: TAB_BASE_OVERLAP,
     QStyle.PM_TabBarTabShiftHorizontal: 0,
     QStyle.PM_TabBarTabShiftVertical: 0,
+    QStyle.PM_MenuBarItemSpacing: 0,
     QStyle.PM_MenuHMargin: 1,
     QStyle.PM_MenuVMargin: 1,
     QStyle.PM_MenuPanelWidth: 1,
     QStyle.PM_ButtonShiftHorizontal: 0,
     QStyle.PM_ButtonShiftVertical: 0,
     QStyle.PM_ScrollBarExtent: 17,
-    QStyle.PM_ScrollBarSliderMin: 17,
+    QStyle.PM_ScrollBarSliderMin: 8,
     QStyle.PM_SliderThickness: 21,
     QStyle.PM_SliderLength: 11,
     QStyle.PM_SliderControlThickness: 21,
 }
+
+
+def paint_etched_text(painter, rect, flags, text):
+    """XP presses a disabled static text and tool button caption into the face."""
+    painter.save()
+    for offset, colour in ((1, "#FFFFFF"), (0, BUTTON_SHADOW)):
+        painter.setPen(QColor(colour))
+        painter.drawText(rect.translated(offset, offset), flags, text)
+    painter.restore()
+
+
+def paint_tool_caption(painter, option, mnemonic_flags):
+    """A toolbar button's caption two rows under its image."""
+    height = option.fontMetrics.height()
+    top = option.rect.top() + option.iconSize.height() + TOOL_CAPTION_GAP
+    label = QRect(option.rect.left(), top, option.rect.width(), height)
+    flags = Qt.AlignHCenter | Qt.AlignTop | Qt.TextDontClip | mnemonic_flags
+    if not option.state & QStyle.State_Enabled:
+        return paint_etched_text(painter, label, flags, option.text)
+    painter.setPen(option.palette.color(QPalette.ButtonText))
+    painter.drawText(label, flags, option.text)
+
+
+def middle_rounded_down(rect, line_height):
+    """Where GDI centres a line: of an odd row to spare, Qt puts the larger half above."""
+    return rect.adjusted(0, 0, 0, -((rect.height() - line_height) % 2))
+
+
+def raised_label(painter, flags):
+    """A static text stands a row higher than Qt centres it; a status bar's does not."""
+    label = painter.device()
+    return (
+        isinstance(label, QLabel)
+        and bool(flags & Qt.AlignVCenter)
+        and label.devicePixelRatioF() != 1.25
+        and not isinstance(label.parentWidget(), QStatusBar)
+    )
 
 
 class LunaStyle(QProxyStyle):
@@ -1468,6 +1491,11 @@ class LunaStyle(QProxyStyle):
         from chicago95ui import draw_stock_bitmap_label
 
         if not draw_stock_bitmap_label(painter, rect, flags, palette, enabled, text, role):
+            has_spare_height = rect.height() > painter.fontMetrics().size(flags, text).height()
+            if has_spare_height and raised_label(painter, flags):
+                rect = rect.translated(0, -1)
+            if not enabled and isinstance(painter.device(), QLabel):
+                return paint_etched_text(painter, rect, flags, text)
             super().drawItemText(painter, rect, flags, palette, enabled, text, role)
 
     def __init__(self):
@@ -1475,7 +1503,7 @@ class LunaStyle(QProxyStyle):
         self.dialog_connections = WeakKeyDictionary()
         self.primitive_painters = {
             QStyle.PE_PanelButtonCommand: paint_push_button,
-            QStyle.PE_FrameLineEdit: lambda painter, option: paint_field_frame(painter, option.rect, option),
+            QStyle.PE_FrameLineEdit: lambda painter, option: paint_field_frame(painter, option.rect),
             QStyle.PE_PanelLineEdit: paint_line_edit_panel,
             QStyle.PE_IndicatorCheckBox: paint_check_box,
             QStyle.PE_IndicatorRadioButton: paint_radio_button,
@@ -1491,6 +1519,7 @@ class LunaStyle(QProxyStyle):
             QStyle.CE_ProgressBarContents: paint_progress_chunks,
             QStyle.CE_ProgressBarLabel: paint_progress_label,
             QStyle.CE_HeaderSection: paint_header_section,
+            QStyle.CE_HeaderEmptyArea: paint_header_empty_area,
         }
         self.complex_painters = {
             QStyle.CC_ComboBox: paint_combo_box,
@@ -1549,6 +1578,8 @@ class LunaStyle(QProxyStyle):
         scaled = metric_at(metric, layout_scale(widget)) if metric in METRICS_120 and widget is not None else None
         if scaled is not None:
             return scaled
+        if metric == QStyle.PM_DefaultFrameWidth and ringed_view(widget):
+            return 2
         if metric in PIXEL_METRICS:
             return PIXEL_METRICS[metric]
         return super().pixelMetric(metric, option, widget)
@@ -1561,6 +1592,8 @@ class LunaStyle(QProxyStyle):
                 return paint_start_menu_popup(painter, option.rect)
         if element == QStyle.PE_Frame and isinstance(widget, QAbstractScrollArea):
             return self.scroll_area_frame(painter, option, widget.viewport())
+        if element == QStyle.PE_FrameTabWidget and widget is not None:
+            return paint_tab_page(painter, option, dialog_texture=isinstance(widget.window(), QDialog))
         painter_for = self.primitive_painters.get(element)
         if painter_for is None:
             return super().drawPrimitive(element, option, painter, widget)
@@ -1585,8 +1618,6 @@ class LunaStyle(QProxyStyle):
 
     def drawControl(self, element, option, painter, widget=None):
         scale = painter.device().devicePixelRatioF()
-        if element == QStyle.CE_HeaderEmptyArea and scale == 1.25:
-            return paint_header_empty_area_120(painter, option)
         if element == QStyle.CE_HeaderLabel:
             painter.save()
             painter.translate(*header_label_shift(scale))
@@ -1613,7 +1644,7 @@ class LunaStyle(QProxyStyle):
         if element == QStyle.CE_ItemViewItem and isinstance(widget, QTreeView):
             selected = option.state & QStyle.State_Selected
             painter.save()
-            painter.translate(tree_text_gap(scale), 0)
+            painter.translate(TREE_TEXT_GAP / scale if widget.rootIsDecorated() or scale == 1.25 else 0, 0)
             super().drawControl(element, tree_selection(self, option, widget) if selected else option, painter, widget)
             painter.restore()
             return
@@ -1642,13 +1673,14 @@ class LunaStyle(QProxyStyle):
             )
             painter.restore()
             return
-        if element == QStyle.CE_ToolButtonLabel and captioned_at_120_dpi(
-            option, widget, painter.deviceTransform().m11()
-        ):
+        if element == QStyle.CE_ToolButtonLabel and captioned(option, widget):
             from chicago95ui import paint_toolbar_caption_120, paint_toolbar_image
 
             paint_toolbar_image(self, painter, option, option.rect)
-            paint_toolbar_caption_120(painter, option, option.rect, widget, TOOL_120_CAPTION_TOP)
+            if painter.deviceTransform().m11() == 1.25:
+                paint_toolbar_caption_120(painter, option, option.rect, widget, TOOL_120_CAPTION_TOP)
+            else:
+                paint_tool_caption(painter, option, self.mnemonic_flags(option, widget))
             return
         if element == QStyle.CE_CheckBoxLabel:
             transform = painter.deviceTransform()
@@ -1661,6 +1693,14 @@ class LunaStyle(QProxyStyle):
                 super().drawControl(element, option, painter, widget)
                 painter.restore()
                 return
+            option = QStyleOptionButton(option)
+            lift = 0 if widget is not None and widget.property("nativeCaption") else -1
+            option.rect.translate(2 if option.direction == Qt.RightToLeft else -2, lift)
+            return super().drawControl(element, option, painter, widget)
+        if element == QStyle.CE_PushButtonLabel:
+            option = QStyleOptionButton(option)
+            option.rect = middle_rounded_down(option.rect, option.fontMetrics.height())
+            return super().drawControl(element, option, painter, widget)
         if element == QStyle.CE_MenuItem and widget is not None and widget.property("lunaStartMenuCascade"):
             return paint_menu_item(painter, option, start_menu=True)
         if element == QStyle.CE_ProgressBar:
@@ -1676,23 +1716,44 @@ class LunaStyle(QProxyStyle):
         }
         handler = handlers.get(element)
         painter_for = self.control_painters.get(element)
+        if element == QStyle.CE_PushButton:
+            super().drawControl(element, option, painter, widget)
+            if option.state & QStyle.State_HasFocus and scale == 1:
+                self.draw_button_focus(option, painter, widget)
+            return
         if handler is not None:
             return handler(element, option, painter, widget)
         if painter_for is None:
             return super().drawControl(element, option, painter, widget)
         painter_for(painter, option)
 
+    def draw_button_focus(self, option, painter, widget):
+        """DrawFocusRect: the window colour XORed over every other pixel of the ring."""
+        from chicago95ui import paint_focus_dots
+
+        if not self.styleHint(QStyle.SH_UnderlineShortcut, option, widget):
+            return
+        painter.save()
+        painter.setCompositionMode(QPainter.RasterOp_SourceXorDestination)
+        paint_focus_dots(painter, QRectF(option.rect.adjusted(3, 3, -3, -3)), option.palette.window().color())
+        painter.restore()
+
     def draw_combo_label(self, element, option, painter, widget):
-        if widget is not None and widget.property("lunaSelectionOnFocus") and option.state & QStyle.State_HasFocus:
+        if option.state & QStyle.State_HasFocus and marks_focused_choice(option, widget):
             option = type(option)(option)
-            area = self.subControlRect(QStyle.CC_ComboBox, option, QStyle.SC_ComboBoxEditField, widget)
-            painter.fillRect(area, option.palette.highlight())
-            painter.save()
-            painter.setPen(QPen(option.palette.highlightedText().color(), 0, Qt.DotLine))
-            painter.drawRect(area.adjusted(0, 0, -1, -1))
-            painter.restore()
+            if layout_scale(widget) == 1:
+                area = option.rect.adjusted(3, 3, -4 - 1 - PLATE_WIDTH, -3)
+                painter.fillRect(area, option.palette.highlight())
+                paint_inverted_dots(painter, area, option.palette.highlight().color())
+            else:
+                area = self.subControlRect(QStyle.CC_ComboBox, option, QStyle.SC_ComboBoxEditField, widget)
+                painter.fillRect(area, option.palette.highlight())
+                painter.save()
+                painter.setPen(QPen(option.palette.highlightedText().color(), 0, Qt.DotLine))
+                painter.drawRect(area.adjusted(0, 0, -1, -1))
+                painter.restore()
             option.palette.setColor(QPalette.ButtonText, option.palette.highlightedText().color())
-        if painter.deviceTransform().m11() == 1.25 and not option.editable:
+        if not option.editable:
             option = type(option)(option)
             option.rect = QStyle.visualRect(option.direction, option.rect, option.rect.adjusted(1, 0, 0, 0))
             option.palette.setBrush(
@@ -1717,8 +1778,9 @@ class LunaStyle(QProxyStyle):
     def draw_tab_label(self, element, option, painter, widget):
         label_option = type(option)(option)
         selected = bool(option.state & QStyle.State_Selected)
-        raised = selected and option.shape in NORTH_TAB_SHAPES and painter.deviceTransform().m11() == 1.25
-        label_option.rect = option.rect.adjusted(0, TAB_RAISE * (not selected), 0, -TAB_BASE_OVERLAP * raised)
+        raised = selected and option.shape in NORTH_TAB_SHAPES
+        lift = TAB_BASE_OVERLAP if painter.deviceTransform().m11() == 1.25 else 2 * TAB_BASE_OVERLAP
+        label_option.rect = option.rect.adjusted(0, TAB_RAISE * (not selected), 0, -lift * raised)
         super().drawControl(element, label_option, painter, widget)
 
     def drawComplexControl(self, control, option, painter, widget=None):
@@ -1744,7 +1806,7 @@ class LunaStyle(QProxyStyle):
             painter.setFont(device_grid_font(painter.font(), 1.25))
             title = painter.fontMetrics().size(Qt.TextShowMnemonic, option.text)
             rail = title.height() // 2
-            label = QRect(half_up(GROUP_TITLE_LEFT * 1.25), 0, title.width(), 2 * rail)
+            label = QRect(half_up(GROUP_TITLE_LEFT_120 * 1.25), 0, title.width(), 2 * rail)
             frame = area.adjusted(0, rail, 0, 0)
             painter.save()
             painter.setClipRegion(QRegion(frame).subtracted(QRegion(label.adjusted(-2, 0, 1, 0))), Qt.IntersectClip)
@@ -1776,7 +1838,9 @@ class LunaStyle(QProxyStyle):
         checkable = bool(option.subControls & QStyle.SC_GroupBoxCheckBox)
         indicator = self.pixelMetric(QStyle.PM_IndicatorWidth, option, widget) if checkable else 0
         title = option.fontMetrics.size(Qt.TextShowMnemonic, option.text) if option.text else QSize(0, 0)
-        rects = group_box_rects(option.rect, title, indicator)
+        at_120 = widget is not None and layout_scale(widget) == 1.25
+        title_left = GROUP_TITLE_LEFT_120 if at_120 else GROUP_TITLE_LEFT
+        rects = group_box_rects(option.rect, title, indicator, title_left)
         return rects.get(sub_control) or super().subControlRect(QStyle.CC_GroupBox, option, sub_control, widget)
 
     def subControlRect(self, control, option, sub_control, widget=None):
@@ -1786,6 +1850,10 @@ class LunaStyle(QProxyStyle):
             return self.combo_rect(option, sub_control, widget)
         if control == QStyle.CC_SpinBox:
             return self.spin_rect(option, sub_control, widget)
+        if control == QStyle.CC_Slider and widget is not None and layout_scale(widget) != 1.25:
+            channel, thumb = self.scroll_module.track_bar_rects(option)
+            rects = {QStyle.SC_SliderGroove: channel, QStyle.SC_SliderHandle: thumb}
+            return rects.get(sub_control) or super().subControlRect(control, option, sub_control, widget)
         return super().subControlRect(control, option, sub_control, widget)
 
     def combo_rect(self, option, sub_control, widget):
@@ -1822,9 +1890,12 @@ class LunaStyle(QProxyStyle):
     def subElementRect(self, element, option, widget=None):
         rect = super().subElementRect(element, option, widget)
         if element == QStyle.SE_LineEditContents and widget is not None:
-            return field_text_rect(rect, widget.devicePixelRatioF(), isinstance(widget.parentWidget(), QComboBox))
+            return field_text_rect(rect, widget.devicePixelRatioF(), widget)
         if element == QStyle.SE_TabBarTabText and widget is not None:
-            return tab_body(rect, option.position, layout_scale(widget))
+            body = tab_body(rect, option.position, tab_last_room(widget))
+            return body.adjusted(0, -2, 0, 2) if layout_scale(widget) == 1 else body
+        if element == QStyle.SE_ItemViewItemText and ringed_view(widget):
+            return view_text_rect(rect, option, widget)
         return rect
 
     def sizeFromContents(self, contents_type, option, size, widget=None):
@@ -1841,14 +1912,15 @@ class LunaStyle(QProxyStyle):
             QStyle.CT_TabBarTab: lambda: tab_size(option, base, widget),
             QStyle.CT_HeaderSection: lambda: header_size(base, layout_scale(widget) if widget else 1),
             QStyle.CT_ItemViewItem: lambda: (
-                tree_row_size(base, layout_scale(widget)) if isinstance(widget, QTreeView) else base
+                tree_row_size(base, layout_scale(widget))
+                if isinstance(widget, QTreeView) and (widget.rootIsDecorated() or layout_scale(widget) == 1.25)
+                else base
             ),
-            QStyle.CT_ComboBox: lambda: QSize(base.width(), max(base.height(), FIELD_HEIGHT)),
+            QStyle.CT_ComboBox: lambda: QSize(base.width(), max(option.fontMetrics.height() + 8, FIELD_HEIGHT)),
             QStyle.CT_SpinBox: lambda: QSize(base.width(), max(base.height(), FIELD_HEIGHT)),
             QStyle.CT_PushButton: lambda: push_button_size(option, base),
-            QStyle.CT_ToolButton: lambda: tool_button_size(
-                base, captioned_at_120_dpi(option, widget, layout_scale(widget) if widget else 1)
-            ),
+            QStyle.CT_ToolButton: lambda: tool_button_size(base, captioned(option, widget)),
+            QStyle.CT_MenuBarItem: lambda: menu_title_size(base, layout_scale(widget) if widget else 1),
         }
         return adjusters.get(contents_type, lambda: base)()
 

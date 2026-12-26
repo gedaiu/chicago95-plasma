@@ -1,5 +1,6 @@
 import json
 import sys
+from pathlib import Path
 
 import showcase
 from conftest import REPO
@@ -51,12 +52,9 @@ def test_luna_fixture_without_a_capture_keeps_the_showcases_firefox_thunderbird_
     ]
 
 
-def test_sp3_programs_use_the_xp_themes_butterfly_media_player_messenger_tour_and_wizard_icons():
-    apps = showcase.luna_start_menu_apps(SP3_PROGRAMS)
-    assert [(app["name"], app["icon"]) for app in apps[2:]] == [
-        ("MSN", "im-msn"),
-        ("Windows Media Player", "emblem-videos"),
-        ("Windows Messenger", "empathy"),
-        ("Tour Windows XP", "tour"),
-        ("Files and Settings Transfer Wizard", "wizard"),
-    ]
+def test_sp3_programs_use_the_guests_own_icons_named_after_each_program():
+    folder = REPO.parent / "tests/references/themes/winxp/start-menu-programs"
+    icons = [app["icon"] for app in showcase.luna_start_menu_apps(SP3_PROGRAMS, folder)]
+
+    assert icons == [str(folder / f"{name.lower().replace(' ', '-')}.png") for name in SP3_PROGRAMS]
+    assert all(Path(icon).is_file() for icon in icons)

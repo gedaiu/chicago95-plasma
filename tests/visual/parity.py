@@ -18,7 +18,7 @@ from aurorae_model import Window, build_theme
 from classic_theme import CLASSIC_LOOKS
 from conftest import REPO, load_script
 from gallery import comparison as gallery
-from gallery.window_icon import native_window_icon
+from gallery.window_icon import AERO_ORIGIN, LUNA_ORIGIN, ORIGIN, native_window_icon
 from original_pixels import compare
 from PIL import Image, ImageChops, ImageColor, ImageFilter
 from plasma_session import (
@@ -201,9 +201,11 @@ PRESS_TITLES = ("Caption parity", "Caption parity maximize press", "Caption pari
 DISABLED_WINDOW = (610, 150, 1009, 449)
 DISABLED_TITLE = "Caption parity disabled"
 DISABLED_APP = "org.chicago95.test.caption-disabled"
-# Equivalent solid backdrop for the restored Notepad caption in the 96-DPI recordings: the theme's active glass
-# tints this RGB to the median of the glass row below the three buttons.
-AERO_CAPTION_BACKGROUND = "#6E93BA"
+# Equivalent solid backdrop for the restored Notepad caption in the 96-DPI recordings: the theme's active glass and
+# corner glow tint this RGB closest to the median of the glass row below the three buttons.
+AERO_CAPTION_BACKGROUND = "#003C85"
+# DWM lays no corner glow on a maximized caption, so its recording needs a lighter equivalent.
+AERO_MAXIMIZED_BACKGROUND = "#6F93B8"
 
 
 class AeroCaptionWindow(Window):
@@ -255,7 +257,7 @@ def installed():
 @pytest.fixture(scope="module")
 def live_kwin(installed, visual_output):
     @cache
-    def capture(theme, artwork, *, resting_background=None):
+    def capture(theme, artwork, *, resting_background=None, aero_background=AERO_CAPTION_BACKGROUND):
         _, metadata = THEMES[theme]
         look = metadata["look"]
         scale = 1
@@ -294,8 +296,7 @@ def live_kwin(installed, visual_output):
         steps.extend(["move:350,270", "click:left", "move:600,110", "wait:0.6", "snapshot:caption-rest"])
         for index, point in enumerate(points):
             steps.extend([point, "wait:0.3", f"snapshot:caption-hover-{index}"])
-        # Every state of the Aero recordings sits over the same desktop.
-        desktop = {"aero_background": AERO_CAPTION_BACKGROUND} if look == "aero" else {}
+        desktop = {"aero_background": aero_background} if look == "aero" else {}
         session = installed(look, scale, **desktop)
         maximized = kwin_maximized_window(artwork, look, *session.screen)
         restore = maximized.button_rects()["A"].center()
@@ -394,7 +395,9 @@ def live_gtk(installed, visual_output):
     def capture(look, scale, component="caption"):
         aero_desktop = look == "aero" and component.startswith("caption")
         if aero_desktop:
-            session = installed(look, scale, aero_background=AERO_CAPTION_BACKGROUND)
+            maximized = component == "caption-restore"
+            backdrop = AERO_MAXIMIZED_BACKGROUND if maximized else AERO_CAPTION_BACKGROUND
+            session = installed(look, scale, aero_background=backdrop)
         else:
             session = installed(look, scale)
         home = session.work / "home"
@@ -423,7 +426,7 @@ def live_gtk(installed, visual_output):
                     command += f" --sample 'caption {GTK_STATES[state]}'"
             elif component == "radio" and look == "aero":
                 command += " --compositor-radios"
-                command += " --radio-backdrop '#ffffff'"
+                command += " --radio-backdrop '#f0f0f0'"
             commands.append(command)
         script.write_text("\n".join(commands) + "\n")
         env = {
@@ -819,6 +822,14 @@ def compare_gallery_frame(native, actual, scale, part, directory, *, assert_matc
     )
 
 
+def over_session_backdrop(image):
+    """Put the session's black backdrop where XP's window region leaves the guest's desktop in view."""
+    for row, clear in enumerate((5, 3, 2, 1, 1)):
+        for x in range(clear):
+            image.putpixel((x, row), (0, 0, 0))
+            image.putpixel((image.width - 1 - x, row), (0, 0, 0))
+
+
 def gallery_pair(theme, installed, visual_output, *, views=False):
     folder, metadata = THEMES[theme]
     reference = folder / "widget-gallery"
@@ -834,6 +845,8 @@ def gallery_pair(theme, installed, visual_output, *, views=False):
             if native_rgb565:
                 # The guest's screenshot already contains the expanded 5:6:5 channel values.
                 assert ImageChops.difference(image, rgb565(image)).getbbox() is None
+            if (metadata["look"], scale) == ("luna", 1):
+                over_session_backdrop(image)
             native[state] = gallery.GalleryFrame(image, tuple(geometry["client"]), geometry["controls"])
     # The 256-color Windows 98 capture uses solid title bars. Install its
     # recorded colors through Setup just as for the native Run dialog.
@@ -842,11 +855,12 @@ def gallery_pair(theme, installed, visual_output, *, views=False):
     renderers = tuple(os.environ.get("CHICAGO95_GALLERY_RENDERERS", ",".join(gallery.RENDERERS)).split(","))
     assert set(renderers) <= set(gallery.RENDERERS) and renderers
     icon = None
-    if session.look in CLASSIC_LOOKS:
+    if session.look in CLASSIC_LOOKS or (session.look, scale) in (("luna", 1), ("aero", 1)):
         icon = session.work / "window-icon.png"
         # The views window is the same program: its icon is the one the two main-page captions give.
         captions = [Image.open(reference / f"{state}.png").convert("RGB") for state in ("active", "inactive")]
-        native_window_icon(*captions, scale).save(icon)
+        origin = {"luna": LUNA_ORIGIN, "aero": AERO_ORIGIN}.get(session.look, ORIGIN)
+        native_window_icon(*captions, scale, origin).save(icon)
     frames = gallery.capture(session, scale, views=views, native_geometry=geometry, renderers=renderers, icon=icon)
     # Keep whole windows and frame crops current when a run selects individual controls.
     for (renderer, state), frame in frames.items():
@@ -1017,9 +1031,9 @@ def test_aero_gtk_clear_glass_and_client_face_match_vm(widget_gallery, renderer,
     _, _, native, frames = widget_gallery
     expected = native[state].image
     actual = frames[renderer, state].image
-    # In the 144 DPI capture this band lies between the caption glow and the
-    # buttons. The empty right client margin extends underneath the controls.
-    for box in ((438, 6, 495, 39), (705, 46, 710, 520)):
+    # Between two of DWM's reflection bands the caption shows its glass alone. The empty right client margin
+    # extends beside the controls.
+    for box in ((298, 22, 309, 27), (470, 31, 473, 347)):
         assert ImageChops.difference(actual.crop(box), expected.crop(box)).getbbox() is None
 
 
@@ -1145,13 +1159,15 @@ def test_caption_matches_windows_pixels(theme, renderer, state, index, svg_theme
         theme_art = svg_themes[look]
         if look == "aero" and state == "rest":
             capture = live_kwin(theme, theme_art, resting_background=AERO_CAPTION_BACKGROUND)
+        elif look == "aero" and state == "restore":
+            capture = live_kwin(theme, theme_art, aero_background=AERO_MAXIMIZED_BACKGROUND)
         else:
             capture = live_kwin(theme, theme_art)
         actual = recorded_part(kwin_face(capture, theme_art, look, scale, state, index), columns)
     else:
         version = {"gtk3": "3.0", "gtk4": "4.0"}[renderer]
         component = "caption-cancelled" if state == "cancelled" else "caption"
-        if look == "aero" and state in ("rest", "disabled"):
+        if look == "aero" and state in ("rest", "disabled", "restore"):
             component = f"caption-{state}"
         actual = gtk_face(live_gtk(look, scale, component) / f"{component}-gtk-{version}", state, index)
         actual = recorded_part(actual, columns)
@@ -1189,12 +1205,13 @@ def test_kwin_releasing_outside_the_caption_button_cancels_the_action(theme, svg
 
 
 @collect_when("winxp" in feature_themes("caption_scale"))
-@pytest.mark.parametrize("state", ("rest", "hover", "pressed", "disabled"))
+@pytest.mark.parametrize("state", ("rest", "hover"))
 def test_luna_svg_close_glyph_core_matches_windows_pixels(state, svg_themes, visual_output):
     expected, background = face_region(caption_reference("luna"), "luna", state, BUTTONS.index("close"))
     ink = expected.getpixel((expected.width // 2, expected.height // 2))
     solid = np.all(np.asarray(expected) == ink, axis=-1)
-    # One pixel of clearance isolates the solid X from its antialiasing and the face outline.
+    # One pixel of clearance isolates the solid X from its antialiasing and the face outline. The pressed
+    # and disabled X is shaded all over at 96 DPI, so only the whole-button comparison covers it.
     core = np.asarray(Image.fromarray(solid.astype("uint8") * 255).filter(ImageFilter.MinFilter(3))) == 255
     actual = caption_pixels(svg_themes["luna"], "close", state, "luna", background.resize(expected.size))
     exact(expected, actual, visual_output / "winxp" / "caption" / "svg" / state / "close" / "glyph-core", core)
@@ -1243,9 +1260,11 @@ def test_win7_maximized_caption_matches_native_size_and_glass(renderer, limit, s
     look, scale = metadata["look"], 1
     if renderer == "kwin":
         artwork = svg_themes[look]
-        actual = kwin_face(live_kwin("win7", artwork), artwork, look, scale, "restore", 1)
+        actual = kwin_face(
+            live_kwin("win7", artwork, aero_background=AERO_MAXIMIZED_BACKGROUND), artwork, look, scale, "restore", 1
+        )
     else:
-        actual = gtk_face(live_gtk(look, scale) / "caption-gtk-4.0", "restore", 1)
+        actual = gtk_face(live_gtk(look, scale, "caption-restore") / "caption-restore-gtk-4.0", "restore", 1)
     expected, _glass = native_caption_face("win7", "restore", 1, caption_source(THEME_METADATA["win7"], "restore", 1))
     assert actual.size == expected.size
     error = np.abs(np.asarray(actual, dtype=int) - np.asarray(expected, dtype=int)).mean()
@@ -1314,20 +1333,12 @@ def test_win7_kwin_disabled_caption_dims_the_glyph(index, svg_themes, live_kwin)
 @pytest.fixture(scope="module")
 def aero_run_capture(tmp_path_factory):
     folder, metadata = THEMES["win7"]
-    output = tmp_path_factory.mktemp("aero-run")
-    subprocess.run(
-        [
-            sys.executable,
-            str(REPO.parent / "tests/aero/render_aero_dialogs.py"),
-            str(output),
-            str(metadata["run_scale"]),
-            "--only-run",
-        ],
-        check=True,
-        timeout=45,
-    )
-    with Image.open(folder / "run.png") as reference, Image.open(output / "run.png") as render:
-        return reference.convert("RGB"), render.convert("RGB")
+    output = tmp_path_factory.mktemp("aero-run") / "run.png"
+    with Image.open(folder / "run.png") as reference:
+        expected = reference.convert("RGB")
+    render_properties(folder, "run-regedit", output, expected.size, scale=metadata["run_scale"])
+    with Image.open(output) as render:
+        return expected, render.convert("RGB")
 
 
 SIXTEEN_COLOUR_CAPTURES = [
@@ -1461,39 +1472,42 @@ def test_run_classic_browse_mnemonic_matches_native_pixels(theme, run_dialog_ima
 def test_run_win7_browse_mnemonic_matches_native_underline(aero_run_capture):
     # The background gradient has its own comparison. Compare the dark
     # underline including the surrounding empty rows and columns.
-    bounds = (449, 248, 469, 254)
+    bounds = (314, 147, 326, 152)
     masks = [np.asarray(image.crop(bounds)).max(axis=2) < 96 for image in aero_run_capture]
     np.testing.assert_array_equal(*masks)
 
 
 @collect_when("win7" in feature_themes("run_scale", default=1))
 def test_run_win7_bitmap_matches_native_pixels(aero_run_capture):
-    bounds = (12, 30, 76, 81)
+    bounds = (12, 21, 44, 53)
     expected, actual = (np.asarray(image.crop(bounds), dtype=np.int16) for image in aero_run_capture)
     assert np.abs(expected - actual).mean() < 0.1
 
 
 @collect_when("win7" in feature_themes("run_scale", default=1))
 @pytest.mark.parametrize(
-    ("bounds", "max_error"),
-    [((187, 231, 246, 253), 6.8), ((310, 231, 392, 253), 10.6)],
-    ids=("ok", "cancel"),
+    "bounds",
+    [(62, 20, 380, 54), (66, 74, 103, 90), (226, 137, 268, 151), (314, 137, 366, 151)],
+    ids=("prompt", "field", "cancel", "browse"),
 )
-def test_run_win7_caption_pixels_align_with_native(aero_run_capture, bounds, max_error):
+def test_run_win7_text_aligns_with_native(aero_run_capture, bounds):
     data_home = Path(os.environ.get("XDG_DATA_HOME") or (Path.home() / ".local/share"))
     if not (data_home / "fonts/Chicago95/Windows7/segoeui.ttf").is_file():
         pytest.skip("Import the Windows 7 fonts with setup/import-windows-nt-fonts.py")
-    expected, actual = (np.asarray(image.crop(bounds), dtype=np.int16) for image in aero_run_capture)
-    # Sample the face left of each label so the separate gradient difference
-    # does not dominate the glyph alignment measurement.
-    expected_ink = np.maximum(np.median(expected[:, :3], axis=1, keepdims=True) - expected, 0)
-    actual_ink = np.maximum(np.median(actual[:, :3], axis=1, keepdims=True) - actual, 0)
-    assert np.abs(expected_ink - actual_ink).mean() < max_error
+    left, top, right, bottom = bounds
+    expected, actual = (np.asarray(image.convert("L"), dtype=int) for image in aero_run_capture)
+    native = expected[top:bottom, left:right]
+    errors = {
+        (dx, dy): np.abs(native - actual[top + dy : bottom + dy, left + dx : right + dx]).mean()
+        for dx in (-1, 0, 1)
+        for dy in (-1, 0, 1)
+    }
+    assert min(errors, key=errors.get) == (0, 0), errors
 
 
 @collect_when("win7" in feature_themes("run_scale", default=1))
 def test_run_win7_history_arrow_matches_native_geometry(aero_run_capture, visual_output):
-    images = [image.crop((524, 127, 544, 138)) for image in aero_run_capture]
+    images = [image.crop((367, 76, 382, 86)) for image in aero_run_capture]
     bounds = [bounding_box(image, lambda rgb: max(rgb) < 128) for image in images]
     assert all(bounds), bounds
     original, generated = bounds
@@ -1510,19 +1524,19 @@ def test_run_win7_history_arrow_matches_native_geometry(aero_run_capture, visual
 def test_run_win7_white_pane_matches_native_edges(aero_run_capture, visual_output):
     expected, actual = aero_run_capture
     for side, bounds in {
-        "top": (0, 0, 568, 2),
-        "left": (0, 2, 2, 190),
-        "right": (566, 2, 568, 190),
-        "bottom": (0, 189, 568, 191),
+        "top": (0, 0, 397, 2),
+        "left": (0, 2, 2, 112),
+        "right": (395, 2, 397, 112),
+        "bottom": (0, 111, 397, 114),
     }.items():
         exact(expected.crop(bounds), actual.crop(bounds), visual_output / "win7/run/qt/pane" / side)
 
 
 @collect_when("win7" in feature_themes("run_scale", default=1))
-@pytest.mark.parametrize("left", (156, 291, 426), ids=("ok", "cancel", "browse"))
+@pytest.mark.parametrize("left", (204, 299), ids=("cancel", "browse"))
 def test_run_win7_action_button_face_matches_native(aero_run_capture, left):
     # A strip clear of the caption, including both outer edges and the complete gradient.
-    strip = (left + 8, 219, left + 18, 263)
+    strip = (left + 8, 131, left + 18, 157)
     expected, actual = (np.asarray(image.crop(strip), dtype=np.int16) for image in aero_run_capture)
     assert np.abs(expected - actual).mean() < 3
     assert np.array_equal(expected[[0, 1, -2, -1]], actual[[0, 1, -2, -1]])
@@ -1565,7 +1579,7 @@ def test_run_native_states(theme, state, native_run_states, visual_output):
 def test_winxp_run_focus_dots_match_native(native_run_states, visual_output):
     focused = native_run_states("winxp", "ok-focus")[:2]
     typed = native_run_states("winxp", "typed")[:2]
-    bounds = (110, 140, 196, 167)
+    bounds = (92, 113, 169, 138)
     deltas = [
         Image.fromarray(np.asarray(focus.crop(bounds)) ^ np.asarray(base.crop(bounds)))
         for focus, base in zip(focused, typed, strict=True)
@@ -1576,8 +1590,8 @@ def test_winxp_run_focus_dots_match_native(native_run_states, visual_output):
 @collect_when("winxp" in feature_themes("run_states.scale"))
 def test_winxp_run_buttons_match_native_left_edge_and_height(native_run_states):
     expected, actual, _ = native_run_states("winxp", "typed")
-    for left, right in ((106, 198), (200, 294), (296, 391)):
-        bounds = (left, 137, right, 170)
+    for left, right in ((91, 171), (172, 252), (253, 332)):
+        bounds = (left, 111, right, 140)
         boxes = []
         for frame in (expected, actual):
             crop = frame.crop(bounds)
@@ -1590,8 +1604,8 @@ def test_winxp_run_buttons_match_native_left_edge_and_height(native_run_states):
 
 @collect_when("winxp" in feature_themes("run_states.scale"))
 @pytest.mark.parametrize("state", ("typed", "cancel-focus"))
-@pytest.mark.parametrize(("button", "left"), (("ok", 118), ("cancel", 211)))
-@pytest.mark.parametrize(("edge", "top", "bottom"), (("top", 141, 143), ("bottom", 164, 167)))
+@pytest.mark.parametrize(("button", "left"), (("ok", 98), ("cancel", 179)))
+@pytest.mark.parametrize(("edge", "top", "bottom"), (("top", 115, 117), ("bottom", 133, 136)))
 def test_winxp_run_default_rim_follows_keyboard_focus(
     state, button, left, edge, top, bottom, native_run_states, visual_output
 ):
@@ -1695,7 +1709,7 @@ def test_win98_run_history_labels_keep_the_native_origin_and_colours(run_history
 @collect_when("winxp" in RUN_HISTORY_THEMES)
 def test_luna_run_history_disabled_scrollbar_matches_the_native_colours(run_history_popup):
     expected, actual = run_history_popup("winxp", "open")
-    for box in ((303, 4, 315, 17), (303, 193, 315, 206)):
+    for box in ((261, 3, 272, 15), (261, 194, 272, 206)):
         left, right = (np.asarray(image.crop(box), dtype=int) for image in (expected, actual))
         assert np.abs(left - right).mean() < 8
 
@@ -1901,7 +1915,7 @@ def desktop_scenes(installed, visual_output):
         )
         focus_computer = ("move:40,18", "click:left", "move:400,300", "wait:0.5")
         if scene in ("menu", "hover"):
-            x, y = width // 3, height // 3
+            x, y = spec.get("menu_at", (width // 3, height // 3))
             opening = right_click_at(x, y)
             if scene == "hover":
                 # Use a regular command, so hovering never opens a cascade.
@@ -1927,7 +1941,7 @@ def desktop_scenes(installed, visual_output):
             assert changed is not None, f"The desktop right click opened no menu. See {output}"
             left, top, right, bottom = changed
             bounds = (left + region[0], top + region[1], right + region[0], bottom + region[1])
-            if look in ("2000", "2001"):
+            if look in ("2000", "2001", "luna"):
                 # The guests' menus open a row below the pointer, where their captures begin.
                 bounds = (round(x * scale), round(y * scale), *bounds[2:])
             if look == "aero":
@@ -2019,11 +2033,15 @@ def test_desktop_surface(theme, state, desktop_scenes, visual_output):
             # The captured cursor was at the menu's top-left edge.
             cursor = (0, 0, 22, 25) if "cursor" in spec else None
         output = visual_output / theme / "desktop" / "plasma" / state
-        if cursor:
+        hidden = [cursor] if cursor else []
+        if state == "idle":
+            # The guest keeps one shortcut elsewhere, and its photograph leaves no flat colour to move it over.
+            hidden += [(x, y, x + SHORTCUT_CELL, y + SHORTCUT_CELL) for x, y in spec.get("unplaced_shortcuts", [])]
+        if hidden:
             with Image.open(reference) as image:
                 mask = np.ones((image.height, image.width), dtype=bool)
-            left, top, right, bottom = cursor
-            mask[top:bottom, left:right] = False
+            for left, top, right, bottom in hidden:
+                mask[top:bottom, left:right] = False
     with Image.open(reference) as image:
         expected = image.convert("RGB")
     if state == "idle":
@@ -2058,7 +2076,7 @@ def test_luna_taskbar_label_uses_the_native_white_ink(desktop_scenes):
     expected, actual = populated_taskbar_pair(desktop_scenes, "winxp")
 
     def ink(image):
-        label = np.asarray(image.crop((157, 12, 270, 24)))
+        label = np.asarray(image.crop((130, 9, 240, 22)))
         # The blue button face is below the light end of both these channels.
         return set(map(tuple, label[(label[..., 0] > 120) & (label[..., 1] > 120)]))
 
@@ -2124,9 +2142,9 @@ def test_xp_classic_start_label_and_frame_geometry(desktop_scenes):
     def ink_bounds(image):
         return image.crop(label).convert("L").point(lambda value: 255 if value < 32 else 0).getbbox()
 
-    assert ink_bounds(expected) == ink_bounds(actual) == (1, 4, 35, 14)
+    assert ink_bounds(expected) == ink_bounds(actual) == (0, 3, 25, 11)
     # Include all four bevels plus the face between the final letter and the frame.
-    for bounds in ((0, 3, 66, 6), (0, 6, 4, 28), (60, 6, 66, 28), (0, 28, 66, 31)):
+    for bounds in ((0, 2, 56, 6), (0, 6, 5, 25), (50, 6, 56, 25), (0, 25, 56, 28)):
         assert actual.crop(bounds).tobytes() == expected.crop(bounds).tobytes()
 
 
@@ -2813,6 +2831,8 @@ def test_start_menu(theme, qt_app, tmp_path, visual_output, monkeypatch, request
                 user=metadata.get("start_menu_user", "Alex"),
                 portrait=folder / portrait if portrait else None,
                 programs=metadata.get("start_menu_programs"),
+                icons=folder / "start-menu-programs",
+                access_keys=metadata.get("start_menu_keyboard_cues", False),
             )[0]
     else:
         settings, colours = MENU_SETTINGS[look]
@@ -2883,7 +2903,8 @@ def test_start_menu_interaction(theme, state, start_menu_interactions, visual_ou
     ):
         exact(
             native.convert("RGB"),
-            rendered.convert("RGB"),
+            # The guest's one-row submenu ends above the popup sample's usual height.
+            rendered.convert("RGB").crop((0, 0, *native.size)) if state.endswith("popup") else rendered.convert("RGB"),
             visual_output / theme / "start-menu" / state,
             scale=_metadata["start_menu_interaction"]["scale"],
         )
@@ -2970,13 +2991,13 @@ def display_page_images(theme, page, tmp_path):
 def test_winxp_blank_saver_preview_and_keyboard_selection(tmp_path, visual_output):
     images = display_page_images("winxp", "screen-saver-blank", tmp_path)
     output = visual_output / "winxp/display-properties/qt/screen-saver-blank"
-    bounds = (164, 70, 358, 222)
+    bounds = (111, 50, 288, 182)
     masks = [
         Image.fromarray(np.uint8(np.all(np.asarray(image.crop(bounds)) == 0, axis=2)) * 255).convert("RGB")
         for image in images
     ]
     exact(*masks, output / "screen-opening")
-    selection = (100, 288, 200, 296)
+    selection = (100, 235, 170, 248)
     exact(*(image.crop(selection) for image in images), output / "selection-fill")
 
 
@@ -3104,7 +3125,8 @@ def test_control_panel_category_link_hover(theme, tmp_path, visual_output):
     assert strips[0].getpixel((0, 0)) == strips[1].getpixel((0, 0))
     strokes = []
     for strip in strips:
-        idle, hover, exit_frame = (np.asarray(strip.crop((x, 0, x + 100, 30))) for x in (0, 100, 200))
+        width = strip.width // 3
+        idle, hover, exit_frame = (np.asarray(strip.crop((x * width, 0, (x + 1) * width, 30))) for x in range(3))
         assert np.array_equal(idle, exit_frame)
         # The underline is the solid row across this sample where the idle
         # label had no ink. The separate full view keeps its glyph comparison.
@@ -3232,7 +3254,12 @@ def test_shutdown_button_states(theme, tmp_path, visual_output):
 @collect_when("winxp" in SHUTDOWN_BUTTON_THEMES)
 def test_winxp_shutdown_cancel_states(tmp_path, visual_output):
     expected, actual = shutdown_button_state_images("winxp", tmp_path, "cancel-states")
-    exact(expected, actual, visual_output / "winxp/shutdown/qt/cancel-states")
+    mask = np.ones((expected.height, expected.width), dtype=bool)
+    left, top, right, bottom = THEME_METADATA["winxp"]["shutdown_cancel_cursor"]
+    for tile in (1, 2):
+        offset = tile * expected.width // 3
+        mask[top:bottom, offset + left : offset + right] = False
+    exact(expected, actual, visual_output / "winxp/shutdown/qt/cancel-states", mask)
 
 
 @collect_when("winxp" in SHUTDOWN_BUTTON_THEMES)
@@ -3600,6 +3627,7 @@ def test_classic_radio_svg_matches_windows(theme, state, qt_app, tmp_path, visua
 
 def radio_frames(theme, version, state, live_gtk):
     folder, metadata = THEMES[theme]
+    high_density_face = metadata["look"] == "aero" and version == "3.0" and metadata["radio_scale"] > 1
     directory = live_gtk(metadata["look"], metadata["radio_scale"], "radio") / f"radio-gtk-{version}"
     inventory = json.loads((directory / "manifest.json").read_text())
     name = next(name for _, label, name in inventory if label == f"radio {state}")
@@ -3615,7 +3643,7 @@ def radio_frames(theme, version, state, live_gtk):
             # The marker starts at (12, 36) and the indicator at (12, 12).
             scale = metadata["radio_scale"]
             x, y = int(columns.min()), int(rows.min())
-            if metadata["look"] == "aero" and version == "3.0":
+            if high_density_face:
                 # The Aero high-density SVG paints a 19-unit square within
                 # its 20-unit viewBox, displayed as a 13px logical image.
                 # The checked widget also paints a rim beneath the indicator.
@@ -3631,7 +3659,7 @@ def radio_frames(theme, version, state, live_gtk):
             gtk = Image.alpha_composite(Image.new("RGBA", gtk.size, client), gtk)
             gtk = gtk.crop((margin, margin, gtk.width - margin, gtk.height - margin))
         background = gtk.getpixel((0, 0))
-        if metadata["look"] == "aero" and version == "3.0":
+        if high_density_face:
             face = gtk
         else:
             # Find the indicator against the background or the transparent snapshot.
@@ -3702,8 +3730,10 @@ def test_winxp_luna_radio_indicator_qt(state, qt_app, visual_output):
         painter = QPainter(frame)
         qt_app.style().drawPrimitive(QStyle.PE_IndicatorRadioButton, option, painter)
         painter.end()
-    actual = rgb565(qimage_to_pil(frame))
-    bounds = ImageChops.difference(actual, Image.new("RGB", actual.size, background)).getbbox()
+    actual = qimage_to_pil(frame).convert("RGB")
+    if metadata.get("radio_rgb565"):
+        actual = rgb565(actual)
+    bounds = ImageChops.difference(actual, Image.new("RGB", actual.size, actual.getpixel((0, 0)))).getbbox()
     assert bounds is not None
     exact(expected, actual.crop(bounds), visual_output / "winxp/widget-controls/qt" / state)
 
@@ -3813,8 +3843,6 @@ def capture_gtk3_navigation(theme, installed, visual_output, *, menu_visible=Fal
             # Enabled arrows have a white core. The disabled native lens still
             # reaches 245, so its highlight alone cannot identify the state.
             assert (icon.min(axis=2).max() > 248) == enabled, f"Unexpected Thunar history state. See {output}"
-    if look == "luna":
-        actual = rgb565(actual)
     return expected, actual, output
 
 
@@ -3884,7 +3912,7 @@ THUNAR_MENU_LABELS = {
     "win98": ((14, 47, 81, 120, 150), 6, 19),
     "win2k": ((13, 46, 80, 118), 5, 18),
     "winxp-classic": ((4, 37, 71, 109), 5, 18),
-    "winxp": ((1, 32, 72, 114), 2, 18),
+    "winxp": ((1, 32, 72, 114), 2, 16),
     "win7": ((2, 36, 72, 114), 2, 20),
 }
 
@@ -4066,9 +4094,9 @@ def test_win7_gtk4_file_manager_navigation_orbs(gtk4_file_manager):
 def test_winxp_gtk4_file_manager_address_fill(gtk4_file_manager, visual_output):
     screen, _output = gtk4_file_manager("winxp")
     with Image.open(THEMES["winxp"][0] / "file-manager/navigation.png") as reference:
-        expected = reference.convert("RGB").crop((450, 66, 474, 90))
+        expected = reference.convert("RGB").crop((400, 65, 420, 85))
     # Compare the white Address field between labels and the rightmost controls.
-    actual = rgb565(screen.crop((700, 21, 724, 45)))
+    actual = screen.crop((700, 18, 720, 38))
     exact(expected, actual, visual_output / "winxp/file-manager/gtk4/address-fill")
 
 
@@ -4231,7 +4259,9 @@ def test_installed_lock_screen_matches_windows_pixels(installed_lock_screen_capt
     theme, state, capture, scale, native, actual, output, _ = installed_lock_screen_capture
     # The greeter names whoever runs the suite and shows the product's own banner, so the Qt render of this
     # capture checks the names and the guest's banner instead.
-    mask = compared_pixels(native.size, capture, ("exclude", "account_name", "account_field", "brand_banner"))
+    mask = compared_pixels(
+        native.size, capture, ("exclude", "account_name", "account_picture", "account_field", "brand_banner")
+    )
     # The 120 DPI NT guests ran a 16-bit display; their 96 DPI captures are true colour.
     if THEMES[theme][1]["look"] in ("2000", "2001", "luna") and scale != 1:
         actual = rgb565(actual)
@@ -4254,14 +4284,14 @@ def test_installed_lock_screen_positions_the_credentials_like_windows(installed_
         # crossing the middle of the page, and the password box appears after account selection.
         def divider(image):
             band = np.asarray(image)[450:550, 500:621, 0]
-            return np.flatnonzero(np.all(band > 120, axis=0))
+            return np.flatnonzero(np.all(band > 100, axis=0))
 
         assert divider(native).size == 1
         np.testing.assert_array_equal(divider(actual), divider(native))
         for image in (native, actual):
-            tile = np.asarray(image)[455:545, 625:985]
+            tile = np.asarray(image)[342:402, 540:890]
             assert np.count_nonzero(tile[:, :, 0] < 55) > 1500
-            assert not np.any(np.all(tile.min(axis=2)[:, 94:194] > 245, axis=1))
+            assert not np.any(np.all(tile.min(axis=2)[:, 72:172] > 245, axis=1))
         return
 
     # Locate the uninterrupted white interior of the password box. Scanning the neighborhood
@@ -4977,7 +5007,7 @@ def title_strip_cases(specs):
 
 @reference_parameters(("theme", "scale"), title_strip_cases(TITLE_STRIP_REFERENCES))
 def test_title_strip_motion(theme, scale, desktops, visual_output):
-    from legacy_motion import check_title_strip_speed, measure_title_strip, native_luna_title_strip
+    from legacy_motion import check_title_strip_speed, measure_title_strip
     from motion import TOOLS
 
     missing = [*missing_programs(), *(tool for tool in TOOLS if not shutil.which(tool))]
@@ -4986,22 +5016,14 @@ def test_title_strip_motion(theme, scale, desktops, visual_output):
     spec = TITLE_STRIP_REFERENCES[theme]
     output = visual_output / theme / "motion/kwin" / f"scale-{scale:g}"
     output.mkdir(parents=True, exist_ok=True)
-    native_frames = spec.get("native_title_strip_recording", ())
-    if native_frames:
-        native_folder = (folder / metadata["motion"]["title_strip"]).parent
-        assert all((native_folder / name).is_file() for name in native_frames)
-        native_measurements = native_luna_title_strip(native_folder)
-    else:
-        native_measurements = {"speed_px_ms": spec["native_speed_px_ms"]}
     measured = measure_title_strip(
         desktops,
         output / "title-strip.webm",
         metadata["look"],
         scale,
         spec["minimize_button"],
-        classic=not native_frames,
     )
-    measurements = {"native": native_measurements, "rendered": measured}
+    measurements = {"native": {"speed_px_ms": spec["native_speed_px_ms"]}, "rendered": measured}
     (output / "title-strip.json").write_text(json.dumps(measurements, indent=2) + "\n")
     check_title_strip_speed(measured, spec)
 
@@ -5158,6 +5180,8 @@ def test_loading_screen_after_log_on(theme, stage, qt_app, tmp_path, visual_outp
     if settings["logonStyle"] == "aero":
         install_aero_session_art(tmp_path / "data", monkeypatch)
         settings["brandLogo"] = AERO_LOGIN_ART / "AeroBrandFlag.svg"
+    if settings["logonStyle"] == "luna":
+        shutil.copytree(REPO / "luna", tmp_path / "splash/luna")
     actual = render_splash(qt_app, tmp_path / "splash", booting=False, size=expected.size, **settings)
     # The guest's software cursor is in its frames.
     mask = compared_pixels(expected.size, stage, ("exclude",))

@@ -13,11 +13,14 @@ from make_aero_aurorae import (  # noqa: E402
     AURORAE_STATES,
     BUTTON_FACES,
     GLOW_PADDING,
+    RESTORED,
     button_state,
     caption_corner_radii,
     caption_rim,
     exterior_glow,
+    frame_layers,
     large_caption_glyph,
+    light_svgs,
     palette,
     rounded_path,
     stops,
@@ -26,6 +29,9 @@ from make_aero_aurorae import (  # noqa: E402
 FACE_HEIGHT = palette.BUTTON_HEIGHT
 CAPTION_HEIGHT = 28
 NATIVE_CAPTION_DPI = 144
+# Logical rows a restored GTK 3 header's content fills. At 144 DPI its own bottom rule takes one more of the 44
+# device pixels.
+RESTORED_CAPTION_ROWS = {96: palette.TITLE_HEIGHT, NATIVE_CAPTION_DPI: math.floor(css_pixels(44, NATIVE_CAPTION_DPI)) - 1}
 
 
 def gtk4_caption_top(dpi):
@@ -49,44 +55,44 @@ DEVICE_BORDER, DEVICE_CAPTION, DEVICE_RADIUS = 11, 44, 7
 # The corner radii of the dark and the light line around the client, measured on the gallery's bottom corners.
 DEVICE_CLIENT_RADII = (1.5, 2)
 DEVICE_FRAME = (2 * DEVICE_BORDER + 1, DEVICE_CAPTION + 1 + DEVICE_BORDER)
-# Flat DWM glass over the black VM backdrop measures (9,15,20) and
-# (3,6,8). Use translucent Sky tints so the desktop still contributes.
-GLASS_TINT = {"active": ("#73C0FF", 20), "inactive": ("#60C0FF", 8)}
-FRAME_OVERHANG = ("var(--frame-overhang-x, 0px)", "var(--frame-overhang-y, 0px)")
-# The inactive button group in device pixels at 144 DPI, measured on the widget gallery: three lines around the
-# group from the outside in, turning about a centre five pixels inside each lower corner, below one light row.
-INACTIVE_GROUP_LINES = (("#FEFEFE", 95), ("#000000", 86), ("#FEFEFE", 58))
-INACTIVE_GROUP_CORNER = 5
-INACTIVE_TOP_LIGHT = ("#FEFEFE", 35)
-# A joint between two buttons: a dark seam between two lights, each with the row it ends on.
-INACTIVE_SEAM = ("#000000", 57, 27)
-INACTIVE_LIGHT_BEFORE_SEAM = ("#FEFEFE", 46, 26)
-INACTIVE_LIGHT_AFTER_SEAM = ("#FEFEFE", 75, 27)
-# The joint columns each face paints from its left and its right end inwards; none where the group's outline turns.
-INACTIVE_FACE_ENDS = {
-    "minimize": ((), (INACTIVE_SEAM, INACTIVE_LIGHT_BEFORE_SEAM)),
-    "maximize": ((INACTIVE_LIGHT_AFTER_SEAM,), (INACTIVE_LIGHT_BEFORE_SEAM,)),
-    "restore": ((INACTIVE_LIGHT_AFTER_SEAM,), (INACTIVE_LIGHT_BEFORE_SEAM,)),
-    "close": ((INACTIVE_SEAM, INACTIVE_LIGHT_AFTER_SEAM), ()),
-}
+# DWM lights the glass 8 pixels around the letters, brighter behind the active window's. GTK 3 blurs a shadow wider.
+TITLE_GLOW_LAYERS = {"active": 5, "inactive": 3}
+TITLE_GLOW_BLUR = {"gtk3": 7, "gtk4": 11}
+
+
+def title_glow(state, gtk4):
+    return ", ".join([f"0 0 {TITLE_GLOW_BLUR['gtk4' if gtk4 else 'gtk3']}px white"] * TITLE_GLOW_LAYERS[state])
 
 
 def border_sample_width(dpi):
     return 11 if dpi == NATIVE_CAPTION_DPI else palette.BORDER
 
 
+def whole_frame_svg(state):
+    """The 96-DPI frame around a stretchable client, caption rows included."""
+    layers = frame_layers(0, state, palette.FRAME_GLASS[state], RESTORED)
+    paths = "".join(
+        f'<path d="{rounded_path(*outer)}{rounded_path(*inner)}" fill="{colour}" '
+        f'fill-opacity="{alpha / 255:.4f}" fill-rule="evenodd"/>'
+        for colour, alpha, outer, inner in layers
+    )
+    return (
+        f'<svg xmlns="http://www.w3.org/2000/svg" width="{RESTORED.width}" height="{RESTORED.height}">{paths}</svg>\n'
+    )
+
+
 def frame_slice_svg(state, dpi):
+    if dpi == 96:
+        return whole_frame_svg(state)
     width = border_sample_width(dpi)
     size = 2 * width + 1
-    radius = round(palette.BOTTOM_RADIUS * width / palette.BORDER)
+    radius = DEVICE_RADIUS
 
     def contour(inset):
         rounded = max(radius - inset, 0)
         return rounded_path((inset, inset, size - inset, size - inset), (0, 0, rounded, rounded))
 
-    opacity = {"active": 32, "inactive": 9}[state]
-    glass = palette.GLASS[state][0]
-    rings = [(0, width, glass, opacity)]
+    rings = [(0, width, *palette.FRAME_GLASS[state])]
     for inset, role in ((0, "outer"), (1, "highlight"), (width - 2, "client_light"), (width - 1, "client_dark")):
         rings.append((inset, inset + 1, *palette.FRAME_LINES[role][state]))
     paths = "".join(
@@ -102,18 +108,58 @@ def frame_css(directory, gtk4, dpi):
     sample = border_sample_width(dpi)
     width = css_pixels(sample, dpi) if dpi == NATIVE_CAPTION_DPI else palette.BORDER
     assets = directory if gtk4 else directory.parent
+    slices, extents, right, gap = sample, {}, width, 0
+    if dpi == 96:
+        # The caption rows are part of the picture: they reach down over the header, which has no border of its own.
+        side, top = RESTORED.side, RESTORED.top
+        slices = f"{top} {side} {side} {side}"
+        extents = {"border_image_width": f"{top}px {side}px {side}px {side}px"}
+        # GTK 4 clips the caption to the padding box: only the gap beyond Close is border there.
+        gap = side - palette.BUTTON_RIGHT_INSET if gtk4 else 0
+        right = side - gap
     return rule(
         frame,
         margin="0",
-        padding="0",
+        padding=f"0 {gap}px 0 0" if gap else "0",
         border_radius="0",
         box_shadow="none",
         border_style="solid",
         border_color="transparent",
-        border_width=f"0 {width:.6g}px {width:.6g}px",
-        background_clip="padding-box",
-        border_image=f'url("{assets / "frame-active.svg"}") {sample} stretch',
+        border_width=f"0 {right:.6g}px {width:.6g}px {width:.6g}px",
+        background_clip="padding-box" if gtk4 or dpi != 96 else "border-box",
+        border_image=f'url("{assets / "frame-active.svg"}") {slices} stretch',
+        **extents,
     ) + rule(f"{frame}:backdrop", border_image_source=f'url("{assets / "frame-inactive.svg"}")')
+
+
+def lit_frame_css(directory, frame, gtk4):
+    """The light on the glass, under the frame picture. GTK 4 paints the client with it, on top."""
+    size, share = palette.CORNER_GLOW_SIZE, f"{100 * palette.SIDE_REFLECTION_SHARE:g}%"
+    side, top = RESTORED.side, RESTORED.top
+    assets = directory if gtk4 else directory.parent
+    layers = [
+        ("glow-left", f"{size}px {size}px", "0 0"),
+        ("glow-right", f"{size}px {size}px", "100% 0"),
+        ("reflection", f"{side - 2}px {share}", "1px 0"),
+        ("reflection", f"{side - 2}px {share}", "calc(100% - 1px) 0"),
+    ]
+    client = ("linear-gradient(#f0f0f0, #f0f0f0)", f"calc(100% - {2 * side}px) calc(100% - {top + side}px)", f"{side}px {top}px")
+    painted = [client] if gtk4 else []
+
+    def images(state):
+        lights = [f'url("{assets / f"{name}-{state}.svg"}")' for name, _, _ in layers]
+        return ", ".join([image for image, _, _ in painted] + lights)
+
+    return rule(
+        frame,
+        background_color="transparent",
+        background_origin="border-box",
+        background_clip="border-box",
+        background_repeat="no-repeat",
+        background_image=images("active"),
+        background_size=", ".join(extent for _, extent, _ in painted + layers),
+        background_position=", ".join(position for _, _, position in painted + layers),
+    ) + rule(f"{frame}:backdrop", background_image=images("inactive"))
 
 
 def device_frame_art(state):
@@ -130,7 +176,7 @@ def device_frame_art(state):
     lines = palette.FRAME_LINES
     dark, light = DEVICE_CLIENT_RADII
     rings = (
-        (outline(0), around_client(0), *GLASS_TINT[state]),
+        (outline(0), around_client(0), *palette.FRAME_GLASS[state]),
         (outline(0), outline(1), *lines["outer"][state]),
         (outline(1), outline(2), *lines["highlight"][state]),
         (around_client(2, light), around_client(1, dark), *lines["client_light"][state]),
@@ -180,7 +226,7 @@ def device_frame_pieces():
 
 
 def write_device_frame(directory):
-    for state in GLASS_TINT:
+    for state in palette.FRAME_GLASS:
         art = device_frame_art(state)
         for piece, ((left, top, width, height), _, _) in device_frame_pieces().items():
             if piece == "client":
@@ -487,10 +533,14 @@ headerbar button.titlebutton:active, headerbar button.titlebutton:disabled {
   transition-duration: 0ms; box-shadow: none;
 }
 """)
-        if dpi == NATIVE_CAPTION_DPI:
-            # Leave room for the bottom rule within the restored 44px caption.
-            margin = math.floor(css_pixels(44, dpi)) - 1 - FACE_HEIGHT
-            rules.append(f"window:not(.maximized) headerbar button.titlebutton {{ margin-bottom: {margin}px; }}")
+        if dpi in RESTORED_CAPTION_ROWS:
+            # The 96-DPI faces start below the frame picture's outer line.
+            top = int(dpi == 96)
+            below = RESTORED_CAPTION_ROWS[dpi] - FACE_HEIGHT - top
+            rules.append(
+                f"window:not(.maximized) headerbar button.titlebutton "
+                f"{{ margin-top: {top}px; margin-bottom: {below}px; }}"
+            )
     rules.append(f"""
 window.maximized:not(.nautilus-window) headerbar windowcontrols button,
 window.maximized:not(.nautilus-window) headerbar button.titlebutton {{
@@ -531,9 +581,40 @@ window.maximized:not(.nautilus-window) headerbar button.titlebutton.maximize {{
     # GTK 3 draws the background image from the client origin. GTK 4
     # includes the caption in that allocation. Keep the client opaque even
     # for widgets such as GtkFixed that do not paint their own background.
-    clear_band = f"transparent {CAPTION_HEIGHT}px, #f0f0f0 {CAPTION_HEIGHT}px" if gtk4 else "#f0f0f0, #f0f0f0"
+    caption_rows = palette.TITLE_HEIGHT if dpi == 96 else CAPTION_HEIGHT
+    clear_band = f"transparent {caption_rows}px, #f0f0f0 {caption_rows}px" if gtk4 else "#f0f0f0, #f0f0f0"
     header = f"{window} > headerbar.titlebar"
-    if device_frame:
+    if dpi == 96:
+        close_overlap = palette.BORDER - palette.BUTTON_RIGHT_INSET
+        rules.append(
+            rule(
+                "window.maximized.csd:not(.solid-csd):not(.nautilus-window) > headerbar.titlebar:not(:backdrop)",
+                background=glass_background(palette.MAXIMIZED_GLASS["active"]),
+            )
+        )
+        rules.append(
+            rule(
+                f"{window}, window.maximized.csd:not(.solid-csd):not(.nautilus-window):not(:backdrop)"
+                if not gtk4
+                else "window.maximized.csd:not(.solid-csd):not(.nautilus-window):not(:backdrop)",
+                background_color="transparent",
+                background_image=f"linear-gradient(to bottom, {clear_band})",
+            )
+        )
+        rules.append(
+            rule(
+                f"{header}, {header}:backdrop",
+                background="none",
+                box_shadow="none",
+                border_bottom="none",
+                min_height=f"{palette.TITLE_HEIGHT}px",
+                **({} if gtk4 else {"margin_right": f"-{close_overlap}px"}),
+            )
+        )
+        rules.append(lit_frame_css(directory, window if gtk4 else restored_csd(True), gtk4))
+        if gtk4:
+            rules.append(rule(f"{header} windowcontrols", transform=f"translateX({close_overlap}px)"))
+    elif device_frame:
         # The frame's own layers hold the caption glass and the client lines below it.
         rules.append(
             rule(
@@ -544,44 +625,37 @@ window.maximized:not(.nautilus-window) headerbar button.titlebutton.maximize {{
             )
         )
     else:
-        glass_windows = [window]
-        if dpi == 96:
-            maximized = "window.maximized.csd:not(.solid-csd):not(.nautilus-window)"
-            glass_windows.append(f"{maximized}:not(:backdrop)")
-            rules.append(
-                rule(
-                    f"{maximized} > headerbar.titlebar:not(:backdrop)",
-                    background=glass_background(palette.MAXIMIZED_GLASS["active"]),
-                )
-            )
         rules.append(
             rule(
-                ", ".join(glass_windows),
+                window,
                 background_color="transparent",
                 background_image=f"linear-gradient(to bottom, {clear_band})",
             )
         )
         pixel = css_pixels(1, dpi)
         for state, pseudo in (("active", ":not(:backdrop)"), ("inactive", ":backdrop")):
-            glass = palette.GLASS[state] if dpi == 96 and state == "active" else GLASS_TINT[state]
             outer, highlight = (palette.FRAME_LINES[layer][state] for layer in ("outer", "highlight"))
             rim = ", ".join(
                 f"inset 0 {depth * pixel:.6f}px alpha({ink}, {alpha / 255:.6f})"
                 for depth, (ink, alpha) in enumerate((outer, highlight), 1)
             )
-            rules.append(rule(f"{header}{pseudo}", background=glass_background(glass), box_shadow=rim))
+            rules.append(rule(f"{header}{pseudo}", background=glass_background(palette.FRAME_GLASS[state]), box_shadow=rim))
     rules.append(rule(header, padding_left="0") if gtk4 else rule(header, padding="0"))
     rules.append(
         rule(
             f"{header} .title",
-            color="#101010",
+            color="#000000",
             font_size="12px",
             font_weight="normal",
-            margin="0",
+            # GTK 4 centres the label's 17 rows on a half pixel.
+            margin="0 0 1px" if gtk4 and dpi == 96 else "0",
             padding="0",
-            text_shadow="0 0 3px white, 0 0 6px white, 0 0 9px white",
+            text_shadow=title_glow("active", gtk4),
+            # GTK 4's own style dims a background window's title.
+            **({"filter": "none"} if gtk4 else {}),
         )
     )
+    rules.append(rule(f"{header}:backdrop .title", text_shadow=title_glow("inactive", gtk4)))
     if gtk4:
         rules.append(
             rule(
@@ -610,6 +684,9 @@ if __name__ == "__main__":
         write_caption_faces(directory / "gtk3", dpi=dpi)
         for state in ("active", "inactive"):
             (directory / f"frame-{state}.svg").write_text(frame_slice_svg(state, dpi))
+        if dpi == 96:
+            for name, drawing in light_svgs().items():
+                (directory / f"{name}.svg").write_text(drawing)
         if dpi == NATIVE_CAPTION_DPI:
             write_device_frame(directory)
     else:

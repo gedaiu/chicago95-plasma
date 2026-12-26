@@ -1,18 +1,21 @@
 {
   "source": "Windows XP SP3 Luna Notepad",
   "reference_screen": [
-    1280,
-    1024
+    1024,
+    768
   ],
+  "native_scale": 1,
   "render_scales": [
-    1,
-    1.5
+    1
   ],
   "minimize_button": "698,166",
-  "native_title_strip_recording": [
-    "minimize.png",
-    "restore.png",
-    "timestamps.json"
+  "native_speed_px_ms": [
+    2.32,
+    2.36
+  ],
+  "sampling_tolerance_px_ms": [
+    0.39,
+    0.33
   ],
   "maximize_buttons": {
     "normal": [

@@ -18,15 +18,12 @@ from pathlib import Path
 import chicago95lunaplates
 import chicago95ui
 from chicago95luna import (
-    ARROWS,
-    DROP_ARROW,
     FIELD_BORDER,
     LunaStyle,
-    paint_blue_button,
-    paint_centred_pixels,
+    paint_drop_tile,
     paint_push_button,
 )
-from PySide6.QtCore import QPointF, QRect, QRectF, QSize, Qt, Signal
+from PySide6.QtCore import QPoint, QPointF, QRect, QRectF, QSize, Qt, Signal
 from PySide6.QtGui import (
     QColor,
     QFont,
@@ -55,8 +52,8 @@ PALETTE_CANDIDATES = (HERE.with_name("chicago95lunapalette.py"), HERE.parents[1]
 FLAG_CANDIDATES = (HERE.parent / "images" / "windows-xp-flag.svg", HERE.parents[1] / "images" / "windows-xp-flag.svg")
 BUTTON_THEMES = (
     HERE.parent / "images",
-    Path.home() / ".local/share/aurorae/themes/Chicago95Luna",
     HERE.parents[1] / "aurorae" / "theme",
+    Path.home() / ".local/share/aurorae/themes/Chicago95Luna",
 )
 _palette_spec = importlib.util.spec_from_file_location(
     "luna_control_panel_palette", next(path for path in PALETTE_CANDIDATES if path.is_file())
@@ -312,6 +309,7 @@ class LunaToolbarLook:
     SEPARATORS, ROWS = (179, 348), 38
     ICON_INSET, ICON_TOP, BASELINE = 5, 7, 24
     SPLIT_ARROW, DROP_ARROW = (5, 17), (9, 16)
+    DISABLED_DROP_SHADOW = None
     DISABLED_INK, DISABLED_ARROW, ARROW_EMBOSSED = "#ACA899", "#CBC9C4", False
 
     @staticmethod
@@ -320,11 +318,11 @@ class LunaToolbarLook:
 
 
 class LunaToolbarLook96(LunaToolbarLook):
-    """Explorer's standard buttons in xpcontrolpanel.png at 96 DPI."""
+    """Explorer's standard buttons at 96 DPI (tests/references/themes/winxp/control-panel.png)."""
 
     BUTTONS = {
         "Back": (4, 80),
-        "Forward": (82, 129),
+        "Forward": (82, 131),
         "Up": (129, 163),
         "Search": (166, 238),
         "Folders": (238, 315),
@@ -332,6 +330,9 @@ class LunaToolbarLook96(LunaToolbarLook):
     }
     SEPARATORS = (164, 316)
     BASELINE = 23
+    DROP_ARROW = (5, 18)
+    # The guest embosses a disabled Views arrow in black where the other captions get white.
+    DISABLED_DROP_SHADOW = "#000000"
 
     @staticmethod
     def paint_separator(painter, column, rows):
@@ -371,7 +372,8 @@ class XpToolbarButton(QToolButton):
         chicago95ui.begin_device_pixel_paint(painter, QRectF(self.parentWidget().rect().translated(-self.pos())))
         icon_left = left + look.ICON_INSET
         side = TOOL_ICON_DEVICE_SIZE
-        mode = QIcon.Normal if enabled else QIcon.Disabled
+        hot = enabled and self.underMouse()
+        mode = QIcon.Active if hot else QIcon.Normal if enabled else QIcon.Disabled
         painter.drawPixmap(icon_left, look.ICON_TOP, self.icon().pixmap(QSize(side, side), 1.0, mode))
         ink = self.palette().buttonText().color() if enabled else QColor(look.DISABLED_INK)
         if self.toolButtonStyle() == Qt.ToolButtonTextBesideIcon:
@@ -383,6 +385,9 @@ class XpToolbarButton(QToolButton):
             centre = right - SPLIT_ARROW_INSET if split else icon_left + side + DROP_ARROW_GAP + width // 2
             arrow_ink = ink if enabled else QColor(look.DISABLED_ARROW)
             flat = enabled or not look.ARROW_EMBOSSED
+            if not (enabled or split) and look.DISABLED_DROP_SHADOW:
+                self.paint_arrow(painter, QColor(look.DISABLED_DROP_SHADOW), centre + 1, top + 1, width)
+                arrow_ink = QColor(look.DISABLED_INK)
             self.paint_embossed(painter, flat, arrow_ink, self.paint_arrow, centre, top, width)
         painter.restore()
 
@@ -441,8 +446,8 @@ class LunaAddressDrop(QToolButton):
 
     def paintEvent(self, _event):
         painter = QPainter(self)
-        paint_blue_button(painter, self.rect(), self.isDown(), self.underMouse())
-        paint_centred_pixels(painter, self.rect().adjusted(0, 1, 0, 0), ARROWS["combo"], DROP_ARROW)
+        state = "pressed" if self.isDown() else "hover" if self.underMouse() else "normal"
+        paint_drop_tile(painter, self.rect(), state)
 
 
 class LunaAddressLook:
@@ -725,8 +730,8 @@ class LunaAppearancePreview(QWidget):
         painter.drawText(body.adjusted(1, 0, -16, 0), Qt.AlignLeft | Qt.AlignTop, "Window Text")
         track = QRect(body.right() - 15, body.top(), 16, body.height())
         paint_trough(painter, track, False)
-        for y, direction in ((track.top(), "up"), (track.bottom() - 15, "down")):
-            paint_stepper(painter, QRect(track.left(), y, 16, 16), direction, "normal")
+        for y, forward in ((track.top(), False), (track.bottom() - 15, True)):
+            paint_stepper(painter, QRect(track.left(), y, 16, 16), False, forward, "normal")
         paint_scroll_slider(painter, QRect(track.left(), track.top() + 16, 16, 17), False, "normal")
 
     def message(self, painter, rect):
@@ -746,6 +751,139 @@ class LunaAppearancePreview(QWidget):
         paint_push_button(painter, option)
         painter.restore()
         painter.drawText(option.rect, Qt.AlignCenter, "OK")
+
+
+SampleLayout = namedtuple("SampleLayout", "frame inactive active message button")
+APPEARANCE_SAMPLE_96 = SampleLayout(
+    QRect(2, 2, 353, 191),
+    QRect(13, 13, 314, 137),
+    QRect(23, 35, 321, 135),
+    QRect(103, 63, 150, 100),
+    QRect(138, 111, 80, 30),
+)
+THEME_SAMPLE_96 = SampleLayout(QRect(2, 2, 353, 225), QRect(), QRect(35, 37, 217, 127), QRect(), QRect())
+SAMPLE_BEVEL = (("#ECE9D8", "#ECE9D8"), ("#ACA899", "#FFFFFF"), ("#716F64", "#F1EFE2"))
+CAPTION_FAMILIES = ["Chicago95 Windows XP Caption 96 DPI", "Trebuchet MS", "Liberation Sans", "Noto Sans"]
+SAMPLE_BUTTON, SAMPLE_BUTTON_GAP, SAMPLE_SCROLL = 21, 2, 17
+
+
+class LunaSheetSample(QWidget):
+    """themeui.dll's sample at 96 DPI: windows in the decoration's own frame parts, on a colour or a wallpaper."""
+
+    def __init__(self, layout, *, wallpaper=None, icon=None):
+        super().__init__()
+        self.layout_96, self.wallpaper, self.icon = layout, wallpaper, icon
+        self.desktop = "#004E98"
+        self.active_title = QRect()
+        self.decoration = QSvgRenderer(str(first_existing([theme / "decoration.svg" for theme in BUTTON_THEMES])))
+        self.buttons = [
+            QSvgRenderer(str(first_existing([theme / name for theme in BUTTON_THEMES])))
+            for name, _element in PREVIEW_BUTTON_FILES
+        ]
+        self.setFixedSize(357, layout.frame.height() + 4)
+
+    def show_colors(self, active, inactive, desktop, look):
+        self.desktop = desktop.split(",")[0]
+        self.update()
+
+    def paintEvent(self, _event):  # noqa: N802
+        self.paint_sample(QPainter(self))
+
+    def paint_sample(self, painter):
+        painter.setRenderHints(QPainter.Antialiasing | QPainter.SmoothPixmapTransform)
+        screen = self.layout_96.frame
+        for top_left, bottom_right in SAMPLE_BEVEL:
+            painter.fillRect(screen, QColor(bottom_right))
+            painter.fillRect(screen.adjusted(0, 0, -1, -1), QColor(top_left))
+            screen = screen.adjusted(1, 1, -1, -1)
+        painter.fillRect(screen, QColor(self.desktop))
+        if self.wallpaper is not None:
+            painter.drawPixmap(screen, self.wallpaper, self.wallpaper.rect())
+        _frame, inactive, active, message, _button = self.layout_96
+        if not inactive.isEmpty():
+            self.window(painter, inactive, "Inactive Window", "decoration-inactive-", 3)
+        self.active_title = self.window(painter, active, "Active Window", "decoration-", 3)
+        self.scroll_bar(painter, active.adjusted(4, 30, -4, -4))
+        if not message.isEmpty():
+            self.window(painter, message, "Message Box", "decoration-", 1)
+            self.message_button(painter)
+        if self.icon is not None:
+            painter.drawPixmap(301, 184, self.icon)
+
+    def window(self, painter, rect, caption, prefix, button_count):
+        message = button_count == 1
+        title, border = (29, 3) if message else (30, 4)
+        corner = 28
+        middle = rect.height() - title - border
+        painter.save()
+        painter.setClipRect(rect)
+        for top, height, row in ((0, title, "top"), (title, middle, ""), (title + middle, border, "bottom")):
+            y = rect.top() + top
+            for left, name in ((rect.left() + border - 4, "left"), (rect.right() + 1 - corner, "right")):
+                self.decoration.render(painter, prefix + row + name, QRectF(left, y, corner, height))
+            if row:
+                span = QRectF(rect.left() + corner - 1, y, rect.width() - 2 * corner + 1, height)
+                self.decoration.render(painter, prefix + row, span)
+        painter.restore()
+        body = rect.adjusted(border, title, -border, -border)
+        painter.fillRect(body, QColor("#ECE9D8" if message else "#FFFFFF"))
+        active = "inactive" not in prefix
+        self.caption(painter, rect.topLeft() + QPoint(6 if message else 8, 21 if message else 22), caption, active)
+        state = "active-center" if active else "inactive-center"
+        left = rect.right() + 1 - (5 if message else 6)
+        for renderer in self.buttons[-button_count:][::-1]:
+            left -= SAMPLE_BUTTON
+            top = rect.top() + (5 if message else 6)
+            renderer.render(painter, state, QRectF(left, top, SAMPLE_BUTTON, SAMPLE_BUTTON))
+            left -= SAMPLE_BUTTON_GAP
+        return QRect(rect.topLeft(), QSize(rect.width(), title))
+
+    @staticmethod
+    def caption(painter, at, caption, active):
+        font = QFont()
+        font.setFamilies(CAPTION_FAMILIES)
+        font.setPixelSize(13)
+        font.setBold(True)
+        painter.setFont(font)
+        if active:
+            painter.setPen(QColor("#0A1883"))
+            painter.drawText(at + QPoint(1, 1), caption)
+        painter.setPen(QColor("#FFFFFF" if active else "#D8E4F8"))
+        painter.drawText(at, caption)
+
+    @staticmethod
+    def words(painter, at, caption):
+        from chicago95ui import dialog_strike, paint_win9x_bitmap_text
+
+        painter.setPen(Qt.black)
+        painter.setBrush(Qt.black)
+        font = dialog_strike("2001", 1)
+        if font is None:
+            painter.setFont(QFont("Tahoma", 8))
+            painter.drawText(at, caption)
+        else:
+            paint_win9x_bitmap_text(painter, caption, font, at.x(), at.y())
+
+    def scroll_bar(self, painter, body):
+        from chicago95lunascroll import paint_scroll_slider, paint_stepper, paint_trough
+
+        self.words(painter, body.topLeft() + QPoint(0, 11), "Window Text")
+        size = SAMPLE_SCROLL
+        track = QRect(body.right() + 1 - size, body.top(), size, body.height())
+        paint_trough(painter, track, False)
+        for y, forward in ((track.top(), False), (track.bottom() + 1 - size, True)):
+            paint_stepper(painter, QRect(track.left(), y, size, size), False, forward, "normal")
+        paint_scroll_slider(painter, QRect(track.left(), track.top() + size, size, size), False, "normal")
+
+    def message_button(self, painter):
+        option = QStyleOptionButton()
+        option.rect = self.layout_96.button
+        option.state = QStyle.State_Enabled
+        option.features = QStyleOptionButton.DefaultButton
+        painter.save()
+        paint_push_button(painter, option)
+        painter.restore()
+        self.words(painter, option.rect.topLeft() + QPoint(32, 19), "OK")
 
 
 CHROME_FIELDS = (

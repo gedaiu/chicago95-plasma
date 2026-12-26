@@ -45,8 +45,8 @@ LINKED_TAHOMA_FAMILIES = {1: "Chicago95 Windows 2000 Tahoma", 1.25: "Chicago95 W
 
 
 def linked_tahoma_family(look, scale):
-    """The Tahoma strike XP links into a field: XP Classic at 96 DPI has its own, with the five-pixel bullet."""
-    if (look, scale) == ("2001", 1):
+    """The Tahoma strike XP links into a field: at 96 DPI XP has its own, with the five-pixel bullet."""
+    if scale == 1 and look in ("2001", "luna"):
         return "Chicago95 Windows XP Tahoma 96 DPI"
     return LINKED_TAHOMA_FAMILIES[scale]
 
@@ -58,7 +58,10 @@ def stock_control_font(look, scale):
     Serif bitmap glyphs, including when the desktop default is Tahoma.
     Use the imported equivalent, not the desktop's message font.
     """
-    if look not in ("1998", "2000", "2001", "luna") or scale not in STOCK_FONT_FAMILIES:
+    # Windows 7 draws the same advances through ClearType; its capture is at 96 DPI alone.
+    if look not in ("1998", "2000", "2001", "luna", *(("aero",) if scale == 1 else ())):
+        return None
+    if scale not in STOCK_FONT_FAMILIES:
         return None
     return STOCK_FONT_FAMILIES[scale], 8.25
 
@@ -86,11 +89,13 @@ def gtk_gallery(version):
     modern = version == 4
     look = os.environ.get("GALLERY_LOOK")
     classic = look in CLASSIC_LOOKS
+    stock_luna = (look, scale) == ("luna", 1)
     device_grid = modern and (classic or look in ("luna", "aero"))
     window = Gtk.Window(title="Controls")
     header = Gtk.HeaderBar()
     if look:
-        caption = Gtk.Box(spacing=2)
+        # DWM starts the title five pixels after the icon.
+        caption = Gtk.Box(spacing=5 if look == "aero" and scale == 1 else 2)
         # Win32 supplies its default application icon when the gallery class
         # has no hIcon. Give GTK the same icon at the ordinary menu allocation.
         icon = Gio.FileIcon.new(Gio.File.new_for_path(str(default_application_icon(look))))
@@ -110,8 +115,6 @@ def gtk_gallery(version):
             caption.pack_start(image, False, False, 0)
             caption.pack_start(label, False, False, 0)
         header.pack_start(caption)
-        # Keep the bitmap-derived caption glyphs on the device grid.
-        label.get_pango_context().set_round_glyph_positions(True)
     if modern:
         if not look:
             header.set_title_widget(Gtk.Label(label="Controls"))
@@ -119,17 +122,23 @@ def gtk_gallery(version):
     else:
         # GTK 3 copies this title to the window even with a custom title widget.
         header.set_title(window.get_title())
-        if (classic and scale == 1) or look == "aero":
+        if (classic and scale == 1) or look == "aero" or stock_luna:
             # The reference window has a single caption line.
             header.set_has_subtitle(False)
         header.set_show_close_button(True)
     window.set_titlebar(header)
+    if look:
+        # Keep the bitmap-derived caption glyphs on the device grid. GTK 3 holds the font the label had when its
+        # context was made: outside a title bar that is the stock bold.
+        label.get_pango_context().set_round_glyph_positions(True)
     canvas = Gtk.Fixed()
     font = stock_control_font(look, scale)
     if font:
         family, points = font
         # XP links Tahoma into a field for glyphs its font lacks: the password bullet is one.
         linked = f', "{linked_tahoma_family(look, scale)}"' if look in ("2001", "luna") else ""
+        if look == "aero":
+            linked = ', "Segoe UI"'
         # GTK 3 sets the text on the entry node itself.
         field = "entry > text" if modern else "entry"
         css = (
@@ -148,7 +157,7 @@ def gtk_gallery(version):
                 window.get_screen(), provider, Gtk.STYLE_PROVIDER_PRIORITY_USER + 1
             )
             canvas.get_style_context().add_class("gallery-stock-font")
-    if device_grid and look == "aero":
+    if device_grid and look == "aero" and scale != 1:
         # The Win32 list box keeps the item height of the font it was created with, 20 pixels at 144 DPI, when
         # the gallery sends it Segoe UI and its 24-pixel line.
         provider = Gtk.CssProvider()
@@ -171,7 +180,7 @@ def gtk_gallery(version):
     if views:
         # Classic and Luna leave a strip between the menu bar and the canvas. On the device grid it is one device
         # pixel, which the menu bar's own box holds past its last painted row.
-        strip = int(classic or look == "luna") and not (device_grid and scale != 1)
+        strip = int(classic or look in ("luna", "aero")) and not (device_grid and scale != 1)
         box = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=int(strip))
         menu = gtk_menu(Gtk, modern)
         if modern:
@@ -217,6 +226,8 @@ def gtk_gallery(version):
                 icon_size=round(16 / scale) if not classic else 16,
                 device_scale=scale if device_grid else 1,
                 xp_origin=(look, scale) == ("2001", 1),
+                aero=(look, scale) == ("aero", 1),
+                luna=stock_luna,
             )
         elif kind == "button":
             widget = Gtk.ToggleButton(label="Button") if state == "toggled" else Gtk.Button(label="Button")
@@ -230,9 +241,11 @@ def gtk_gallery(version):
             widget.set_width_chars(1)
             widget.set_text("" if state == "empty" else "Sample")
             widget.set_editable(state != "read-only")
-            if device_grid and state == "password":
+            if look == "aero" and scale == 1 and state == "password":
+                widget.set_invisible_char("\u25cf")
+            elif (device_grid or stock_luna) and state == "password":
                 # GTK 4 lets the application choose the password mask: at 125% Tahoma's black circle is the XP one.
-                widget.set_invisible_char(classic_password_character(look, gtk=scale == 1))
+                widget.set_invisible_char(classic_password_character(look))
             widget.set_visibility(state != "password")
         elif kind in ("checkbox", "radio"):
             if kind == "radio":
@@ -260,7 +273,7 @@ def gtk_gallery(version):
             widget = Gtk.SpinButton.new_with_range(0, 100, 1)
             widget.set_width_chars(1)
             widget.set_value(42)
-            if classic or device_grid:
+            if classic or device_grid or look == "aero" or stock_luna:
                 widget = stacked_spin_button(widget)
         elif kind == "progress":
             widget = Gtk.ProgressBar()
@@ -301,7 +314,7 @@ def gtk_gallery(version):
         widget.set_sensitive(state != "disabled")
         # A closed Win32 combo box derives its field height from the font and
         # theme. Let the toolkit allocate its natural height for the comparison.
-        if classic and scale == 1 and kind == "slider":
+        if (classic or look in ("luna", "aero")) and scale == 1 and kind == "slider":
             # A Win32 trackbar keeps its thumb at its leading edge however thick the control is; a GTK scale centres
             # it. The scale keeps its natural thickness at the origin of a cell of the control's size.
             scale_widget, widget = widget, Gtk.Box()
@@ -613,6 +626,7 @@ def gtk_gallery(version):
 def qt_gallery():
     from PySide6 import QtWidgets as W
     from PySide6.QtCore import QPoint, Qt, QTimer
+    from PySide6.QtGui import QFont
 
     sys.path.insert(0, str(Path.home() / ".local/lib/chicago95"))
     import chicago95ui
@@ -637,7 +651,7 @@ def qt_gallery():
     if views:
         box = W.QVBoxLayout(root)
         box.setContentsMargins(0, 0, 0, 0)
-        box.setSpacing(int(classic or look == "luna"))
+        box.setSpacing(int(classic or look in ("luna", "aero")))
         menu = W.QMenuBar(root)
         menu.setNativeMenuBar(False)
         for title in ("&File", "&Edit", "&View", "&Help"):
@@ -657,6 +671,11 @@ def qt_gallery():
     if font:
         stock = chicago95ui.win9x_ui_font("1998", scale)
         if stock is not None:
+            if look == "aero":
+                # Windows links Segoe UI into the stock font, where a field takes its password bullet from.
+                stock.setFamilies([stock.family(), "Segoe UI"])
+                # Unsmoothed, Qt cuts that round bullet to a stump; the stock strikes are the same either way.
+                stock.setStyleStrategy(QFont.PreferAntialias | QFont.NoSubpixelAntialias)
             window.setFont(stock)
     marker = W.QWidget(window)
     marker.setGeometry(0, 0, 5, 5)
@@ -677,7 +696,7 @@ def qt_gallery():
                 classic=classic,
                 icon_size=round(16 / scale) if not classic else 16,
                 # The Win32 gallery sets a 330-DIP first pane with SB_SETPARTS.
-                sized_first_pane=classic or look == "luna",
+                sized_first_pane=classic or look in ("luna", "aero"),
             )
         elif kind == "button":
             widget = W.QPushButton("Button", window)
@@ -714,7 +733,7 @@ def qt_gallery():
             widget.setValue({"empty": 0, "half": 50, "vertical": 50, "full": 100}[state])
         elif kind in ("slider", "scrollbar"):
             widget = (W.QSlider if kind == "slider" else W.QScrollBar)(orientation, window)
-            if (classic or look == "luna") and kind == "slider" and state == "vertical":
+            if (classic or look in ("luna", "aero")) and kind == "slider" and state == "vertical":
                 # The sampled Win32 trackbar's values increase downward.
                 widget.setInvertedAppearance(True)
             widget.setRange(0, 100 if kind == "slider" else 80)

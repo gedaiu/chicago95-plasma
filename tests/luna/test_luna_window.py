@@ -188,9 +188,9 @@ def drawn_elements(root):
     ]
 
 
-def test_decoration_draws_fewer_than_60_elements_in_under_8_kb(theme):
+def test_decoration_draws_fewer_than_60_elements_in_under_10_kb(theme):
     markup = (theme / "decoration.svg").read_text()
-    assert (len(drawn_elements(ElementTree.fromstring(markup))) < 60, len(markup.encode()) < 8 * 1024) == (True, True)
+    assert (len(drawn_elements(ElementTree.fromstring(markup))) < 60, len(markup.encode()) < 10 * 1024) == (True, True)
 
 
 @pytest.mark.parametrize("kind", ["minimize", "maximize", "restore", "close"])

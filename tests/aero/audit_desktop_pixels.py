@@ -76,14 +76,11 @@ def button_outlines(image):
 
 def test_run_button_placement(menu_renders):
     native = screenshot("themes/win7/run")
-    expected = button_outlines(native.crop((0, 214, native.width, 265)))
+    expected = button_outlines(native.crop((0, 124, native.width, 169)))
     with Image.open(menu_renders / "run.png") as actual:
         observed = button_outlines(actual.crop((0, actual.height - 50, actual.width, actual.height - 5)))
     assert len(observed) == len(expected) == 3
-    # Compare the 96-DPI render against the native 144-DPI positions.
-    assert [a / actual.width for a, _ in observed] == pytest.approx(
-        [a / native.width for a, _ in expected], abs=2 / native.width
-    )
+    assert observed == [pytest.approx(span, abs=1) for span in expected]
 
 
 @pytest.fixture(scope="module")

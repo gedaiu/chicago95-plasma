@@ -278,14 +278,16 @@ PIECES = ("topleft", "top", "topright", "left", "center", "right", "bottomleft",
 
 
 class Frame(NamedTuple):
-    """A frame's borders around a stretchable middle, the radii of its outline and of the lines around the client."""
+    """A frame's borders around a stretchable middle, the radii of its outline and, above
+    and below, of the lines around the client. The outline's radius shrinks by corner_shrink with each pixel inwards."""
 
     side: int
     top: int
     top_radius: float
     bottom_radius: float
-    client_dark_radius: float = 0
-    client_light_radius: float = 0
+    client_dark_radii: tuple[float, float] = (0, 0)
+    client_light_radii: tuple[float, float] = (0, 0)
+    corner_shrink: float = 1
 
     @property
     def width(self):
@@ -296,11 +298,19 @@ class Frame(NamedTuple):
         return self.top + MIDDLE + self.side
 
 
-RESTORED = Frame(SIDE, TOP, palette.TOP_RADIUS, palette.BOTTOM_RADIUS)
+RESTORED = Frame(
+    SIDE,
+    TOP,
+    palette.TOP_RADIUS,
+    palette.BOTTOM_RADIUS,
+    client_dark_radii=(1, 1),
+    client_light_radii=(2, 1.65),
+    corner_shrink=1.25,
+)
 # The 144 DPI guest's frame in device pixels (tests/references/themes/win7/widget-gallery): 7 and 40 rows of glass
 # between the same one-pixel lines, with wider corners. The decoration paints these pieces on a 150% output's pixel
 # grid.
-RESTORED_144 = Frame(11, 44, top_radius=7.5, bottom_radius=7.25, client_dark_radius=1, client_light_radius=2)
+RESTORED_144 = Frame(11, 44, top_radius=7.5, bottom_radius=7.25, client_dark_radii=(1, 1), client_light_radii=(2, 2))
 
 
 def piece_boxes(x0, geometry=RESTORED):
@@ -348,15 +358,16 @@ def clipped(shape, piece):
 def inset(x0, distance, geometry=RESTORED):
     """The window outline moved distance pixels inwards, its corner radii shrinking with it."""
     box = (x0 + distance, distance, x0 + geometry.width - distance, geometry.height - distance)
-    top, bottom = max(geometry.top_radius - distance, 0), max(geometry.bottom_radius - distance, 0)
+    shrunk = distance * geometry.corner_shrink
+    top, bottom = max(geometry.top_radius - shrunk, 0), max(geometry.bottom_radius - shrunk, 0)
     return box, (top, top, bottom, bottom)
 
 
 def around_client(x0, distance, geometry=RESTORED):
     """The client area grown by distance pixels: the outline of the client, of its dark line, then of its light one."""
     side, top = geometry.side, geometry.top
-    radius = (0, geometry.client_dark_radius, geometry.client_light_radius)[distance]
-    return (x0 + side - distance, top - distance, x0 + side + MIDDLE + distance, top + MIDDLE + distance), (radius,) * 4
+    above, below = ((0, 0), geometry.client_dark_radii, geometry.client_light_radii)[distance]
+    return (x0 + side - distance, top - distance, x0 + side + MIDDLE + distance, top + MIDDLE + distance), (above, above, below, below)
 
 
 def frame_layers(x0, state, glass, geometry=RESTORED):
@@ -388,7 +399,7 @@ def frame_piece(element_id, box, layers):
 
 
 def frame(prefix, x0, state, *, glass=None, geometry=RESTORED):
-    layers = frame_layers(x0, state, palette.GLASS[state] if glass is None else glass, geometry)
+    layers = frame_layers(x0, state, palette.FRAME_GLASS[state] if glass is None else glass, geometry)
     pieces = [frame_piece(f"{prefix}{name}", box, layers) for name, box in piece_boxes(x0, geometry)]
     return "\n".join(
         [*pieces, f'<rect id="{prefix}hint-stretch-borders" x="{x0}" y="0" width="1" height="1" fill="none"/>']
@@ -409,6 +420,78 @@ def maximized(prefix, x0, state):
         f'fill-opacity="{number(round(dark_alpha / 255, 3))}"/>'
     )
     return "\n".join(f'<g id="{prefix}{name}">{band}</g>' for name in PIECES)
+
+
+def light_stops(state, stops, extent=1):
+    """Light over the frame's glass, painted under its tint: the tint's share is made up for."""
+    strength = 1 / (1 - palette.FRAME_GLASS[state][1] / 255)
+    return "".join(
+        f'<stop offset="{number(round(position / extent, 4))}" stop-color="{palette.LIGHT}" '
+        f'stop-opacity="{number(round(min(opacity * strength, 1), 4))}"/>'
+        for position, opacity in stops
+    )
+
+
+def corner_glow(side, state, x0=0):
+    """The light of an upper corner, clear of the frame's outer line and rounded with it: the caption's rows, then
+    the side border below them, where the same light reaches further down."""
+    size, name, left = palette.CORNER_GLOW_SIZE, f"glow-{side}-{state}", side == "left"
+    near = x0 if left else x0 + size
+    stops = palette.CORNER_GLOW[state]
+    extent = stops[-1][0]
+    radius = palette.TOP_RADIUS - RESTORED.corner_shrink
+    outline = (x0 + left, 1, x0 + size - (not left), size), (radius, 0, 0, 0) if left else (0, radius, 0, 0)
+    drawn = []
+    # The client's dark line is opaque: the light stops before it.
+    glass, seam = SIDE - 1, TOP - 1
+    border = (x0, seam, x0 + glass, size) if left else (x0 + size - glass, seam, x0 + size, size)
+    for part, box in (("caption", (x0, 0, x0 + size, seam)), ("side", border)):
+        lean = palette.CORNER_GLOW_LEAN[part]
+        reach = extent / (1 + lean**2)
+        far = near + (reach if left else -reach)
+        drawn.append(
+            f'<linearGradient id="{name}-{part}" gradientUnits="userSpaceOnUse" x1="{near}" y1="0" x2="{number(far)}" '
+            f'y2="{number(lean * reach)}">{light_stops(state, stops, extent)}</linearGradient>'
+            f'<path d="{clipped(outline, box)}" fill="url(#{name}-{part})"/>'
+        )
+    return f'<g id="{name}"><rect x="{x0}" y="0" width="{size}" height="{size}" fill="none"/>{"".join(drawn)}</g>'
+
+
+def side_reflection(state, x0=0):
+    size, width, name = palette.CORNER_GLOW_SIZE, SIDE - 2, f"reflection-{state}"
+    share = palette.INACTIVE_REFLECTION if state == "inactive" else 1
+    stops = [(position, opacity * share) for position, opacity in palette.SIDE_REFLECTION]
+    return (
+        f'<linearGradient id="{name}-rise" x2="0" y2="1">'
+        f"{light_stops(state, stops)}</linearGradient>"
+        f'<rect id="{name}" x="{x0}" y="0" width="{width}" height="{size}" fill="url(#{name}-rise)"/>'
+    )
+
+
+def frame_lights(x0):
+    step = palette.CORNER_GLOW_SIZE + GAP
+    drawings = [
+        partial(corner_glow, side, state) for state in ("active", "inactive") for side in ("left", "right")
+    ] + [partial(side_reflection, state) for state in ("active", "inactive")]
+    return "\n".join(draw(x0 + index * step) for index, draw in enumerate(drawings))
+
+
+def light_svgs():
+    """Each light as a drawing of its own, by name."""
+    size = palette.CORNER_GLOW_SIZE
+
+    def drawing(width, markup):
+        return f'<svg xmlns="http://www.w3.org/2000/svg" width="{width}" height="{size}">{markup}</svg>\n'
+
+    return {
+        f"{name}-{state}": drawing(width, markup)
+        for state in ("active", "inactive")
+        for name, width, markup in (
+            ("glow-left", size, corner_glow("left", state)),
+            ("glow-right", size, corner_glow("right", state)),
+            ("reflection", SIDE - 2, side_reflection(state)),
+        )
+    }
 
 
 def mask(x0):
@@ -457,11 +540,12 @@ def decoration_svg(*, native_glass=False):
                 glass=glass["-144"]["inactive"],
                 geometry=RESTORED_144,
             ),
+            frame_lights(left_144 + 2 * step_144),
         ]
     )
-    width = left_144 + 2 * step_144
+    width = left_144 + 2 * step_144 + 6 * (palette.CORNER_GLOW_SIZE + GAP)
     return (
-        f'<svg xmlns="http://www.w3.org/2000/svg" width="{width}" height="{RESTORED_144.height}">\n'
+        f'<svg xmlns="http://www.w3.org/2000/svg" width="{width}" height="{palette.CORNER_GLOW_SIZE}">\n'
         f"{definitions}{body}\n</svg>\n"
     )
 
@@ -1718,7 +1802,7 @@ TitleEdgeTopMaximized=0
 TitleEdgeBottomMaximized=0
 TitleEdgeLeftMaximized=2
 TitleEdgeRightMaximized=2
-TitleBorderLeft=4
+TitleBorderLeft=5
 TitleBorderRight=4
 ButtonHeight={button_height}
 ButtonWidth={maximize}

@@ -1,5 +1,7 @@
 """Geometry and colours of the Blue Luna selection marks in the XP SP3 resources."""
 
+from collections import namedtuple
+
 RADIO_RADIUS = {13: 2.125, 16: 4, 25: 6.5}
 # Light position, radius and the three colours of the gloss in each native size.
 RADIO_GLOSS = {
@@ -8,6 +10,7 @@ RADIO_GLOSS = {
     25: (0.43, 0.35, 1.0, ("#6aea66", "#169413", "#0a8c08")),
 }
 RADIO_DISABLED = "#c0bfb5"
+MIXED_OPACITY = 0.615
 
 
 def native_size(scale):
@@ -53,12 +56,22 @@ def radio_gradient(size):
     return gloss_gradient(RADIO_GLOSS[size])
 
 
+def radio_mark_svg(size, state):
+    disabled, centre = state == "disabled", size / 2
+    fill = RADIO_DISABLED if disabled else "url(#radioMark)"
+    mark = f'<circle cx="{centre:g}" cy="{centre:g}" r="{RADIO_RADIUS[size]}" fill="{fill}"/>'
+    return (
+        f'<svg xmlns="http://www.w3.org/2000/svg" width="{size}" height="{size}" viewBox="0 0 {size} {size}">'
+        f"<defs>{'' if disabled else radio_gradient(size)}</defs>{mark}</svg>\n"
+    )
+
+
 # XP ships a separate face at each DPI. The centres of their diagonal
 # gradients are at 50%. Each entry gives the two end stops and three colours.
 RADIO_FACES = {
     13: {
-        "normal": (0.27, 0.73, "#dfdfdb", "#f1f1ef", "#fdfdfc"),
-        "checked": (0.19, 0.71, "#e1e1dc", "#f1f2ef", "#fdfdfc"),
+        "normal": (0.246, 0.754, "#e0e0db", "#f1f1ef", "#fdfdfc"),
+        "checked": (0.246, 0.754, "#e5e5e1", "#f3f3f1", "#fdfdfd"),
         "pressed": (0.27, 0.71, "#b7b7ad", "#d7d6c9", "#eceadb"),
         "hover": (0.25, 0.71, "#fee09e", "#fbc861", "#f9b93f"),
     },
@@ -85,9 +98,9 @@ def radio_face_paint(size, state):
     start, end, dark, middle, light = RADIO_FACES[size][face]
     inner = ""
     if state == "hover":
-        inset = {13: 3, 16: 3, 25: 5}[size]
+        inset = {13: 3.2, 16: 3, 25: 5}[size]
         inner_colour = "#ffffff" if size == 16 else "#f1efdf"
-        inner = f'<circle cx="{centre}" cy="{centre}" r="{centre - inset}" fill="{inner_colour}"/>'
+        inner = f'<circle cx="{centre}" cy="{centre}" r="{centre - inset:g}" fill="{inner_colour}"/>'
     name = "radioFace" + state.title()
     stops = "".join(f'<stop offset="{at}" stop-color="{c}"/>' for at, c in ((start, dark), (0.5, middle), (end, light)))
     return f'<linearGradient id="{name}" x2="100%" y2="100%">{stops}</linearGradient>', f"url(#{name})", inner
@@ -184,10 +197,11 @@ def checkbox_120_svg(state, selection, *, include_mark=True, gtk3_2x=False):
 PROGRESS_120_PERIOD = 8
 PROGRESS_120_CHUNK = 6
 PROGRESS_120_RAMP = (
-    (0, "#b6f0b9"),
-    (0.35, "#28d32f"),
-    (0.73, "#28d02f"),
-    (1, "#95ea94"),
+    (0.04, "#abedac"),
+    (0.46, "#35d538"),
+    (0.54, "#28d22b"),
+    (0.63, "#2ed331"),
+    (0.96, "#8fe890"),
 )
 
 
@@ -443,46 +457,73 @@ def button_120_svg(width, height, state, *, density=1, region=None, device_bevel
     )
 
 
-# The native 120-DPI rim is antialiased wider than a one-pixel stroke: it
-# fades in from the first radius, is opaque between the middle two and fades
-# out to the last. The green mark has the same feathered edge.
-RADIO_120_RIM = (6.4, 7.4, 7.45, 8.3)
-RADIO_120_RIM_EXTENT = 9
-RADIO_120_RIM_COLOUR = {"disabled": "#d3d1c4"}
-RADIO_120_FACE_RADIUS = 7.7
-RADIO_120_MARK_RADIUS, RADIO_120_MARK_FEATHER = 4.05, 0.65
-RADIO_120_GLOSS = (0.27, 0.29, 0.58, ("#64e46a", "#4dcb46", "#25a625"))
-RADIO_120_DISABLED_MARK = "#c0bcb5"
-RADIO_120_SVG = '<svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 16 16">'
+# XP's rims at 96 and 120 DPI are antialiased wider than a one-pixel stroke: each fades in and out along the listed
+# (radius, opacity) profile. The green mark has the same feathered edge; its gloss is
+# the light's position and reach in the box round the mark, and three colours.
+SoftRadio = namedtuple("SoftRadio", "rim rim_colour disabled_rim face_radius mark_radius feather gloss disabled_mark")
+SOFT_RADIOS = {
+    13: SoftRadio(
+        (
+            *((4.75, 0), (5.1, 0.3), (5.39, 0.645), (5.66, 0.71), (5.83, 1)),
+            *((6, 0.985), (6.08, 0.73), (6.4, 0.29), (6.71, 0.11), (6.95, 0)),
+        ),
+        "#1f5380",
+        "#cac8ba",
+        5.9,
+        2.25,
+        0.35,
+        (0.309, 0.309, 0.496, ("#59d955", "#3cbc39", "#139211")),
+        RADIO_DISABLED,
+    ),
+    16: SoftRadio(
+        ((6.4, 0), (7.4, 1), (7.45, 1), (8.3, 0)),
+        "#245584",
+        "#d3d1c4",
+        7.7,
+        4.05,
+        0.65,
+        (0.27, 0.29, 0.58, ("#64e46a", "#4dcb46", "#25a625")),
+        "#c0bcb5",
+    ),
+}
 
 
-def radio_120_face_svg(state):
-    definitions, fill, inner = radio_face_paint(16, state)
-    colour = RADIO_120_RIM_COLOUR.get(state, "#245584")
+def soft_radio_svg(size, definitions, shapes):
+    return (
+        f'<svg xmlns="http://www.w3.org/2000/svg" width="{size}" height="{size}" viewBox="0 0 {size} {size}">'
+        f"<defs>{definitions}</defs>{shapes}</svg>\n"
+    )
+
+
+def soft_radio_face_svg(state, size=16):
+    art, centre = SOFT_RADIOS[size], size / 2
+    definitions, fill, inner = radio_face_paint(size, state)
+    colour = art.disabled_rim if state == "disabled" else art.rim_colour
+    extent = centre + 1
     stops = "".join(
-        f'<stop offset="{radius / RADIO_120_RIM_EXTENT:.4f}" stop-color="{colour}"{opacity}/>'
-        for radius, opacity in zip(RADIO_120_RIM, (' stop-opacity="0"', "", "", ' stop-opacity="0"'), strict=True)
+        f'<stop offset="{radius / extent:.4f}" stop-color="{colour}" stop-opacity="{opacity:g}"/>'
+        for radius, opacity in art.rim
     )
+    circle = f'<circle cx="{centre:g}" cy="{centre:g}"'
     rim = (
-        f'<radialGradient id="radioRim" gradientUnits="userSpaceOnUse" cx="8" cy="8" r="{RADIO_120_RIM_EXTENT}">'
-        f"{stops}</radialGradient>"
+        f'<radialGradient id="radioRim" gradientUnits="userSpaceOnUse" cx="{centre:g}" cy="{centre:g}" '
+        f'r="{extent:g}">{stops}</radialGradient>'
     )
-    disc = "" if fill == "none" else f'<circle cx="8" cy="8" r="{RADIO_120_FACE_RADIUS}" fill="{fill}"/>'
-    return (
-        f"{RADIO_120_SVG}<defs>{definitions}{rim}</defs>{disc}{inner}"
-        f'<circle cx="8" cy="8" r="{RADIO_120_RIM_EXTENT}" fill="url(#radioRim)"/></svg>\n'
-    )
+    disc = "" if fill == "none" else f'{circle} r="{art.face_radius}" fill="{fill}"/>'
+    return soft_radio_svg(size, definitions + rim, f'{disc}{inner}{circle} r="{extent:g}" fill="url(#radioRim)"/>')
 
 
-def radio_120_mark_svg(state, extent=RADIO_120_MARK_RADIUS + RADIO_120_MARK_FEATHER):
-    solid = (RADIO_120_MARK_RADIUS - RADIO_120_MARK_FEATHER) / extent
+def soft_radio_mark_svg(state, size=16, extent=None):
+    art, centre = SOFT_RADIOS[size], size / 2
+    extent = extent or art.mark_radius + art.feather
+    solid = (art.mark_radius - art.feather) / extent
     disabled = state == "disabled"
-    gloss = "" if disabled else gloss_gradient(RADIO_120_GLOSS)
-    fill = RADIO_120_DISABLED_MARK if disabled else "url(#radioMark)"
-    return (
-        f"{RADIO_120_SVG}<defs>{gloss}"
-        f'<radialGradient id="radioMarkFeather" gradientUnits="userSpaceOnUse" cx="8" cy="8" r="{extent:g}">'
-        f'<stop offset="{solid:.4f}" stop-color="#fff"/><stop offset="1" stop-color="#000"/></radialGradient>'
-        f'<mask id="radioMarkEdge"><circle cx="8" cy="8" r="{extent:g}" fill="url(#radioMarkFeather)"/></mask></defs>'
-        f'<circle cx="8" cy="8" r="{extent:g}" fill="{fill}" mask="url(#radioMarkEdge)"/></svg>\n'
+    circle = f'<circle cx="{centre:g}" cy="{centre:g}" r="{extent:g}"'
+    definitions = (
+        f"{'' if disabled else gloss_gradient(art.gloss)}"
+        f'<radialGradient id="radioMarkFeather" gradientUnits="userSpaceOnUse" cx="{centre:g}" cy="{centre:g}" '
+        f'r="{extent:g}"><stop offset="{solid:.4f}" stop-color="#fff"/><stop offset="1" stop-color="#000"/>'
+        f'</radialGradient><mask id="radioMarkEdge">{circle} fill="url(#radioMarkFeather)"/></mask>'
     )
+    fill = art.disabled_mark if disabled else "url(#radioMark)"
+    return soft_radio_svg(size, definitions, f'{circle} fill="{fill}" mask="url(#radioMarkEdge)"/>')

@@ -33,3 +33,43 @@ native/2000-classic/find.png	win2k	Start menu capture, pixels unchanged by the r
 native/2000-classic/help.png	win2k	Start menu capture, pixels unchanged by the row highlight	row-172			24	24	24
 native/2000-classic/run.png	win2k	Start menu capture, pixels unchanged by the row highlight	row-204			24	24	24
 native/2000-classic/shut_down.png	win2k	Start menu capture, pixels unchanged by the row highlight	row-244			24	24	24
+native/2001-luna/my_documents-16px.png	winxp	WINDOWS/system32/shell32.dll	group-235	1033	799	16	16	32
+native/2001-luna/my_documents.png	winxp	WINDOWS/system32/shell32.dll	group-235	1033	798	24	24	32
+native/2001-luna/my_documents-32px.png	winxp	WINDOWS/system32/shell32.dll	group-235	1033	797	32	32	32
+native/2001-luna/my_documents-48px.png	winxp	WINDOWS/system32/shell32.dll	group-235	1033	796	48	48	32
+native/2001-luna/recent-16px.png	winxp	WINDOWS/system32/shell32.dll	group-21	1033	173	16	16	32
+native/2001-luna/recent.png	winxp	WINDOWS/system32/shell32.dll	group-21	1033	172	24	24	32
+native/2001-luna/recent-32px.png	winxp	WINDOWS/system32/shell32.dll	group-21	1033	171	32	32	32
+native/2001-luna/recent-48px.png	winxp	WINDOWS/system32/shell32.dll	group-21	1033	170	48	48	32
+native/2001-luna/my_pictures-16px.png	winxp	WINDOWS/system32/shell32.dll	group-236	1033	811	16	16	32
+native/2001-luna/my_pictures.png	winxp	WINDOWS/system32/shell32.dll	group-236	1033	810	24	24	32
+native/2001-luna/my_pictures-32px.png	winxp	WINDOWS/system32/shell32.dll	group-236	1033	809	32	32	32
+native/2001-luna/my_pictures-48px.png	winxp	WINDOWS/system32/shell32.dll	group-236	1033	808	48	48	32
+native/2001-luna/my_music-16px.png	winxp	WINDOWS/system32/shell32.dll	group-237	1033	823	16	16	32
+native/2001-luna/my_music.png	winxp	WINDOWS/system32/shell32.dll	group-237	1033	822	24	24	32
+native/2001-luna/my_music-32px.png	winxp	WINDOWS/system32/shell32.dll	group-237	1033	821	32	32	32
+native/2001-luna/my_music-48px.png	winxp	WINDOWS/system32/shell32.dll	group-237	1033	820	48	48	32
+native/2001-luna/my_computer-16px.png	winxp	WINDOWS/system32/shell32.dll	group-16	1033	126	16	16	32
+native/2001-luna/my_computer.png	winxp	WINDOWS/system32/shell32.dll	group-16	1033	125	24	24	32
+native/2001-luna/my_computer-32px.png	winxp	WINDOWS/system32/shell32.dll	group-16	1033	124	32	32	32
+native/2001-luna/my_computer-48px.png	winxp	WINDOWS/system32/shell32.dll	group-16	1033	123	48	48	32
+native/2001-luna/control_panel-16px.png	winxp	WINDOWS/system32/shell32.dll	group-22	1033	185	16	16	32
+native/2001-luna/control_panel.png	winxp	WINDOWS/system32/shell32.dll	group-22	1033	184	24	24	32
+native/2001-luna/control_panel-32px.png	winxp	WINDOWS/system32/shell32.dll	group-22	1033	183	32	32	32
+native/2001-luna/control_panel-48px.png	winxp	WINDOWS/system32/shell32.dll	group-22	1033	182	48	48	32
+native/2001-luna/defaults-16px.png	winxp	WINDOWS/system32/moricons.dll	group-114	1033	249	16	16	32
+native/2001-luna/defaults.png	winxp	WINDOWS/system32/moricons.dll	group-114	1033	248	24	24	32
+native/2001-luna/defaults-32px.png	winxp	WINDOWS/system32/moricons.dll	group-114	1033	247	32	32	32
+native/2001-luna/defaults-48px.png	winxp	WINDOWS/system32/moricons.dll	group-114	1033	246	48	48	32
+native/2001-luna/printers-16px.png	winxp	WINDOWS/system32/shell32.dll	group-138	1033	439	16	16	32
+native/2001-luna/printers.png	winxp	WINDOWS/system32/shell32.dll	group-138	1033	438	24	24	32
+native/2001-luna/printers-32px.png	winxp	WINDOWS/system32/shell32.dll	group-138	1033	437	32	32	32
+native/2001-luna/printers-48px.png	winxp	WINDOWS/system32/shell32.dll	group-138	1033	436	48	48	32
+native/2001-luna/search-16px.png	winxp	WINDOWS/system32/shell32.dll	group-23	1033	197	16	16	32
+native/2001-luna/search.png	winxp	WINDOWS/system32/shell32.dll	group-23	1033	196	24	24	32
+native/2001-luna/search-32px.png	winxp	WINDOWS/system32/shell32.dll	group-23	1033	195	32	32	32
+native/2001-luna/search-48px.png	winxp	WINDOWS/system32/shell32.dll	group-23	1033	194	48	48	32
+native/2001-luna/run-16px.png	winxp	WINDOWS/system32/shell32.dll	group-25	1033	220	16	16	32
+native/2001-luna/run.png	winxp	WINDOWS/system32/shell32.dll	group-25	1033	219	24	24	32
+native/2001-luna/run-32px.png	winxp	WINDOWS/system32/shell32.dll	group-25	1033	218	32	32	32
+native/2001-luna/run-48px.png	winxp	WINDOWS/system32/shell32.dll	group-25	1033	217	48	48	32

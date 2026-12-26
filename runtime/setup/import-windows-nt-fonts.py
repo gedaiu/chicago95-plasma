@@ -16,7 +16,7 @@ FILES = {
     "7": ("segoeui.ttf", "segoeuib.ttf", "segoeuii.ttf", "segoeuiz.ttf"),
 }
 OPTIONAL = {
-    "xp": ("trebucit.ttf", "trebucbi.ttf", "arial.ttf"),
+    "xp": ("trebucit.ttf", "trebucbi.ttf", "arial.ttf", "arialbi.ttf"),
     "7": ("segoeuil.ttf", "seguisb.ttf"),
 }
 
@@ -78,6 +78,9 @@ def main():
 
                 make_field_font(sources["tahoma.ttf"], Path(scratch) / "Tahoma-120-Regular.ttf")
                 make_field_font(sources["tahoma.ttf"], Path(scratch) / "Menu-120-Regular.ttf", "menu")
+                from make_nt_caption_font import make_caption_font
+
+                make_caption_font(sources["trebucbd.ttf"], Path(scratch) / "Caption-96-Bold.ttf")
             for path in Path(scratch).iterdir():
                 path.replace(destination / path.name)
     except (OSError, ValueError, struct.error) as error:

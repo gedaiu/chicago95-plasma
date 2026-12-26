@@ -70,8 +70,9 @@ def rescaled_to_maximized(title_stops):
 
 
 class FrameStyle:
-    def __init__(self, title, side_overlay, border_left, border_right, border_bottom):
+    def __init__(self, title, side_overlay, border_left, border_right, border_bottom, corner_rims):
         self.title = title
+        self.corner_rims = corner_rims
         self.side_overlay = side_overlay
         self.border_left = border_left
         self.border_right = border_right
@@ -84,6 +85,7 @@ ACTIVE = FrameStyle(
     PALETTE["border_left"],
     PALETTE["border_bottom"],
     PALETTE["border_bottom"],
+    stops.CORNER_RIMS["active"],
 )
 INACTIVE = FrameStyle(
     stops.TITLE["inactive"],
@@ -91,6 +93,7 @@ INACTIVE = FrameStyle(
     stops.INACTIVE_BORDER_LEFT,
     stops.INACTIVE_BORDER_BOTTOM,
     stops.INACTIVE_BORDER_BOTTOM,
+    stops.CORNER_RIMS["inactive"],
 )
 
 
@@ -146,6 +149,15 @@ def stair_fill(corner_x, right, paint):
     return f'<path d="{stair_path(corner_x, right)}"{fill}/>'
 
 
+def corner_rim(corner_x, right, colour):
+    """The dark line that follows the window region's outer edge around the corner."""
+    outer = [(row, x) for row, x in enumerate((5, 3, 2, 1, 1, 0))]
+    runs = [(row, x, 8 if row == 0 else max(x + 1, outer[row - 1][1])) for row, x in outer]
+    places = ((row, corner_x + CORNER_W - end if right else corner_x + start, end - start) for row, start, end in runs)
+    path = "".join(f"M{x},{row}h{width}v1h{-width}z" for row, x, width in places)
+    return f'<path d="{path}" fill="{colour}"/>'
+
+
 def side_overlay_gradient(overlay_id, overlay, direction):
     fractions = [(distance / CORNER_W, colour, opacity) for distance, colour, opacity in overlay]
     return box_gradient(overlay_id, fractions, direction, DIGITS)
@@ -167,12 +179,13 @@ def frame_definitions(prefix, style, title, title_rows):
     )
 
 
-def corner_piece(prefix, x0, right):
+def corner_piece(prefix, x0, right, rim):
     side = "right" if right else "left"
     corner_x = x0 + FRAME_W - CORNER_W if right else x0
     elements = [
         stair_fill(corner_x, right, url(gradient_id(prefix, "t"))),
         stair_fill(corner_x, right, url(gradient_id(prefix, "o" + side[0]))),
+        corner_rim(corner_x, right, rim),
     ]
     return piece(f"{prefix}top{side}", elements)
 
@@ -198,15 +211,15 @@ def bottom_corner_piece(prefix, x0, right, edge):
     return piece(f"{prefix}bottom{side}", elements)
 
 
-def frame_pieces(prefix, x0, edge):
+def frame_pieces(prefix, x0, edge, rims):
     middle, bottom_y = x0 + CORNER_W, TOP_H + EDGE_LEN
     top = box_path(middle, 0, 16, TOP_H, url(gradient_id(prefix, "t")))
     bottom = box_path(middle, bottom_y, 16, edge, url(gradient_id(prefix, "bb")))
     return "\n".join(
         [
-            corner_piece(prefix, x0, right=False),
+            corner_piece(prefix, x0, False, rims[0]),
             piece(f"{prefix}top", [top]),
-            corner_piece(prefix, x0, right=True),
+            corner_piece(prefix, x0, True, rims[1]),
             side_piece(prefix, x0, False, edge),
             side_piece(prefix, x0, True, edge),
             bottom_corner_piece(prefix, x0, False, edge),
@@ -278,8 +291,8 @@ def decoration_svg(at_120_dpi=False):
     body = "\n".join(
         [
             f"<defs>{definitions}</defs>",
-            frame_pieces("decoration-", 0, edge),
-            frame_pieces("decoration-inactive-", step, edge),
+            frame_pieces("decoration-", 0, edge, ACTIVE.corner_rims),
+            frame_pieces("decoration-inactive-", step, edge, INACTIVE.corner_rims),
             maximized_pieces("decoration-maximized-", max_x),
             maximized_pieces("decoration-maximized-inactive-", max_x + max_step),
             mask_pieces(max_x + 2 * max_step, edge),
@@ -559,7 +572,7 @@ HaloInactive=false
 TitleHeight={title_h}
 TitleEdgeTop={border}
 TitleEdgeBottom=0
-TitleEdgeLeft=5
+TitleEdgeLeft=6
 TitleEdgeRight=6
 TitleEdgeTopMaximized=0
 TitleEdgeBottomMaximized=0

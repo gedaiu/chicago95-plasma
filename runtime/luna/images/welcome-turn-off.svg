@@ -1,0 +1,33 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="27" height="27" viewBox="0 0 27 27">
+  <defs>
+    <linearGradient id="face" x2="1" y2="1">
+      <stop offset="0" stop-color="#ea8a70"/>
+      <stop offset=".5" stop-color="#e45e33"/>
+      <stop offset="1" stop-color="#e03800"/>
+    </linearGradient>
+    <radialGradient id="gloss" gradientUnits="userSpaceOnUse" cx="3.5" cy="3.5" r="9">
+      <stop offset="0" stop-color="#fff" stop-opacity=".28"/>
+      <stop offset="1" stop-color="#fff" stop-opacity="0"/>
+    </radialGradient>
+    <linearGradient id="right" gradientUnits="userSpaceOnUse" x1="20.2" y1="0" x2="23" y2="0">
+      <stop offset="0" stop-color="#8c1400" stop-opacity="0"/>
+      <stop offset="1" stop-color="#8c1400" stop-opacity=".85"/>
+    </linearGradient>
+    <linearGradient id="foot" gradientUnits="userSpaceOnUse" x1="0" y1="20.2" x2="0" y2="23">
+      <stop offset="0" stop-color="#8c1400" stop-opacity="0"/>
+      <stop offset="1" stop-color="#8c1400" stop-opacity=".8"/>
+    </linearGradient>
+  </defs>
+  <g fill="#002085">
+    <rect x="1" y="2" width="25" height="24.5" rx="4" opacity=".35"/>
+    <rect x="1.5" y="2.5" width="23.7" height="23" rx="3.5" opacity=".6"/>
+    <rect x="2" y="3" width="22.7" height="22" rx="3" opacity=".6"/>
+  </g>
+  <rect width="24" height="24" rx="2.6" fill="#fff"/>
+  <rect x="1" y="1" width="22" height="22" rx="1.6" fill="url(#face)"/>
+  <rect x="1" y="1" width="22" height="22" rx="1.6" fill="url(#gloss)"/>
+  <rect x="1" y="1" width="22" height="22" rx="1.6" fill="url(#right)"/>
+  <rect x="1" y="1" width="22" height="22" rx="1.6" fill="url(#foot)"/>
+  <circle cx="12" cy="12" r="6.15" fill="none" stroke="#fff" stroke-width="1.7"/>
+  <path fill="#fff" d="M11 9h2v6h-2z"/>
+</svg>

@@ -1,0 +1,72 @@
+"""Windows XP sets a caption in Trebuchet, grid-fitted across the pixel as well as up it."""
+
+import os
+import subprocess
+import sys
+from pathlib import Path
+
+import pytest
+from fontTools.ttLib import TTFont
+from PIL import ImageFont
+
+REPO = Path(__file__).resolve().parents[1] / "runtime"
+GENERATOR = REPO / "setup/make_nt_caption_font.py"
+TREBUCHET = Path("~/.local/share/fonts/Chicago95/WindowsXP/trebucbd.ttf").expanduser()
+
+
+@pytest.fixture(scope="module")
+def caption(tmp_path_factory):
+    if not TREBUCHET.is_file():
+        pytest.skip("Import the VM fonts with setup/import-windows-nt-fonts.py")
+    font = tmp_path_factory.mktemp("caption") / "Caption-96-Bold.ttf"
+    subprocess.run([sys.executable, GENERATOR, TREBUCHET, font], check=True)
+    return font
+
+
+def test_builds_no_font_from_a_file_that_is_not_a_font(tmp_path):
+    source = tmp_path / "trebucbd.ttf"
+    source.write_bytes(b"not a font")
+    result = subprocess.run(
+        [sys.executable, GENERATOR, source, tmp_path / "caption.ttf"], check=False, capture_output=True, text=True
+    )
+    assert (result.returncode, (tmp_path / "caption.ttf").exists()) == (2, False)
+    assert "not a font" in result.stderr
+
+
+def test_carries_no_hinting_program_of_its_own(caption):
+    with TTFont(caption) as font:
+        assert not {"fpgm", "prep", "cvt "} & set(font.keys())
+
+
+def test_letter_n_stands_on_two_solid_stems_with_an_eight_pixel_advance(caption):
+    font = ImageFont.truetype(str(caption), 13)
+    mask = font.getmask("n")
+    width, height = mask.size
+    rows = [[mask[y * width + x] for x in range(width)] for y in range(height)]
+    inked = [x for x in range(width) if any(row[x] for row in rows)]
+    assert [row[inked[0] : inked[-1] + 1] for row in rows[-4:]] == [[255, 255, 0, 0, 255, 255]] * 4
+    assert font.getlength("n") == 8
+
+
+def test_names_its_family_apart_from_trebuchet(caption):
+    with TTFont(caption) as font:
+        assert font["name"].getDebugName(1) == "Chicago95 Windows XP Caption 96 DPI"
+
+
+def test_xp_import_copies_arial_bold_italic_for_the_welcome_screen_when_the_folder_has_it(tmp_path):
+    fonts = TREBUCHET.parent
+    if not TREBUCHET.is_file():
+        pytest.skip("Import the VM fonts with setup/import-windows-nt-fonts.py")
+    source = tmp_path / "Fonts"
+    source.mkdir()
+    for name in ("tahoma.ttf", "tahomabd.ttf", "trebuc.ttf", "trebucbd.ttf"):
+        (source / name).write_bytes((fonts / name).read_bytes())
+    (source / "ARIALBI.TTF").write_bytes((fonts / "arial.ttf").read_bytes())
+    data = tmp_path / "data"
+    subprocess.run(
+        [sys.executable, REPO / "setup/import-windows-nt-fonts.py", "xp", source],
+        check=True,
+        env={**os.environ, "XDG_DATA_HOME": str(data)},
+        capture_output=True,
+    )
+    assert (data / "fonts/Chicago95/WindowsXP/arialbi.ttf").is_file()

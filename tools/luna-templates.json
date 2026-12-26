@@ -9,6 +9,10 @@
     "apps/control-panel/style",
     "luna/lib/chicago95lunacontrolpanel.py"
   ],
+  "apps/control-panel/chicago95lunaexplorer.py.in": [
+    "apps/control-panel/style",
+    "luna/lib/chicago95lunaexplorer.py"
+  ],
   "apps/system-properties/chicago95lunasysprops.py.in": [
     "apps/system-properties/style",
     "luna/lib/chicago95lunasysprops.py"

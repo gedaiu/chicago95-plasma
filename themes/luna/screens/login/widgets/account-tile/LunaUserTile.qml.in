@@ -26,6 +26,7 @@ Item {
     readonly property bool askingPassword: selected && status === ""
     property int failureCount
     property string family: "Trebuchet MS"
+    property bool lockedAt96Dpi: false
     readonly property alias password: passwordInput.text
     readonly property real unit: parent && parent.unit ? parent.unit : 1
 
@@ -38,7 +39,7 @@ Item {
     signal chosen
     signal passwordAccepted(string password)
 
-    width: (lockedAccount ? 342 : 365) * unit
+    width: (lockedAt96Dpi ? 354 : lockedAccount ? 342 : 365) * unit
     height: 70 * unit
 
     // XP fades idle accounts; hovering restores the portrait and lettering,
@@ -64,6 +65,9 @@ Item {
     Image {
         visible: tile.lockedAccount && tile.status === ""
         anchors.fill: parent
+        // The panel is drawn a unit inside its picture's top and bottom.
+        anchors.topMargin: tile.lockedAt96Dpi ? -1 : 0
+        anchors.bottomMargin: anchors.topMargin
         source: "../images/welcome-account-panel.svg"
     }
     Rectangle {
@@ -121,10 +125,23 @@ Item {
         }
     }
 
+    Repeater {
+        model: tile.lockedAt96Dpi ? 3 : 0
+        Rectangle {
+            required property int index
+            x: 11 * tile.unit
+            y: 10 * tile.unit
+            width: (52 + index) * tile.unit
+            height: width
+            radius: 3 * tile.unit
+            color: "#000050"
+            opacity: 0.08
+        }
+    }
     Rectangle {
         objectName: "avatarFrame"
         x: 10 * tile.unit
-        y: (tile.lockedAccount ? 8 : 10) * tile.unit
+        y: (tile.lockedAt96Dpi ? 9 : tile.lockedAccount ? 8 : 10) * tile.unit
         width: 52 * tile.unit
         height: 52 * tile.unit
         radius: 3 * tile.unit
@@ -133,7 +150,7 @@ Item {
             x: tile.unit
             y: tile.unit
             width: parent.width - 2 * tile.unit
-            height: parent.height - tile.unit
+            height: parent.height - (tile.lockedAt96Dpi ? 2 : 1) * tile.unit
             radius: 2 * tile.unit
             color: tile.status !== "" || !(tile.highlighted || tile.lockedAccount) ? "#ffffff" : {{selected-highlight}}
         }
@@ -202,7 +219,7 @@ Item {
         objectName: "userStatus"
         visible: tile.selected || tile.loggedIn
         x: (tile.lockedAccount ? 73 : 75) * tile.unit
-        y: (tile.lockedAccount ? 27 : 34) * tile.unit
+        y: (tile.lockedAt96Dpi ? 29 : tile.lockedAccount ? 27 : 34) * tile.unit
         text: tile.status || (tile.loggedIn ? "Logged on" : "Type your password")
         color: tile.status !== "" ? "#083399" : "#ffffff"
         font.family: tile.family

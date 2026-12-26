@@ -725,8 +725,8 @@ class XPConsoleBands(QWidget):
         down, checked = button.isDown(), button.isChecked()
         if not (down or checked or button.property("consolePointerInside")):
             return
-        # XP Classic's 96-DPI face takes in the gap before its button, which the others leave clear.
-        gap = int(self.luna or scale != 1)
+        # XP's 96-DPI face takes in the gap before its button, which the 120-DPI ones leave clear.
+        gap = int(scale != 1)
         left = (round(button.mapTo(self, QPoint()).x() * scale) + gap) / scale
         width = (int(button.width() * scale + 0.5) + 1 - gap) / scale
         if self.luna:
@@ -1096,7 +1096,10 @@ class DeviceManagerWindow(QWidget):
                 font.setHintingPreference(QFont.PreferFullHinting)
                 font.setKerning(False)
                 menus.setFont(font)
-                menus.setStyleSheet(menus.styleSheet() + "QMenuBar::item { padding: 2px 5px; }")
+                menus.setStyleSheet(
+                    menus.styleSheet()
+                    + "QMenuBar { spacing: 6px; } QMenuBar::item { padding: 2px 5px; }"
+                )
         else:
             # GDI's whole-pixel caption widths place each menu: Qt's unhinted widths drift a pixel by View.
             font = menus.font()

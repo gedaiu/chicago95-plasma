@@ -1,0 +1,1099 @@
+"""Windows 7 controls for GTK 3 and GTK 4 at 96 DPI, measured on the VM's widget gallery."""
+
+import re
+from base64 import b64decode
+from hashlib import sha256
+
+from aero_gtk4 import (
+    BARE,
+    DEFAULT_BUTTON,
+    EDIT_EDGES,
+    PROGRESS_FILL,
+    PROGRESS_TROUGH,
+    PUSH_BUTTON,
+    SCROLL_TRACKS,
+    SPIN,
+    STANDARD,
+    TAB_EDGE,
+    button_states,
+    crisp_triangle,
+    edit_frame,
+    far,
+    glazed,
+    glossy,
+    group_frame,
+    layers_css,
+    on_grid,
+    ringed_box,
+    rule,
+    solid,
+    span,
+    square_frame,
+    stacked,
+    svg_image,
+)
+from aero_gtk4 import COMBO as COMBO_GTK4
+from aero_progress import css_gradient
+
+EMBEDDED = re.compile(r'url\("data:image/svg\+xml;base64,([^"]+)"\)')
+SELECTORS = re.compile(r"([^{};]+)\{")
+
+INK, DISABLED_INK = "#000000", "#838383"
+FIELD = {"min-height": "0", "min-width": "0"}
+
+with on_grid(STANDARD):
+    BUTTON_STATES = {
+        **button_states(),
+        DEFAULT_BUTTON: (
+            (("#3c7fb1",) * 2, ("#30d4ff", "#25cffb"), ("#98e7fd", "#76d6f5")),
+            glossy("#ebf6fc", "#e5f3fb", "#cbe8f8", "#b8ddf2"),
+        ),
+    }
+PRESSED = ":active, {}:checked"
+
+
+def pressed_sides():
+    """The held button's shadow follows its glaze down both sides."""
+    side = glossy("#aabcc7", "#9abacb", "#78aac5", "#5592b5", shift=1)
+    return [(side, x, f"1px {span('y', 6)}") for x in ("2px 3px", f"{far('x', 2)} 3px")]
+
+
+def button_box(state):
+    rings, face = BUTTON_STATES[state]
+    box = ringed_box(rings, face, 3.25 if state == DEFAULT_BUTTON else 2.75, inset=1)
+    return stacked(pressed_sides(), box) if state == PRESSED else box
+
+
+def button_css():
+    rules = [rule(PUSH_BUTTON + state.format(PUSH_BUTTON), {**BARE, **button_box(state)}) for state in BUTTON_STATES]
+    return "".join(rules) + (
+        rule(PUSH_BUTTON, {**FIELD, "color": INK, "padding": "1px 3px 2px"})
+        + rule(f"{PUSH_BUTTON}:disabled", {"color": DISABLED_INK})
+    )
+
+
+def entry_css(gtk3):
+    """GTK 3 gives a focused entry no focus-within state and highlights its text in Adwaita's blue."""
+    rules = [
+        rule(
+            f"entry{state.replace('-within', '') if gtk3 else state}",
+            {**BARE, **edit_frame(edges, "#f0f0f0" if state == ":disabled" else "#ffffff")},
+        )
+        for state, edges in EDIT_EDGES.items()
+    ]
+    rules.append(rule("entry.chicago95-read-only:not(:disabled)", {**BARE, **edit_frame(EDIT_EDGES[""], "#f0f0f0")}))
+    rules.append(rule("entry", {**FIELD, "color": INK, "padding": "2px 3px 5px"}))
+    rules.append(rule("entry:disabled", {"color": "#6d6d6d"}))
+    if gtk3:
+        rules.append(rule("entry selection", {"background-color": "#3399ff", "color": "#ffffff"}))
+    return "".join(rules)
+
+
+RESTING = ":not(:hover):not(:active):not(:checked):not(:disabled)"
+with on_grid(STANDARD):
+    COMBO_FACES = button_states(lift=0.5)
+COMBO_STATES = {
+    RESTING: (COMBO_FACES[""], INK),
+    ":hover": (COMBO_FACES[":hover"], INK),
+    PRESSED: (COMBO_FACES[PRESSED], INK),
+    ":disabled": (COMBO_FACES[":disabled"], "#afafaf"),
+}
+COMBO_GTK3 = "combobox > box > button.combo:only-child"
+
+
+def combo_box(state):
+    (rings, face), ink = COMBO_STATES[state]
+    arrow = (svg_image(7, 4, crisp_triangle(7, 4, ink)), f"{far('x', 5)} calc(50% + 0.5px)", "7px 4px")
+    return stacked([arrow], ringed_box(rings, face, 2.75))
+
+
+def combo_css(gtk3):
+    combo = COMBO_GTK3 if gtk3 else COMBO_GTK4
+    rules = [rule(combo + state.format(combo), {**BARE, **combo_box(state)}) for state in COMBO_STATES]
+    rules.append(rule(combo, {**FIELD, "padding": "6px 14px 6px 2px" if gtk3 else "3px 14px 2px 3px", "color": INK}))
+    rules.append(rule(f"{combo}:disabled", {"color": DISABLED_INK}))
+    arrow = {"background": "none", "-gtk-icon-source": "none", "min-width": "0", "min-height": "0"}
+    # The 144 DPI sheet and the shared one both style this node by its disabled state too.
+    owner = "combobox" if gtk3 else "dropdown"
+    rules.append(rule(f"{combo} > box > arrow, {owner}:disabled > {combo.split(' > ', 1)[1]} > box > arrow", arrow))
+    return "".join(rules)
+
+
+CHECK_SIDE = 13
+# Along the light's direction: the well's one-pixel rim, then its face.
+CHECK_WELLS = {
+    "": (
+        "#8e8f8f",
+        "#f4f4f4",
+        ("#aeb3b9", "#afb4ba", "#c0c1c3", "#dddede", "#edeeee"),
+        ("#caced4", "#ced2d7", "#e6e6e6", "#f2f2f2", "#f7f7f7"),
+    ),
+    ":hover": (
+        "#5586a3",
+        "#f4f4f4",
+        ("#79c6f9", "#86cbfa", "#a5d8fb", "#c6e8fd", "#dcf2fe"),
+        ("#b1dffd", "#bce4fd", "#d5effe", "#e5f5ff", "#effaff"),
+    ),
+    ":active": (
+        "#2c628b",
+        "#f4f4f4",
+        ("#5eb6f7", "#6cbdf8", "#8fccf9", "#b4defb", "#cfebfd"),
+        ("#9dd5fc", "#abdbfc", "#c6e8fd", "#d8effe", "#e0f4fe"),
+    ),
+    ":disabled": ("#b1b1b1", None, ("#efefef", "#f2f2f2", "#f7f7f7", "#fafafa", "#fbfbfb"), None),
+}
+CHECK_INK = {":disabled": ("#bebebe", 1.02, 1.56)}
+CHECK_TICK = "M4.16 7.5 6.12 9.9 9.34 3.18"
+
+
+def lit(name, colours, near, extent):
+    """A gradient crossing a square from its top left at the 60 degrees the Aero wells are lit from."""
+    reach = extent * (0.5 + 0.75**0.5) - 0.7
+    x, y = near + 0.34, near + 0.59
+    stops = "".join(
+        f'<stop offset="{index / (len(colours) - 1):g}" stop-color="{colour}"/>' for index, colour in enumerate(colours)
+    )
+    return (
+        f'<linearGradient id="{name}" gradientUnits="userSpaceOnUse" x1="{x:g}" y1="{y:g}" '
+        f'x2="{x + reach / 2:.4g}" y2="{y + reach * 0.75**0.5:.4g}">{stops}</linearGradient>'
+    )
+
+
+def square(inset, fill, end=CHECK_SIDE):
+    return f'<rect x="{inset}" y="{inset}" width="{end - 2 * inset}" height="{end - 2 * inset}" fill="{fill}"/>'
+
+
+def check_well(state):
+    edge, rim, shade, face = CHECK_WELLS[state]
+    if rim is None:
+        return f"<defs>{lit('shade', shade, 1, 11)}</defs>" + square(0, edge) + square(1, "url(#shade)")
+    defs = f"<defs>{lit('shade', shade, 2, 9)}{lit('face', face, 3, 7)}</defs>"
+    return defs + square(0, edge) + square(1, rim) + square(2, "url(#shade)") + square(3, "url(#face)")
+
+
+def check_tick(state):
+    ink, half, halo = CHECK_INK.get(state, ("#495e96", 0.99, 1.96))
+    line = f'<path d="{CHECK_TICK}" fill="none" stroke-linecap="round" stroke-linejoin="round" '
+    return (
+        f'{line}stroke="#ffffff" stroke-opacity="0.62" stroke-width="{2 * halo:g}"/>'
+        f'{line}stroke="{ink}" stroke-width="{2 * half:g}"/>'
+    )
+
+
+def check_mixed(state):
+    if state == ":disabled":
+        return square(4, "#c4c4c4")
+    edge = ("#2a638f", "#285f89", "#24557b", "#1b405c", "#183852")
+    rim = ("#80c9e5", "#6eb6d7", "#5799bf", "#3c729e", "#245789")
+    core = ("#2fa8d6", "#2da1ce", "#2a93be", "#247fa8", "#1e688e")
+    return (
+        f"<defs>{lit('edge', edge, 2, 9)}{lit('rim', rim, 3, 7)}{lit('core', core, 4, 5)}</defs>"
+        + square(2, "url(#edge)")
+        + square(3, "url(#rim)")
+        + square(4, "url(#core)")
+    )
+
+
+CHECK_MARKS = {"": lambda state: "", ":checked": check_tick, ":indeterminate": check_mixed}
+
+
+def check_face(state, mark):
+    return svg_image(CHECK_SIDE, CHECK_SIDE, check_well(state) + CHECK_MARKS[mark](state))
+
+
+RADIO_CENTRE = (6, 7)
+# The edge, the rim and its radius, the well and its radius: each disc covers the one before it.
+RADIO_RINGS = {
+    "": ("#8f9090", ("#f4f4f4", 5.02), (("#afb5ba", "#b6babe", "#d1d2d2", "#f2f2f3"), 4)),
+    ":hover": ("#5586a3", ("#f4f4f4", 5.02), (("#79c6f9", "#86cbfa", "#a5d8fb", "#dcf2fe"), 4)),
+    ":active": ("#2c628b", ("#f4f4f4", 5.02), (("#5eb6f7", "#6cbdf8", "#8fccf9", "#cfebfd"), 4)),
+    ":disabled": ("#8d8d8d", ("#fdfdfd", 5.08), (("#d3d3d3", "#d5d5d5", "#e0e0e0", "#efefef"), 4.07)),
+}
+RADIO_FACES = {
+    "": ("#bbc3cb", "#e5e6e6", "#ffffff"),
+    ":hover": ("#b1dffd", "#d5effe", "#ffffff"),
+    ":active": ("#9dd5fc", "#c6e8fd", "#eaf6fe"),
+    ":disabled": ("#f3f3f3", "#f7f7f7", "#fbfbfb"),
+}
+# The mark: its dark ring and radius, then the ball's radius, light and colours outward from the light.
+RADIO_BALL = (("#2c5777", "#183e5b"), 3.4, 2.2, (4.4, 4.62, 4.45), ("#ffffff", "#dff8ec", "#25a2ce", "#087ac2"))
+RADIO_BALLS = {
+    ":disabled": (("#959595",) * 2, 3.2, 2.27, (4.61, 4.9, 2.62), ("#ffffff", "#ffffff", "#dedede", "#b3b3b3")),
+}
+
+
+def colour_stops(colours, offsets):
+    return "".join(
+        f'<stop offset="{at:g}" stop-color="{colour}"/>' for at, colour in zip(offsets, colours, strict=True)
+    )
+
+
+def disc(radius, fill):
+    x, y = RADIO_CENTRE
+    return f'<circle cx="{x}" cy="{y}" r="{radius:g}" fill="{fill}"/>'
+
+
+def lit_disc(name, radius, colours, offsets):
+    """A disc lit from the same 60 degrees as the check box's well."""
+    x, y = RADIO_CENTRE
+    dx, dy = radius / 2, radius * 0.75**0.5
+    return (
+        f'<defs><linearGradient id="{name}" gradientUnits="userSpaceOnUse" x1="{x - dx:g}" y1="{y - dy:.4g}" '
+        f'x2="{x + dx:g}" y2="{y + dy:.4g}">{colour_stops(colours, offsets)}</linearGradient></defs>'
+        + disc(radius, f"url(#{name})")
+    )
+
+
+def radio_face(state, mark):
+    edge, (rim, rim_radius), (well, well_radius) = RADIO_RINGS[state]
+    drawing = disc(5.98, edge) + disc(rim_radius, rim) + lit_disc("well", well_radius, well, (0, 0.35, 0.7, 1))
+    if mark != ":checked":
+        return svg_image(CHECK_SIDE, CHECK_SIDE, drawing + lit_disc("face", 2.95, RADIO_FACES[state], (0.1, 0.5, 0.9)))
+    ring, ring_radius, ball_radius, (x, y, reach), ball = RADIO_BALLS.get(state, RADIO_BALL)
+    light = (
+        f'<defs><radialGradient id="ball" gradientUnits="userSpaceOnUse" cx="{x}" cy="{y}" r="{reach}">'
+        f"{colour_stops(ball, (0, 0.3, 0.6, 1))}</radialGradient></defs>"
+    )
+    drawing += lit_disc("ring", ring_radius, ring, (0, 1)) + light + disc(ball_radius, "url(#ball)")
+    return svg_image(CHECK_SIDE, CHECK_SIDE, drawing)
+
+
+def indicator_css(gtk3):
+    side = f"{CHECK_SIDE}px"
+    rules = [
+        rule(
+            "checkbutton > check, checkbutton > check:checked, checkbutton > check:indeterminate",
+            {**BARE, "min-width": side, "min-height": side, "padding": "0", "margin": "0", "-gtk-icon-source": "none"},
+        ),
+        rule(
+            "checkbutton > radio, checkbutton > radio:checked, radiobutton > radio, radiobutton > radio:checked",
+            {**BARE, "min-width": side, "min-height": side, "padding": "0", "margin": "0", "-gtk-icon-source": "none"},
+        ),
+        rule("radiobutton", {"padding": "0"}),
+        rule("checkbutton, checkbutton > label:not(:disabled)", {"color": INK}),
+        rule("checkbutton", {"padding": "0"} if gtk3 else {"padding": "0", "border-spacing": "2px"}),
+        rule("checkbutton > label", {"margin": "0", "padding": "0 0 0 2px" if gtk3 else "0"}),
+    ]
+    rules += [
+        rule(
+            f"checkbutton{state} > check{mark}",
+            {
+                "background": f"{check_face(state, mark)} 0 0 / {side} {side} no-repeat",
+                "-gtk-icon-source": "none",
+            },
+        )
+        for state in CHECK_WELLS
+        for mark in CHECK_MARKS
+    ]
+    if not gtk3:
+        # The 144 DPI sheet greys one shared drawing; this one has its own disabled drawings.
+        rules.append(rule("checkbutton:disabled > check", {"filter": "none"}))
+    rules += [
+        rule(
+            ", ".join(f"{owner}{state} > radio{mark}" for owner in ("checkbutton", "radiobutton")),
+            {
+                "background": f"{radio_face(state, mark)} 0 0 / {side} {side} no-repeat",
+                "-gtk-icon-source": "none",
+            },
+        )
+        for state in RADIO_RINGS
+        for mark in ("", ":checked")
+    ]
+    return "".join(rules)
+
+
+SPIN_BUTTON = f"{SPIN} > box > button"
+ARROW_INKS = ("#7a92e6", "#434b6a")
+SPIN_STATES = {
+    # edge, rim top and bottom, rim sides, face, arrow from its base to its tip
+    "": ("#abadb3", ("#fcfcfc", "#f3f3f3"), "#f9f9f9", ("#f2f2f2", "#e8e8e8", "#d1d1d1"), ARROW_INKS),
+    ":hover": ("#3c7fb1", ("#fafdfe", "#e8f5fc"), "#f3fafd", ("#eaf6fd", "#d9f0fc", "#a7d9f5"), ARROW_INKS),
+    ":active": ("#2c628b", ("#9eb0ba", "#68b3db"), "#8fb5cb", ("#e5f4fc", "#c4e5f6", "#6db6dd"), ARROW_INKS),
+    ":disabled": ("#bfbfbf", ("#eeeeee",) * 2, "#eeeeee", ("#eeeeee",) * 3, ("#d4d4d5", "#6d6f76")),
+}
+
+
+def spin_arrow(inks, up):
+    base, tip = inks
+    paint = (
+        f'<defs><linearGradient id="ink" x2="0" y2="1"><stop stop-color="{base}"/>'
+        f'<stop offset="1" stop-color="{tip}"/></linearGradient></defs>'
+    )
+    return svg_image(5, 3, paint + crisp_triangle(5, 3, "url(#ink)", up=up))
+
+
+def spin_button(state, up):
+    """Half of the up-down control: the field's edge and white rim, and a bordered face inside them.
+
+    Only the upper face reaches the gloss's break: the lower one ends a pixel before it.
+    """
+    edge, (rim_top, rim_bottom), rim_side, (top_face, middle, bottom_face), inks = SPIN_STATES[state]
+    top, bottom = (2, 0) if up else (0, 2)
+    tall = top + bottom
+    face = f"linear-gradient(to bottom, {top_face}, {middle})"
+    layers = [(spin_arrow(inks, up), f"calc(50% - 0.5px) {top + 3}px", "5px 3px")]
+    if up:
+        layers.append((solid(bottom_face), f"3px {far('y', bottom + 2)}", f"{span('x', 6)} 1px"))
+    layers += [
+        (face, f"3px {top + 2}px", f"{span('x', 6)} {span('y', tall + 4)}"),
+        (solid(rim_top), f"2px {top + 1}px", f"{span('x', 5)} 1px"),
+        (solid(rim_bottom), f"2px {far('y', bottom + 1)}", f"{span('x', 5)} 1px"),
+        (solid(rim_side), f"2px {top + 1}px", f"{span('x', 5)} {span('y', tall + 2)}"),
+        (solid(edge), f"1px {top}px", f"{span('x', 3)} {span('y', tall)}"),
+        (solid("#ffffff"), f"0 {1 if up else 0}px", f"{span('x', 1)} {span('y', 1)}"),
+        (solid("#abadb3"), "0 0", "100% 100%"),
+    ]
+    return layers_css(layers)
+
+
+def spin_css(gtk3):
+    editor = f"{SPIN} > spinbutton:not(.vertical)"
+    bare = {**BARE, **FIELD, "background": "none", "padding": "0", "margin": "0"}
+    text = f"{editor} > {'entry' if gtk3 else 'text'}"
+    rules = [
+        rule(SPIN, {**BARE, **edit_frame(EDIT_EDGES[""], "#ffffff")}),
+        rule(f"{SPIN}:disabled", {**BARE, **edit_frame(EDIT_EDGES[":disabled"], "#f0f0f0")}),
+        rule(f"{editor}, {editor}:disabled", {**bare, "color": INK}),
+        rule(
+            f"{editor} > button, {editor} > button:disabled",
+            {**bare, "opacity": "0", "-gtk-icon-source": "none", "-gtk-icon-transform": "scale(0)"},
+        ),
+        rule(f"{editor} > button > image", {"min-width": "0", "min-height": "0", "opacity": "0"}),
+        rule(f"{text}, {text}:disabled", {**bare, "padding": "1px 3px 6px 2px"}),
+        rule(f"{editor}:disabled", {"color": "#6d6d6d"}),
+        rule(SPIN_BUTTON, {**BARE, "min-width": "18px", "min-height": "0", "padding": "0", "margin": "0"}),
+    ]
+    rules += [
+        rule(f"{SPIN_BUTTON}.{name}{state}", {**BARE, **spin_button(state, up)})
+        for state in SPIN_STATES
+        for name, up in (("up", True), ("down", False))
+    ]
+    return "".join(rules)
+
+
+VIEW_EDGE = "#828790"
+
+
+def view_css(gtk3):
+    row = "list > row"
+    text = "textview.view"
+    rules = [
+        "@define-color border_shade #6d6d6d;\n",
+        rule("list", {**BARE, "padding": "2px", **square_frame(VIEW_EDGE, "#ffffff")}),
+        rule(row, {**BARE, "min-height": "0", "padding": "0 1px", "margin": "0"}),
+        rule(f"{row}:selected, {row}.activatable:selected", {"background": "#3399ff", "color": "#ffffff"}),
+        rule(text, {**BARE, "padding": "3px 3px", **edit_frame(EDIT_EDGES[""], "#ffffff")}),
+        rule(
+            f"{text}:disabled",
+            {**edit_frame(EDIT_EDGES[":disabled"], "#f0f0f0"), "color": "#6d6d6d", "opacity": "1"},
+        ),
+        rule(f"{text} > text", {"background": "none", "color": INK}),
+        rule(f"{text} > text:disabled", {"background": "none", "color": "#6d6d6d", "opacity": "1"}),
+        rule(
+            "scrolledwindow.frame",
+            {**BARE, "border": f"1px solid {VIEW_EDGE}", "padding": "1px", "background": "#ffffff"},
+        ),
+    ]
+    return "".join(rules) + (tree_view_css() if gtk3 else list_view_css())
+
+
+HEADER_FACE = "linear-gradient(to bottom, #ffffff 9px, #f7f8fa 9px, #f1f2f4 22px)"
+HEADER_DIVIDER = "linear-gradient(to bottom, #f2f2f2, #efefef 9px, #e7e8ea 9px, #dedfe1 22px)"
+HEADER_LIGHT = "linear-gradient(to bottom, rgba(255, 255, 255, 0.6), rgba(255, 255, 255, 0.6))"
+
+
+def header_band():
+    """The report's header: white over a pale lower half, above a grey line and its light."""
+    return [
+        (solid("#d5d5d5"), "0 22px", "100% 1px"),
+        (solid("#fbfbfb"), "0 23px", "100% 1px"),
+        (HEADER_FACE, "0 0", "100% 22px"),
+    ]
+
+
+def header_filler():
+    """The band after the last column opens with that column's divider and its light."""
+    return [(HEADER_DIVIDER, "0 0", "1px 22px"), (HEADER_LIGHT, "1px 0", "1px 22px"), *header_band()]
+
+
+def header_button():
+    divided = [
+        (HEADER_DIVIDER, "100% 0", "1px 22px"),
+        (HEADER_LIGHT, "calc(100% - 1px) 0", "1px 22px"),
+        (HEADER_LIGHT, "0 0", "1px 22px"),
+        *header_band(),
+    ]
+    return {
+        **BARE,
+        "min-height": "23px",
+        "padding": "0 6px 1px",
+        "margin": "0",
+        "color": INK,
+        "font-weight": "normal",
+        **layers_css(divided),
+    }
+
+
+def last_header_button():
+    """GTK 4 has no button after the last column: that column reaches two pixels into the band to draw its start."""
+    divided = [
+        (HEADER_DIVIDER, far("x", 1) + " 0", "1px 22px"),
+        (HEADER_DIVIDER, far("x", 2) + " 0", "1px 22px"),
+        (HEADER_LIGHT, "100% 0", "1px 22px"),
+        (HEADER_LIGHT, far("x", 3) + " 0", "1px 22px"),
+        (HEADER_LIGHT, "0 0", "1px 22px"),
+        *header_band(),
+    ]
+    return {"margin-right": "-2px", "padding-right": "8px", **layers_css(divided)}
+
+
+def tree_view_css():
+    header = "treeview.view header button"
+    caption = "treeview.view.chicago95-caption-tree"
+    return (
+        rule(
+            "treeview.view",
+            {
+                "-GtkTreeView-expander-size": "14",
+                "-GtkTreeView-vertical-separator": "0",
+                "-GtkTreeView-horizontal-separator": "4",
+                "color": INK,
+            },
+        )
+        + rule(f"{header}, {header}:not(:active):not(:checked), {header}:hover", header_button())
+        + rule(f"{header}.filler:not(:active):not(:checked)", layers_css(header_filler()))
+        + rule("treeview.view:selected:not(:focus)", {"background-color": "#f0f0f0", "color": INK})
+        + rule(f"{caption}:selected, {caption}:selected:not(:focus)", {"background-color": "#ffffff", "color": INK})
+        + rule(
+            f"{caption}.expander:checked, {caption}.expander:not(:checked)",
+            {"-gtk-icon-source": "none"},
+        )
+    )
+
+
+def tree_expander(expanded):
+    bars = '<rect x="2" y="4" width="5" height="1" fill="#4b63a7"/>'
+    if not expanded:
+        bars += '<rect x="4" y="2" width="1" height="5" fill="#4b63a7"/>'
+    return svg_image(
+        9,
+        9,
+        '<defs><linearGradient id="face" x2="0" y2="1"><stop offset="0.25" stop-color="#fafbfb"/>'
+        '<stop offset="0.55" stop-color="#ededec"/><stop offset="0.8" stop-color="#e3e3e3"/></linearGradient></defs>'
+        '<rect x="0.5" y="0.5" width="8" height="8" rx="0.8" fill="url(#face)" stroke="#919191"/>'
+        f"{bars}",
+    )
+
+
+def list_view_css():
+    """The tree's branch guides are part of its rows; a selection without the focus greys the caption alone."""
+    view = ":not(columnview) > listview.view:not(.navigation-sidebar)"
+    tree = f"{view} > row > treeexpander"
+    dots = "repeating-linear-gradient(to {}, #6d6d6d 0 1px, transparent 1px 2px)"
+    node = {**FIELD, "min-width": "19px", "margin": "0", "padding": "0", "border": "none", "-gtk-icon-source": "none"}
+    expander = f"{tree} > expander"
+    elbow = f"{tree} > indent:not(:first-child):nth-last-child(2)"
+    level, upright = dots.format("right"), dots.format("bottom")
+
+    def marked(expanded):
+        return {
+            "background-image": f"{tree_expander(expanded)}, {level}",
+            "background-size": "9px 9px, 3px 1px",
+            "background-position": "5px 4px, 15px 8px",
+            "background-repeat": "no-repeat",
+        }
+
+    table = "columnview.view:not(.navigation-sidebar)"
+    return (
+        rule(
+            f"{view}, {table}",
+            {**BARE, "background": "#ffffff", "border": f"1px solid {VIEW_EDGE}", "padding": "1px"},
+        )
+        + rule(f"popover {view.split(' > ')[1]}", {"border": "none", "padding": "0"})
+        + rule(view, {"padding": "1px 1px 1px 4px"})
+        + rule(f"{view} > row", {**BARE, "min-height": "16px", "padding": "0", "margin": "0"})
+        + rule(f"{view} > row:selected", {"color": INK, "background": "none"})
+        + rule(tree, {"border-spacing": "0"})
+        + rule(f"{tree} > label", {"padding": "0 2px", "min-height": "16px"})
+        + rule(f"{view} > row:selected > treeexpander > label", {"background-color": "#3399ff", "color": "#ffffff"})
+        + rule(
+            f"{view}:not(:focus-within) > row:selected > treeexpander > label",
+            {"background-color": "#f0f0f0", "color": INK},
+        )
+        + rule(f"{tree} > indent, {expander}", node)
+        + rule(expander, marked(False))
+        + rule(f"{expander}:checked", marked(True))
+        + rule(
+            elbow,
+            {
+                "background-image": f"{level}, {upright}",
+                "background-size": "9px 1px, 1px 9px",
+                "background-position": "9px 8px, 9px 0",
+                "background-repeat": "no-repeat",
+            },
+        )
+        + rule(
+            table,
+            layers_css(
+                [
+                    (image, f"2px {2 + int(y.split()[1].rstrip('px'))}px", f"{span('x', 4)} {size.split()[1]}")
+                    for image, y, size in header_band()
+                ]
+                + [(solid("#ffffff"), "0 0", "100% 100%")]
+            ),
+        )
+        + rule(f"{table} > header", {**BARE, **FIELD, "padding": "0", **layers_css(header_band())})
+        + rule(f"{table} > header > button", header_button())
+        + rule(f"{table} > header > button:last-child", last_header_button())
+        + rule(f"{table} > header > button label", {"margin": "0", "padding": "0", "font-weight": "normal"})
+        + rule(f"{table} > listview", {**BARE, "padding": "0", "background": "none"})
+        + rule(f"{table} > listview > row", {**BARE, "min-height": "17px", "padding": "0"})
+        + rule(f"{table} > listview > row > cell", {**BARE, "min-height": "0", "padding": "0 6px"})
+    )
+
+
+def separator_css():
+    line = [
+        (solid("#ffffff"), "100% 0", "1px 100%"),
+        (solid("#a0a0a0"), "0 0", "100% 1px"),
+        (solid("#ffffff"), "0 0", "100% 100%"),
+    ]
+    return rule(
+        ":not(menu):not(popover):not(paned) > separator.horizontal",
+        {**BARE, "min-height": "2px", "margin": "0", **layers_css(line)},
+    )
+
+
+def group_css():
+    return (
+        rule("frame", {**BARE, **group_frame(6)})
+        + rule("frame > border", {"border": "none"})
+        + rule(
+            "frame > label, frame > label:disabled",
+            {"color": INK, "margin": "0 0 0 7px", "padding": "0 2px", "background-color": "#f0f0f0"},
+        )
+    )
+
+
+PROGRESS_FRAME = (("#b2b2b2", "#8c8c8c"),)
+
+
+def tint(colour, stops):
+    """A colour fading along a bar: its opacity at the centre of each of the first pixels."""
+    return ", ".join(f"rgba({colour}, {opacity:g}) {pixel + 0.5:g}px" for pixel, opacity in stops)
+
+
+# Both ends of a bar darken inside one lighter line, faintly above the gloss's break and strongly below it: the
+# rows each shade covers from the glaze's own sides, and its opacity along the bar.
+TROUGH_ENDS = (
+    (2, None, tint("255, 255, 255", ((0, 0.3), (1, 0)))),
+    (2, 6, tint("0, 0, 0", ((0, 0), (1, 0.035), (9, 0)))),
+    (6, None, tint("0, 0, 0", ((0, 0), (1, 0.07), (9, 0)))),
+)
+FILL_ENDS = (
+    (0, 6, tint("0, 255, 0", ((0, 0.3), (1, 0.2), (2, 0.127), (3, 0.063), (4, 0.063), (5, 0.024), (6, 0)))),
+    (6, None, tint("130, 255, 140", ((0, 0.28), (1, 0.09), (2, 0.04), (3, 0.02), (5, 0)))),
+    (2, 6, tint("0, 0, 0", ((0, 0.05), (6, 0.055), (18, 0)))),
+    (6, None, tint("0, 0, 0", ((0, 0.13), (6, 0.17), (12, 0.1), (19, 0)))),
+)
+REACH = 20
+
+# The upright bar breaks its gloss at another column than the level one, and its fill ends in shorter shades.
+VERTICAL_TROUGH = (
+    ("#f3f3f3", "#fcfcfc", "#efefef", "#e5e5e5", "#dedede", "#dadada"),
+    PROGRESS_TROUGH[1],
+    PROGRESS_TROUGH[2],
+)
+VERTICAL_TROUGH_ENDS = (
+    (2, None, tint("255, 255, 255", ((0, 0.3), (1, 0)))),
+    (2, 10, tint("0, 0, 0", ((0, 0), (1, 0.04), (9, 0)))),
+    (10, None, tint("0, 0, 0", ((0, 0), (1, 0.07), (9, 0)))),
+)
+VERTICAL_FILL_ENDS = (
+    (0, 9, tint("0, 255, 0", ((0, 0.28), (1, 0.06), (2, 0)))),
+    (9, None, tint("130, 255, 140", ((0, 0.28), (1, 0.03), (2, 0)))),
+    (2, 9, tint("0, 0, 0", ((0, 0.05), (1, 0.06), (2, 0.06), (4, 0.025), (7, 0)))),
+    (9, None, tint("0, 0, 0", ((0, 0.13), (1, 0.155), (2, 0.17), (3, 0.128), (4, 0.075), (5, 0.04), (7, 0)))),
+)
+
+
+def upright_bar(surface, ends, inset, light, width):
+    """A bar standing up: its lighter part keeps a fixed width beside the flat rest."""
+    return [
+        *shaded_ends(ends, inset, False),
+        *glazed(*surface, inset, level=False)[:-1],
+        (solid(light), f"{inset}px {inset}px", f"{width}px {span('y', 2 * inset)}"),
+        (solid(surface[1]), f"{inset}px {inset}px", f"{span('x', 2 * inset)} {span('y', 2 * inset)}"),
+    ]
+
+
+def upright_trough():
+    edge = f"linear-gradient(to right, {PROGRESS_FRAME[0][0]}, {PROGRESS_FRAME[0][1]})"
+    frame = [
+        (solid(PROGRESS_FRAME[0][0]), "0 2px", f"1px {span('y', 4)}"),
+        (solid(PROGRESS_FRAME[0][1]), "100% 2px", f"1px {span('y', 4)}"),
+        (edge, "2px 0", f"{span('x', 4)} 1px"),
+        (edge, "2px 100%", f"{span('x', 4)} 1px"),
+    ]
+    surface = upright_bar(VERTICAL_TROUGH, VERTICAL_TROUGH_ENDS, 1, "#dadada", 10)
+    return stacked([*frame, *surface[:-1]], ringed_box((("#9f9f9f",) * 2,), solid(VERTICAL_TROUGH[1]), 2))
+
+
+def shaded_ends(ends, inset, level):
+    layers = []
+    for start, stop, stops in ends:
+        near = inset + start
+        across = f"{stop - start}px" if stop else span("y" if level else "x", near + inset)
+        for side in ("right", "left") if level else ("bottom", "top"):
+            along = f"{inset}px" if side in ("right", "bottom") else far("x" if level else "y", inset)
+            position = f"{along} {near}px" if level else f"{near}px {along}"
+            size = f"{REACH}px {across}" if level else f"{across} {REACH}px"
+            layers.append((f"linear-gradient(to {side}, {stops})", position, size))
+    return layers
+
+
+def progress_boxes(level):
+    """The trough and the fill of a bar."""
+    if not level:
+        return upright_trough(), layers_css(upright_bar(PROGRESS_FILL, VERTICAL_FILL_ENDS, 0, "#9ceeac", 9))
+    trough = stacked(
+        [*shaded_ends(TROUGH_ENDS, 1, True), *glazed(*PROGRESS_TROUGH, 1)[:-1]],
+        ringed_box(PROGRESS_FRAME, solid(PROGRESS_TROUGH[1]), 2),
+    )
+    return trough, layers_css([*shaded_ends(FILL_ENDS, 0, True), *glazed(*PROGRESS_FILL, 0)])
+
+
+def progress_css():
+    rules = []
+    for axis, level in (("horizontal", True), ("vertical", False)):
+        bar = f"progressbar.{axis} > trough"
+        cross = {"min-height": "16px", "min-width": "0"} if level else {"min-width": "16px", "min-height": "0"}
+        trough, fill = progress_boxes(level)
+        # Windows floors a half-filled bar one pixel short of the middle.
+        padding = "1px 2px 1px 1px" if level else "1px"
+        rules += [
+            rule(bar, {**BARE, **cross, "padding": padding, "margin": "0", **trough}),
+            rule(
+                f"{bar} > progress", {**BARE, **cross, "padding": "0", "margin": "0" if level else "0 0 -1px", **fill}
+            ),
+            rule(f"{bar}.full > progress:not(.pulse)", {"margin": "0 -1px 0 0" if level else "0 0 -1px"}),
+        ]
+    return "".join(rules)
+
+
+SCROLL_BUTTON = 17
+SCROLL_THUMB_RINGS = {
+    "horizontal": (("#949494", "#9e9e9e"), ("#f4f4f4", "#cdcdd0")),
+    "vertical": (("#999999", "#969696"), ("#ececed", "#dcdcde")),
+}
+SCROLL_THUMB_EDGE = solid("#979797")
+SCROLL_THUMB_FACE = (
+    (0, "#f3f3f4"),
+    (0.42, "#e9e9eb"),
+    (0.42, "#dadadd"),
+    (0.5, "#d9dadc"),
+    (0.86, "#c5c5c9"),
+    (1, "#bebec1"),
+)
+SCROLL_ARROWS = {
+    "left": "6,8.5 10,4.6 10,12.4",
+    "right": "11,8.5 7,4.6 7,12.4",
+    "up": "9.5,7 5.6,11 13.4,11",
+    "down": "9.5,11 5.6,7 13.4,7",
+}
+GRIP = (9, 8)
+# The horizontal bar's near button face is this much darker than its track.
+LEAD_SHADE = solid("rgba(0, 0, 0, 0.017)")
+
+
+def scroll_arrow(direction, disabled):
+    halo, stops = (
+        ("#eaeaea", ((0.33, "#727272"), (0.53, "#a2a2a2"), (0.79, "#c2c2c2")))
+        if disabled
+        else ("#f4f4f4", ((0.3, "#1f1f1f"), (0.5, "#5e5e5e"), (0.59, "#a6a6a6")))
+    )
+    shades = "".join(f'<stop offset="{at}" stop-color="{colour}"/>' for at, colour in stops)
+    ink = f'<defs><linearGradient id="ink" x2="1" y2="1">{shades}</linearGradient></defs>'
+    points = f'<polygon points="{SCROLL_ARROWS[direction]}" '
+    return svg_image(
+        17,
+        17,
+        f'{ink}{points}fill="{halo}" stroke="{halo}" stroke-width="2.2" stroke-linejoin="round"/>'
+        f'{points}fill="url(#ink)"/>',
+    )
+
+
+def grip(level):
+    width, depth = GRIP
+    turn = "" if level else ' transform="matrix(0 1 1 0 0 0)"'
+    bars = "".join(
+        f'<rect x="{start}" width="3" height="{depth}" fill="#ffffff" fill-opacity="0.35"/>'
+        f'<rect x="{start}" width="1.6" height="7" fill="url(#bar)"/>'
+        for start in (0, 3, 6)
+    )
+    ink = (
+        '<defs><linearGradient id="bar" x2="0" y2="1"><stop stop-color="#303030"/>'
+        '<stop offset="0.45" stop-color="#777777"/><stop offset="1" stop-color="#b8b8b8"/></linearGradient></defs>'
+    )
+    return svg_image(*(GRIP if level else GRIP[::-1]), f"{ink}<g{turn}>{bars}</g>")
+
+
+def shown_when_long(level, width, depth):
+    """Windows leaves the grip off a thumb shorter than its margins and the grip together."""
+    if level:
+        return f"clamp(0px, (100% - 16px) * 100, {width}px)", f"{depth}px"
+    return f"{width}px", f"clamp(0px, (100% - 16px) * 100, {depth}px)"
+
+
+def grip_cover(level, across):
+    """GTK 3 cannot clamp a length: the face of the shortest thumb, 15 pixels long, hides the grip instead."""
+    along = "calc((16px - 100%) * 11)"
+    size = f"{along} {span('y', 4)}" if level else f"{span('x', 4)} {along}"
+    return css_gradient(SCROLL_THUMB_FACE, across), "2px 2px", size
+
+
+def end_glow(level):
+    """The far button's outer pixels fade into the light at the end of the bar."""
+    direction = "right" if level else "bottom"
+    glow = f"linear-gradient(to {direction}, rgba(244, 244, 244, 0), #f4f4f4 5px, #f4f4f4 6px, #eaeaea 6px)"
+    if level:
+        return glow, f"{far('x')} 2px", f"7px {span('y', 3)}"
+    return glow, f"2px {far('y')}", f"{span('x', 3)} 7px"
+
+
+def scroll_thumb_sides(level):
+    """The thumb's edge keeps one grey down its sides, and its light follows the face across the thumb."""
+    edges = [(SCROLL_THUMB_EDGE, f"{x} 2px", f"1px {span('y', 4)}") for x in ("0", "100%")]
+    if level:
+        light = "linear-gradient(to bottom, #f5f5f5, #f2f2f3 45%, #e9e9ea 45%, #dcdcde)"
+        return edges + [(light, f"{x} 2px", f"1px {span('y', 4)}") for x in ("1px", far("x", 1))]
+    ends = (
+        ("1px", "linear-gradient(to right, #f6f6f6, #efefef 45%, #ededed 45%, #e0e0e1)"),
+        (far("y", 1), "linear-gradient(to right, #f1f1f1, #eaeaeb 45%, #ddddde 45%, #d4d4d6)"),
+    )
+    return [
+        *edges,
+        (solid("#f5f5f5"), "1px 2px", f"1px {span('y', 4)}"),
+        (solid("#cfcfd1"), f"{far('x', 1)} 2px", f"1px {span('y', 4)}"),
+        *((light, f"2px {y}", f"{span('x', 4)} 1px") for y, light in ends),
+    ]
+
+
+def scroll_thumb(level, gripped=()):
+    """The thumb's face under the grip's (width, depth) lengths."""
+    face = css_gradient(SCROLL_THUMB_FACE, "bottom" if level else "right")
+    rings = SCROLL_THUMB_RINGS["horizontal" if level else "vertical"]
+    mark = [(grip(level), "calc(50% + 0.5px) calc(50% + 0.5px)", " ".join(gripped))] if gripped else []
+    return stacked([*mark, *scroll_thumb_sides(level)], ringed_box(rings, face, 2))
+
+
+def scrollbar_css(gtk3):
+    rules = [rule("scrollbar, scrollbar > contents", {**BARE, "padding": "0", "margin": "0", "background": "none"})]
+    if gtk3:
+        steppers = {
+            "-GtkScrollbar-has-backward-stepper": "true",
+            "-GtkScrollbar-has-forward-stepper": "true",
+        }
+        rules[0] += rule("scrollbar", steppers)
+    for axis, directions, across in (
+        ("horizontal", ("left", "right"), "bottom"),
+        ("vertical", ("up", "down"), "right"),
+    ):
+        level = axis == "horizontal"
+        track = glazed(*SCROLL_TRACKS[axis], 0, level=level)
+        size = f"{SCROLL_BUTTON}px {SCROLL_BUTTON}px"
+        for state, disabled in (("", False), (":disabled", True)):
+            arrows = [scroll_arrow(direction, disabled) for direction in directions]
+            lead = [(LEAD_SHADE, "0 1px", f"{SCROLL_BUTTON}px {span('y', 1)}")] if level and not disabled else []
+            if gtk3:
+                rules.append(rule(f"scrollbar.{axis}{state} trough", {**BARE, "margin": "0", **layers_css(track)}))
+                for button, image, glow in zip(("up", "down"), arrows, (lead, [end_glow(level)]), strict=True):
+                    box = {
+                        **BARE,
+                        "min-width": f"{SCROLL_BUTTON}px",
+                        "min-height": f"{SCROLL_BUTTON}px",
+                        "padding": "0",
+                        "margin": "0",
+                        "-gtk-icon-source": "none",
+                    }
+                    rules.append(
+                        rule(
+                            f"scrollbar.{axis} > contents > button.{button}{state}",
+                            {**box, **layers_css([(image, "0 0", size), *glow, *track])},
+                        )
+                    )
+                continue
+            near, end = ("0 0", f"{far('x')} 0") if level else ("0 0", f"0 {far('y')}")
+            rules.append(
+                rule(
+                    f"scrollbar.{axis}{state} > range > trough",
+                    {
+                        **BARE,
+                        "margin": "0",
+                        "padding": f"0 {SCROLL_BUTTON}px" if level else f"{SCROLL_BUTTON}px 0",
+                        **layers_css([(arrows[0], near, size), (arrows[1], end, size), *lead, end_glow(level), *track]),
+                    },
+                )
+            )
+        width, depth = GRIP if level else GRIP[::-1]
+        thumb = scroll_thumb(level, (f"{width}px", f"{depth}px") if gtk3 else shown_when_long(level, width, depth))
+        box = (
+            {"min-height": "16px", "min-width": "15px", "margin": "1px"}
+            if level
+            else {"min-width": "16px", "min-height": "15px", "margin": "1px 1px -1px"}
+        )
+        if gtk3:
+            thumb = stacked([grip_cover(level, across)], thumb)
+        rules.append(rule(f"scrollbar.{axis} slider", {**BARE, "padding": "0", **box, **thumb}))
+        rules.append(
+            rule(
+                f"scrollbar.{axis}:disabled slider, scrollbar.{axis} slider:disabled",
+                {"opacity": "0", "background": "none"},
+            )
+        )
+    return "".join(rules)
+
+
+THUMB_WIDTH, THUMB_SHOULDER, THUMB_TIP = 10, 13.45, 18.35
+THUMB_STATES = {
+    "": ("#707070", ("#fcfcfc", "#f3f3f3"), ("#f2f2f2", "#ebebeb", "#dbdbdb", "#d4d4d4")),
+    ":hover": ("#3c7fb1", ("#fafdfe", "#e8f5fc"), ("#eaf6fd", "#d9f0fc", "#bee6fd", "#a7d9f5")),
+    ":active": ("#2c628b", ("#9eb0ba", "#68b3db"), ("#e5f4fc", "#c4e5f6", "#98d1ef", "#6db6dd")),
+    ":disabled": ("#adb2b5", ("#fcfcfc",) * 2, ("#f4f4f4",) * 4),
+}
+
+
+def pointer(inset):
+    """The trackbar thumb's outline, inset on every side: round shoulders above, a point below."""
+    near, wide, turn = inset, THUMB_WIDTH - inset, max(2 - inset, 0.3)
+    shoulder, tip = THUMB_SHOULDER - 0.41 * inset, THUMB_TIP - 1.41 * inset
+    arc = f"A{turn:g} {turn:g} 0 0 1"
+    return (
+        f"M{near} {near + turn:g}{arc} {near + turn:g} {near}H{wide - turn:g}{arc} {wide} {near + turn:g}"
+        f"V{shoulder:g}L{THUMB_WIDTH / 2:g} {tip:g}L{near} {shoulder:g}z"
+    )
+
+
+def slider_thumb(state, level):
+    edge, (rim_top, rim_bottom), (top, upper, lower, bottom) = THUMB_STATES[state]
+    axis = 'x2="0" y2="1"' if level else 'x2="1" y2="0"'
+    # The gloss breaks nine rows down, seven into the face.
+    split = f"{7 / (THUMB_TIP - 4.82):.3f}"
+    paint = (
+        f'<defs><linearGradient id="rim" {axis}><stop stop-color="{rim_top}"/>'
+        f'<stop offset="1" stop-color="{rim_bottom}"/></linearGradient>'
+        f'<linearGradient id="face" {axis}><stop stop-color="{top}"/><stop offset="{split}" stop-color="{upper}"/>'
+        f'<stop offset="{split}" stop-color="{lower}"/><stop offset="1" stop-color="{bottom}"/></linearGradient></defs>'
+    )
+    shadow = "0.1" if state == ":disabled" else "0.19"
+    shapes = (
+        f'<path d="{pointer(0)}" transform="translate(1 0.6)" fill="#000000" fill-opacity="{shadow}"/>'
+        f'<path d="{pointer(0)}" fill="{edge}"/><path d="{pointer(1)}" fill="url(#rim)"/>'
+        f'<path d="{pointer(2)}" fill="url(#face)"/>'
+    )
+    if level:
+        return svg_image(11, 19, paint + shapes)
+    return svg_image(19, 11, f'{paint}<g transform="matrix(0 1 1 0 0 0)">{shapes}</g>')
+
+
+def slider_groove():
+    return layers_css(
+        [
+            (solid("#e7eaea"), "1px 1px", f"{span('x', 2)} {span('y', 2)}"),
+            (solid("#b0b0b0"), "0 0", f"{span('x', 1)} {span('y', 1)}"),
+            (solid("#fcfcfc"), "0 0", "100% 100%"),
+        ]
+    )
+
+
+def slider_css(gtk3):
+    """The trackbar: a sunken four-pixel groove eight pixels inside both ends, and the pointer over it."""
+    hidden = {**BARE, "background": "none", "min-width": "0", "min-height": "0", "margin": "0", "padding": "0"}
+    rules = [rule("scale > trough > highlight, scale > trough > fill", hidden)]
+    if gtk3:
+        rules = [rule("scale highlight, scale fill", hidden)]
+    child = " " if gtk3 else " > "
+    # The box is one pixel longer than the thumb for its shadow. GTK 3 also takes the thumb's allocation off its
+    # travel at both ends: half of it lies outside.
+    spare = "-6px" if gtk3 else "-1px"
+    for axis, level in (("horizontal", True), ("vertical", False)):
+        trough = f"scale.{axis}{child}trough"
+        cross, along = ("min-height", "min-width") if level else ("min-width", "min-height")
+        size = "11px 19px" if level else "19px 11px"
+        rules += [
+            rule(f"scale.{axis}", {**FIELD, "margin": "0", "padding": "8px 8px 9px" if level else "8px 9px 8px 8px"}),
+            rule(trough, {**BARE, "margin": "0", "padding": "0", cross: "4px", along: "0", **slider_groove()}),
+        ]
+        for state in THUMB_STATES:
+            rules.append(
+                rule(
+                    f"{trough}{state if state == ':disabled' else ''}{child}slider{state}",
+                    {
+                        **BARE,
+                        "padding": "0",
+                        cross: "19px",
+                        along: "11px",
+                        "margin": f"-6px {spare} -9px 0" if level else f"0 -9px {spare} -6px",
+                        "background": f"{slider_thumb(state, level)} 0 0 / {size} no-repeat",
+                    },
+                )
+            )
+    return "".join(rules)
+
+
+TAB_STRIP = 20
+
+
+def tab_pane():
+    strip = TAB_STRIP
+    return layers_css(
+        [
+            (solid(TAB_EDGE), f"0 {strip}px", f"{span('x', 2)} 1px"),
+            (solid(TAB_EDGE), f"0 {far('y', 1)}", f"{span('x', 2)} 1px"),
+            (solid(TAB_EDGE), f"0 {strip}px", f"1px {span('y', strip + 1)}"),
+            (solid(TAB_EDGE), f"{far('x', 2)} {strip}px", f"1px {span('y', strip + 1)}"),
+            (solid("#ffffff"), f"0 {strip}px", f"100% {span('y', strip)}"),
+        ]
+    )
+
+
+def resting_tab(near, gap):
+    """A tab behind the selected one, starting near pixels into its own box and ending gap pixels before its end."""
+    return layers_css(
+        [
+            (solid(TAB_EDGE), f"{near}px 2px", f"{span('x', near + gap)} 1px"),
+            (solid(TAB_EDGE), f"{near}px 2px", f"1px {span('y', 2)}"),
+            (solid(TAB_EDGE), f"{far('x', gap)} 2px", f"1px {span('y', 2)}"),
+            (
+                glossy("#f2f2f2", "#ebebeb", "#dddddd", "#cfcfcf", shift=0),
+                "2px 4px",
+                f"{span('x', gap + 4)} {span('y', 4)}",
+            ),
+            (vertical_rim(), f"{near + 1}px 3px", f"{span('x', near + gap + 2)} {span('y', 3)}"),
+        ]
+    )
+
+
+def selected_tab():
+    return layers_css(
+        [
+            (solid(TAB_EDGE), "0 0", "100% 1px"),
+            (solid(TAB_EDGE), "0 0", "1px 100%"),
+            (solid(TAB_EDGE), "100% 0", "1px 100%"),
+            (solid("#ffffff"), "1px 1px", f"{span('x', 2)} {span('y', 1)}"),
+        ]
+    )
+
+
+def notebook_css():
+    """Tabs two pixels inside the control; the selected one grows over both neighbours and the pane's edge."""
+    tab = "notebook > header.top > tabs > tab"
+    plain = {**BARE, **FIELD, "color": INK}
+    return (
+        rule("notebook, notebook.frame", {**BARE, "padding": "0", **tab_pane()})
+        + rule("notebook > header.top", {**BARE, **FIELD, "background": "none", "margin": "0", "padding": "0 0 0 2px"})
+        + rule("notebook > header.top > tabs", {"margin": "0", "padding": "0"})
+        + rule("notebook > stack, notebook > stack:not(:only-child)", {"background": "none"})
+        + rule(tab, {**plain, "margin": "0", "padding": "5px 6px 2px", **resting_tab(0, 0)})
+        + rule(f"{tab}:last-child", resting_tab(0, 2))
+        + rule(f"{tab}:checked + tab", resting_tab(1, 0))
+        + rule(f"{tab}:checked + tab:last-child", resting_tab(1, 2))
+        + rule(f"{tab}:checked", {**plain, "margin": "0 -2px -1px", "padding": "3px 8px 5px", **selected_tab()})
+        + rule(f"{tab} > label", {"padding": "0", "margin": "0", "min-height": "0", "font-weight": "normal"})
+    )
+
+
+def vertical_rim():
+    return "linear-gradient(to bottom, #fcfcfc, #fafafa 47%, #f6f6f6 53%, #f3f3f3)"
+
+
+MENU_HEIGHT = 19
+MENU_GLAZE = (
+    "linear-gradient(to bottom, #fefeff 0.5px, #f2f5fa 3.5px, #e5eaf5 7px, #d4dbed 7px, #d4dbed 7.5px, #e1e6f6 17.5px)"
+)
+
+
+def menu_box():
+    """The menu bar's glaze, whose first column catches the light."""
+    light = "rgba(255, 255, 255, 0.5)"
+    return layers_css(
+        [(solid(light), "0 0", "1px 18px"), (solid("#b6bccc"), "0 18px", "100% 1px"), (MENU_GLAZE, "0 0", "100% 18px")]
+    )
+
+
+def bands_css(gtk3):
+    """The menu bar, the toolbar and the status bar."""
+    item = "menubar > menuitem" if gtk3 else "menubar > item"
+    status = (
+        "linear-gradient(to bottom, #919191 1px, #ffffff 1px, #ffffff 2px, #f1eded 2px, #f1eded 19px, #ffffff 19px)"
+    )
+    # The label class keeps Thunar's own icon buttons out of these.
+    button = "toolbar > toolbutton > button.image-button.text-button" if gtk3 else ".toolbar > button.flat.text-below"
+    return (
+        rule("menubar", {**BARE, "padding": "0 0 1px", "color": INK, **menu_box()})
+        + rule(item, {"padding": "1px 7px 0" if gtk3 else "1px 7px"})
+        + rule(f"{item} > label", {"color": INK})
+        + rule(".statusbar, statusbar > box", {"background-image": status})
+        + rule("statusbar label", {"color": INK})
+        + rule(button, {"padding": "0 3px" if gtk3 else "3px 2px 0", "margin": "0"})
+        + rule(f"{button} label", {"padding": "0", "margin": "-1px 0 1px" if gtk3 else "0"})
+        + rule("toolbar, .toolbar", {"padding": "0 0 0 1px" if gtk3 else "0 0 0 2px"})
+    )
+
+
+def window_css():
+    return rule("window.background", {"color": INK})
+
+
+def label_css():
+    held = ("button", "checkbutton", "menuitem", "item", "tab", "row", "frame", "entry")
+    return rule("label:disabled", {"color": DISABLED_INK, "text-shadow": "1px 1px #ffffff"}) + rule(
+        ", ".join(f"{owner} label:disabled" for owner in held), {"text-shadow": "none"}
+    )
+
+
+def with_backdrop_twins(sheet):
+    """Windows draws the controls of a background window alike, where GTK 3's own backdrop rules outrank these."""
+
+    def twinned(match):
+        selectors = [selector.strip() for selector in match.group(1).split(",")]
+        return ", ".join(selectors + [f"{selector}:backdrop" for selector in selectors]) + " {"
+
+    return SELECTORS.sub(twinned, sheet)
+
+
+def artwork_files(sheet, assets):
+    """GTK 3 parses an embedded drawing and paints nothing: each goes to a file of its own."""
+    assets.mkdir(parents=True, exist_ok=True)
+
+    def write(match):
+        drawing = b64decode(match.group(1))
+        path = assets.resolve() / f"{sha256(drawing).hexdigest()[:16]}.svg"
+        path.write_bytes(drawing)
+        return f'url("{path.as_uri()}")'
+
+    return EMBEDDED.sub(write, sheet)
+
+
+def aero_gtk96_controls_css(assets, *, gtk3):
+    with on_grid(STANDARD):
+        sheet = "".join(
+            (
+                window_css(),
+                label_css(),
+                bands_css(gtk3),
+                button_css(),
+                entry_css(gtk3),
+                combo_css(gtk3),
+                indicator_css(gtk3),
+                spin_css(gtk3),
+                view_css(gtk3),
+                group_css(),
+                separator_css(),
+                progress_css(),
+                scrollbar_css(gtk3),
+                slider_css(gtk3),
+                notebook_css(),
+            )
+        )
+    return artwork_files(with_backdrop_twins(sheet), assets) if gtk3 else sheet

@@ -48,6 +48,11 @@ Item {
     readonly property real unit: 1
     property real displayScale: Screen.devicePixelRatio
     readonly property bool layoutAt120Dpi: displayScale === 1.25
+    // GDI's own spacing at 96 DPI, which the guest's captures show, is wider than the outlines'.
+    readonly property bool lockedAt96Dpi: locked && displayScale === 1
+    readonly property bool statusAt96Dpi: (locked || shuttingDown) && displayScale === 1
+    // An automatic log-on has no account to show: the page says "welcome" alone.
+    readonly property bool plainWelcome: loggingOn && selectedName === ""
     readonly property real firstRuleHeight: Math.floor(unit * displayScale) / displayScale
     readonly property real secondRuleHeight: Math.round(2 * unit * displayScale) / displayScale - firstRuleHeight
     readonly property real topBandHeight: Math.floor(78 * unit * displayScale) / displayScale
@@ -161,7 +166,7 @@ Item {
 
     Rectangle {
         id: divider
-        visible: !root.shuttingDown
+        visible: !root.shuttingDown && !root.plainWelcome
         x: root.dividerX
         y: root.middleBandTop
         width: Math.max(1, root.unit)
@@ -355,11 +360,11 @@ Item {
     // LOGONUI bitmap 123 is specified in physical pixels, including at 120 DPI.
     Image {
         id: nativeWordmark
-        visible: root.locked && !root.shuttingDown && !root.loggingOn && !wordmark.branded
+        visible: (root.locked || root.shuttingDown) && !root.loggingOn && !wordmark.branded
         width: 137 / root.displayScale
         height: 86 / root.displayScale
-        x: root.dividerX - 20 * root.unit - width
-        y: Math.round(root.middleCenterY * root.displayScale - height * root.displayScale / 2 - 26) / root.displayScale
+        x: (root.shuttingDown ? root.width / 2 + 172 * root.unit : root.dividerX - 20 * root.unit) - width
+        y: Math.round(root.middleCenterY * root.displayScale - height * root.displayScale / 2 - (root.statusAt96Dpi ? 21 : 26)) / root.displayScale
         source: "../images/welcome-wordmark.png"
         smooth: false
     }
@@ -368,26 +373,33 @@ Item {
         objectName: "welcomeCaption"
         visible: root.loggingOn
         text: "welcome"
-        x: root.dividerX - 30 * root.unit - width
-        y: root.middleCenterY - height / 2
-        color: "#ffffff"
-        font.family: root.family
+        x: root.plainWelcome ? root.width / 2 - 41 * root.unit : root.dividerX - 30 * root.unit - width
+        y: root.middleCenterY + 16 * root.unit - baselineOffset
+        color: "#eff7ff"
+        font.family: "Arial"
         font.pixelSize: 48 * root.unit
         font.bold: true
         font.italic: true
-        style: Text.Raised
-        styleColor: "#31549d"
+        Text {
+            z: -1
+            x: 2 * root.unit
+            y: 3 * root.unit
+            text: parent.text
+            color: "#3151b5"
+            font: parent.font
+        }
     }
 
     Text {
         objectName: "screenStatus"
-        x: root.shuttingDown ? root.width / 2 + 151 * root.unit - width : root.locked ? root.dividerX - 42 * root.unit - width : root.dividerX - 171.5 * root.unit - width / 2
-        y: root.middleCenterY + (root.locked ? 34 : 44) * root.unit
+        x: root.shuttingDown ? root.width / 2 + 151 * root.unit - width : root.locked ? root.dividerX - (root.lockedAt96Dpi ? 43 : 42) * root.unit - width : root.dividerX - 171.5 * root.unit - width / 2
+        y: root.middleCenterY + ((root.locked || root.shuttingDown) && !root.statusAt96Dpi ? 34 : 44) * root.unit
         visible: !root.loggingOn
         text: root.shuttingDown ? root.shutdownStatus : root.locked && root.selectedName ? "To unlock, type your password" : "To begin, click your user name"
         color: "#ffffff"
-        font.family: root.locked ? "Arial" : root.family
+        font.family: root.locked || root.shuttingDown ? "Arial" : root.family
         font.pixelSize: (root.shuttingDown || root.locked ? 18 : 16) * root.unit
+        font.letterSpacing: root.statusAt96Dpi ? 0.45 : 0
     }
 
     Repeater {
@@ -405,7 +417,7 @@ Item {
         visible: !root.shuttingDown
         readonly property real unit: root.unit
         x: root.dividerX + 27 * root.unit
-        y: root.middleCenterY - height / 2 - 4.5 * root.unit
+        y: root.middleCenterY - height / 2 - (root.lockedAt96Dpi ? 4 : 4.5) * root.unit
         spacing: 10 * root.unit
         Repeater {
             id: accountTiles
@@ -425,6 +437,7 @@ Item {
                 status: root.loadingStatus
                 failureCount: root.failureCount
                 family: root.panelFamily
+                lockedAt96Dpi: root.lockedAt96Dpi
                 onChosen: root.selectedName = model.name
                 onPasswordAccepted: password => root.logIn(model.name, password)
             }
@@ -458,7 +471,7 @@ Item {
 
         Rectangle {
             id: powerIcon
-            visible: bottomContent.hasPowerActions
+            visible: bottomContent.hasPowerActions && !root.locked
             x: 25 * root.unit
             y: 23 * root.unit
             width: 22 * root.unit
@@ -510,6 +523,15 @@ Item {
                 }
             }
         }
+        Image {
+            visible: bottomContent.hasPowerActions && root.locked
+            x: 25 * root.unit
+            y: 22 * root.unit
+            width: 27 * root.unit
+            height: 27 * root.unit
+            source: "../images/welcome-turn-off.svg"
+            sourceSize: Qt.size(width * root.displayScale, height * root.displayScale)
+        }
         Text {
             id: turnOffLabel
             visible: bottomContent.hasPowerActions
@@ -519,6 +541,7 @@ Item {
             color: "#ffffff"
             font.family: root.panelFamily
             font.pixelSize: (root.locked ? 19 : 17) * root.unit
+            font.letterSpacing: root.lockedAt96Dpi ? 0.3 : 0
         }
         MouseArea {
             enabled: bottomContent.hasPowerActions
@@ -530,13 +553,15 @@ Item {
         }
         Text {
             x: root.width - 330 * root.unit
-            y: 23 * root.unit
-            lineHeight: 1.1
+            y: (root.lockedAt96Dpi ? 21 : 23) * root.unit
+            lineHeightMode: root.lockedAt96Dpi ? Text.FixedHeight : Text.ProportionalHeight
+            lineHeight: root.lockedAt96Dpi ? 14 : 1.1
             visible: !root.locked || !root.selectedName
             text: "After you log on, you can add or change accounts.\nJust go to Control Panel and click User Accounts."
             color: "#ffffff"
             font.family: root.panelFamily
             font.pixelSize: (root.locked ? 12 : 11) * root.unit
+            font.letterSpacing: root.lockedAt96Dpi ? 0.27 : 0
         }
         Text {
             id: sessionLink

@@ -1,17 +1,21 @@
 """Classic tree expander artwork and GTK 4 tree-view geometry."""
 
 
-def classic_gtk3_tree(tree, text_column, *, xp_origin=False):
+def classic_gtk3_tree(tree, text_column, *, xp_origin=False, aero=False, luna=False):
     """Use a native GTK 3 tree with Classic branch guides and caption selection. XP Classic at 96 DPI starts the
-    tree three pixels further in, and a root's connector is the single pixel before its expander box."""
+    tree three pixels further in, and a root's connector is the single pixel before its expander box. Luna and Aero
+    share that origin and shade the box."""
     import cairo
     from gi.repository import Gtk
 
+    xp_origin = xp_origin or luna
+
     class Caption(Gtk.CellRendererText):
         def do_render(self, cr, widget, row, cell, flags):
-            if xp_origin:
-                cell.x += 0 if widget.get_direction() == Gtk.TextDirection.RTL else 3
-                cell.width -= 3
+            if xp_origin or aero:
+                inset = 3 + (luna or aero)
+                cell.x += 0 if widget.get_direction() == Gtk.TextDirection.RTL else inset
+                cell.width -= inset
             context = widget.get_style_context()
             rtl = widget.get_direction() == Gtk.TextDirection.RTL
             model = widget.get_model()
@@ -40,6 +44,8 @@ def classic_gtk3_tree(tree, text_column, *, xp_origin=False):
                 focused = widget.has_focus()
                 width = min(cell.width, widget.create_pango_layout(self.props.text).get_pixel_size()[0] + 4)
                 color("theme_selected_bg_color" if focused else "bg_color")
+                if aero:
+                    cr.set_source_rgb(*((0.2, 0.6, 1) if focused else (0.941,) * 3))
                 rectangle(leading - width if rtl else leading, row.y, width, row.height)
 
             color("border_shade")
@@ -60,10 +66,28 @@ def classic_gtk3_tree(tree, text_column, *, xp_origin=False):
             cr.fill()
 
             if model.iter_has_child(node):
+                if luna:
+                    cr.set_source_rgb(0.471, 0.596, 0.710)
+                if aero:
+                    cr.set_source_rgb(0.569, 0.569, 0.569)
                 rectangle(x - 4, y - 4, 9, 9)
-                color("theme_base_color")
+                if aero:
+                    glaze = cairo.LinearGradient(0, y - 3, 0, y + 4)
+                    for stop, level in ((0.2, 0.98), (0.6, 0.93), (0.9, 0.89)):
+                        glaze.add_color_stop_rgb(stop, level, level, level)
+                    cr.set_source(glaze)
+                elif luna:
+                    shading = cairo.LinearGradient(x - 3, y - 3, x + 4, y + 4)
+                    for stop, *ink in ((0, 1, 1, 1), (0.45, 0.969, 0.969, 0.961), (1, 0.761, 0.714, 0.635)):
+                        shading.add_color_stop_rgb(stop, *ink)
+                    cr.set_source(shading)
+                else:
+                    color("theme_base_color")
                 rectangle(x - 3, y - 3, 7, 7)
-                color("theme_fg_color")
+                if aero:
+                    cr.set_source_rgb(0.294, 0.388, 0.655)
+                else:
+                    color("theme_fg_color")
                 rectangle(x - 2, y, 5, 1)
                 if not widget.row_expanded(self.path):
                     rectangle(x, y - 2, 1, 5)

@@ -7,28 +7,52 @@ the box past its last whole device pixel, which whoever knows the control's size
 """
 
 from base64 import b64encode
+from contextlib import contextmanager
+from contextvars import ContextVar
+from dataclasses import dataclass
 from pathlib import Path
 
-DPI = 144
 ACROSS = "var(--device-overhang-x, 0px)"
 DOWN = "var(--device-overhang-y, 0px)"
 
 
+@dataclass(frozen=True)
+class Grid:
+    """Device pixels per inch, and what a box declares past its last whole one."""
+
+    dpi: int
+    overhang: dict
+
+
+SCALED = Grid(144, {"x": ACROSS, "y": DOWN})
+STANDARD = Grid(96, {})
+_grid = ContextVar("aero_device_grid", default=SCALED)
+
+
+@contextmanager
+def on_grid(grid):
+    token = _grid.set(grid)
+    try:
+        yield
+    finally:
+        _grid.reset(token)
+
+
 def device(pixels):
     """Device pixels as a CSS length."""
-    return f"{pixels * 96 / DPI:.6g}px" if pixels else "0"
+    return f"{pixels * 96 / _grid.get().dpi:.6g}px" if pixels else "0"
 
 
 def far(axis, inset=0):
     """The position of a layer that ends inset device pixels before the painted far edge."""
-    overhang = ACROSS if axis == "x" else DOWN
-    return f"calc(100% - {device(inset)} - {overhang})" if inset else f"calc(100% - {overhang})"
+    terms = [device(inset)] if inset else []
+    terms += [_grid.get().overhang[axis]] if axis in _grid.get().overhang else []
+    return f"calc({' - '.join(['100%', *terms])})" if terms else "100%"
 
 
 def span(axis, removed=0):
     """A length covering the painted box except removed device pixels."""
-    overhang = ACROSS if axis == "x" else DOWN
-    return f"calc(100% - {device(removed)} - {overhang})" if removed else f"calc(100% - {overhang})"
+    return far(axis, removed)
 
 
 def solid(colour):
@@ -140,19 +164,29 @@ def glossy(top, upper, lower, bottom, shift=-1):
 
 
 PUSH_BUTTON = "button.text-button:not(.flat):not(.titlebutton)"
-BUTTON_STATES = {
-    "": ((("#707070",) * 2, ("#fcfcfc", "#f3f3f3")), glossy("#f2f2f2", "#ebebeb", "#dddddd", "#cfcfcf")),
-    ".default:not(:hover):not(:active):not(:checked):not(:disabled)": (
-        (("#3c7fb1",) * 2, ("#40d7fc", "#35cef4"), ("#d2eef6", "#b0d1dc")),
-        glossy("#f0f3f5", "#e9eef1", "#d7e1e7", "#c8d5dd"),
-    ),
-    ":hover": ((("#3c7fb1",) * 2, ("#fafdfe", "#e8f5fc")), glossy("#eaf6fd", "#d9f0fc", "#bee6fd", "#a7d9f5")),
-    ":active, {}:checked": (
-        (("#2c628b",) * 2, ("#9eb0ba", "#68b3db")),
-        glossy("#e5f4fc", "#c4e5f6", "#98d1ef", "#6db6dd", shift=1),
-    ),
-    ":disabled": ((("#adb2b5",) * 2, ("#fcfcfc",) * 2), solid("#f4f4f4")),
-}
+DEFAULT_BUTTON = ".default:not(:hover):not(:active):not(:checked):not(:disabled)"
+
+def button_states(lift=1):
+    """Each push button state's rings and face, in lengths of the current grid.
+
+    The gloss breaks lift device pixels above the middle, and as far below it while the button is held.
+    """
+    return {
+        "": ((("#707070",) * 2, ("#fcfcfc", "#f3f3f3")), glossy("#f2f2f2", "#ebebeb", "#dddddd", "#cfcfcf", -lift)),
+        DEFAULT_BUTTON: (
+            (("#3c7fb1",) * 2, ("#40d7fc", "#35cef4"), ("#d2eef6", "#b0d1dc")),
+            glossy("#f0f3f5", "#e9eef1", "#d7e1e7", "#c8d5dd", -lift),
+        ),
+        ":hover": ((("#3c7fb1",) * 2, ("#fafdfe", "#e8f5fc")), glossy("#eaf6fd", "#d9f0fc", "#bee6fd", "#a7d9f5", -lift)),
+        ":active, {}:checked": (
+            (("#2c628b",) * 2, ("#9eb0ba", "#68b3db")),
+            glossy("#e5f4fc", "#c4e5f6", "#98d1ef", "#6db6dd", lift),
+        ),
+        ":disabled": ((("#adb2b5",) * 2, ("#fcfcfc",) * 2), solid("#f4f4f4")),
+    }
+
+
+BUTTON_STATES = button_states()
 
 
 def button_css():
@@ -536,9 +570,8 @@ GROUP_EDGE, GROUP_LIGHT, GROUP_CORNER = "#d5dfe5", "#ffffff", "#fcfcfc"
 GROUP_TOP = 10
 
 
-def group_css():
-    """The group box's etched line starts ten device pixels down, where the caption crosses it."""
-    top = GROUP_TOP
+def group_frame(top):
+    """The group box's etched line, top device pixels down, where the caption crosses it."""
     dot = f"{device(1)} {device(1)}"
     level = f"{span('x', 4)} {device(1)}"
     upright = f"{device(1)} {span('y', top + 5)}"
@@ -560,7 +593,11 @@ def group_css():
         (solid(GROUP_CORNER), f"{far('x')} {far('y', 2)}", dot),
         (solid(GROUP_CORNER), f"{far('x', 1)} {far('y', 1)}", dot),
     ]
-    return rule("frame", {**BARE, **layers_css(layers)}) + rule(
+    return layers_css(layers)
+
+
+def group_css():
+    return rule("frame", {**BARE, **group_frame(GROUP_TOP)}) + rule(
         "frame > label",
         {"margin": f"-2px 0 0 {device(7)}", "padding": f"0 {device(3)}", "background-color": "#f0f0f0"},
     )

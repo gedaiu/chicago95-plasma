@@ -70,6 +70,22 @@ SystemAurorae {
         }
     }
 
+    // DWM's light on the glass: a glow in each upper corner and a reflection on the side borders.
+    Repeater {
+        model: frame.outputScale === 1 && !decoration.client.maximized && frame.auroraeTheme.borderLeft > 0 ? ["glow-left", "glow-right", "reflection", "reflection"] : []
+        delegate: KSvg.SvgItem {
+            required property string modelData
+            required property int index
+            readonly property bool onSide: modelData === "reflection"
+            z: -1
+            x: index % 2 ? frame.width - width - (onSide ? 1 : 0) : (onSide ? 1 : 0)
+            width: onSide ? 6 : 224
+            height: onSide ? Math.round(frame.height * 0.305) : 224
+            imagePath: frame.auroraeTheme.decorationPath
+            elementId: modelData + (decoration.client.active ? "-active" : "-inactive")
+        }
+    }
+
     Binding {
         target: frame.menuGroup
         property: "anchors.topMargin"
@@ -85,10 +101,10 @@ SystemAurorae {
         width: parent ? Math.min(parent.width, Math.ceil(parent.contentWidth)) : 0
         height: parent ? parent.height : 0
         z: -1
-        radius: 9
-        samples: 19
-        opacity: 0.65
-        spread: 0.65
+        radius: 14
+        samples: 29
+        opacity: decoration.client.active ? 0.85 : 0.65
+        spread: 0.5
         color: "white"
         transparentBorder: true
         cached: true

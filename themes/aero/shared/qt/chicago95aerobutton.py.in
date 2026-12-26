@@ -124,6 +124,9 @@ class AeroDialogButton(QPushButton):
             )
         paint_mnemonic_underline(painter, caption, content, option.palette.buttonText())
 
+    def render_face(self, painter, name, rect):
+        self.artwork.render(painter, name, rect)
+
     def paintEvent(self, event):
         if not self.artwork.isValid() or not self.isEnabled():
             super().paintEvent(event)
@@ -131,14 +134,14 @@ class AeroDialogButton(QPushButton):
         painter = QStylePainter(self)
         rect = self.face_rect if self.face_rect is not None else QRectF(self.rect())
         if self.isDown():
-            self.artwork.render(painter, "pressed", rect)
+            self.render_face(painter, "pressed", rect)
         elif self.glow >= 1:
-            self.artwork.render(painter, "hover", rect)
+            self.render_face(painter, "hover", rect)
         else:
-            self.artwork.render(painter, self.default_face if self.isDefault() else self.normal_face, rect)
+            self.render_face(painter, self.default_face if self.isDefault() else self.normal_face, rect)
             if self.glow > 0:
                 painter.setOpacity(self.glow)
-                self.artwork.render(painter, "hover", rect)
+                self.render_face(painter, "hover", rect)
                 painter.setOpacity(1)
         if self.hasFocus() or self.isDown():
             painter.save()
@@ -154,3 +157,32 @@ class AeroDialogButton(QPushButton):
         option = QStyleOptionButton()
         self.initStyleOption(option)
         self.paint_caption(painter, option)
+
+
+class AeroStandardButton(AeroDialogButton):
+    """At 96 DPI the faces and caption rows measured on the guest's dialogs; the drawing at every other density."""
+
+    def render_face(self, painter, name, rect):
+        if self.devicePixelRatioF() != 1:
+            super().render_face(painter, name, rect)
+            return
+        from aero_gtk4 import DEFAULT_BUTTON
+        from aero_gtk96 import PRESSED
+        from aero_qt96 import button_box, paint_box
+
+        states = {"hover": ":hover", "pressed": PRESSED, self.default_face: DEFAULT_BUTTON, self.normal_face: ""}
+        paint_box(painter, rect.toRect(), button_box(states[name]))
+
+    def paint_caption(self, painter, option):
+        if self.devicePixelRatioF() != 1:
+            super().paint_caption(painter, option)
+            return
+        caption = mnemonic_caption(option.text)
+        option.rect = option.rect.translated(-1 if caption else 0, 0)
+        if caption:
+            option.text = caption[0]
+            if self.style().styleHint(QStyle.SH_UnderlineShortcut, option, self):
+                paint_mnemonic_underline(painter, caption, option.rect, option.palette.buttonText())
+        # GDI rounds the row left over in an even height the other way.
+        option.rect = option.rect.translated(0, self.height() % 2 - 1)
+        painter.drawControl(QStyle.CE_PushButtonLabel, option)

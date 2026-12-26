@@ -127,24 +127,25 @@ def capture_category_press(window, output):
     strip.save(output)
 
 
-def capture_xp_category_link(window, output):
+def capture_xp_category_link(window, output, sample):
     heading = window.xp_category_view.findChild(QLabel, "xpCategoryLink")
     title_left, sample_left = 0, 42
     if heading is None:
         heading = window.xp_category_view.categories[0]
-        title_left, sample_left = heading.TITLE_LEFT, heading.TITLE_LEFT + 30
+        title_left, sample_left = heading.TITLE_LEFT, heading.TITLE_LEFT + sample[0]
     center = heading.height() // 2
     scale = window.devicePixelRatioF()
-    width, height = round(100 / scale), round(30 / scale)
-    sample = QRect(heading.mapTo(window, QPoint(sample_left, center - height // 2)), QSize(width, height))
+    tile = sample[1]
+    width, height = round(tile / scale), round(30 / scale)
+    box = QRect(heading.mapTo(window, QPoint(sample_left, center - height // 2)), QSize(width, height))
     outside = window.toolbar.mapTo(window, window.toolbar.rect().center())
     inside = heading.mapTo(window, QPoint(title_left + 12, center))
-    strip = Image.new("RGB", (300, 30))
+    strip = Image.new("RGB", (3 * tile, 30))
     for index, position in enumerate((outside, inside, outside)):
         QTest.mouseMove(window.windowHandle(), position)
-        frame = qimage_to_pil(window.grab(sample).toImage())
-        assert frame.size == (100, 30)
-        strip.paste(frame, (index * 100, 0))
+        frame = qimage_to_pil(window.grab(box).toImage())
+        assert frame.size == (tile, 30)
+        strip.paste(frame, (index * tile, 0))
     QTest.mouseMove(window.windowHandle(), inside)
     QTest.mouseClick(window.windowHandle(), Qt.LeftButton, pos=inside)
     assert window.xp_views.currentWidget() is window.icon_view
@@ -280,6 +281,15 @@ def capture_shutdown_cover(shutdown, stage, output, size):
         settings = Path(output).with_name("settings.js")
         settings.write_text(f'.pragma library\nvar desktopColor = "{stage["desktop_colour"]}"\n')
         shutdown.SPLASH_SETTINGS = str(settings)
+    if shutdown.chicago95ui.look_settings()["style"] == "luna":
+        screen = shutdown.shutting_down_screen(QRect(0, 0, *size), hold_until_input=False)
+        try:
+            screen.show()
+            QTest.qWait(300)
+            assert screen.grab().save(output)
+        finally:
+            screen.close()
+        return
     cover = shutdown.ClearedDesktop(QRect(0, 0, *size), shutdown.chicago95ui.look_settings())
     try:
         cover.show()
@@ -325,6 +335,7 @@ def capture_shutdown(app, folder, metadata, component, output, scale, size):
         capture_shutdown_cover(shutdown, stage, output, size)
         return
     dialog = shutdown.screenshot_dialog(False, include_optional_radio=metadata.get("shutdown_optional_radio"))
+    dialog.setProperty("lunaShowMnemonics", component in metadata.get("shutdown_keyboard_cues", ()))
     try:
         dialog.show()
         app.processEvents()
@@ -395,12 +406,15 @@ def render(manifest, component, output, width, height, scale_override=None):
             capture_shutdown(app, Path(manifest).parent, metadata, component, output, scale, size)
             return
         if component.startswith("run-history-"):
-            history = json.loads((Path(manifest).parent / "run/history.json").read_text())["entries"]
+            captured = json.loads((Path(manifest).parent / "run/history.json").read_text())
+            history = captured["entries"]
             dialog = load_script("chicago95-run").RunDialog({"style": look, "osName": "Windows"}, [], [], history)
             try:
                 dialog.show()
                 app.processEvents()
                 field = dialog.field
+                if captured.get("cleared"):
+                    field.clearEditText()
                 QTest.keyClick(field.lineEdit(), Qt.Key_Down, Qt.AltModifier)
                 app.processEvents()
                 view = field.view()
@@ -417,14 +431,16 @@ def render(manifest, component, output, width, height, scale_override=None):
         if component.startswith("run-"):
             if look in ("1995", "1998", "2000", "2001"):
                 chicago95ui.DECORATION = build_theme(Path(output).with_name("aurorae"), look)
-            run_states = metadata["run_states"]
+            run_states = metadata.get("run_states", {"text": {"regedit": "regedit"}})
             if run_states.get("flat_title"):
                 with Path(chicago95ui.KDEGLOBALS).open("a") as scheme:
                     scheme.write("\n[WM]\nactiveBlend=0,0,128\n")
             state = component.removeprefix("run-")
+            keyboard_cues = state in run_states.get("keyboard_cues", ())
             text = run_states["text"][state]
             dialog = load_script("chicago95-run").RunDialog({"style": look, "osName": "Windows"}, [], [], [])
             try:
+                dialog.setProperty("lunaShowMnemonics", keyboard_cues)
                 dialog.show()
                 app.processEvents()
                 if text:
@@ -461,17 +477,23 @@ def render(manifest, component, output, width, height, scale_override=None):
         screen = panel.Screen(monitor, resolution, sizes, dict(zip(sizes, range(len(sizes)), strict=True)))
         saver_settings = component == "display-properties-screen-saver-settings"
         blank_saver = saver_settings or component == "display-properties-screen-saver-blank"
+        preset = panel.resolved_look(look, {}).get("BACKGROUND_IMAGE")
         savers = [("deepstars", "Flying Through Space"), ("blank", "Blank")] if blank_saver else guest.get("savers", [])
         lock_minutes = guest.get("lock", 60) if blank_saver or guest else panel.lock_timeout_minutes()
         actions = panel.Actions(
             current_screen=lambda: screen,
             list_screensavers=lambda: savers,
             lock_timeout_minutes=lambda: lock_minutes,
-            wallpapers=lambda: [(Path(name).stem, f"/wallpapers/{name}") for name in guest.get("wallpapers", [])],
+            wallpapers=lambda: [
+                (Path(name).stem, preset if name == guest.get("wallpaper") else f"/wallpapers/{name}")
+                for name in guest.get("wallpapers", [])
+            ],
             display_depth=lambda _output: 16 if metadata.get("properties_rgb565") else guest.get("depth", 32),
         )
         settings = Path(output).with_name("look.conf")
         choices = {**panel.LOOK_PRESETS[look], "LOOK": look, **guest.get("choices", {})}
+        if guest.get("wallpaper"):
+            choices["BACKGROUND_IMAGE"] = preset
         if component == "display-properties":
             choices.update(metadata.get("display_appearance_colours", {}))
         if blank_saver:
@@ -525,7 +547,7 @@ def render(manifest, component, output, width, height, scale_override=None):
                     assert window.xp_views.currentWidget() is window.xp_category_view
                     if component == "control-panel-category-link":
                         app.processEvents()
-                        capture_xp_category_link(window, output)
+                        capture_xp_category_link(window, output, metadata.get("control_panel_link_sample", (30, 100)))
                         return
                 elif component == "control-panel-selection":
                     app.processEvents()
@@ -535,6 +557,8 @@ def render(manifest, component, output, width, height, scale_override=None):
                     QTest.mouseClick(view.viewport(), Qt.LeftButton, pos=view.visualItemRect(item).center())
                     assert item.isSelected()
             elif look == "aero":
+                # The guest opened the page from the Run dialog, which underlines the access keys.
+                window.setProperty("keyboardCues", not picker)
                 window.show()
                 window.open_applet("Display")
                 target = window.screen_resolution
@@ -568,6 +592,9 @@ def render(manifest, component, output, width, height, scale_override=None):
                     component.removeprefix("display-properties-"), metadata["display_page"]
                 )
                 tabs.setCurrentIndex(target.page.tab_index(page))
+                if look == "luna":
+                    # The guest's sheet was opened from the keyboard, which underlines the access keys.
+                    target.setProperty("lunaShowMnemonics", True)
                 if blank_saver:
                     saver_tab = target.page.settings_tabs[tabs.currentIndex()]
                     saver = saver_tab.saver_combo
@@ -606,6 +633,8 @@ def capture_saver_settings(tab, app, output, size):
         nonlocal captured
         dialog = app.activeModalWidget()
         if dialog is not None:
+            dialog.activateWindow()
+            QTest.qWait(100)
             captured = (
                 isinstance(dialog, QMessageBox)
                 and dialog.windowTitle() == "Blank Screen Saver"
