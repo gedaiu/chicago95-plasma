@@ -454,7 +454,8 @@ def test_submenu_arrow_is_drawn_small_in_the_row(startmenu, retro_look):
     geometry = submenu.actionGeometry(submenu.actions()[0])
     image = submenu.grab().toImage()
     arrow_colours = {
-        image.pixelColor(x, geometry.center().y()).name()
+        image.pixelColor(x, y).name()
+        for y in range(geometry.top(), geometry.bottom())
         for x in range(geometry.right() - startmenu.ARROW - 4, geometry.right() - 1)
     }
 
@@ -476,10 +477,10 @@ def test_style_metrics_use_root_and_submenu_measurements(startmenu, retro_look):
         style.pixelMetric(QStyle.PM_MenuHMargin, None, submenu),
         style.pixelMetric(QStyle.PM_MenuVMargin, None, submenu),
         style.pixelMetric(QStyle.PM_ButtonMargin, None, submenu),
-    ] == [24, 16, 0, 2, 0, 0, button_margin]
+    ] == [24, 16, 0, 3, 0, 1, button_margin]
 
 
-def test_style_menu_item_size_is_row_height_and_wider_for_root_and_only_wider_for_submenu(startmenu, retro_look):
+def test_style_menu_item_size_is_row_height_and_wider_for_root_and_22_for_a_windows_95_submenu(startmenu, retro_look):
     retro_look("1995")
     style = startmenu.RetroMenuStyle("Windows")
     root = startmenu.RetroMenu(banner=True)
@@ -494,7 +495,7 @@ def test_style_menu_item_size_is_row_height_and_wider_for_root_and_only_wider_fo
         style.sizeFromContents(QStyle.CT_MenuItem, option, QSize(100, 2), submenu),
     ] == [
         QSize(base.width() + 20, 32),
-        QSize(base.width() + 16, base.height()),
+        QSize(base.width() + 16, 22),
         chicago95ui.ClassicStyle("Windows").sizeFromContents(QStyle.CT_MenuItem, option, QSize(100, 2), submenu),
     ]
 

@@ -4,6 +4,7 @@
     1280,
     1024
   ],
+  "native_scale": 1,
   "render_scales": [
     1,
     1.25

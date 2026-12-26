@@ -166,8 +166,8 @@
   "device_manager_console_states": {
     "scale": 1,
     "client_size": [632, 420],
-    "origin": [52, 25],
-    "cursor": [[24, 21, 27, 23], [24, 21, 27, 23]]
+    "origin": [52, 24],
+    "cursor": [[24, 20, 27, 23], [24, 20, 27, 23]]
   },
   "device_manager_blank_band": [
     200,

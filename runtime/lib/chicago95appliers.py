@@ -1592,8 +1592,13 @@ ZOOM_CAPTIONS = {  # the travelling caption's speed in device pixels per millise
         "palette": "start",
         "InstantMaximize": "true",
     },
-    "2000:classic": {"ClassicStripSpeed": "3.1", "palette": "gradient"},
-    "2001:classic": {"ClassicStripSpeed": "3.3", "palette": "gradient", "InstantMaximize": "true"},
+    "2000:classic": {"ClassicStripSpeed": "2.4", "ClassicStripMaxMs": "250", "palette": "gradient"},
+    "2001:classic": {
+        "ClassicStripSpeed": "2.3",
+        "ClassicStripMaxMs": "260",
+        "palette": "gradient",
+        "InstantMaximize": "true",
+    },
 }
 
 

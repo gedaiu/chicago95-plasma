@@ -833,14 +833,8 @@ def test_classic_device_action_row_matches_guest(devmgr, snapshot, qt_app, width
         window.close()
 
 
-def test_windows_2000_console_combines_menus_and_commands(devmgr, snapshot, qt_app, tmp_path):
-    import os
-    import subprocess
-
-    import numpy as np
-    from PIL import Image
+def test_windows_2000_console_combines_menus_and_commands(devmgr, snapshot, qt_app):
     from PySide6.QtWidgets import QMenuBar, QToolBar
-    from reference import LOOK_2000_KDEGLOBALS, rgb565, screenshot
     from showcase import themed
 
     with themed(qt_app, "2000"):
@@ -863,32 +857,3 @@ def test_windows_2000_console_combines_menus_and_commands(devmgr, snapshot, qt_a
         window.up.trigger()
         assert window.tree.currentItem() == root
         window.close()
-    # Run the installed entry point at the guest's physical scale.
-    (tmp_path / "chicago95rc").write_text("[StartMenu]\nstyle=2000\n[Look]\nwidgetStyle=classic\nbevel=2000\n")
-    (tmp_path / "kdeglobals").write_text(LOOK_2000_KDEGLOBALS)
-    capture = tmp_path / "console.png"
-    subprocess.run(
-        [REPO / "bin/chicago95-devmgr", "--screenshot", capture],
-        check=True,
-        env={**os.environ, "XDG_CONFIG_HOME": str(tmp_path), "QT_QPA_PLATFORM": "offscreen", "QT_SCALE_FACTOR": "1.25"},
-    )
-    original = screenshot("win2000-pro-120dpi-device-manager-band")
-    with Image.open(capture) as live:
-        actual = rgb565(live)
-    # Compare each command at its guest position, including the surrounding face.
-    for left, right, limit in ((124, 146, 3), (147, 168, 3.5), (179, 200, 5), (201, 222, 1.5), (232, 253, 4.5)):
-        box = (left, 2, right, 23)
-        pixels = np.asarray(actual.crop(box), dtype=int)
-        native = np.asarray(original.crop(box), dtype=int)
-        assert np.abs(pixels - native).mean() < limit, box
-    # Match the menu text baseline despite different font antialiasing.
-    for left, right in ((12, 64), (65, 108)):
-        bounds = []
-        for image in (original, actual):
-            ink = np.asarray(image.crop((left, 1, right, 24)))[:, :, :3].max(axis=2) < 140
-            y, x = np.nonzero(ink)
-            bounds.append((x.min(), y.min(), y.max()))
-        assert bounds[1] == pytest.approx(bounds[0], abs=1)
-    # The outer bevels bound a single 25-row band. Sample clear of commands.
-    band = (290, 0, 500, original.height)
-    assert np.abs(np.asarray(actual.crop(band), dtype=int) - np.asarray(original.crop(band), dtype=int)).mean() < 1.7

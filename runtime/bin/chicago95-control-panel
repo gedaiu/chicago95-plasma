@@ -4194,16 +4194,22 @@ class Win95AppletView(QListWidget):
             if rect.top() != last.top():
                 break
             bottom = max(bottom, rect.bottom())
-        bar.setMaximum(max(0, bottom + 2 + self.verticalOffset() - self.viewport().height()))
+        bar.setMaximum(max(0, bottom + 3 + self.verticalOffset() - self.viewport().height()))
 
 
-class Win95ScrollStyle(chicago95ui.ClassicStyle):
+class Win9xScrollStyle(chicago95ui.ClassicStyle):
+    """Windows anchors the dithered track to the window, so its phase follows the bar's position."""
+
     def drawControl(self, element, option, painter, widget=None):
-        page = element in (QStyle.CE_ScrollBarSubPage, QStyle.CE_ScrollBarAddPage)
-        if page and not option.state & QStyle.State_Sunken:
-            painter.fillRect(option.rect, option.palette.base())
-            return
+        if widget is None or element not in (QStyle.CE_ScrollBarSubPage, QStyle.CE_ScrollBarAddPage):
+            return super().drawControl(element, option, painter, widget)
+        painter.save()
+        painter.setBrushOrigin(QPoint(1, 0) - widget.mapTo(widget.window(), QPoint()))
         super().drawControl(element, option, painter, widget)
+        painter.restore()
+
+
+WIN9X_CAPTION_GAP = 4
 
 
 class Win9xAppletDelegate(ClassicAppletDelegate):
@@ -4234,7 +4240,7 @@ class Win9xAppletDelegate(ClassicAppletDelegate):
             lines = self.caption_lines(index.data(), font, scale)
             _, _, ascent, descent = lines[0]
             # Include the clearance below the focus frame when scrolling an item into view.
-            height = round(scale) + 32 + round(3 * scale) + len(lines) * (ascent + descent) + 3
+            height = round(scale) + 32 + WIN9X_CAPTION_GAP + len(lines) * (ascent + descent) + 3
             width = max(32, max(line[1] for line in lines) + 4)
             size = QSize(math.ceil(width / scale), math.ceil(height / scale))
         return size
@@ -4251,6 +4257,7 @@ class Win9xAppletDelegate(ClassicAppletDelegate):
         item.decorationSize = option.decorationSize
         icon = view.style().subElementRect(QStyle.SE_ItemViewItemDecoration, item, view)
         left, top = self.device_icon_origin(transform, option.rect, icon, 32)
+        top += scale == 1
         selected = bool(item.state & QStyle.State_Selected)
         palette = item.palette
         painter.save()
@@ -4261,21 +4268,23 @@ class Win9xAppletDelegate(ClassicAppletDelegate):
             pixmap = pixmap.copy()
             tint = QPainter(pixmap)
             tint.setCompositionMode(QPainter.CompositionMode_SourceAtop)
-            tint.setBrushOrigin(1, 0)
-            tint.fillRect(pixmap.rect(), QBrush(palette.highlight().color(), Qt.Dense4Pattern))
+            veil = palette.highlight().color()
+            veil.setAlpha(128)
+            tint.fillRect(pixmap.rect(), veil)
             tint.end()
         painter.drawPixmap(QRect(left, top, 32, 32), pixmap)
         lines = self.caption_lines(item.text, font, scale)
         centre = left + 16
-        top += 32 + round(3 * scale)
+        top += 32 + WIN9X_CAPTION_GAP
         width = max(line[1] for line in lines)
         _, _, ascent, descent = lines[0]
         frame = QRect(centre - width // 2 - 2, top, width + 4, (ascent + descent) * len(lines) + 2)
         if selected:
             painter.fillRect(frame, palette.highlight())
         if item.state & QStyle.State_HasFocus:
-            painter.setPen(QColor(Qt.yellow) if selected else palette.text().color())
-            painter.drawRect(frame.adjusted(0, 0, -1, -1))
+            colour = QColor(palette.highlight().color().rgb() ^ 0xFFFFFF) if selected else palette.text().color()
+            corner_dot = (frame.x() + frame.y()) % 2 == 0
+            chicago95ui.paint_focus_dots(painter, QRectF(frame), colour, corner_dot=corner_dot)
         for path, line_width, ascent, descent in lines:
             painter.save()
             painter.translate(frame.left() + 2 + (width - line_width) // 2, top + ascent)
@@ -7387,7 +7396,8 @@ class ControlPanel(QMainWindow):
             view.setVerticalScrollMode(QListView.ScrollPerPixel)
             view.setBackgroundRole(QPalette.Base)
             view.setAutoFillBackground(True)
-            scroll_style = Win95ScrollStyle("Windows")
+            scroll_style = Win9xScrollStyle("Windows")
+            scroll_style.look = "1995"
             scroll_style.setParent(view)
             view.verticalScrollBar().setStyle(scroll_style)
         art_by_applet = {}
@@ -7469,7 +7479,8 @@ class ControlPanel(QMainWindow):
             if chicago95ui.window_scale(self) == 1.25:
                 bar.setFixedHeight(STATUS_BAR_HEIGHT - 1)
                 bar.pane_top = 1
-            self.status_panes[0].layout().setContentsMargins(2, 2, 1, 2)
+            text_left = 3 if chicago95ui.window_scale(self) == 1 else 2
+            self.status_panes[0].layout().setContentsMargins(text_left, 2, 1, 2)
             self.setStatusBar(bar)
             return
         self.status_place_icon = QLabel()
@@ -7503,12 +7514,15 @@ class ControlPanel(QMainWindow):
         self.menu_bar = QMenuBar()
         compact_menu = (self.uses_web_view and not self.xp_luna) or self.win95
         menu_height = 20 if compact_menu else MENU_BAR_HEIGHT
+        item_height = menu_height
         if self.win98:
-            menu_height = 18
+            menu_height = item_height = 18
+        elif self.win95 and chicago95ui.window_scale(self) == 1:
+            menu_height, item_height = 19, 18
         elif self.xp_luna:
             menu_height = XP_LUNA_MENU_HEIGHT
         self.menu_style = (
-            MenuBandStyle("Windows", item_height=menu_height, win2000=self.win2000, win9x_look=self.win9x_look)
+            MenuBandStyle("Windows", item_height=item_height, win2000=self.win2000, win9x_look=self.win9x_look)
             if compact_menu
             else chrome.menu_style()
         )

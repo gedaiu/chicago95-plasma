@@ -2038,7 +2038,7 @@ def populated_taskbar_pair(desktop_scenes, theme):
     with Image.open(folder / "taskbar/populated.png") as image:
         expected = image.convert("RGB")
     actual = screen.crop((0, screen.height - expected.height, expected.width, screen.height))
-    if theme in ("win2k", "winxp-classic"):
+    if metadata["desktop_samples"].get("rgb565"):
         actual = rgb565(actual)
     elif metadata["desktop_samples"].get("taskbar_indexed_grey"):
         actual = indexed_taskbar_grey(actual)
@@ -2218,7 +2218,7 @@ def test_classic_desktop_menu_face_matches_the_vm(theme, desktop_scenes):
     folder, _ = THEMES[theme]
     with Image.open(folder / "desktop/context-menu.png") as expected:
         _, rendered, _ = desktop_scenes(theme, "menu")
-        assert face(rgb565(rendered)) == face(expected)
+        assert face(rendered) == face(expected)
 
 
 @collect_when("win98" in feature_themes("desktop_samples.scale"))
@@ -3096,7 +3096,8 @@ def test_control_panel_category_link_hover(theme, tmp_path, visual_output):
     directory.mkdir(parents=True, exist_ok=True)
     shutil.copyfile(output, directory / "rendered.png")
     with Image.open(folder / "control-panel/category-link-hover.png") as native, Image.open(output) as rendered:
-        strips = native.convert("RGB"), rgb565(rendered) if metadata.get("properties_rgb565") else rendered.convert("RGB")
+        shown = rgb565(rendered) if metadata.get("properties_rgb565") else rendered.convert("RGB")
+        strips = native.convert("RGB"), shown
     assert strips[0].getpixel((0, 0)) == strips[1].getpixel((0, 0))
     strokes = []
     for strip in strips:
@@ -3755,7 +3756,7 @@ def capture_gtk3_navigation(theme, installed, visual_output, *, menu_visible=Fal
         '    spectacle -b -n -f -o "$WORK/file-manager.png"\n'
         "    python3 -c 'from PIL import Image; import sys; "
         'toolbar = Image.open("file-manager.png").convert("RGB").crop((0, 0, 170, 24)); '
-        "sys.exit(toolbar.getbbox() != (0, 0, *toolbar.size) or toolbar.getcolors(8) is not None)' && return\n"
+        "sys.exit(toolbar.getbbox() != (0, 0, *toolbar.size) or toolbar.getcolors(1) is not None)' && return\n"
         "    sleep 0.5\n"
         "  done\n"
         '  rm -f "$WORK/file-manager.png"\n'

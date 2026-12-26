@@ -3730,7 +3730,8 @@ class ClassicStyle(QProxyStyle):
             span = value_range + page
             minimum = self.pixelMetric(QStyle.PM_ScrollBarSliderMin, option, widget)
             thumb = min(track, max(minimum, (track * page + span // 2) // span))
-            offset = (track - thumb) * (option.sliderPosition - option.minimum) // value_range
+            travelled = (track - thumb) * (option.sliderPosition - option.minimum)
+            offset = (travelled + value_range // 2) // value_range
         else:
             thumb, offset = track, 0
         backward = option.upsideDown != (horizontal and option.direction == Qt.RightToLeft)

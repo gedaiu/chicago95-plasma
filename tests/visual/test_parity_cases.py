@@ -3,6 +3,7 @@ import json
 import parity
 import pytest
 from PIL import Image
+from reference import rgb555
 
 
 def test_only_scale_one_is_a_standard_dpi_reference():
@@ -301,7 +302,7 @@ def test_a_capture_without_excluded_boxes_compares_every_pixel():
 def test_rgb555_shows_navy_192_grey_and_white_as_120_184_and_248():
     source = Image.new("RGB", (4, 1))
     source.putdata([(0, 0, 128), (192, 192, 192), (223, 223, 223), (255, 255, 255)])
-    assert list(reference.rgb555(source).getdata()) == [
+    assert list(rgb555(source).getdata()) == [
         (0, 0, 120),
         (184, 184, 184),
         (216, 216, 216),

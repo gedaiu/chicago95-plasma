@@ -444,16 +444,17 @@ class ClassicShutdownButton(QPushButton):
         to_logical, _ = transform.inverted()
         if self.isDown():
             rings = [(0, palette.windowText()), (1, palette.dark()), (2, palette.button())]
-            if not self.dotted_frame:
-                rings.extend(((4, palette.windowText()), (5, palette.button())))
             for inset, brush in rings:
                 painter.fillRect(to_logical.mapRect(outer.adjusted(inset, inset, -inset, -inset)), brush)
+            if not self.dotted_frame:
+                focus = to_logical.mapRect(outer.adjusted(4, 4, -4, -4))
+                chicago95ui.paint_focus_dots(painter, focus, palette.windowText())
         else:
             frame = QRectF(outer)
             if self.isDefault():
                 painter.fillRect(to_logical.mapRect(frame), palette.windowText())
                 frame.adjust(1, 1, -1, -1)
-            bevel = ((palette.light(), palette.shadow()), (palette.button(), palette.dark()))
+            bevel = ((palette.light(), palette.shadow()), (palette.midlight(), palette.dark()))
             for light, dark in bevel:
                 painter.fillRect(to_logical.mapRect(frame), dark)
                 painter.fillRect(to_logical.mapRect(frame.adjusted(0, 0, -1, -1)), light)
@@ -702,7 +703,8 @@ class ClassicShutdownRadioStyle(chicago95ui.ClassicStyle):
                     border.adjust(*(value * pixel for value in offset))
                 border.setBottom(min(border.bottom(), widget.height() - pixel))
             pixel = 1 / painter.deviceTransform().m11()
-            chicago95ui.paint_focus_dots(painter, border.adjusted(0, 0, pixel, pixel), option.palette.windowText())
+            frame = border.adjusted(0, 0, pixel, pixel)
+            chicago95ui.paint_focus_dots(painter, frame, option.palette.windowText(), corner_dot=True)
             return
         if element != QStyle.PE_IndicatorRadioButton:
             super().drawPrimitive(element, option, painter, widget)
@@ -1097,8 +1099,9 @@ class ShutDownDialog(chicago95ui.ClassicDialog):
                     label_offset = QPoint(0, 0) if win98_large else QPoint(-2, -1)
                     focus_insets = (0, 1, -2, -2) if win98_large else (-2, 1, -5, -2)
                 else:
-                    label_offset = QPoint(1, -int(self.style == "1998" and index == 2))
-                    focus_insets = (1, 1, 0, 0)
+                    raised = int(self.style == "1998" and index == 2)
+                    label_offset = QPoint(1, -raised)
+                    focus_insets = (1, 1 - raised, 0, -3 * raised)
                 radio.setProperty("labelOffset", label_offset)
                 radio.setProperty("focusInsets", focus_insets)
             radio.setStyle(radio_style)

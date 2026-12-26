@@ -1,16 +1,17 @@
 {
   "source": "Windows XP SP3 Classic Notepad",
   "reference_screen": [
-    1280,
-    1024
+    1024,
+    768
   ],
+  "native_scale": 1,
   "render_scales": [
-    1.25
+    1
   ],
   "minimize_button": "711,163",
   "native_speed_px_ms": [
-    3.29,
-    3.37
+    2.2,
+    2.33
   ],
   "sampling_tolerance_px_ms": [
     0.39,

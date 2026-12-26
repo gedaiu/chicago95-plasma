@@ -531,7 +531,8 @@ class ClassicDeviceActionButton(QPushButton):
             painter.fillRect(bevel.adjusted(0, 0, -pixel, -pixel), white)
             inner = bevel.adjusted(pixel, pixel, -pixel, -pixel)
             painter.fillRect(inner, shadow)
-            painter.fillRect(inner.adjusted(0, 0, -pixel, -pixel), face)
+            painter.fillRect(inner.adjusted(0, 0, -pixel, -pixel), option.palette.midlight())
+            painter.fillRect(inner.adjusted(pixel, pixel, -pixel, -pixel), face)
         if focused:
             focus = outer.adjusted(4 * pixel, 4 * pixel, -4 * pixel, -4 * pixel)
             chicago95ui.paint_focus_dots(painter, focus, black)
@@ -724,8 +725,10 @@ class XPConsoleBands(QWidget):
         down, checked = button.isDown(), button.isChecked()
         if not (down or checked or button.property("consolePointerInside")):
             return
-        left = (round(button.mapTo(self, QPoint()).x() * scale) + 1) / scale
-        width = int(button.width() * scale + 0.5) / scale
+        # XP Classic's 96-DPI face takes in the gap before its button, which the others leave clear.
+        gap = int(self.luna or scale != 1)
+        left = (round(button.mapTo(self, QPoint()).x() * scale) + gap) / scale
+        width = (int(button.width() * scale + 0.5) + 1 - gap) / scale
         if self.luna:
             face = self.command_faces["pressed" if down else "checked" if checked else "hover"]
             face.render(painter, QRectF(left, top, width, bottom - top))
@@ -742,11 +745,11 @@ class ClassicConsoleMenu(QMenuBar):
         super().__init__()
         self.look = look
         self.luna = luna
-        self.reference_scale = 1.25 if look == "2000" else 1
+        self.reference_scales = (1, 1.25) if look == "2000" else (1,)
 
     def paintEvent(self, event):
         if (
-            self.devicePixelRatioF() != self.reference_scale
+            self.devicePixelRatioF() not in self.reference_scales
             or self.font().family() != chicago95ui.NT_CLASSIC_FONT_FAMILIES[self.look]
         ):
             super().paintEvent(event)
@@ -772,7 +775,7 @@ class ClassicConsoleMenu(QMenuBar):
         win2000 = self.look == "2000"
         inset, baseline = (4, 15) if self.luna else (10, 16)
         if win2000:
-            inset, baseline = 6.5, 4 + metrics.ascent()
+            inset, baseline = (8, 5 + metrics.ascent()) if scale == 1 else (6.5, 4 + metrics.ascent())
         x = round(origin.x() + inset) - origin.x()
         y = round(origin.y()) - origin.y() + baseline
         colour = item.palette.color(
@@ -794,18 +797,43 @@ class ClassicConsoleMenu(QMenuBar):
         painter.restore()
 
 
-class ClassicConsoleBand(QFrame):
-    GRIP_HEIGHT = 15
+@dataclass(frozen=True)
+class ConsoleBandMetrics:
+    """Windows 2000's single MMC band in Qt's coordinates; `lowered` is in device pixels."""
 
-    def __init__(self, menus, toolbar):
+    height: int
+    margin: int
+    menu_width: int
+    toolbar_inset: int
+    grip_height: int
+    lowered: int
+    icon: int
+    button: int
+    separator: int
+    caption_left: int
+    caption_right: int
+    idle_padding: str
+    up_padding: str
+    held_padding: str
+
+
+CONSOLE_BAND = ConsoleBandMetrics(20, 3, 80, 3, 15, 0, 13, 18, 7, 6, 7, "0 2px 2px 0", "0 0 2px 0", "0")
+CONSOLE_BAND_96_DPI = ConsoleBandMetrics(
+    25, 4, 88, 4, 18, 1, 16, 23, 8, 8, 8, "2px 0 0 0", "2px 0 0 2px", "4px 0 0 2px"
+)
+
+
+class ClassicConsoleBand(QFrame):
+    def __init__(self, menus, toolbar, metrics):
         super().__init__()
+        self.metrics = metrics
         self.menus = menus
         self.toolbar = toolbar
         self.grips = []
 
     def add_grip(self, layout):
         grip = QWidget()
-        grip.setFixedSize(3, self.GRIP_HEIGHT)
+        grip.setFixedSize(3, self.metrics.grip_height)
         self.grips.append(grip)
         layout.addWidget(grip, 0, Qt.AlignVCenter)
 
@@ -822,17 +850,19 @@ class ClassicConsoleBand(QFrame):
 
         painter.fillRect(self.rect(), face)
         width = round(self.width() / pixel)
-        paint(0, 0, width, 1, Qt.white)
+        lowered = self.metrics.lowered
+        paint(0, 0, width, lowered, shadow)
+        paint(0, lowered, width, 1, Qt.white)
         paint(0, height - 1, width, 1, shadow)
         paint(0, 0, 1, height, shadow)
         paint(1, 1, 1, height - 2, Qt.white)
         menu_edge = self.menus.geometry().right() + 1
         x = round(menu_edge / pixel)
-        paint(x, 1, 1, height - 2, shadow)
-        paint(x + 1, 1, 1, height - 2, Qt.white)
+        paint(x, 1 + lowered, 1, height - 2 - lowered, shadow)
+        paint(x + 1, 1 + lowered, 1, height - 2 - lowered, Qt.white)
 
-        rows = round(self.GRIP_HEIGHT / pixel)
-        top = (height - rows) // 2
+        rows = round(self.metrics.grip_height / pixel)
+        top = (height - rows) // 2 + lowered
         for grip in self.grips:
             x = round(grip.x() / pixel)
             paint(x, top, 3, rows, shadow)
@@ -845,8 +875,8 @@ class ClassicConsoleBand(QFrame):
                 continue
             if action.isSeparator():
                 x = round((self.toolbar.x() + widget.geometry().center().x()) / pixel)
-                paint(x, top, 1, rows - 1, shadow)
-                paint(x + 1, top, 1, rows - 1, Qt.white)
+                paint(x, top, 1, rows - 1 + lowered, shadow)
+                paint(x + 1, top, 1, rows - 1 + lowered, Qt.white)
             elif widget.isEnabled():
                 self.paint_command(painter, widget, pixel, height)
 
@@ -857,7 +887,8 @@ class ClassicConsoleBand(QFrame):
             return
         x = round((self.toolbar.x() + button.x()) / pixel)
         width = int(button.width() / pixel + 0.5)
-        rect = QRectF(x * pixel, pixel, width * pixel, (band_height - 3) * pixel)
+        top = (1 + self.metrics.lowered) * pixel
+        rect = QRectF(x * pixel, top, width * pixel, (band_height - 3) * pixel)
         paint_classic_command(painter, rect, self.palette(), pixel, down, checked)
 
 
@@ -1011,10 +1042,11 @@ class DeviceManagerWindow(QWidget):
         menus.setNativeMenuBar(False)
         menus.setFixedHeight(23)
         toolbar = AeroCommandBar() if self.aero else QToolBar()
+        metrics = CONSOLE_BAND_96_DPI if scale == 1 else CONSOLE_BAND
         if single_band:
-            command_band = ClassicConsoleBand(menus, toolbar)
+            command_band = ClassicConsoleBand(menus, toolbar, metrics)
             commands = QHBoxLayout(command_band)
-            commands.setContentsMargins(0, 0, 0, 0)
+            commands.setContentsMargins(0, metrics.lowered, 0, 0)
             commands.setSpacing(0)
             layout.addWidget(command_band)
         else:
@@ -1027,7 +1059,7 @@ class DeviceManagerWindow(QWidget):
         actions = menus.addMenu("&Action")
         toolbar.setFixedHeight(23)
         if classic_nt:
-            height = 20 if single_band else 24
+            height = metrics.height - metrics.lowered if single_band else 24
             menus.setFixedHeight(height)
             toolbar.setFixedHeight(height)
             bands = (
@@ -1088,27 +1120,30 @@ class DeviceManagerWindow(QWidget):
             self.style_xp_toolbar(toolbar, console_style, scale)
             if scale == 1.25:
                 menus.setFixedHeight(22)
-        icon_side = 13 if single_band else round(16 / scale) if xp_console else 16
+        icon_side = metrics.icon if single_band else round(16 / scale) if xp_console else 16
         toolbar.setIconSize(QSize(icon_side, icon_side))
         toolbar.setToolButtonStyle(Qt.ToolButtonIconOnly)
         if single_band:
-            menus.setFixedWidth(80)
+            menus.setFixedWidth(metrics.menu_width)
             font = chicago95ui.ui_font(11, look="2000")
-            if scale == 1.25:
+            if scale in (1, 1.25):
                 chicago95ui.font_rendering(font, QFont.NoAntialias)
             menus.setFont(font)
-            menus.setStyleSheet(menus.styleSheet() + "QMenuBar::item { padding: 4px 7px 2px 6px; }")
+            menus.setStyleSheet(
+                menus.styleSheet()
+                + f"QMenuBar::item {{ padding: 4px {metrics.caption_right}px 2px {metrics.caption_left}px; }}"
+            )
             toolbar.setStyleSheet(
                 toolbar.styleSheet()
                 + "QToolBar { padding: 0; spacing: 0; }"
-                + "QToolButton { background: transparent; padding: 0 2px 2px 0; }"
+                + f"QToolButton {{ background: transparent; padding: {metrics.idle_padding}; }}"
                 + "QToolButton:hover { background: transparent; }"
-                + "QToolButton:pressed, QToolButton:checked { padding: 0; }"
-                + "QToolBar::separator { width: 7px; border: 0; background: transparent; }"
+                + f"QToolButton:pressed, QToolButton:checked {{ padding: {metrics.held_padding}; }}"
+                + f"QToolBar::separator {{ width: {metrics.separator}px; border: 0; background: transparent; }}"
             )
             # Each MMC band starts with a raised grip and a small left inset.
-            for widget, inset, stretch in ((menus, 4, 0), (toolbar, 3, 1)):
-                commands.addSpacing(3)
+            for widget, inset, stretch in ((menus, 4, 0), (toolbar, metrics.toolbar_inset, 1)):
+                commands.addSpacing(metrics.margin)
                 command_band.add_grip(commands)
                 commands.addSpacing(inset)
                 commands.addWidget(widget, stretch)
@@ -1170,7 +1205,7 @@ class DeviceManagerWindow(QWidget):
                 "Up one level",
                 lambda: self.tree.setCurrentItem(self.tree.currentItem().parent()),
             )
-            toolbar.widgetForAction(self.up).setStyleSheet("padding: 0 0 2px 0;")
+            toolbar.widgetForAction(self.up).setStyleSheet(f"padding: {metrics.up_padding};")
             self.up.setEnabled(False)
         toolbar.addAction(self.scope_action)
         toolbar.addSeparator()
@@ -1191,7 +1226,7 @@ class DeviceManagerWindow(QWidget):
         state_painter = self.xp_bands if self.xp_bands is not None else toolbar if self.aero else None
         for command in toolbar.actions():
             if not command.isSeparator():
-                width = 18 if single_band else round(22 / scale) if xp_console else 22
+                width = metrics.button if single_band else round(22 / scale) if xp_console else 22
                 button = toolbar.widgetForAction(command)
                 button.setFixedWidth(width)
                 if xp_console or single_band or self.aero:

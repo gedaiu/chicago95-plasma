@@ -278,7 +278,9 @@ travelling strip at 125% for both looks and at 100% for Windows 98. [Live compos
 
 In the Windows 2000 Professional and XP Classic captures at 1280×1024, both 23-device-pixel strips also move
 independently of the window client. The measured vertical speed was 3.10 to 3.15 pixels per millisecond for
-Windows 2000 and 3.29 to 3.37 for XP Classic. Setup uses these timings for the two presets.
+Windows 2000 and 3.29 to 3.37 for XP Classic. At 1024×768 and 96 DPI the same guests measured 2.39 to 2.43 and
+2.20 to 2.33, over 239 to 264 ms and 239 to 293 ms. The travel time barely changes with distance, so Setup uses the
+1024×768 speeds and caps the strip at 250 ms for Windows 2000 and 260 ms for XP Classic.
 The 95 and 98 recordings show a solid navy strip in both directions. Windows 2000 and XP Classic
 draw the active blue gradient at the full caption width and clip it as the strip narrows. KWin now
 paints those fills independently of the window's focus state and preserves the title and icon from

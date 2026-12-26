@@ -145,7 +145,6 @@
     "win2000-pro-run.png": "run.png",
     "win2000-pro-taskbar-band.png": "taskbar-band.png",
     "caption-states-2000.png": "caption-states.png",
-    "win2000-pro-120dpi-device-manager-band.png": "device-manager.png",
     "win2000-pro-shutdown-dialog.png": "shutdown.png"
   },
   "taskbar_x": 535,
@@ -174,7 +173,7 @@
     630,
     25
   ],
-  "device_manager_console_states": {"scale": 1, "cursor": [[24, 23, 27, 25], [24, 23, 27, 25]]},
+  "device_manager_console_states": {"scale": 1, "origin": [183, 0], "cursor": [[24, 22, 27, 25], [24, 22, 27, 25]]},
   "properties_scale": 1,
   "control_panel_icons": {
     "display": [672, 80, 706, 114],

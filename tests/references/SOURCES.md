@@ -54,7 +54,6 @@ Windows XP (Luna and XP Classic), from Toasty Technology, GUIdebook, Wikipedia a
 | `win95-osr2-120dpi-run-icon.png`, `win98-se-120dpi-run-icon.png` | Installed Cirrus drivers at 120 DPI and 256 colours. Capture coordinates (22, 580) at 1024×768 on 95 and (22, 836) at 1280×1024 on 98 SE, both 32×32. |
 | `themes/win98/run/120dpi-empty.png`, `120dpi-typed.png` | Local Windows 98 SE guest, Cirrus driver at 1280×1024, 120 DPI and 256 colours. Windows+R opened Run. Both captures crop (5, 787)–(465, 987) at framebuffer size. Backspace cleared the field, then typing `notepad` enabled OK. The command was left unexecuted. The capture has a solid navy active caption. |
 | `win2000-pro-120dpi-run-icon.png`, `xp-sp3-120dpi-run-icon.png` | 1280×1024, 120 DPI, RGB565. Windows 2000 Run hourglass at (20, 816), 32×32. XP Luna Run at (17, 814), 40×40. |
-| `win2000-pro-120dpi-device-manager-band.png` | Installed Windows 2000 Professional, 1280×1024, 120 DPI. The Action and View menus and five MMC commands share one native band at (4, 30), 630×25. |
 | `themes/win2k/shutdown.png` | Windows 2000 at 1024×768, 96 DPI, 24-bit colour. Shut Down from the Start menu by keyboard. Dialog at (303, 166), 417×269. |
 | `xp-sp3-classic-120dpi-run-icon.png` | Windows Classic on a separate XP SP3 disk, 1280×1024 at 120 DPI. Run icon at (19, 816), 40×40. |
 | `win7-sp1-144dpi-radio-normal.png`, `win7-sp1-144dpi-radio-checked.png` | Windows 7 Display control panel at 150%, 1280×960. Smaller and Larger radio faces at (423, 261) and (423, 399), 19×19 each. |
@@ -871,3 +870,39 @@ Run the corresponding comparisons with the following command. Each theme gets an
 ```sh
 python3 -m pytest -q tests/visual/parity.py -k 'widget_gallery or window_frame_matches_windows'
 ```
+
+### Classic desktops at 96 DPI, 2026-12-26
+
+These captures replace the 120-DPI files of the same names in the four Classic theme folders. Where an older
+paragraph gives a 120-DPI origin for one of them, this table is the current one. All are unscaled QEMU
+framebuffer crops from throwaway overlays of the reference guests, with stock window metrics and the pointer
+outside the crop unless the state needs it. Windows 95 and 98 ran at 640×480 in True Color (24 bit). Windows 2000
+and XP Classic ran at 1024×768 in 24-bit colour.
+
+| File | Origin and size |
+| --- | --- |
+| `win95/control-panel.png`, `control-panel/end.png` | `control`, then End. (92, 111), 407×313 |
+| `win98/control-panel.png`, `control-panel/display-selected.png` | Maximized at 800×600, where the guest display keeps five bits per channel. (0, 19), 800×553 |
+| `win2k/control-panel.png`, `control-panel/display-selected.png` | (166, 42), 800×694 |
+| `winxp-classic/control-panel.png`, `control-panel/{end,category}.png` | (158, 163), 792×573 |
+| `winxp-classic/control-panel/category-link-hover.png` | Idle, near and left, 100×30 each at (470, 323) |
+| `win95/file-manager/navigation.png`, `navigation-toolbar.png` | My Computer, (58, 77), 520×41 and 520×47 |
+| `win98/file-manager/navigation.png` | My Computer, (4, 22), 500×95 |
+| `{win2k,winxp-classic}/file-manager/navigation.png` | My Computer, (48, 67), 520×74 and (136, 155), 520×82 |
+| `*/start-menu/programs-selection.png` | 3×36 at (132, 186), (145, 155), (222, 507) and (222, 507) for 95, 98, 2000 and XP Classic |
+| `*/start-menu/programs-popup.png` | 5×24 at (160, 185), (173, 154), (250, 506) and (250, 506), in the same order |
+| `{win2k,winxp-classic}/device-manager/console-tree-states.png` | Seven states, 27×25 at (187, 24) and 27×23 at (127, 90) |
+| `win2k/device-manager.png` | (4, 24), 630×25 |
+| `win98/taskbar/start-button/*.png` | (2, 456), 54×22 |
+| `win95/shutdown/radio-states.png`, `win98/shutdown/radio-states.png` | Three states, 218×66 at (204, 199) and 148×64 at (216, 160) |
+| `win98/shutdown/button-states.png` | OK, Cancel and Help rows; idle, hover and held columns; 80×24 each from (220, 238) |
+
+Solid focus rectangles and a missing `#dfdfdf` inner light in older 9x captures came from their 16-colour mode.
+In True Color the focus rectangle is dotted and a selected icon is blended evenly with the highlight colour.
+
+Windows 98 has no Blank Screen saver. Its lock-screen captures use 3D Text showing a single space.
+
+The Windows 2000 and XP Classic `motion/title-strip.json` speeds were remeasured at 1024×768 and 96 DPI by dumping
+the framebuffer at about 650 frames per second. The Windows 95 and 98 speeds are the earlier recordings. Those
+guests run on an emulated CPU, and repeated recordings of the same strip on Windows 98 ranged from about 2 to 7
+pixels per millisecond with the sampling rate, so a new measurement would not be more accurate.

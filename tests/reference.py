@@ -189,11 +189,6 @@ class installed_look:
 RGB5_LEVELS = [(value & 248) | (value >> 5) for value in range(256)]
 
 
-def rgb555(image):
-    """Quantize an RGB capture to the archived 15-bit display palette."""
-    return image.convert("RGB").point(RGB5_LEVELS * 3)
-
-
 def rgb565(image):
     """Quantize an RGB capture to the Cirrus guest's 5:6:5 display modes."""
     from PIL import Image

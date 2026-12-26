@@ -109,7 +109,9 @@ def classic_states(theme):
     }
     states["motion"] = {
         "title strip": f"test_title_strip_motion[{theme}-1]",
-        "maximize and restore": f"test_legacy_maximize_motion[{theme}]",
+        "maximize and restore": f"test_legacy_maximize_motion[{theme}]"
+        if theme in ("win98", "winxp-classic")
+        else f"test_zoom_maximize_keeps_the_full_client_painted[{theme}-1]",
     }
     if nt:
         states["device-manager"]["toolbar button states"] = f"test_device_manager_console_states[{theme}]"

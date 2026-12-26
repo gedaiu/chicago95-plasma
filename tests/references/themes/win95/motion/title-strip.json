@@ -4,7 +4,9 @@
     1024,
     768
   ],
+  "native_scale": 1,
   "render_scales": [
+    1,
     1.25
   ],
   "minimize_button": "711,163",

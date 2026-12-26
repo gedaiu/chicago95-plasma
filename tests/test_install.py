@@ -776,19 +776,18 @@ def test_luna_animation_setup_enables_the_title_strip_at_the_luna_decoration_hei
 
 
 @pytest.mark.parametrize(
-    ("look", "speed", "palette"),
+    ("look", "speed", "limit", "palette"),
     [
-        ("1995", "4.4", "#000080"),
-        ("1998", "3", "#000080"),
-        ("2000", "3.1", "#0A246A,#A6CAF0"),
-        ("2001", "3.3", "#0A246A,#A6CAF0"),
+        ("1995", "4.4", "--delete", "#000080"),
+        ("1998", "3", "300", "#000080"),
+        ("2000", "2.4", "250", "#0A246A,#A6CAF0"),
+        ("2001", "2.3", "260", "#0A246A,#A6CAF0"),
     ],
 )
-def test_classic_animation_setup_uses_each_looks_travelling_title_strip(tmp_path, look, speed, palette):
+def test_classic_animation_setup_uses_each_looks_travelling_title_strip(tmp_path, look, speed, limit, palette):
     log = animations_log(tmp_path, f"LOOK={look}\nANIM_MINIMIZE=zoom\n")
     assert kwriteconfig("kwinrc", "Effect-chicago95zoom", "ClassicStripSpeed", speed) in log
     assert kwriteconfig("kwinrc", "Effect-chicago95zoom", "ClassicStripPalette", palette) in log
-    limit = "300" if look == "1998" else "--delete"
     assert kwriteconfig("kwinrc", "Effect-chicago95zoom", "ClassicStripMaxMs", limit) in log
     instant = "true" if look in {"1998", "2001"} else "--delete"
     assert kwriteconfig("kwinrc", "Effect-chicago95zoom", "InstantMaximize", instant) in log
