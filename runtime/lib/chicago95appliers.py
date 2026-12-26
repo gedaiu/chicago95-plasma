@@ -200,14 +200,18 @@ def screensaver(setup):
     """Plasma's power management watches idle time on Wayland and runs this command when it is reached."""
     choices = setup.choices
     idle = choices.get("IDLE_MIN", "5")
-    command = f"{setup.home}/.local/bin/chicago95-screensaver --hack {choices.get('SAVER', 'deepstars')}"
+    saver = choices.get("SAVER", "deepstars")
+    command = f"{setup.home}/.local/bin/chicago95-screensaver --hack {saver}"
     setup.backup(home_path(setup, ".config/powerdevilrc"))
     for profile in ("AC", "Battery", "LowBattery"):
-        groups = ("--file", "powerdevilrc", "--group", profile, "--group", "RunScript")
-        setup.run("kwriteconfig6", *groups, "--key", "RunScriptIdleTimeoutSec", str(int(idle) * 60))
-        setup.run("kwriteconfig6", *groups, "--key", "IdleTimeoutCommand", command)
+        for key, value in (("RunScriptIdleTimeoutSec", str(int(idle) * 60)), ("IdleTimeoutCommand", command)):
+            setup.run(
+                *("kwriteconfig6", "--file", "powerdevilrc", "--group", profile, "--group", "RunScript"),
+                *("--key", key, *(("--delete",) if saver == "none" else (value,))),
+            )
     setup.record("powerdevil:RunScript")
-    setup.show_copy(f"(run {command} after {idle} min idle)", home_path(setup, ".config/powerdevilrc"))
+    if saver != "none":
+        setup.show_copy(f"(run {command} after {idle} min idle)", home_path(setup, ".config/powerdevilrc"))
     setup.run("systemctl", "--user", "restart", "plasma-powerdevil.service")
 
 
@@ -820,16 +824,11 @@ def background(setup):
     choices = setup.choices
     mode = choices.get("BACKGROUND_MODE", "color")
     if mode == "pattern":
-        pattern = (
-            choices["BACKGROUND_PATTERN"]
-            if choices["BACKGROUND_PATTERN"] in ("checks", "diagonal", "grid", "dots")
-            else "checks"
-        )
         setup.run("mkdir", "-p", pattern_picture(setup).parent)
         setup.run(
             "python3",
             setup.repo / "setup/background_pattern.py",
-            pattern,
+            choices["BACKGROUND_PATTERN"],
             background_color(choices),
             pattern_picture(setup),
         )

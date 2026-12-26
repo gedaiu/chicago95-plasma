@@ -3,6 +3,7 @@
   <defs><pattern id="light-bevel" patternUnits="userSpaceOnUse" width="2" height="2"><path fill="#ffffff" d="M1 0h1v1H1zM0 1h1v1H0z"/></pattern>
     <pattern id="shadow-even" patternUnits="userSpaceOnUse" width="2" height="2"><path fill="#808080" d="M0 0h1v1H0zM1 1h1v1H1z"/></pattern>
     <pattern id="shadow-odd" patternUnits="userSpaceOnUse" width="2" height="2"><path fill="#808080" d="M1 0h1v1H1zM0 1h1v1H0z"/></pattern></defs>
+  <path fill="#c0c0c0" d="M1 0h182v1h-182zM0 1h184v144h-184zM1 145h183v1h-183zM1 146h182v1h-182zM48 147h88v2h-88zM49 149h87v2h-87zM50 151h85v1h-85zM51 152h83v1h-83zM52 153h81v1h-81zM53 154h79v1h-79zM55 155h76v1h-76zM56 156h72v7h-72zM37 163h109v1h-109zM36 164h111v4h-111zM37 168h109v1h-109z"/>
   <path fill="#808080" d="M14 130h155v-115h-155zM168 129h-153v-113h153zM183 146v-1h1v-144h-1v1h-1v141h-1v1h-179v1h-1v2h1v-1zM37 164h-1v4h1zM49 147h-1v2h1zM104 148h4v1h3v-1h12v1h10v1h-1v1h-1v1h-1v1h-77v2h78v-1h1v-1h1v-1h1v-1h1v-4h-84v2h53zM121 151h-9v1h10v-2h-1zM125 163h-68v-7h-1v7h-19v1h109v-1h-19v-7h-68v2h66zM147 164h-1v3h1zM37 168v1h108v-1z"/>
   <path fill="#ffffff" d="M0 145h2v-142h1v-1h180v-2h-182v1h-1zM169 130h-155v1h156v-116h-1zM112 152v-3h-1v3zM105 152h3v-3h-1v2h-2zM49 151h1v1h1v1h1v1h1v-2h-1v-1h-1v-2h-2zM59 163v-5h-2v5zM38 165h108v-1h-109v4h1z"/>
   <path fill="url(#light-bevel)" d="M2 144h2v-139h1v-1h177v-2h-179v1h-1z"/>

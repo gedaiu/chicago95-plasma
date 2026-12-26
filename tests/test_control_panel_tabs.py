@@ -1022,6 +1022,7 @@ def test_sounds_tab_uses_paplay_when_pw_play_is_missing_and_disables_play_withou
 
 def test_every_tab_of_every_page_has_its_own_builder(control_panel):
     declared = {(applet, tab) for applet, tabs in control_panel.PAGE_TABS.items() for tab in tabs}
+    declared |= {("Display", tab) for tabs in control_panel.CLASSIC_DISPLAY_TABS.values() for tab in tabs}
 
     assert declared == set(control_panel.TAB_BUILDERS)
 

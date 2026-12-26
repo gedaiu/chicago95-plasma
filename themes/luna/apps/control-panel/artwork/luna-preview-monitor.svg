@@ -1,29 +1,111 @@
-<svg xmlns="http://www.w3.org/2000/svg" width="141" height="127" viewBox="0 0 141 127">
+<svg xmlns="http://www.w3.org/2000/svg" width="177" height="159" viewBox="0 0 177 159">
   <defs>
-    <linearGradient id="case" x1="0%" y1="15%" x2="100%" y2="85%">
-      <stop stop-color="#fcfcfc"/>
-      <stop offset=".52" stop-color="#f4f4f3"/>
-      <stop offset="1" stop-color="#b1b6bf"/>
+    <linearGradient id="case">
+      <stop stop-color="#fdfdfb"/>
+      <stop offset=".2" stop-color="#fcfcf9"/>
+      <stop offset=".38" stop-color="#f3f3ef"/>
+      <stop offset=".62" stop-color="#dcdede"/>
+      <stop offset=".77" stop-color="#d3d5d8"/>
+      <stop offset=".9" stop-color="#c2c5ca"/>
+      <stop offset="1" stop-color="#c0c3c9"/>
     </linearGradient>
-    <linearGradient id="edge" x1="0%" y1="0%" x2="72%" y2="100%">
-      <stop stop-color="#d0d0d0"/>
-      <stop offset=".6" stop-color="#a0a4aa"/>
-      <stop offset="1" stop-color="#434955"/>
+    <linearGradient id="light" x2="0" y2="1">
+      <stop stop-color="#fff" stop-opacity=".2"/>
+      <stop offset=".8" stop-color="#fff" stop-opacity="0"/>
     </linearGradient>
-    <linearGradient id="stand">
-      <stop stop-color="#373834"/>
-      <stop offset=".21" stop-color="#bebfb9"/>
-      <stop offset=".51" stop-color="#e9e8e4"/>
-      <stop offset=".78" stop-color="#a0a4ae"/>
-      <stop offset="1" stop-color="#273047"/>
+    <linearGradient id="gleam">
+      <stop stop-color="#fff"/>
+      <stop offset=".35" stop-color="#fdfdfc"/>
+      <stop offset=".7" stop-color="#eeeeec"/>
+      <stop offset="1" stop-color="#cfd1d4"/>
+    </linearGradient>
+    <linearGradient id="lip">
+      <stop stop-color="#f3f2e9"/>
+      <stop offset=".1" stop-color="#f2f2ee"/>
+      <stop offset=".6" stop-color="#ecece9"/>
+      <stop offset=".95" stop-color="#dfe1d8"/>
+    </linearGradient>
+    <linearGradient id="rim">
+      <stop stop-color="#d7d7d7"/>
+      <stop offset=".988" stop-color="#d2d2d2"/>
+      <stop offset=".995" stop-color="#59657f"/>
+    </linearGradient>
+    <linearGradient id="foot">
+      <stop stop-color="#b3b3b1"/>
+      <stop offset="1" stop-color="#8a8f9a"/>
+    </linearGradient>
+    <linearGradient id="shade">
+      <stop stop-color="#454649"/>
+      <stop offset="1" stop-color="#353944"/>
+    </linearGradient>
+    <linearGradient id="sill">
+      <stop stop-color="#f4f3ee"/>
+      <stop offset=".5" stop-color="#e6e5ce"/>
+      <stop offset="1" stop-color="#efefec"/>
+    </linearGradient>
+    <linearGradient id="ledge">
+      <stop stop-color="#e1e3e3"/>
+      <stop offset=".6" stop-color="#d6dcd0"/>
+      <stop offset="1" stop-color="#e2e4e4"/>
+    </linearGradient>
+    <linearGradient id="flap" gradientUnits="userSpaceOnUse" x1="45" x2="130">
+      <stop stop-color="#d6d7d9"/>
+      <stop offset="1" stop-color="#c6c8cd"/>
+    </linearGradient>
+    <linearGradient id="ring" x2="0" y2="1">
+      <stop stop-color="#595b63"/>
+      <stop offset="1" stop-color="#97989b"/>
+    </linearGradient>
+    <linearGradient id="glint" x2=".7" y2="1">
+      <stop offset=".45" stop-color="#f4f4f2" stop-opacity="0"/>
+      <stop offset=".75" stop-color="#f4f4f2"/>
+    </linearGradient>
+    <linearGradient id="stand" gradientUnits="userSpaceOnUse" x1="36" x2="140">
+      <stop stop-color="#545454"/>
+      <stop offset=".1" stop-color="#868686"/>
+      <stop offset=".26" stop-color="#d0d0d0"/>
+      <stop offset=".44" stop-color="#ffffff"/>
+      <stop offset=".6" stop-color="#d0d2d6"/>
+      <stop offset=".78" stop-color="#737c90"/>
+      <stop offset="1" stop-color="#26345a"/>
+    </linearGradient>
+    <linearGradient id="rest" gradientUnits="userSpaceOnUse" x1="36" x2="140">
+      <stop stop-color="#4c4c4c"/>
+      <stop offset=".18" stop-color="#a4a4a4"/>
+      <stop offset=".4" stop-color="#797a79"/>
+      <stop offset=".75" stop-color="#7c7d7e"/>
+      <stop offset="1" stop-color="#2d3a5a"/>
+    </linearGradient>
+    <linearGradient id="hollow" gradientUnits="userSpaceOnUse" x1="46" x2="130">
+      <stop stop-color="#4a4a4a"/>
+      <stop offset=".45" stop-color="#868686"/>
+      <stop offset="1" stop-color="#424447"/>
     </linearGradient>
   </defs>
-  <path d="M31 114h75l6 6v3q-13 4-41 4t-42-4v-3z" fill="url(#stand)"/>
-  <path d="M30 119q42 5 81 0l-4-4H35z" fill="#353638" opacity=".53"/>
-  <rect x=".5" y=".5" width="140" height="116" rx="4" fill="url(#case)" stroke="url(#edge)"/>
-  <path d="M4 4h130l-3 7H8z M8 101h123l5 5H4z" fill="#e3e4e5"/>
-  <rect x="8.5" y="11.5" width="122" height="91" fill="#fdfdfd" stroke="#a5a9ae"/>
-  <path d="M37 115v-4q0-3 3-3h61q3 0 3 3v4" fill="none" stroke="#b3b7bc"/>
-  <circle cx="111.2" cy="109.5" r=".9" fill="#55b756"/>
-  <circle cx="119.5" cy="109" r="2.8" fill="#c4c9d1" stroke="#88909d"/>
+  <path d="M36 144h104v7a52 7.7 0 0 1-104 0z" fill="url(#stand)"/>
+  <path d="M36 144h104v2a52 5.4 0 0 1-104 0z" fill="url(#rest)"/>
+  <path d="M37 144h102v1a51 5 0 0 1-102 0z" fill="#4b4b4c"/>
+  <ellipse cx="85" cy="147.6" rx="31" ry="1.9" fill="url(#hollow)"/>
+  <rect y="1" width="177" height="145" rx="5" fill="url(#shade)"/>
+  <rect y="1" width="177" height="144" rx="5" fill="url(#foot)"/>
+  <rect width="177" height="144" rx="5" fill="url(#rim)"/>
+  <rect x="1" y="1" width="175" height="143" rx="4" fill="#9ca2b2"/>
+  <rect x="1" y="1" width="174" height="143" rx="4" fill="url(#lip)"/>
+  <rect x="2" y="2" width="173" height="142" rx="3" fill="url(#gleam)"/>
+  <rect x="3" y="4" width="172" height="139" rx="2" fill="url(#case)"/>
+  <rect x="3" y="4" width="172" height="139" rx="2" fill="url(#light)"/>
+  <rect x="3" y="143" width="172" height="1" fill="url(#case)"/>
+  <rect x="11" y="14" width="154.5" height="1" fill="#5f6168"/>
+  <rect x="10" y="15" width="1" height="112" fill="#a8afbf"/>
+  <rect x="163" y="15" width="1" height="112" fill="#97999d"/>
+  <rect x="164" y="15" width="3" height="112" fill="#f8f7f3"/>
+  <rect x="167" y="15" width="1" height="112" fill="#dfe0e0"/>
+  <rect x="11" y="127" width="156" height="1" fill="url(#ledge)"/>
+  <rect x="11" y="128" width="155" height="1" fill="url(#sill)"/>
+  <path d="M45.5 144v-6.5q0-3 3-3h78q3 0 3 3V144" fill="none" stroke="url(#flap)"/>
+  <path d="M46.5 136q.5-.5 2-.5h78q1.5 0 2 .5" fill="none" stroke="#d6d7d9"/>
+  <circle cx="139.3" cy="136.7" r="1.7" fill="#b5d9b6"/>
+  <circle cx="139.3" cy="136.8" r="1" fill="#35cb3a"/>
+  <circle cx="149" cy="137.1" r="3.9" fill="none" stroke="url(#glint)"/>
+  <circle cx="148.5" cy="136.5" r="3.1" fill="#cfd0d2" stroke="url(#ring)" stroke-width="1.5"/>
 </svg>

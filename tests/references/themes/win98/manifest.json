@@ -76,9 +76,15 @@
   },
   "control_panel_selection": "Display",
   "display_page": "Appearance",
-  "display_pages": {"background": "Background", "screen-saver": "Screen Saver", "settings": "Settings"},
-  "display_appearance_colours": {"TITLE_ACTIVE": "#000080", "TITLE_INACTIVE": "#808080"},
+  "display_pages": {"background": "Background", "screen-saver": "Screen Saver", "web": "Web", "settings": "Settings"},
   "display_resolution": "640x480",
+  "display_state": {
+    "choices": {"SAVER": "none", "IDLE_MIN": "14", "BACKGROUND_FILL": "center"},
+    "wallpapers": ["1stboot.bmp", "Black Thatch.bmp", "Blue Rivets.bmp", "Bubbles.bmp", "Carved Stone.bmp", "Circles.bmp", "Houndstooth.bmp", "Pinstripe.bmp", "Setup.bmp", "Straw Mat.bmp", "Tiles.bmp", "Triangles.bmp", "Waves.bmp", "Windows98.htm"],
+    "modes": ["640x480", "800x600"],
+    "monitor": "Default Monitor on Cirrus Logic",
+    "depth": 24
+  },
   "shutdown_scale": 1,
   "shutdown_os_name": "Windows 98",
   "shutdown_optional_radio": false,

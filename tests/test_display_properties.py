@@ -242,11 +242,11 @@ def settings_window(control_panel, qt_app, tmp_path, request):
 
 def test_the_settings_tab_shows_the_screen_area_as_the_original_words_it(settings_window):
     sheet, _calls, _folder = settings_window
-    tab = sheet.page.settings_tabs[4]
+    tab = sheet.page.settings_tabs[sheet.page.tab_index("Settings")]
 
     assert (tab.values(), tab.screen_area.label.text(), tab.display_name.text()) == (
         {"SCREEN_AREA": "3840x2160"},
-        "3840 by 2160 pixels",
+        "3840 by 2160 pixels " if tab.saved["LOOK"] == "1998" else "3840 by 2160 pixels",
         "DP-3",
     )
 
@@ -255,15 +255,15 @@ def test_settings_displays_the_detected_color_depth(settings_window):
     from PySide6.QtWidgets import QComboBox
 
     sheet, _calls, _folder = settings_window
-    tab = sheet.page.settings_tabs[4]
+    tab = sheet.page.settings_tabs[sheet.page.tab_index("Settings")]
     assert tab.findChild(QComboBox).currentText() == (
-        "True Color (32 bit)" if tab.saved["LOOK"] == "1998" else "Medium (16 bit)"
+        "High Color (16 bit)" if tab.saved["LOOK"] == "1998" else "Medium (16 bit)"
     )
 
 
 def test_a_new_screen_area_not_kept_goes_back_to_the_old_one_and_is_never_saved(settings_window):
     sheet, calls, folder = settings_window
-    sheet.page.settings_tabs[4].screen_area.slider.setValue(0)
+    sheet.page.settings_tabs[sheet.page.tab_index("Settings")].screen_area.slider.setValue(0)
     sheet.page.apply_button.click()
 
     assert (calls["modes"], "SCREEN_AREA" in (folder / "setup.conf").read_text()) == (
@@ -275,7 +275,7 @@ def test_a_new_screen_area_not_kept_goes_back_to_the_old_one_and_is_never_saved(
 def test_a_new_screen_area_kept_stays(settings_window):
     sheet, calls, _folder = settings_window
     calls["keep"] = True
-    sheet.page.settings_tabs[4].screen_area.slider.setValue(1)
+    sheet.page.settings_tabs[sheet.page.tab_index("Settings")].screen_area.slider.setValue(1)
     sheet.page.apply_button.click()
 
     assert calls["modes"] == [("DP-3", "12")]
@@ -283,7 +283,7 @@ def test_a_new_screen_area_kept_stays(settings_window):
 
 def test_advanced_opens_kdes_display_settings(settings_window):
     sheet, calls, _folder = settings_window
-    sheet.page.settings_tabs[4].advanced_button.click()
+    sheet.page.settings_tabs[sheet.page.tab_index("Settings")].advanced_button.click()
 
     assert calls["started"] == [("kcmshell6", ["kcm_kscreen"])]
 
@@ -396,7 +396,7 @@ def test_classic_display_matches_guest_size_without_scrolling(control_panel, qt_
     panel.open_applet("Display")
     sheet = panel.applet_windows["Display"]
     try:
-        assert sheet.size() == QSize(422, 415)
+        assert sheet.size() == QSize(398, 423)
         page = sheet.page
         appearance = page.tab_names().index("Appearance")
         for index, tab in enumerate(page.settings_tabs):
@@ -567,7 +567,7 @@ def test_windows_9x_desktop_colour_button_shows_a_swatch_an_etched_divider_and_a
         image.pixelColor(width - 12, height // 2).name(),
         image.pixelColor(width - 11, height // 2).name(),
         arrow <= black_pixels(swatch),
-    ) == (control_panel.ClassicColourButton, (44, 21), "#008080", "#808080", "#ffffff", True)
+    ) == (control_panel.ClassicColourButton, (42, 21), "#008080", "#808080", "#ffffff", True)
 
 
 @WIN9X_LOOKS
@@ -664,3 +664,147 @@ def test_aero_resolution_flyout_labels_keep_the_guests_one_18_pixel_step_between
     bottoms = [y for y in range(labels.height - 1) if inked[y] and not inked[y + 1]]
     # The guest's label bottoms: 46, 65, 84, 103, 122, 141, 160, 178, 197, 216, 235, 254, 273.
     assert [lower - upper for upper, lower in zip(bottoms, bottoms[1:], strict=False)] == [19] * 6 + [18] + [19] * 5
+
+
+CLASSIC_TABS = {
+    "1995": ["Background", "Screen Saver", "Appearance", "Settings"],
+    "1998": ["Background", "Screen Saver", "Appearance", "Effects", "Web", "Settings"],
+    "2000": ["Background", "Screen Saver", "Appearance", "Web", "Effects", "Settings"],
+    "2001": ["Themes", "Desktop", "Screen Saver", "Appearance", "Settings"],
+}
+
+
+@pytest.fixture
+def classic_display(control_panel, qt_app, tmp_path, monkeypatch):
+    """Opens a look's Display Properties; the page, what its buttons started and the messages they showed."""
+    from types import SimpleNamespace
+
+    monkeypatch.setattr(control_panel.chicago95ui, "widget_style", lambda: "classic")
+    panels = []
+
+    def opened(look, **choices):
+        started, messages, patterns = [], [], []
+        settings = tmp_path / f"{look}.conf"
+        control_panel.write_settings(settings, {**control_panel.LOOK_PRESETS[look], "LOOK": look, **choices})
+        actions = control_panel.Actions(
+            current_screen=lambda: control_panel.Screen("Monitor", "640x480", ["640x480", "800x600"], {}),
+            list_screensavers=lambda: [("maze", "3D Maze")],
+            wallpapers=lambda: [("Clouds", "/wallpapers/clouds.bmp")],
+            lock_timeout_minutes=lambda: 60,
+            display_depth=lambda _output: 24,
+            start_process=lambda program, arguments: started.append((program.rsplit("/", 1)[-1], arguments)),
+            show_message=lambda _parent, title, text: messages.append((title, text)),
+            choose_pattern=lambda _parent, _current, _patterns: patterns.append("grid") or "grid",
+        )
+        panel = control_panel.ControlPanel(settings_path=settings, actions=actions)
+        panel.open_applet("Display")
+        panels.append(panel)
+        page = panel.applet_windows["Display"].page
+        tabs = dict(zip(page.tab_names(), page.settings_tabs, strict=True))
+        return SimpleNamespace(page=page, tabs=tabs, started=started, messages=messages)
+
+    yield opened
+    for panel in panels:
+        for sheet in panel.applet_windows.values():
+            sheet.close()
+        panel.close()
+
+
+@pytest.mark.parametrize("look", CLASSIC_TABS)
+def test_classic_display_has_only_the_tabs_of_its_guest(classic_display, look):
+    assert list(classic_display(look).tabs) == CLASSIC_TABS[look]
+
+
+@pytest.mark.parametrize("look", CLASSIC_TABS)
+def test_classic_screen_saver_none_disables_every_control_that_needs_a_saver(classic_display, look):
+    display = classic_display(look, SAVER="none")
+    tab = display.tabs["Screen Saver"]
+    before = [control.isEnabled() for control in tab.saver_controls]
+    tab.saver_combo.setCurrentIndex(tab.saver_combo.findData("maze"))
+
+    assert (before, [control.isEnabled() for control in tab.saver_controls], display.page.changed_values()) == (
+        [False] * len(before),
+        [True] * len(before),
+        {"SAVER": "maze"},
+    )
+
+
+def test_windows_95_background_applies_a_chosen_pattern_and_the_tile_radio(classic_display):
+    display = classic_display("1995", BACKGROUND_FILL="center")
+    tab = display.tabs["Background"]
+    tab.pattern_list.setCurrentRow(1)
+    tab.fill_buttons["tile"].click()
+    changed = display.page.changed_values()
+
+    assert {key: changed.get(key) for key in ("BACKGROUND_PATTERN", "BACKGROUND_MODE", "BACKGROUND_FILL")} == {
+        "BACKGROUND_PATTERN": tab.pattern_list.item(1).text().lower(),
+        "BACKGROUND_MODE": "pattern",
+        "BACKGROUND_FILL": "tile",
+    }
+
+
+def test_windows_95_background_keeps_a_stretched_wallpaper_neither_radio_describes(classic_display):
+    display = classic_display("1995", BACKGROUND_FILL="stretch")
+    tab = display.tabs["Background"]
+
+    assert ([button.isChecked() for button in tab.fill_buttons.values()], tab.values()["BACKGROUND_FILL"]) == (
+        [False, False],
+        "stretch",
+    )
+
+
+def test_windows_95_desktop_area_and_screen_area_move_together(classic_display):
+    display = classic_display("1995")
+    tab = display.tabs["Settings"]
+    tab.visible_area.slider.setValue(1)
+
+    assert (tab.screen_area.value(), display.page.changed_values()) == ("800x600", {"SCREEN_AREA": "800x600"})
+
+
+@pytest.mark.parametrize(
+    ("look", "tab_name", "opener"), [("1995", "Settings", "advanced_button"), ("2001", "Desktop", "customize_button")]
+)
+def test_effects_open_in_a_dialog_where_the_guest_has_no_effects_tab(
+    classic_display, control_panel, qt_app, look, tab_name, opener
+):
+    from PySide6.QtCore import QTimer
+
+    display = classic_display(look)
+
+    def accept():
+        dialog = qt_app.activeModalWidget()
+        effects = dialog.findChild(control_panel.SettingsTab)
+        effects.load({"DESKTOP_ICONS": "computer,network,recycle"}, ["DESKTOP_ICONS"])
+        dialog.accept()
+
+    QTimer.singleShot(0, accept)
+    getattr(display.tabs[tab_name], opener).click()
+
+    assert display.page.changed_values() == {"DESKTOP_ICONS": "computer,network,recycle"}
+
+
+@pytest.mark.parametrize(
+    ("look", "tab_name", "box"),
+    [("1998", "Web", "web_content"), ("2000", "Web", "web_content"), ("1995", "Settings", "taskbar_icon")],
+)
+def test_a_box_plasma_has_no_setting_for_explains_itself_and_stays_unchecked(classic_display, look, tab_name, box):
+    display = classic_display(look)
+    check_box = getattr(display.tabs[tab_name], box)
+    check_box.click()
+
+    assert (check_box.isChecked(), len(display.messages), display.page.changed_values()) == (False, 1, {})
+
+
+@pytest.mark.parametrize("look", ["1998", "2000"])
+def test_classic_monitor_power_button_opens_the_power_settings(classic_display, look):
+    display = classic_display(look)
+    display.tabs["Screen Saver"].power_button.click()
+
+    assert display.started == [("kcmshell6", ["kcm_powerdevilprofilesconfig"])]
+
+
+@pytest.mark.parametrize(
+    ("scale", "rect"), [(1, (11, 192, 357, 78)), (1.25, (11, 189, 381, 77)), (2, (11, 192, 357, 78))]
+)
+def test_dialog_units_7_118_238_48_map_to_the_guests_pixels(control_panel, scale, rect):
+    assert control_panel.dialog_rect((7, 118, 238, 48), scale).getRect() == rect

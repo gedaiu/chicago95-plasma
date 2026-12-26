@@ -185,8 +185,15 @@
   },
   "control_panel_selection": "Display",
   "display_page": "Appearance",
-  "display_pages": {"background": "Background", "screen-saver": "Screen Saver", "settings": "Settings"},
+  "display_pages": {"background": "Background", "screen-saver": "Screen Saver", "web": "Web", "settings": "Settings"},
   "display_resolution": "1024x768",
+  "display_state": {
+    "choices": {"SAVER": "none", "IDLE_MIN": "15", "BACKGROUND_FILL": "center"},
+    "wallpapers": ["Blue Lace 16.bmp", "Boiling Point.jpg", "Chateau.jpg", "Coffee Bean.bmp", "Fall Memories.jpg", "FeatherTexture.bmp", "Fly Away.jpg", "Gold Petals.jpg", "Gone Fishing.bmp", "Greenstone.bmp", "Ocean Wave.jpg", "Paradise.jpg", "Prairie Wind.bmp", "Purple Sponge.jpg", "Rhododendron.bmp", "River Sumida.bmp", "Santa Fe Stucco.bmp", "Snow Trees.jpg", "Soap Bubbles.bmp", "Solar Eclipse.jpg", "Water Color.jpg", "Windows 2000.jpg", "Zapotec.bmp"],
+    "modes": ["640x480", "800x600", "1024x768", "1280x1024", "1600x1200"],
+    "monitor": "Default Monitor on Cirrus Logic 5446 Compatible Graphics Adapter",
+    "depth": 24
+  },
   "shutdown_scale": 1,
   "shutdown_os_name": "Windows 2000",
   "shutdown_120dpi": "shutdown-120dpi.png",

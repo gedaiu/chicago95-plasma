@@ -97,6 +97,7 @@ def classic_states(theme):
         else (
             "background",
             "screen-saver",
+            *(() if theme == "win95" else ("web",)),
             "settings",
         )
     )

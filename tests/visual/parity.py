@@ -2912,6 +2912,7 @@ def render_properties(folder, component, output, size, *, scale=None):
 @reference_parameters("theme", feature_themes("properties_scale"))
 @pytest.mark.parametrize("component", ["control-panel", "display-properties"])
 def test_properties(theme, component, tmp_path, visual_output):
+    # TODO: winxp-classic display-properties marked in tolerance-policy.json: smooth art, not the bitmap dither.
     folder, metadata = THEMES[theme]
     with Image.open(folder / f"{component}.png") as frame:
         expected = frame.convert("RGB")
@@ -2932,6 +2933,8 @@ def test_properties(theme, component, tmp_path, visual_output):
     ],
 )
 def test_display_properties_tabs(theme, page, tmp_path, visual_output):
+    # TODO: winxp-classic desktop, screen-saver and themes marked in tolerance-policy.json: smooth monitor art, the
+    # drifting saver logo and an icon shadow one level off.
     expected, actual = display_page_images(theme, page, tmp_path)
     exact(
         expected,

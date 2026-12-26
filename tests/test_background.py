@@ -141,12 +141,19 @@ def test_pattern_png_draws_set_bits_black_on_the_background_colour(tmp_path):
 
 
 def test_named_patterns_are_eight_rows_of_eight_bits():
-    assert {name: len(rows) for name, rows in load_pattern_module().PATTERNS.items()} == {
-        "checks": 8,
-        "diagonal": 8,
-        "grid": 8,
-        "dots": 8,
-    }
+    patterns = load_pattern_module().PATTERNS
+
+    assert [name for name, rows in patterns.items() if len(rows) != 8 or max(rows) > 255] == []
+
+
+def test_the_patterns_are_windows_95s_nineteen_and_the_themes_own_four():
+    module = load_pattern_module()
+
+    assert (len(module.WINDOWS_PATTERNS), module.WINDOWS_PATTERNS["bricks"], set(module.PATTERNS)) == (
+        19,
+        [187, 95, 174, 93, 186, 117, 234, 245],
+        {*module.WINDOWS_PATTERNS, "checks", "diagonal", "grid", "dots"},
+    )
 
 
 @pytest.mark.parametrize(
@@ -171,3 +178,12 @@ def test_saved_background_color_wins_over_the_looks_desktop_colour(tmp_path):
     script = background_script(tmp_path, "SETUP_START_MENU_STYLE=luna SETUP_BACKGROUND_COLOR=#FF0010")
 
     assert 'desktop.writeConfig("Color", "255,0,16");' in script
+
+
+@pytest.mark.parametrize("name, first_row", [("nonsense", "####...."), ("bricks", "#.###.##")])
+def test_the_pattern_script_draws_a_known_pattern_and_checks_for_an_unknown_one(tmp_path, name, first_row):
+    picture = tmp_path / "pattern.png"
+    subprocess.run(["python3", str(REPO / "setup/background_pattern.py"), name, "#008080", str(picture)], check=True)
+    image = QImage(str(picture))
+
+    assert "".join("#" if image.pixelColor(x, 0).name() == "#000000" else "." for x in range(8)) == first_row

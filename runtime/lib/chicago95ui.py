@@ -125,8 +125,10 @@ from PySide6.QtGui import (
 )
 from PySide6.QtWidgets import (
     QAbstractItemView,
+    QAbstractScrollArea,
     QAbstractSpinBox,
     QApplication,
+    QCheckBox,
     QCommonStyle,
     QDialog,
     QFrame,
@@ -671,6 +673,11 @@ def win9x_ui_font(look, scale):
     return font
 
 
+def dialog_strike(look, scale):
+    """The face of "MS Shell Dlg", the dialog templates' font: 2000 and XP kept Windows 98's strike beside Tahoma."""
+    return win9x_ui_font("1998" if look in ("2000", "2001") else look, scale)
+
+
 @functools.lru_cache(maxsize=64)
 def win9x_bitmap_text(text, font, scale, *, mnemonics=True):
     """Build the imported strike's glyphs and mnemonic on the device-pixel grid."""
@@ -1004,6 +1011,11 @@ def is_drop_down_list(widget):
     return widget is not None and widget.window().inherits("QComboBoxPrivateContainer")
 
 
+def scrolls_a_view(bar):
+    container = bar.parentWidget() if bar is not None else None
+    return container is not None and isinstance(container.parentWidget(), QAbstractScrollArea)
+
+
 # A horizontal track bar as the originals drew it, 1:1 from tests/references/win98mouse.png: an 11x21 thumb pointing at
 # its tick marks, over a 4-row groove; ticks are 2 rows tall, a row below the point. ' ' is outside the thumb.
 SLIDER_THUMB = (
@@ -1315,6 +1327,10 @@ def paint_focus_dots(painter, frame, colour, corner_dot=False):
     for x, y in edge:
         if (x - left + y - top) % 2 != corner_dot:
             painter.fillRect(QRectF(x / scale, y / scale, 1 / scale, 1 / scale), colour)
+
+
+def inverted_colour(colour):
+    return QColor(255 - colour.red(), 255 - colour.green(), 255 - colour.blue())
 
 
 def begin_device_pixel_paint(painter, rect):
@@ -2222,7 +2238,11 @@ class ClassicStyle(QProxyStyle):
 
     def polish(self, target):
         result = super().polish(target)
-        if self.look == "2001" and isinstance(target, QLineEdit):
+        if (
+            self.look == "2001"
+            and isinstance(target, QLineEdit)
+            and not isinstance(target.parentWidget(), QAbstractSpinBox)
+        ):
             # XP links Tahoma into a field for glyphs its font lacks: the password bullet is one.
             font = target.font()
             font.setFamilies([*font.families(), XP_FIELD_LINKED_FAMILIES[self.caption_dpi]])
@@ -2348,8 +2368,20 @@ class ClassicStyle(QProxyStyle):
             "mark": palette.text().color() if enabled else palette.dark().color(),
         }
 
+    @staticmethod
+    def paint_check_box_focus(painter, option, widget):
+        """Black dots tight round the caption: two pixels wider than its advance, two rows taller than its line."""
+        metrics = QFontMetrics(widget.font())
+        width = metrics.size(Qt.TextShowMnemonic, widget.text()).width()
+        frame = QRect(option.rect.left() + 2, 0, width + 2, metrics.height() + 2)
+        frame.moveTop((widget.height() - frame.height()) // 2)
+        paint_focus_dots(painter, QRectF(frame), Qt.black, corner_dot=True)
+
     def drawPrimitive(self, element, option, painter, widget=None):
         if element == QStyle.PE_FrameFocusRect and is_drop_down_list(widget):
+            return
+        if element == QStyle.PE_FrameFocusRect and isinstance(widget, QCheckBox) and widget.property("nativeCaption"):
+            self.paint_check_box_focus(painter, option, widget)
             return
         if element == QStyle.PE_FrameFocusRect and self.look in CLASSIC_LOOKS and isinstance(widget, QPushButton):
             # Windows inverts a button's focus dots against its own face, which leaves them black.
@@ -2714,6 +2746,9 @@ class ClassicStyle(QProxyStyle):
                 font,
             )
             left = option.rect.left() + (option.rect.width() - ink + 1) // 2
+            if widget is not None and widget.property("nativeCaption"):
+                extent = QFontMetrics(font).horizontalAdvance(option.text.replace("&", ""))
+                left = option.rect.left() + (option.rect.width() - extent) // 2 + 1
             label = QRect(left, option.rect.top(), option.rect.right() - left + 1, option.rect.height())
             if self.follows_96_dpi_originals and not self.at_classic_120_dpi(painter):
                 label.translate(-1, -1)
@@ -3068,7 +3103,8 @@ class ClassicStyle(QProxyStyle):
     def win95_plain_slider(self, option):
         from PySide6.QtWidgets import QSlider
 
-        return self.look in CLASSIC_LOOKS and option.tickPosition == QSlider.NoTicks
+        ticked = option.tickPosition != QSlider.NoTicks
+        return self.look in CLASSIC_LOOKS and (not ticked or bool(option.styleObject.property("nativeTrackbar")))
 
     @staticmethod
     def win95_slider_rects(option, *, device_length=None):
@@ -3122,6 +3158,11 @@ class ClassicStyle(QProxyStyle):
             painter.fillRect(x, y, 1, 3, palette.dark())
             painter.fillRect(groove.right(), y, 1, 3, palette.light())
             painter.fillRect(groove.right() - 1, y + 1, 1, 1, palette.midlight())
+        if option.tickPosition == QSlider.TicksBelow and not high_dpi:
+            last = option.maximum - option.minimum
+            for value in range(last + 1):
+                x = groove.left() + thumb.width() // 2 + value * (groove.width() - thumb.width()) // max(last, 1)
+                painter.fillRect(x, thumb.bottom() + 2, 1, 4 if value in (0, last) else 3, Qt.black)
         if option.subControls & QStyle.SC_SliderHandle:
             painter.translate(thumb.topLeft())
             painter.setRenderHint(QPainter.Antialiasing, False)
@@ -3235,7 +3276,8 @@ class ClassicStyle(QProxyStyle):
         frame_rect = self.subControlRect(QStyle.CC_GroupBox, option, QStyle.SC_GroupBoxFrame, widget)
         label = self.subControlRect(QStyle.CC_GroupBox, option, QStyle.SC_GroupBoxLabel, widget)
         text_width = QFontMetrics(widget.font() if widget else painter.font()).horizontalAdvance(
-            option.text.replace("&", "")
+            # XP's group boxes measure the gap for their title with its ampersand.
+            option.text if self.look == "2001" and self.caption_dpi != "120" else option.text.replace("&", "")
         )
         ink_left = label.left() + int(self.follows_96_dpi_originals)
         # A row above and below the frame's two rows as well: at a fractional screen scale the rows round
@@ -3381,6 +3423,9 @@ class ClassicStyle(QProxyStyle):
         painter.fillRect(field.left() + 1, field.bottom() - 1, field.width() - 2, 1, light)
         painter.fillRect(field.right(), field.top(), 1, field.height(), white)
         painter.fillRect(field.left(), field.bottom(), field.width(), 1, white)
+        if classic:
+            buttons = self.subControlRect(QStyle.CC_SpinBox, option, QStyle.SC_SpinBoxUp, widget)
+            painter.fillRect(buttons.adjusted(0, 0, 0, field.height() - 4 - buttons.height()), face)
         for sub_control, arrow, step_enabled in (
             (QStyle.SC_SpinBoxUp, SPIN_ARROW_UP, QAbstractSpinBox.StepUpEnabled),
             (QStyle.SC_SpinBoxDown, SPIN_ARROW_DOWN, QAbstractSpinBox.StepDownEnabled),
@@ -3396,7 +3441,12 @@ class ClassicStyle(QProxyStyle):
                     painter.fillRect(button.adjusted(1, 1, -1, -1), face)
                 else:
                     self.paint_win95_raised_panel(painter, button, option.palette)
-                left = button.left() + (button.width() - 4) // 2 + pushed
+                left = (
+                    button.left()
+                    + (button.width() - button.height()) // 2
+                    + max(3, (button.height() - 3) // 2)
+                    + pushed
+                )
                 top = button.top() + (button.height() - 2) // 2 + pushed
                 if option.buttonSymbols == QAbstractSpinBox.PlusMinus:
                     glyph = (".K.", "KKK", ".K.") if sub_control == QStyle.SC_SpinBoxUp else ("KKK",)
@@ -3430,6 +3480,8 @@ class ClassicStyle(QProxyStyle):
             return
         if control == QStyle.CC_Slider and self.win95_plain_slider(option):
             self.draw_win95_plain_slider(option, painter)
+            if widget is not None and widget.property("showTrackbarFocus") and option.state & QStyle.State_HasFocus:
+                paint_focus_dots(painter, QRectF(option.rect), inverted_colour(option.palette.window().color()))
             return
         if control == QStyle.CC_Slider and self.classic_slider(option):
             self.draw_classic_slider(option, painter)
@@ -3550,6 +3602,10 @@ class ClassicStyle(QProxyStyle):
         horizontal = option.orientation == Qt.Horizontal
         enabled = bool(option.state & QStyle.State_Enabled) and option.maximum > option.minimum
         pressed = option.activeSubControls if option.state & QStyle.State_Sunken else QStyle.SC_None
+        for page in (QStyle.SC_ScrollBarSubPage, QStyle.SC_ScrollBarAddPage):
+            if enabled and scrolls_a_view(widget) and option.subControls & page and not pressed & page:
+                track = self.subControlRect(QStyle.CC_ScrollBar, option, page, widget)
+                self.paint_scrollbar_track(painter, track, palette)
         for part in (QStyle.SC_ScrollBarSubLine, QStyle.SC_ScrollBarAddLine, QStyle.SC_ScrollBarSlider):
             if not option.subControls & part or pressed & part or (part == QStyle.SC_ScrollBarSlider and not enabled):
                 continue
@@ -3571,6 +3627,15 @@ class ClassicStyle(QProxyStyle):
                     )
                 ink = palette.buttonText() if enabled else palette.dark()
                 self.draw_win95_scrollbar_arrow(painter, rect, horizontal, forward, ink)
+
+    @staticmethod
+    def paint_scrollbar_track(painter, rect, palette):
+        """A list's own bar starts the checker afresh, on a white pixel, on each side of the thumb."""
+        painter.save()
+        painter.setBrushOrigin(rect.topLeft())
+        painter.fillRect(rect, palette.light())
+        painter.fillRect(rect, QBrush(palette.button().color(), Qt.Dense4Pattern))
+        painter.restore()
 
     @staticmethod
     def paint_win95_raised_panel(painter, rect, palette, *, light_first=False, open_end=False, fill=True):
@@ -3679,7 +3744,7 @@ class ClassicStyle(QProxyStyle):
                 zones = {
                     QStyle.SC_SpinBoxEditField: interior.adjusted(0, 0, -button_width, 0),
                     QStyle.SC_SpinBoxUp: up,
-                    QStyle.SC_SpinBoxDown: up.adjusted(0, up.height(), 0, interior.height() - up.height()),
+                    QStyle.SC_SpinBoxDown: up.translated(0, interior.height() - up.height()),
                 }
                 if sub_control in zones:
                     return QStyle.visualRect(option.direction, rect, zones[sub_control])
@@ -3729,7 +3794,7 @@ class ClassicStyle(QProxyStyle):
         if value_range > 0:
             span = value_range + page
             minimum = self.pixelMetric(QStyle.PM_ScrollBarSliderMin, option, widget)
-            thumb = min(track, max(minimum, (track * page + span // 2) // span))
+            thumb = min(track, max(minimum, (track * page + (span - 1) // 2) // span))
             travelled = (track - thumb) * (option.sliderPosition - option.minimum)
             offset = (travelled + value_range // 2) // value_range
         else:
@@ -3813,7 +3878,8 @@ class ClassicStyle(QProxyStyle):
         wider = (widget.property("captionGap") or RADIO_CAPTION_GAP) - RADIO_CAPTION_GAP if widget else 0
         label = QStyleOptionButton(option)
         label.rect = self.subElementRect(QStyle.SE_RadioButtonContents, option, widget).translated(
-            wider - RADIO_CAPTION_SHIFT, RADIO_CAPTION_DROP
+            wider - RADIO_CAPTION_SHIFT,
+            -1 if widget is not None and widget.property("nativeCaption") else RADIO_CAPTION_DROP,
         )
         self.drawControl(QStyle.CE_RadioButtonLabel, label, painter, widget)
         if option.state & QStyle.State_HasFocus and option.text:
@@ -3835,6 +3901,8 @@ class ClassicStyle(QProxyStyle):
             and isinstance(widget, QToolBar)
         ):
             return 0
+        if metric == QStyle.PM_ScrollBarSliderMin and self.follows_96_dpi_originals:
+            return 8
         if metric == QStyle.PM_TabBarBaseOverlap:
             return TAB_SEAM
         if metric in (QStyle.PM_TabBarTabOverlap, QStyle.PM_TabBarTabShiftHorizontal, QStyle.PM_TabBarTabShiftVertical):
@@ -3892,7 +3960,9 @@ class ClassicStyle(QProxyStyle):
                 rect.translate(leading, -4 if masked else -3)
             elif widget.font().family() == "Chicago95 Windows 95" or self.follows_96_dpi_originals:
                 masked = widget.echoMode() in (QLineEdit.Password, QLineEdit.PasswordEchoOnEdit)
-                rect.translate(-1, -3 if masked or spin_editor else -2)
+                # A Win32 edit starts its line at the top of the field, whatever its height; Qt centres it.
+                spin_rise = max(rect.height() - widget.fontMetrics().height(), 0) // 2
+                rect.translate(-1, -spin_rise if spin_editor else -3 if masked else -2)
         return rect
 
     def styleHint(self, hint, option=None, widget=None, return_data=None):

@@ -321,3 +321,55 @@ def test_display_properties_radios_match_windows_95_osr2(gallery, qt_app):
         # maps to the face (#c0c0c0) on the guest's 16-colour desktop.
         vga = actual.point(lambda value: min(palette, key=lambda grey: abs(grey - value)))
         assert vga.tobytes() == expected.tobytes()
+
+
+@pytest.mark.parametrize("track_top", [32, 47])
+def test_a_lists_track_starts_on_a_white_pixel_wherever_its_thumb_ends(qt_app, track_top):
+    """Pattern and wallpaper lists of tests/references/themes/win95/display-properties/background.png."""
+    from chicago95ui import ClassicStyle, scrolls_a_view
+    from PySide6.QtCore import QRect
+    from PySide6.QtGui import QImage, QPainter, QPalette
+    from PySide6.QtWidgets import QListWidget
+    from reference import qimage_to_pil
+
+    items = QListWidget()
+    track = QImage(16, 80, QImage.Format_RGB32)
+    painter = QPainter(track)
+    ClassicStyle.paint_scrollbar_track(painter, QRect(0, track_top, 16, 20), QPalette())
+    painter.end()
+
+    assert (scrolls_a_view(items.verticalScrollBar()), qimage_to_pil(track).getpixel((0, track_top))) == (
+        True,
+        (255, 255, 255),
+    )
+
+
+def test_a_scroll_bar_on_its_own_does_not_scroll_a_view(qt_app):
+    from chicago95ui import scrolls_a_view
+    from PySide6.QtWidgets import QScrollBar
+
+    assert (scrolls_a_view(QScrollBar()), scrolls_a_view(None)) == (False, False)
+
+
+@pytest.mark.parametrize(("height", "arrow_centre"), [(24, 6), (21, 7), (20, 7)])
+def test_spin_arrow_sits_at_column_6_of_10_row_buttons_and_column_7_of_8_row_ones(qt_app, height, arrow_centre):
+    """The widget gallery's 24-row spin box and Display Properties' 20- and 21-row ones."""
+    from chicago95ui import ClassicStyle
+    from PySide6.QtWidgets import QSpinBox
+    from reference import qimage_to_pil
+
+    style = ClassicStyle("Windows")
+    style.look = "1995"
+    spin = QSpinBox()
+    spin.setStyle(style)
+    spin.setValue(5)
+    spin.setFixedSize(60, height)
+    spin.show()
+    qt_app.processEvents()
+    image = qimage_to_pil(spin.grab().toImage())
+    spin.close()
+    button_left = 60 - 2 - 15
+    rows = range(4, 2 + (height - 4) // 2 - 2)
+    black = [x - button_left for y in rows for x in range(button_left + 2, 55) if image.getpixel((x, y)) == (0, 0, 0)]
+
+    assert (min(black), max(black)) == (arrow_centre - 1, arrow_centre + 1)

@@ -78,6 +78,13 @@
   "display_page": "Appearance",
   "display_pages": {"background": "Background", "screen-saver": "Screen Saver", "settings": "Settings"},
   "display_resolution": "640x480",
+  "display_state": {
+    "choices": {"SAVER": "none", "IDLE_MIN": "1", "BACKGROUND_FILL": "center"},
+    "wallpapers": ["Black Thatch.bmp", "Blue Rivets.bmp", "Bubbles.bmp", "Carved Stone.bmp", "Circles.bmp", "Houndstooth.bmp", "Pinstripe.bmp", "Setup.bmp", "Straw Mat.bmp", "Tiles.bmp", "Triangles.bmp", "Waves.bmp"],
+    "modes": ["640x480"],
+    "monitor": "",
+    "depth": 24
+  },
   "shutdown_scale": 1.25,
   "shutdown_os_name": "Windows 95",
   "shutdown_optional_radio": false,

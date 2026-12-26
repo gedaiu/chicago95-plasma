@@ -453,19 +453,22 @@ def render(manifest, component, output, width, height, scale_override=None):
             if look == "aero"
             else "Default Monitor on Cirrus Logic 5446 Compatible Graphics Adapter"
         )
+        guest = metadata.get("display_state", {})
+        monitor, sizes = guest.get("monitor", monitor), guest.get("modes", sizes)
         screen = panel.Screen(monitor, resolution, sizes, dict(zip(sizes, range(len(sizes)), strict=True)))
         saver_settings = component == "display-properties-screen-saver-settings"
         blank_saver = saver_settings or component == "display-properties-screen-saver-blank"
-        savers = [("deepstars", "Flying Through Space"), ("blank", "Blank")] if blank_saver else []
+        savers = [("deepstars", "Flying Through Space"), ("blank", "Blank")] if blank_saver else guest.get("savers", [])
+        lock_minutes = guest.get("lock", 60) if blank_saver or guest else panel.lock_timeout_minutes()
         actions = panel.Actions(
             current_screen=lambda: screen,
             list_screensavers=lambda: savers,
-            lock_timeout_minutes=lambda: 60 if blank_saver else panel.lock_timeout_minutes(),
-            wallpapers=lambda: [],
-            display_depth=lambda _output: 16 if metadata.get("properties_rgb565") else 32,
+            lock_timeout_minutes=lambda: lock_minutes,
+            wallpapers=lambda: [(Path(name).stem, f"/wallpapers/{name}") for name in guest.get("wallpapers", [])],
+            display_depth=lambda _output: 16 if metadata.get("properties_rgb565") else guest.get("depth", 32),
         )
         settings = Path(output).with_name("look.conf")
-        choices = {**panel.LOOK_PRESETS[look], "LOOK": look}
+        choices = {**panel.LOOK_PRESETS[look], "LOOK": look, **guest.get("choices", {})}
         if component == "display-properties":
             choices.update(metadata.get("display_appearance_colours", {}))
         if blank_saver:

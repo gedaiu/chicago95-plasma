@@ -157,7 +157,7 @@ def test_look_start_logo_is_the_same_in_setup_and_the_control_panel(control_pane
     assert (applied, control_panel.LOOK_PRESETS[look].get("START_LOGO", "flag")) == (logo, logo)
 
 
-@pytest.mark.parametrize("idle, lock, hidden", [(5, 5, True), (6, 5, True), (4, 5, False)])
+@pytest.mark.parametrize("idle, lock, hidden", [(5, 5, True), (6, 5, True), (4, 5, False), (5, 0, False)])
 def test_screensaver_is_hidden_by_the_lock_screen_unless_it_starts_first(control_panel, idle, lock, hidden):
     assert control_panel.screensaver_hidden_by_lock(idle, lock) is hidden
 

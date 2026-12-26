@@ -900,6 +900,12 @@ and XP Classic ran at 1024×768 in 24-bit colour.
 Solid focus rectangles and a missing `#dfdfdf` inner light in older 9x captures came from their 16-colour mode.
 In True Color the focus rectangle is dotted and a selected icon is blended evenly with the highlight colour.
 
+The Display Properties pages are 398×423 crops of the sheet's client area. `win98/display-properties/web.png` and
+`win2k/display-properties/web.png` show the Web tab, reached with Ctrl+Tab. Control positions follow the dialog
+templates in each guest's `desk.cpl`, `shell32.dll`, `shdoc401.dll` and `themeui.dll`. The small desktops on the
+Settings monitor, the Energy Star logo, the wallpaper list icons and XP's Recycle Bin under
+`runtime/data/control-panel/native/` were cut from these same captures. The XP monitor is vector art measured from them.
+
 Windows 98 has no Blank Screen saver. Its lock-screen captures use 3D Text showing a single space.
 
 The Windows 2000 and XP Classic `motion/title-strip.json` speeds were remeasured at 1024×768 and 96 DPI by dumping

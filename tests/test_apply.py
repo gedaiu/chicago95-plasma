@@ -371,3 +371,14 @@ def test_applying_the_classic_boot_style_of_1998_without_the_chicago95_checkout_
         apply_for_real(tmp_path, {"BOOT_STYLE": "classic"}, saved={"LOOK": "1998"}, boot_theme="bgrt")
 
     assert "sudo plymouth-set-default-theme" not in (tmp_path / "calls").read_text()
+
+
+def test_applying_no_screen_saver_removes_the_idle_command_from_every_power_profile(tmp_path):
+    calls, _log = apply_for_real(tmp_path, {"SAVER": "none", "IDLE_MIN": "7"})
+    writes = [call for call in calls.splitlines() if "powerdevilrc" in call and call.startswith("kwriteconfig6")]
+
+    assert writes == [
+        f"kwriteconfig6 --file powerdevilrc --group {profile} --group RunScript --key {key} --delete"
+        for profile in ("AC", "Battery", "LowBattery")
+        for key in ("RunScriptIdleTimeoutSec", "IdleTimeoutCommand")
+    ]

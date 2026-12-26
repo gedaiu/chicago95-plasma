@@ -207,6 +207,15 @@
   "display_page": "Settings",
   "display_pages": {"themes": "Themes", "desktop": "Desktop", "screen-saver": "Screen Saver", "appearance": "Appearance"},
   "display_resolution": "1024x768",
+  "display_state": {
+    "choices": {"SAVER": "blank", "IDLE_MIN": "10", "BACKGROUND_FILL": "stretch"},
+    "savers": [["blank", "Windows XP"]],
+    "lock": 0,
+    "wallpapers": ["Ascent.jpg", "Autumn.jpg", "Azul.jpg", "Bliss.bmp", "Blue Lace 16.bmp", "Coffee Bean.bmp", "Crystal.jpg", "FeatherTexture.bmp", "Follow.jpg", "Friend.jpg", "Gone Fishing.bmp", "Greenstone.bmp", "Home.jpg", "Moon flower.jpg", "Peace.jpg", "Power.jpg", "Prairie Wind.bmp", "Purple flower.jpg", "Radiance.jpg", "Red moon desert.jpg", "Rhododendron.bmp", "Ripple.jpg", "River Sumida.bmp", "Santa Fe Stucco.bmp", "Soap Bubbles.bmp", "Stonehenge.jpg", "Tulips.jpg", "Vortec space.jpg", "Wind.jpg", "Windows XP.jpg", "Zapotec.bmp"],
+    "modes": ["800x600", "1024x768", "1280x1024"],
+    "monitor": "Default Monitor on Cirrus Logic 5446 Compatible Graphics Adapter",
+    "depth": 24
+  },
   "shutdown_scale": 1.25,
   "shutdown_os_name": "Windows XP",
   "shutdown_cursor": [

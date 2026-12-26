@@ -228,8 +228,10 @@ CASES += [("button", state) for state in ("default", "default-hovered", "default
 def test_same_control_across_construction_paths(look, kind, state, qt_app, control_panel, tmp_path):
     panel = control_panel.SettingsTab({}, {})
     widgets, owners = instances(kind, panel)
+    # Windows starts the track's checker differently in a list's own bar (tests/test_qt_controls_reference.py).
+    own_checker = look != "luna" and kind.startswith("scroll") and state == "normal"
     try:
-        pictures = [normalize(widget, kind, state) for widget in widgets]
+        pictures = [normalize(widget, kind, state) for widget in (widgets[:2] if own_checker else widgets)]
         for index, picture in enumerate(pictures[1:], 1):
             assert_same(pictures[0], picture, tmp_path / f"{look}-{kind}-{state}-source{index}")
     finally:

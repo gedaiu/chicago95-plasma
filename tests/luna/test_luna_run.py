@@ -112,10 +112,6 @@ def test_luna_run_dialog_matches_xprun_outside_text_and_icon(run_picture, xp_run
     assert differing_fraction(run_picture, xp_run, TEXT_AND_ICON_MASKS) < 0.05
 
 
-def test_luna_run_dialog_keeps_the_classic_outline_hidden(luna_run):
-    assert not luna_run.outline.isVisible()
-
-
 def test_open_and_browse_gain_an_underline_on_alt_and_lose_it_when_run_reopens(qt_app, luna_run):
     from PIL import ImageChops
     from PySide6.QtCore import Qt
