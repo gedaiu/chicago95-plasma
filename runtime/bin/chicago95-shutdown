@@ -694,11 +694,6 @@ class ClassicShutdownRadioStyle(chicago95ui.ClassicStyle):
 
     def drawPrimitive(self, element, option, painter, widget=None):
         if element == QStyle.PE_FrameFocusRect:
-            painter.save()
-            pen = QPen(option.palette.windowText(), 0)
-            pen.setCosmetic(True)
-            painter.setPen(pen)
-            painter.setBrush(Qt.NoBrush)
             border = QRectF(option.rect.adjusted(-1, 0, 0, 2))
             if widget is not None:
                 pixel = 1 / painter.deviceTransform().m22()
@@ -706,8 +701,8 @@ class ClassicShutdownRadioStyle(chicago95ui.ClassicStyle):
                 if offset is not None:
                     border.adjust(*(value * pixel for value in offset))
                 border.setBottom(min(border.bottom(), widget.height() - pixel))
-            painter.drawRect(border)
-            painter.restore()
+            pixel = 1 / painter.deviceTransform().m11()
+            chicago95ui.paint_focus_dots(painter, border.adjusted(0, 0, pixel, pixel), option.palette.windowText())
             return
         if element != QStyle.PE_IndicatorRadioButton:
             super().drawPrimitive(element, option, painter, widget)

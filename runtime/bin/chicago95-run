@@ -57,7 +57,7 @@ MATCH_LIMIT = 8
 MATCH_ROW_HEIGHT = 18
 RunLayout = namedtuple(
     "RunLayout",
-    "body icon_at text_at label_at field_at field_width field_height button_top button_lefts ok_inset prompt_height",
+    "body icon_at text_at label_at field_at field_width field_height button_top button_lefts prompt_height",
 )
 # The dialog as the 1995 original (tests/references/win95run.png, tests/test_run_reference.py): a 341x139 client
 # area, the icon at 13,15, the text from 56,17, "Open:" at 11,66, the field at 54,61 (275x21) and three 75x23
@@ -65,12 +65,12 @@ RunLayout = namedtuple(
 # 3px frame and 29px title) is 341x154 with the icon at 11,19, the text from 54,20, "Open:" at 11,66, the field at 54,60
 # and the buttons 114 rows down.
 LAYOUTS = {
-    "aero": RunLayout((379, 194), (12, 22), (60, 21), (12, 82), (60, 77), 305, 22, 147, (104, 194, 284), 0, 35),
-    "classic": RunLayout((341, 139), (11, 19), (55, 18), (11, 66), (54, 61), 275, 21, 103, (93, 174, 255), 1, 30),
-    "win98-hidpi": RunLayout((362, 136), (10, 18), (57, 17), (11, 65), (57, 60), 293, 19, 101, (99, 185, 271), 1, 30),
-    "nt-classic": RunLayout((341, 155), (11, 19), (54, 18), (11, 66), (54, 61), 275, 21, 115, (93, 174, 255), 1, 30),
-    "luna": RunLayout((341, 154), (11, 19), (54, 18), (11, 66), (54, 60), 275, 21, 114, (93, 174, 255), 0, 30),
-    "luna-hidpi": RunLayout((318, 152), (9, 17), (49, 16), (8, 63), (50, 59), 256, 19, 112, (87, 162, 238), 0, 30),
+    "aero": RunLayout((379, 194), (12, 22), (60, 21), (12, 82), (60, 77), 305, 22, 147, (104, 194, 284), 35),
+    "classic": RunLayout((341, 139), (11, 19), (55, 18), (11, 66), (54, 61), 275, 21, 103, (93, 174, 255), 30),
+    "win98-hidpi": RunLayout((362, 136), (10, 18), (57, 17), (11, 65), (57, 60), 293, 19, 101, (99, 185, 271), 30),
+    "nt-classic": RunLayout((341, 155), (11, 19), (54, 18), (11, 66), (54, 61), 275, 21, 115, (93, 174, 255), 30),
+    "luna": RunLayout((341, 154), (11, 19), (54, 18), (11, 66), (54, 60), 275, 21, 114, (93, 174, 255), 30),
+    "luna-hidpi": RunLayout((318, 152), (9, 17), (49, 16), (8, 63), (50, 59), 256, 19, 112, (87, 162, 238), 30),
 }
 NT_PROMPT = "Type the name of a program, folder, document, or\nInternet resource, and {os} will open it for you."
 PROMPTS = {
@@ -224,14 +224,6 @@ def themed_icon(name):
     if name.startswith("/") and os.path.exists(name):
         return QIcon(name)
     return QIcon.fromTheme(name, QIcon.fromTheme("application-x-executable"))
-
-
-class DefaultOutline(QWidget):
-    """The black 1px rectangle the originals drew around the default button."""
-
-    def paintEvent(self, _event):
-        painter = QPainter(self)
-        painter.fillRect(self.rect(), QColor("#000000"))
 
 
 class NativeRunIcon(QLabel):
@@ -634,7 +626,7 @@ class RunBehaviour:
         self.field.setGeometry(*layout.field_at, layout.field_width, layout.field_height)
         if self.win98_hidpi:
             self.field.lineEdit().setTextMargins(-2, -1, 0, 1)
-        elif native_96dpi and self.style == "1995":
+        elif native_96dpi:
             # The original edit control starts its insertion caret next to the inner bevel.
             self.field.lineEdit().setTextMargins(-1, 1, 0, -1)
         elif self.layout_scale == 1 and self.style in ("2000", "2001"):
@@ -645,12 +637,6 @@ class RunBehaviour:
         elif self.layout_scale == 1 and self.style == "luna":
             # Luna's edit control starts its insertion caret five pixels inside the field's border, one row up.
             self.field.lineEdit().setTextMargins(2, -1, 0, 1)
-        if self.style in ("1995", "1998"):
-            # The editable Run field and its menu button use the face colour for these bevels.
-            palette = self.field.palette()
-            for group in (QPalette.Active, QPalette.Inactive, QPalette.Disabled):
-                palette.setColor(group, QPalette.Midlight, palette.color(group, QPalette.Button))
-            self.field.setPalette(palette)
         if self.style != "aero":
             self.field.setMaxVisibleItems(9 if self.style in ("1995", "1998") else HISTORY_LENGTH)
             view = self.field.view()
@@ -704,11 +690,6 @@ class RunBehaviour:
         self.results.itemActivated.connect(lambda _item: self.accept())
         self.results.itemClicked.connect(lambda _item: self.accept())
         self.buttons = {}
-        # The original's default button: a 1px black outline around a whole 75x23 button; Qt would draw the
-        # outline a pixel inside, so OK sits in an outline of its own and Enter is handled by the dialog.
-        self.outline = DefaultOutline(body)
-        self.outline.setGeometry(layout.button_lefts[0], layout.button_top, *self.button_size)
-        self.outline.setVisible(layout.ok_inset > 0)
         artwork = aero_button_artwork() if self.style == "aero" else None
         # The 120-DPI guest aligns each caption to the physical pixel grid.
         win98_caption_offsets = {"OK": -2, "Cancel": -0.5, "&Browse...": -1.25}
@@ -722,17 +703,12 @@ class RunBehaviour:
                 mnemonic = not QKeySequence.mnemonic(label).isEmpty()
                 if native_96dpi:
                     offset = QPoint(-1 if mnemonic else 0, 0)
-                    if self.style == "1995":
-                        palette = button.palette()
-                        palette.setColor(QPalette.Midlight, palette.color(QPalette.Button))
-                        button.setPalette(palette)
                     button.setProperty("classicLabelDeviceOffset", offset)
                 elif self.win98_hidpi and self.native_font is not None:
                     button.setProperty("classicLabelDeviceOffset", QPointF(win98_caption_offsets[label], -1))
-            button.setAutoDefault(self.luna_hidpi)
             self.buttons[label] = button
         self.place_buttons(0)
-        self.buttons["OK"].setDefault(layout.ok_inset == 0)
+        self.buttons["OK"].setDefault(True)
         self.update_accept(self.field.currentText())
         self.field.editTextChanged.connect(self.update_accept)
         self.buttons["OK"].clicked.connect(self.accept)
@@ -803,9 +779,8 @@ class RunBehaviour:
 
     def place_buttons(self, extra):
         width, height = self.button_size
-        for index, (left, button) in enumerate(zip(self.layout.button_lefts, self.buttons.values(), strict=True)):
-            inset = self.layout.ok_inset if index == 0 else 0
-            rect = (left + inset, self.layout.button_top + inset + extra, width - 2 * inset, height - 2 * inset)
+        for left, button in zip(self.layout.button_lefts, self.buttons.values(), strict=True):
+            rect = (left, self.layout.button_top + extra, width, height)
             if isinstance(button, AeroDialogButton):
                 button.set_aligned_geometry(*rect)
             else:
@@ -823,7 +798,6 @@ class RunBehaviour:
         self.resize_body(layout.body[0], layout.body[1] + extra)
         if self.aero_content is not None:
             self.aero_content.resize(layout.body[0], 127 + extra)
-        self.outline.move(self.outline.x(), layout.button_top + extra)
         self.place_buttons(extra)
 
     def browse(self):

@@ -16,15 +16,17 @@ def ours(qt_app, tmp_path_factory):
     import chicago95ui
     from aurorae_model import build_theme
     from conftest import load_script
+    from showcase import themed
 
     chicago95ui.DECORATION = build_theme(tmp_path_factory.mktemp("aurorae-1995"), "1995")
     run = load_script("chicago95-run")
-    dialog = run.RunDialog({"style": "1995", "osName": "Windows"}, [], [], history=[])
-    dialog.show()
-    qt_app.processEvents()
-    image = qimage_to_pil(dialog.grab().toImage())
+    with themed(qt_app, "1995"):
+        dialog = run.RunDialog({"style": "1995", "osName": "Windows"}, [], [], history=[])
+        dialog.show()
+        qt_app.processEvents()
+        image = qimage_to_pil(dialog.grab().toImage())
+        dialog.close()
     image.save(tmp_path_factory.getbasetemp() / "ours-run-1995.png")
-    dialog.close()
     return image
 
 
@@ -97,11 +99,11 @@ def test_nt_classic_run_matches_guest(qt_app, tmp_path, monkeypatch, style, gues
     import chicago95ui
     from aurorae_model import build_theme
     from conftest import load_script
-    from reference import LOOK_2000_KDEGLOBALS, installed_look
+    from showcase import themed
 
     native = screenshot(guest + "-run")
     monkeypatch.setattr(chicago95ui, "DECORATION", build_theme(tmp_path, style))
-    with installed_look(qt_app, f"[StartMenu]\nstyle={style}\n[Look]\nbevel=2000\n", LOOK_2000_KDEGLOBALS):
+    with themed(qt_app, style):
         dialog = load_script("chicago95-run").RunDialog({"style": style, "widgetStyle": "classic"}, [], [], [])
         image = qimage_to_pil(dialog.grab().toImage())
         dialog.close()

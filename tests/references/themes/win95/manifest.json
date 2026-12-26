@@ -1,11 +1,11 @@
 {
-  "start_menu_interaction": {"scale": 1.25},
+  "start_menu_interaction": {"scale": 1},
   "start_menu_suspend": true,
   "look": "1995",
   "motion": {"title_strip": "motion/title-strip.json"},
-  "desktop_samples": {"screen": [1024, 768], "scale": 1.25, "launchers": [], "cursor": [512, 384, 534, 408]},
+  "desktop_samples": {"screen": [640, 480], "scale": 1, "launchers": [], "cursor": [520, 440, 533, 452]},
   "desktop_menu_96dpi": {"screen": [640, 480], "scale": 1, "launchers": []},
-  "file_manager_scale": 1.25,
+  "file_manager_scale": 1,
   "file_manager_gtk3_reference": "file-manager/navigation-toolbar.png",
   "radio_scale": 1,
   "session_screens": {
@@ -34,6 +34,18 @@
       "640x480": {"frame": "post-login/640x480.png", "exclude": [566, 467, 583, 480]}
     }
   },
+  "run_states": {
+    "scale": 1,
+    "text": {
+      "empty": "",
+      "typed": "notepad",
+      "ok-focus": "notepad",
+      "cancel-focus": "notepad",
+      "cancel-held": "notepad"
+    },
+    "tab_focus": {"ok-focus": ["OK"], "cancel-focus": ["OK", "Cancel"], "cancel-held": ["OK", "Cancel"]},
+    "space_held": {"cancel-held": "Cancel"}
+  },
   "boot_step": 0,
   "caption_scale": 1,
   "caption_cluster_scale": 1,
@@ -51,19 +63,21 @@
   "start_button": {"scale": 1, "screen": [640, 480], "bounds": [2, 456, 56, 478]},
   "taskbar_truecolor": {"scale": 1, "screen": [640, 480], "x": 400},
   "device_manager_scale": 1,
-  "device_manager_actions_scale": 1.25,
-  "properties_scale": 1.25,
-  "sixteen_colour_captures": ["run.png", "control-panel.png", "control-panel/end.png", "display-properties.png", "shutdown-96dpi.png"],
+  "device_manager_actions_scale": 1,
+  "device_manager_refresh_cursor": [42, 11, 54, 23],
+  "properties_scale": 1,
+  "sixteen_colour_captures": ["run.png"],
   "control_panel_icons": {
-    "accessibility-options": [32, 28, 66, 62],
-    "display": [32, 122, 66, 156],
-    "fonts": [126, 122, 160, 156],
-    "internet": [220, 122, 254, 156],
-    "keyboard": [314, 122, 348, 156]
+    "accessibility-options": [22, 22, 56, 56],
+    "display": [322, 22, 356, 56],
+    "fonts": [22, 97, 56, 131],
+    "internet": [97, 97, 131, 131],
+    "keyboard": [172, 97, 206, 131]
   },
   "control_panel_end": true,
   "display_page": "Appearance",
-  "display_resolution": "1024x768",
+  "display_pages": {"background": "Background", "screen-saver": "Screen Saver", "settings": "Settings"},
+  "display_resolution": "640x480",
   "shutdown_scale": 1.25,
   "shutdown_os_name": "Windows 95",
   "shutdown_optional_radio": false,
@@ -88,5 +102,6 @@
       334,
       186
     ]
-  }
+  },
+  "shutdown_radio_states": {"scale": 1, "crop": [58, 60, 276, 126]}
 }

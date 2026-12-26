@@ -136,6 +136,38 @@ def test_run_opens_with_the_last_command_selected_and_ok_available(run, qt_app, 
         dialog.close()
 
 
+@pytest.mark.parametrize("style", ["1995", "1998", "2000", "2001"])
+def test_the_focused_run_button_is_the_default_one_and_ok_is_again_from_the_field(run, qt_app, style):
+    dialog = run.RunDialog({"style": style}, [], [], history=["notepad"])
+    default = {}
+    try:
+        dialog.show()
+        qt_app.processEvents()
+        for name, target in {**dialog.buttons, "field": dialog.field}.items():
+            target.setFocus()
+            default[name] = [label for label, button in dialog.buttons.items() if button.isDefault()]
+    finally:
+        dialog.close()
+
+    assert default == {"OK": ["OK"], "Cancel": ["Cancel"], "&Browse...": ["&Browse..."], "field": ["OK"]}
+
+
+@pytest.mark.parametrize("style", ["1995", "2000"])
+def test_enter_on_the_focused_cancel_button_of_classic_run_closes_it_without_running_notepad(
+    run, qt_app, monkeypatch, style
+):
+    dialog = run.RunDialog({"style": style}, [], [], history=["notepad"])
+    accepted = []
+    monkeypatch.setattr(dialog, "accept", lambda: accepted.append(True))
+    try:
+        dialog.show()
+        dialog.buttons["Cancel"].setFocus()
+        QTest.keyClick(dialog.buttons["Cancel"], Qt.Key_Return)
+        assert (accepted, dialog.isVisible()) == ([], False)
+    finally:
+        dialog.close()
+
+
 def test_run_history_arrow_keys_update_the_field_and_escape_keeps_it(run, qt_app):
     dialog = run.RunDialog({"style": "1995"}, [], [], history=["calc", "notepad"])
     try:

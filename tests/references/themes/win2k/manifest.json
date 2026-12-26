@@ -1,32 +1,17 @@
 {
   "radio_scale": 1,
-  "start_menu_interaction": {
-    "scale": 1.25,
-    "rgb565": true
-  },
+  "start_menu_interaction": {"scale": 1},
   "look": "2000",
   "motion": {
     "title_strip": "motion/title-strip.json"
   },
   "desktop_samples": {
-    "screen": [
-      1280,
-      1024
-    ],
-    "scale": 1.25,
-    "launchers": [
-      "user-desktop",
-      "web-browser",
-      "mail-client"
-    ],
-    "cursor": [
-      640,
-      512,
-      662,
-      536
-    ]
+    "screen": [1024, 768],
+    "scale": 1,
+    "launchers": ["user-desktop", "web-browser", "mail-client"],
+    "cursor": [900, 600, 922, 624]
   },
-  "file_manager_scale": 1.25,
+  "file_manager_scale": 1,
   "session_screens": {
     "sign-in": {
       "1280x1024": {
@@ -140,6 +125,18 @@
     "frame": "post-login/strip-travel.png",
     "sample_interval_ms": 1098
   },
+  "run_states": {
+    "scale": 1,
+    "text": {
+      "empty": "",
+      "typed": "notepad",
+      "ok-focus": "notepad",
+      "cancel-focus": "notepad",
+      "cancel-held": "notepad"
+    },
+    "tab_focus": {"ok-focus": ["OK"], "cancel-focus": ["OK", "Cancel"], "cancel-held": ["OK", "Cancel"]},
+    "space_held": {"cancel-held": "Cancel"}
+  },
   "boot_step": 2,
   "boot_strip_step": 3,
   "caption_scale": 1,
@@ -170,74 +167,27 @@
     ]
   },
   "taskbar_band_rgb565": true,
-  "device_manager_scale": 1.25,
-  "device_manager_rgb565": true,
+  "device_manager_scale": 1,
   "device_manager_blank_band": [
     260,
     0,
     630,
     25
   ],
-  "device_manager_console_states": {
-    "scale": 1.25,
-    "cursor": [
-      [
-        16,
-        11,
-        27,
-        25
-      ],
-      [
-        15,
-        11,
-        27,
-        25
-      ]
-    ]
-  },
-  "properties_scale": 1.25,
+  "device_manager_console_states": {"scale": 1, "cursor": [[24, 23, 27, 25], [24, 23, 27, 25]]},
+  "properties_scale": 1,
   "control_panel_icons": {
-    "display": [
-      672,
-      87,
-      706,
-      121
-    ],
-    "internet-options": [
-      447,
-      181,
-      481,
-      215
-    ],
-    "power-options": [
-      297,
-      275,
-      331,
-      309
-    ],
-    "network-and-dial-up": [
-      672,
-      181,
-      706,
-      215
-    ],
-    "scheduled-tasks": [
-      597,
-      275,
-      631,
-      309
-    ],
-    "administrative-tools": [
-      447,
-      87,
-      481,
-      121
-    ]
+    "display": [672, 80, 706, 114],
+    "internet-options": [447, 155, 481, 189],
+    "power-options": [297, 230, 331, 264],
+    "network-and-dial-up": [672, 155, 706, 189],
+    "scheduled-tasks": [597, 230, 631, 264],
+    "administrative-tools": [447, 80, 481, 114]
   },
   "control_panel_selection": "Display",
-  "properties_rgb565": true,
   "display_page": "Appearance",
-  "display_resolution": "1280x1024",
+  "display_pages": {"background": "Background", "screen-saver": "Screen Saver", "settings": "Settings"},
+  "display_resolution": "1024x768",
   "shutdown_scale": 1,
   "shutdown_os_name": "Windows 2000",
   "shutdown_120dpi": "shutdown-120dpi.png",

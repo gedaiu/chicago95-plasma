@@ -1,28 +1,17 @@
 {
   "radio_scale": 1,
-  "start_menu_interaction": {
-    "scale": 1.25,
-    "rgb565": true
-  },
+  "start_menu_interaction": {"scale": 1},
   "look": "2001",
   "motion": {
     "title_strip": "motion/title-strip.json"
   },
   "desktop_samples": {
-    "screen": [
-      1280,
-      1024
-    ],
-    "scale": 1.25,
+    "screen": [1024, 768],
+    "scale": 1,
     "launchers": [],
-    "cursor": [
-      640,
-      512,
-      662,
-      536
-    ]
+    "cursor": [900, 600, 922, 624]
   },
-  "file_manager_scale": 1.25,
+  "file_manager_scale": 1,
   "session_screens": {
     "sign-in": {
       "1280x1024": {
@@ -134,6 +123,18 @@
       }
     }
   },
+  "run_states": {
+    "scale": 1,
+    "text": {
+      "empty": "",
+      "typed": "notepad",
+      "ok-focus": "notepad",
+      "cancel-focus": "notepad",
+      "cancel-held": "notepad"
+    },
+    "tab_focus": {"ok-focus": ["OK"], "cancel-focus": ["OK", "Cancel"], "cancel-held": ["OK", "Cancel"]},
+    "space_held": {"cancel-held": "Cancel"}
+  },
   "boot_step": 9,
   "caption_scale": 1,
   "caption_cluster_scale": 1,
@@ -163,29 +164,10 @@
   },
   "device_manager_scale": 1,
   "device_manager_console_states": {
-    "scale": 1.25,
-    "client_size": [
-      632,
-      420
-    ],
-    "origin": [
-      52,
-      28
-    ],
-    "cursor": [
-      [
-        11,
-        9,
-        27,
-        23
-      ],
-      [
-        11,
-        9,
-        27,
-        23
-      ]
-    ]
+    "scale": 1,
+    "client_size": [632, 420],
+    "origin": [52, 25],
+    "cursor": [[24, 21, 27, 23], [24, 21, 27, 23]]
   },
   "device_manager_blank_band": [
     200,
@@ -200,106 +182,31 @@
     48
   ],
   "start_menu_user": "ref",
-  "properties_scale": 1.25,
+  "properties_scale": 1,
   "control_panel_icons": {
-    "date-and-time": [
-      292,
-      183,
-      328,
-      220
-    ],
-    "display": [
-      386,
-      183,
-      422,
-      220
-    ],
-    "mouse": [
-      480,
-      277,
-      516,
-      314
-    ],
-    "power-options": [
-      386,
-      371,
-      422,
-      408
-    ],
-    "printers-and-faxes": [
-      480,
-      371,
-      516,
-      408
-    ]
+    "date-and-time": [605, 83, 641, 120],
+    "display": [680, 82, 716, 119],
+    "mouse": [605, 158, 641, 195],
+    "power-options": [380, 233, 416, 270],
+    "printers-and-faxes": [455, 233, 491, 270]
   },
   "control_panel_category": true,
   "control_panel_category_icons": {
-    "appearance-and-themes": [
-      285,
-      166,
-      341,
-      219
-    ],
-    "network-and-internet": [
-      285,
-      231,
-      341,
-      284
-    ],
-    "add-or-remove-programs": [
-      285,
-      296,
-      341,
-      349
-    ],
-    "sounds-speech-and-audio": [
-      285,
-      361,
-      341,
-      414
-    ],
-    "performance-and-maintenance": [
-      285,
-      426,
-      341,
-      479
-    ],
-    "printers-and-other-hardware": [
-      532,
-      166,
-      588,
-      219
-    ],
-    "user-accounts": [
-      532,
-      231,
-      588,
-      284
-    ],
-    "date-time-and-region": [
-      532,
-      296,
-      588,
-      349
-    ],
-    "accessibility-options": [
-      532,
-      361,
-      588,
-      414
-    ],
-    "security-center": [
-      532,
-      426,
-      588,
-      479
-    ]
+    "appearance-and-themes": [227, 148, 283, 201],
+    "network-and-internet": [227, 210, 283, 263],
+    "add-or-remove-programs": [227, 272, 283, 325],
+    "sounds-speech-and-audio": [227, 334, 283, 387],
+    "performance-and-maintenance": [227, 396, 283, 449],
+    "printers-and-other-hardware": [501, 148, 557, 201],
+    "user-accounts": [501, 210, 557, 263],
+    "date-time-and-region": [501, 272, 557, 325],
+    "accessibility-options": [501, 334, 557, 387],
+    "security-center": [501, 396, 557, 449]
   },
   "control_panel_end": "Wireless Network Setup Wizard",
-  "properties_rgb565": true,
   "display_page": "Settings",
-  "display_resolution": "1280x1024",
+  "display_pages": {"themes": "Themes", "desktop": "Desktop", "screen-saver": "Screen Saver", "appearance": "Appearance"},
+  "display_resolution": "1024x768",
   "shutdown_scale": 1.25,
   "shutdown_os_name": "Windows XP",
   "shutdown_cursor": [

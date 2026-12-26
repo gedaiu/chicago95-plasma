@@ -20,6 +20,7 @@
       1024
     ],
     "scale": 1.25,
+    "rgb565": true,
     "launchers": [],
     "cursor": [
       640,
@@ -135,6 +136,7 @@
     46
   ],
   "device_manager_console_states": {
+    "rgb565": true,
     "scale": 1.25,
     "client_size": [
       632,

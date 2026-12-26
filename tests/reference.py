@@ -203,6 +203,11 @@ def rgb565(image):
     return Image.merge("RGB", (r.point(RGB5_LEVELS), g.point(six), b.point(RGB5_LEVELS)))
 
 
+def rgb555(image):
+    """Quantize an RGB capture to the Windows 98 guest's 800x600 mode, which keeps five bits and drops the rest."""
+    return image.convert("RGB").point([value * 31 // 255 * 8 for value in range(256)] * 3)
+
+
 def sixteen_colours(image):
     """Show Windows' 3D light as the face, the way a 16-colour guest display does: DFDFDF is not in its palette."""
     import numpy as np

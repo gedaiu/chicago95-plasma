@@ -1305,6 +1305,18 @@ def align_spin_editor(painter, widget):
     painter.translate((floor(origin + 0.5) - origin) / transform.m11(), 0)
 
 
+def paint_focus_dots(painter, frame, colour, corner_dot=False):
+    """Windows' focus rectangle: every other device pixel round the frame, starting on or beside its corner."""
+    scale = painter.deviceTransform().m11()
+    left, top = round(frame.left() * scale), round(frame.top() * scale)
+    right, bottom = round(frame.right() * scale) - 1, round(frame.bottom() * scale) - 1
+    edge = [(x, y) for y in (top, bottom) for x in range(left, right + 1)]
+    edge += [(x, y) for x in (left, right) for y in range(top + 1, bottom)]
+    for x, y in edge:
+        if (x - left + y - top) % 2 != corner_dot:
+            painter.fillRect(QRectF(x / scale, y / scale, 1 / scale, 1 / scale), colour)
+
+
 def begin_device_pixel_paint(painter, rect):
     """Paint on the real device grid, anchored to a snapped rectangle."""
     transform = painter.deviceTransform()
@@ -2339,6 +2351,10 @@ class ClassicStyle(QProxyStyle):
     def drawPrimitive(self, element, option, painter, widget=None):
         if element == QStyle.PE_FrameFocusRect and is_drop_down_list(widget):
             return
+        if element == QStyle.PE_FrameFocusRect and self.look in CLASSIC_LOOKS and isinstance(widget, QPushButton):
+            # Windows inverts a button's focus dots against its own face, which leaves them black.
+            option = QStyleOptionFocusRect(option)
+            option.backgroundColor = QColor(Qt.white)
         if element == QStyle.PE_IndicatorBranch:
             option = self.inside_tree_margin(option, widget)
         if element == QStyle.PE_FrameDefaultButton and self.look in CLASSIC_LOOKS:
@@ -2963,6 +2979,12 @@ class ClassicStyle(QProxyStyle):
             painter.drawRect(rect.adjusted(0, 0, -1, -1))
             painter.restore()
             rect.adjust(1, 1, -1, -1)
+            if option.state & QStyle.State_Sunken:
+                painter.save()
+                painter.setPen(palette.dark().color())
+                painter.drawRect(rect.adjusted(0, 0, -1, -1))
+                painter.restore()
+                return
         if option.state & QStyle.State_On:
             painter.save()
             painter.setBrushOrigin(rect.topLeft())

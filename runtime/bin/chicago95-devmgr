@@ -534,8 +534,7 @@ class ClassicDeviceActionButton(QPushButton):
             painter.fillRect(inner.adjusted(0, 0, -pixel, -pixel), face)
         if focused:
             focus = outer.adjusted(4 * pixel, 4 * pixel, -4 * pixel, -4 * pixel)
-            painter.fillRect(focus, black)
-            painter.fillRect(focus.adjusted(pixel, pixel, -pixel, -pixel), face)
+            chicago95ui.paint_focus_dots(painter, focus, black)
         if self.native_caption:
             self.paint_native_caption(painter, option, outer, pixel)
         else:

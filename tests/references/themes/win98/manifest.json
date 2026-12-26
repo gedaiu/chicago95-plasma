@@ -1,23 +1,17 @@
 {
   "radio_scale": 1,
-  "start_menu_interaction": {"scale": 1.25},
+  "start_menu_interaction": {"scale": 1},
   "start_menu_user": "Ref",
   "look": "1998",
   "widget_gallery_title_colors": {"TITLE_ACTIVE": "#000080", "TITLE_INACTIVE": "#808080"},
   "motion": {"title_strip": "motion/title-strip.json"},
   "desktop_samples": {
-    "taskbar_indexed_grey": true,
-    "screen": [1280, 1024],
-    "scale": 1.25,
+    "screen": [640, 480],
+    "scale": 1,
     "launchers": ["user-desktop", "web-browser", "mail-client"],
-    "cursor": [640, 512, 662, 536],
-    "run": {
-      "bounds": [5, 787, 465, 987],
-      "text": "esk.cpl",
-      "settings": {"TITLE_INACTIVE": "#808080", "BANNER_TEXT": "Windows 98"}
-    }
+    "cursor": [385, 120, 397, 140]
   },
-  "file_manager_scale": 1.25,
+  "file_manager_scale": 1,
   "session_screens": {
     "lock-screen": {
       "640x480": {"frame": "lock-screen/640x480.png", "exclude": [64, 0, 84, 24], "scale": 1.25},
@@ -54,66 +48,47 @@
   "taskbar_band_screen": [640, 480],
   "taskbar_band_indexed_grey": true,
   "taskbar_truecolor": {"scale": 1.25, "screen": [640, 480], "x": 400},
-  "start_button": {"scale": 1.25, "screen": [640, 480], "bounds": [1, 451, 67, 478]},
+  "start_button": {"scale": 1, "screen": [640, 480], "bounds": [2, 456, 56, 478]},
   "device_manager_scale": 1,
-  "device_manager_actions_scale": 1.25,
-  "properties_scale": 1.25,
-  "sixteen_colour_captures": ["run.png", "run/120dpi-empty.png", "run/120dpi-typed.png", "display-properties.png", "shutdown.png"],
+  "device_manager_actions_scale": 1,
+  "device_manager_refresh_cursor": [42, 11, 54, 23],
+  "properties_scale": 1,
+  "sixteen_colour_captures": ["run.png"],
+  "rgb555_captures": ["control-panel.png", "control-panel/display-selected.png"],
   "run_states": {
-    "scale": 1.25,
+    "scale": 1,
     "flat_title": true,
-    "text": {"empty": "", "typed": "notepad"},
-    "default_button_bevel": [[132, 153, 222, 155], [132, 178, 222, 181]]
+    "text": {
+      "empty": "",
+      "typed": "notepad",
+      "ok-focus": "notepad",
+      "cancel-focus": "notepad",
+      "cancel-held": "notepad"
+    },
+    "tab_focus": {"ok-focus": ["OK"], "cancel-focus": ["OK", "Cancel"], "cancel-held": ["OK", "Cancel"]},
+    "space_held": {"cancel-held": "Cancel"}
   },
   "control_panel_icons": {
-    "display": [644, 105, 678, 139],
-    "internet-options": [456, 199, 490, 233],
-    "power-management": [268, 387, 302, 421],
-    "telephony": [268, 481, 302, 515]
+    "display": [561, 98, 595, 132],
+    "internet-options": [261, 173, 295, 207],
+    "power-management": [336, 248, 370, 282],
+    "telephony": [711, 248, 745, 282]
   },
   "control_panel_selection": "Display",
   "display_page": "Appearance",
+  "display_pages": {"background": "Background", "screen-saver": "Screen Saver", "settings": "Settings"},
   "display_appearance_colours": {"TITLE_ACTIVE": "#000080", "TITLE_INACTIVE": "#808080"},
-  "display_resolution": "1280x1024",
+  "display_resolution": "640x480",
   "shutdown_scale": 1,
   "shutdown_os_name": "Windows 98",
-  "shutdown_cursor": [
-    160,
-    139,
-    174,
-    161
-  ],
   "shutdown_optional_radio": false,
   "shutdown_flat_title": true,
   "shutdown_120dpi": "shutdown-120dpi.png",
-  "shutdown_button_scale": 1.25,
+  "shutdown_button_scale": 1,
   "shutdown_button_crops": {
-    "confirm": [
-      80,
-      170,
-      186,
-      201
-    ],
-    "cancel": [
-      192,
-      170,
-      298,
-      201
-    ],
-    "help": [
-      304,
-      170,
-      410,
-      201
-    ]
+    "confirm": [62, 138, 142, 162],
+    "cancel": [146, 138, 226, 162],
+    "help": [230, 138, 310, 162]
   },
-  "shutdown_radio_states": {
-    "scale": 1.25,
-    "crop": [
-      74,
-      73,
-      334,
-      157
-    ]
-  }
+  "shutdown_radio_states": {"scale": 1, "crop": [58, 60, 206, 124]}
 }

@@ -92,7 +92,7 @@ def classic_states(theme):
         },
     )
     pages = (
-        ("desktop", "screen-saver", "appearance")
+        ("themes", "desktop", "screen-saver", "appearance")
         if theme == "winxp-classic"
         else (
             "background",

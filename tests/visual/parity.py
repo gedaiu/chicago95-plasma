@@ -38,12 +38,14 @@ from reference import (
     bounding_box,
     qimage_to_pil,
     render_start_menu,
+    rgb555,
     rgb565,
     screenshot,
     sixteen_colours,
     theme_references,
 )
 from report import RETIRED_CASES
+from required_states import REQUIRED_STATES, missing_states
 from showcase import start_menus, themed
 from test_caption_states_reference import (
     BUTTONS,
@@ -1336,7 +1338,9 @@ SIXTEEN_COLOUR_CAPTURES = [
 
 
 def on_capture_display(theme, capture, render):
-    """A render as the named native capture's guest display shows it: some 9x captures ran 16 colours."""
+    """A render as the named native capture's guest display shows it."""
+    if capture in THEMES[theme][1].get("rgb555_captures", ()):
+        return rgb555(render)
     return sixteen_colours(render) if (theme, capture) in SIXTEEN_COLOUR_CAPTURES else render
 
 
@@ -1998,9 +2002,7 @@ def test_desktop_surface(theme, state, desktop_scenes, visual_output):
     else:
         if state == "idle":
             reference = folder / "desktop.png"
-            if "run" in spec:
-                screen = desktop_scenes(theme, "run")
-            elif theme == "win95":
+            if theme in ("win95", "win98"):
                 screen = desktop_scenes(theme, "focused-desktop")
             else:
                 screen = desktop_scenes(theme, "wallpaper") if theme == "win7" else desktop_scenes(theme, "menu")[0]
@@ -2023,7 +2025,7 @@ def test_desktop_surface(theme, state, desktop_scenes, visual_output):
             mask[top:bottom, left:right] = False
     with Image.open(reference) as image:
         expected = image.convert("RGB")
-    if metadata["look"] in ("2000", "2001", "luna"):
+    if spec.get("rgb565"):
         actual = rgb565(actual)
     elif state == "populated-taskbar" and spec.get("taskbar_indexed_grey"):
         actual = indexed_taskbar_grey(actual)
@@ -2254,7 +2256,7 @@ def test_desktop_menu_hover_band(theme, desktop_scenes, visual_output):
     row, _changes = desktop_hover_row(theme, desktop_scenes)
     x = row.width - 20
     actual = row.crop((x, 0, x + 1, row.height))
-    if metadata["look"] in ("2000", "2001", "luna"):
+    if metadata["desktop_samples"].get("rgb565"):
         actual = rgb565(actual)
     with Image.open(folder / "desktop/hover-band.png") as reference:
         exact(reference.convert("RGB"), actual, visual_output / theme / "desktop" / "plasma" / "hover-band")
@@ -2574,13 +2576,15 @@ def test_device_manager_actions(device_manager_actions, face_only, visual_output
         expected, actual = original.convert("RGB"), capture.convert("RGB")
     mask = np.ones((expected.height, expected.width), dtype=bool)
     # The QEMU cursor appears over the hovered and held mouse states.
-    mask[10:, 170:187] = False
-    mask[11:, 616:632] = False
+    width = expected.width // 8
+    left, top, right, bottom = THEMES[theme][1]["device_manager_refresh_cursor"]
+    for tile in (1, 5):
+        mask[top:bottom, width * tile + left : width * tile + right] = False
     folder = visual_output / theme / "device-manager" / "qt" / "refresh-states"
     if face_only:
         # Keep the full bevels, focus frames, and gaps. Captions still have their full comparison above.
-        for left in range(0, expected.width, 112):
-            mask[5:23, left + 28 : left + 84] = False
+        for left in range(0, expected.width, width):
+            mask[4:19, left + 21 : left + 63] = False
         folder = folder.with_name("refresh-states-face")
     exact(expected, actual, folder, mask)
 
@@ -2601,7 +2605,7 @@ def device_manager_console_states(request, tmp_path_factory):
     )
     with Image.open(folder / "device-manager" / path.name) as original, Image.open(path) as render:
         expected = original.convert("RGB")
-        actual = render.convert("RGB") if theme == "win7" else rgb565(render)
+        actual = rgb565(render) if settings.get("rgb565") else render.convert("RGB")
     return theme, expected, actual, settings["cursor"]
 
 
@@ -2957,6 +2961,7 @@ def display_page_images(theme, page, tmp_path):
     render_properties(folder, f"display-properties-{page}", output, expected.size)
     with Image.open(output) as frame:
         actual = rgb565(frame) if metadata.get("properties_rgb565") else frame.convert("RGB")
+    actual = on_capture_display(theme, f"display-properties/{page}.png", actual)
     return expected, actual
 
 
@@ -2984,6 +2989,7 @@ def control_panel_icons(request, tmp_path_factory):
     render_properties(folder, "control-panel", output, expected.size)
     with Image.open(output) as frame:
         actual = rgb565(frame) if metadata.get("properties_rgb565") else frame.convert("RGB")
+    actual = on_capture_display(theme, "control-panel.png", actual)
     return theme, metadata["control_panel_icons"], expected, actual
 
 
@@ -3081,7 +3087,7 @@ def test_control_panel_category_icon(xp_category_render, icon, visual_output):
 
 @reference_parameters("theme", feature_themes("properties_scale", ("winxp", "winxp-classic")))
 def test_control_panel_category_link_hover(theme, tmp_path, visual_output):
-    folder, _metadata = THEMES[theme]
+    folder, metadata = THEMES[theme]
     with Image.open(folder / "control-panel/category.png") as client:
         size = client.size
     output = tmp_path / "link.png"
@@ -3090,7 +3096,7 @@ def test_control_panel_category_link_hover(theme, tmp_path, visual_output):
     directory.mkdir(parents=True, exist_ok=True)
     shutil.copyfile(output, directory / "rendered.png")
     with Image.open(folder / "control-panel/category-link-hover.png") as native, Image.open(output) as rendered:
-        strips = native.convert("RGB"), rgb565(rendered)
+        strips = native.convert("RGB"), rgb565(rendered) if metadata.get("properties_rgb565") else rendered.convert("RGB")
     assert strips[0].getpixel((0, 0)) == strips[1].getpixel((0, 0))
     strokes = []
     for strip in strips:
@@ -3122,6 +3128,7 @@ def test_control_panel_selection(theme, tmp_path, visual_output):
     render_properties(folder, "control-panel-selection", output, expected.size)
     with Image.open(output) as frame:
         actual = rgb565(frame) if metadata.get("properties_rgb565") else frame.convert("RGB")
+    actual = on_capture_display(theme, f"control-panel/{state}.png", actual)
     exact(expected, actual, visual_output / theme / "control-panel" / "qt" / state)
 
 
@@ -3266,7 +3273,7 @@ def test_shutdown_win7_button_hover_timing(tmp_path, visual_output):
         case
         for case in [
             ("win95", (10, 6, 70, 19), (2,)),
-            ("win98", (10, 6, 96, 24), (2,)),
+            ("win98", (10, 6, 70, 19), (2,)),
             ("win2k", (10, 7, 80, 24), (0, 2)),
             ("winxp-classic", (10, 7, 80, 24), (0, 2)),
         ]
@@ -3801,7 +3808,7 @@ def capture_gtk3_navigation(theme, installed, visual_output, *, menu_visible=Fal
             # Enabled arrows have a white core. The disabled native lens still
             # reaches 245, so its highlight alone cannot identify the state.
             assert (icon.min(axis=2).max() > 248) == enabled, f"Unexpected Thunar history state. See {output}"
-    if look in ("2000", "2001", "luna"):
+    if look == "luna":
         actual = rgb565(actual)
     return expected, actual, output
 
@@ -3832,7 +3839,7 @@ def test_thunar_navigation_buttons_stay_flat_at_rest(theme, gtk3_navigation):
     expected, actual, _ = gtk3_navigation(theme)
 
     def vertical_edges(image):
-        band = np.asarray(image.crop((0, 36, 110, 49)).convert("RGB"))
+        band = np.asarray(image.crop((0, 31, 90, 44)).convert("RGB"))
         # A raised button has a dark vertical side running the height of its face.
         # Windows 2000 also has one such stroke at the toolbar grip.
         return (band.max(axis=2) < 155).sum(axis=0) >= 12
@@ -3993,7 +4000,7 @@ def test_file_manager_navigation_gtk4(theme, gtk4_file_manager):
     # Explorer's band is the whole window's. Files puts its content toolbar after the 204px sidebar.
     left = 204 if metadata["look"] == "aero" else 0
     actual = screen.crop((left, top, left + expected.width, top + expected.height))
-    if metadata["look"] in ("2000", "2001", "luna"):
+    if metadata["look"] == "luna":
         actual = rgb565(actual)
     exact(expected, actual, output, scale=metadata["file_manager_scale"])
 
@@ -5151,118 +5158,20 @@ def test_loading_screen_after_log_on(theme, stage, qt_app, tmp_path, visual_outp
     exact(expected, actual.convert("RGB"), visual_output / theme / "loading/qt" / stage["stage"], mask, scale=1)
 
 
+@pytest.fixture(scope="session")
+def collected_cases():
+    listing = subprocess.run(
+        [sys.executable, "-m", "pytest", str(REPO.parent / "tests/visual/parity.py"), "--collect-only", "-q"],
+        cwd=REPO.parent,
+        capture_output=True,
+        text=True,
+        check=True,
+        timeout=180,
+    ).stdout
+    return {line.partition("::")[2] for line in listing.splitlines() if "::" in line}
+
+
 @pytest.mark.parametrize("theme", THEMES)
-def test_coverage(theme):
-    folder, metadata = THEMES[theme]
-    assert (folder / "caption-states.png").is_file()
-    gaps = [
-        f"{component}: reference and renderer not registered"
-        for component in COMPONENTS
-        if component
-        not in {
-            "caption",
-            "desktop",
-            "run",
-            "taskbar",
-            "start-menu",
-            "device-manager",
-            "control-panel",
-            "display-properties",
-            "file-manager",
-            "widget-controls",
-            "widget-gallery",
-            "window-frame",
-            "boot",
-            "sign-in",
-            "post-login",
-            "lock-screen",
-            "shutdown",
-            "motion",
-        }
-    ]
-    if "motion" not in metadata:
-        gaps.append("motion: native recordings and matching live scenarios")
-    gaps.append("motion: remaining animation and output-scale variants, plus frame-by-frame comparison")
-    if not (folder / "boot.png").is_file():
-        gaps.append("boot: full-frame native reference and renderer")
-    if theme not in RUN_HISTORY_THEMES:
-        gaps.append("run: native history popup")
-    gaps.append("run: Browse, remaining pointer and button states and output scales")
-    session_screens = metadata.get("session_screens", {})
-    if not session_screens.get("post-login"):
-        gaps.append("post-login: native frame and renderer for the strict comparison")
-    for component in ("sign-in", "lock-screen"):
-        if not session_screens.get(component):
-            gaps.append(f"{component}: native frame and renderer for the strict comparison")
-    gaps.append("sign-in: account chooser, alternate inputs and focus states")
-    if not any(state.get("entry") for state in session_screens.get("sign-in", {}).values()):
-        gaps.append("sign-in: password entry, selection and clearing")
-    if not any(state.get("failed") for state in session_screens.get("sign-in", {}).values()):
-        gaps.append("sign-in: rejected authentication state")
-    lock_states = session_screens.get("lock-screen", {}).values()
-    if not any(state.get("entry") for state in lock_states):
-        gaps.append("lock-screen: password entry")
-    if not any(state.get("failed") for state in lock_states):
-        gaps.append("lock-screen: rejected authentication state")
-    gaps.append("lock-screen: remaining output scales, selection, clearing and focus states")
-    if "file_manager_scale" not in metadata:
-        gaps.append("file-manager / GTK 3 and GTK 4: navigation reference")
-    gaps.append("file-manager: contents, action states, and other supported file managers")
-    if "radio_scale" not in metadata:
-        gaps.append("widget-controls / GTK: native radio reference")
-    for name in ("active.png", "inactive.png", "interaction.png", "geometry.json", "views.png", "views-geometry.json"):
-        if not (folder / "widget-gallery" / name).is_file():
-            gaps.append(f"widget gallery and window frames: missing {name}")
-    gaps.append("widget-controls: expanded popups and remaining focus, hover and pressed combinations")
-    if not (folder / "taskbar-band.png").is_file():
-        gaps.append("taskbar / Plasma: empty-band reference")
-    if "start_button" not in metadata:
-        gaps.append("taskbar / Plasma: native Start button press and release captures")
-    gaps.append("desktop / Plasma: icon selection, full hovered rows, submenus and drop targets")
-    gaps.append("taskbar / Plasma: remaining populated variants and interactive states")
-    for component in ("start-menu", "device-manager", "control-panel", "display-properties", "shutdown"):
-        if not (folder / f"{component}.png").is_file():
-            gaps.append(f"{component} / Qt: native reference")
-    interaction = folder / "start-menu"
-    if any(not (interaction / f"programs-{state}.png").is_file() for state in ("selection", "popup")):
-        gaps.append("start-menu / Qt: Programs selection and cascade or expanded pane")
-    if theme == "winxp" and any(
-        not (interaction / f"recent-{state}.png").is_file() for state in ("selection", "popup")
-    ):
-        gaps.append("start-menu / Qt: Luna Recent Documents highlight and cascade")
-    gaps.extend(
-        (
-            "start-menu / Qt: remaining hover targets, cascade contents and opening motion",
-            "device-manager / Qt: remaining chrome, tree and device properties",
-            "control-panel / Qt: navigation and category or icon-view variants",
-            "display-properties / Qt: additional control states"
-            if "display_pages" in metadata
-            else "display-properties / Qt: remaining tabs and control states",
-            "shutdown / Qt: additional choices",
-        )
-    )
-    if "shutdown_button_crops" in metadata:
-        if theme == "winxp":
-            remaining = "keyboard activation, disabled states and tooltips"
-        elif "shutdown_combo_states" in metadata:
-            remaining = "dropdown item hover, button focus, Help window and tooltips"
-            if "shutdown_hover_sample" in metadata:
-                remaining += ", plus press and default-button animation timing"
-        elif "shutdown_radio_states" in metadata:
-            remaining = "optional radio choice, radio hover and press, other focus states and tooltips"
-        else:
-            remaining = "radio indicators, focus and tooltips"
-        gaps.append(f"shutdown / Qt: {remaining}")
-    else:
-        gaps.append("shutdown / Qt: hover and pressed states")
-        if "shutdown_combo_states" in metadata:
-            gaps.append("shutdown / Qt: dropdown item hover, button focus and Help window")
-    if theme == "win7":
-        gaps.append("start-menu / Qt: glass pane and search results")
-        gaps.append("control-panel / Qt: remaining category and action states")
-        gaps.append("shutdown / KWin: Aero window frame")
-    else:
-        gaps.append("control-panel / Qt: hover and selection captures")
-    if not (folder / "run.png").is_file():
-        gaps.append("run / Qt: native reference")
-    assert not gaps, f"{theme} parity coverage incomplete:\n" + "\n".join(gaps)
+def test_coverage(theme, collected_cases):
+    missing = missing_states(REQUIRED_STATES[theme], collected_cases)
+    assert not missing, f"{theme} states without a comparison:\n" + "\n".join(missing)

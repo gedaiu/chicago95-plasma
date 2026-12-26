@@ -296,3 +296,14 @@ def test_installed_lock_screen_compares_neither_the_account_picture_nor_the_acco
 
 def test_a_capture_without_excluded_boxes_compares_every_pixel():
     assert parity.compared_pixels((4, 3), {"frame": "lock.png"}, ("exclude", "account_name")) is None
+
+
+def test_rgb555_shows_navy_192_grey_and_white_as_120_184_and_248():
+    source = Image.new("RGB", (4, 1))
+    source.putdata([(0, 0, 128), (192, 192, 192), (223, 223, 223), (255, 255, 255)])
+    assert list(reference.rgb555(source).getdata()) == [
+        (0, 0, 120),
+        (184, 184, 184),
+        (216, 216, 216),
+        (248, 248, 248),
+    ]

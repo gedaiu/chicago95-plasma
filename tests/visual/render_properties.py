@@ -131,7 +131,9 @@ def capture_xp_category_link(window, output):
     heading = window.xp_category_view.findChild(QLabel, "xpCategoryLink")
     assert heading is not None
     center = heading.height() // 2
-    sample = QRect(heading.mapTo(window, QPoint(42, center - 12)), QSize(80, 24))
+    scale = window.devicePixelRatioF()
+    width, height = round(100 / scale), round(30 / scale)
+    sample = QRect(heading.mapTo(window, QPoint(42, center - height // 2)), QSize(width, height))
     outside = window.toolbar.mapTo(window, window.toolbar.rect().center())
     inside = heading.mapTo(window, QPoint(12, center))
     strip = Image.new("RGB", (300, 30))
