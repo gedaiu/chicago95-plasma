@@ -1,7 +1,9 @@
 """Windows 7 controls in Qt at 96 DPI against the colours measured on the VM's widget gallery."""
 
-import pytest
+import aero_gtk4
+import aero_gtk96
 import aero_qt96
+import pytest
 from aero_qt96 import AeroStandardStyle, evaluate_length
 from chicago95ui import AeroDeviceStyle
 from conftest import REPO
@@ -207,7 +209,9 @@ print(*(field.palette().color(QPalette.Disabled, role).name() for role in roles)
         "XDG_CONFIG_HOME": str(settings.parent),
         "QT_QPA_PLATFORM": "offscreen",
     }
-    result = subprocess.run([sys.executable, "-c", script], env=environment, capture_output=True, text=True, timeout=60)
+    result = subprocess.run(
+        [sys.executable, "-c", script], env=environment, capture_output=True, text=True, timeout=60, check=False
+    )
     assert result.stdout.split() == ["#6d6d6d"] * 3, result.stderr
 
 
@@ -304,3 +308,14 @@ def test_line_26_wide_starts_on_a_whole_pixel_of_its_box(box, left):
 
 def test_centred_line_wider_than_its_box_overhangs_both_sides():
     assert aero_qt96.centred_line(QRect(10, 0, 20, 20), 25).left() == 7
+
+
+@pytest.mark.parametrize(("height", "top"), ((21, 3), (23, 4)))
+def test_combo_line_15_tall_leaves_its_odd_pixel_below(height, top):
+    assert aero_qt96.line_top(QRect(0, 0, 80, height), 15) == top
+
+
+def test_resolution_arrow_sits_one_pixel_lower_when_its_picker_asks_for_it():
+    with aero_gtk4.on_grid(aero_gtk4.STANDARD):
+        resting, lowered = (aero_gtk96.combo_box(aero_gtk96.RESTING, drop)["background-position"] for drop in (0, 1))
+    assert "calc(50% + 0.5px)" in resting and "calc(50% + 1.5px)" in lowered

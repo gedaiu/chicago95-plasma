@@ -55,7 +55,7 @@ def test_window_zoom_moves_the_title_strip_independently_of_the_client(
     desktops, tmp_path, look, scale, minimize_button
 ):
     video = tmp_path / f"{look}-window-motion.webm"
-    measured = measure_title_strip(desktops, video, look, scale, minimize_button, classic=look != "luna")
+    measured = measure_title_strip(desktops, video, look, scale, minimize_button)
     check_title_strip_speed(measured, TITLE_STRIPS[look])
 
 

@@ -4287,7 +4287,8 @@ LOCK_SCREEN_CASES = [pytest.param(case, id="-".join(case)) for case in installed
 @reference_parameters("installed_lock_screen_capture", LOCK_SCREEN_CASES, indirect=True)
 def test_installed_lock_screen_matches_windows_pixels(installed_lock_screen_capture):
     # TODO: win7-800x600 keeps ClearType text and traced button art residue; its capture jitters by a level.
-    # TODO: winxp marked in tolerance-policy.json: lettering smoothing and the redrawn Turn Off icon.
+    # TODO: winxp marked in tolerance-policy.json: lettering smoothing and the redrawn Turn Off icon; its live
+    # capture drifts a level.
     theme, state, capture, scale, native, actual, output, _ = installed_lock_screen_capture
     # The greeter names whoever runs the suite and shows the product's own banner, so the Qt render of this
     # capture checks the names and the guest's banner instead.

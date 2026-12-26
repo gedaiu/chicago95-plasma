@@ -685,13 +685,17 @@ def test_gtk_frame_top_at_96_dpi_is_two_outer_lines_26_rows_of_glass_and_two_cli
     assert (image.width(), image.height()) == (8 + 16 + 8, 30 + 16 + 8)
     painted = [image.pixelColor(8, row).getRgb()[:3] for row in range(30)]
     expected = [QColor(colour).getRgb()[:3] for colour in column]
-    assert max(abs(a - b) for one, other in zip(painted, expected, strict=True) for a, b in zip(one, other)) <= 4
+    assert (
+        max(abs(a - b) for one, other in zip(painted, expected, strict=True) for a, b in zip(one, other, strict=True))
+        <= 4
+    )
 
 
 @pytest.mark.parametrize("gtk4", [False, True], ids=["gtk3", "gtk4"])
 def test_gtk_title_glow_is_no_brighter_behind_an_inactive_title_than_3_of_5_layers(gtk_caption, tmp_path, gtk4):
     css = gtk_caption.caption_css(tmp_path, gtk4)
-    glows = [body.split("text-shadow: ", 1)[1].split(";", 1)[0] for body in css.split(".title {")[1:] if "text-shadow" in body]
+    titles = css.split(".title {")[1:]
+    glows = [body.split("text-shadow: ", 1)[1].split(";", 1)[0] for body in titles if "text-shadow" in body]
     layer = f"0 0 {11 if gtk4 else 7}px white"
     assert glows[-2:] == [", ".join([layer] * 5), ", ".join([layer] * 3)]
 

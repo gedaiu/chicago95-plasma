@@ -10,7 +10,7 @@
       <stop offset="1" stop-color="#363f80"/>
     </linearGradient>
   </defs>
-  <g transform="translate(2.2 1) scale(.92)">
+  <g transform="translate(2.95 1) scale(.92)">
   <path d="M7.2 9.2 2.6 13.4" fill="none" stroke="url(#handle)" stroke-width="2.4" stroke-linecap="round"/>
   <circle cx="9.8" cy="6" r="3.9" fill="#ffffff" stroke="url(#ring)" stroke-width="1.9"/>
   </g>

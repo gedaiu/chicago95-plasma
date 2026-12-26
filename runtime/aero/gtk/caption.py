@@ -55,6 +55,23 @@ DEVICE_BORDER, DEVICE_CAPTION, DEVICE_RADIUS = 11, 44, 7
 # The corner radii of the dark and the light line around the client, measured on the gallery's bottom corners.
 DEVICE_CLIENT_RADII = (1.5, 2)
 DEVICE_FRAME = (2 * DEVICE_BORDER + 1, DEVICE_CAPTION + 1 + DEVICE_BORDER)
+FRAME_OVERHANG = ("var(--frame-overhang-x, 0px)", "var(--frame-overhang-y, 0px)")
+# The inactive button group in device pixels at 144 DPI, measured on the widget gallery: three lines around the
+# group from the outside in, turning about a centre five pixels inside each lower corner, below one light row.
+INACTIVE_GROUP_LINES = (("#FEFEFE", 95), ("#000000", 86), ("#FEFEFE", 58))
+INACTIVE_GROUP_CORNER = 5
+INACTIVE_TOP_LIGHT = ("#FEFEFE", 35)
+# A joint between two buttons: a dark seam between two lights, each with the row it ends on.
+INACTIVE_SEAM = ("#000000", 57, 27)
+INACTIVE_LIGHT_BEFORE_SEAM = ("#FEFEFE", 46, 26)
+INACTIVE_LIGHT_AFTER_SEAM = ("#FEFEFE", 75, 27)
+# The joint columns each face paints from its left and its right end inwards; none where the group's outline turns.
+INACTIVE_FACE_ENDS = {
+    "minimize": ((), (INACTIVE_SEAM, INACTIVE_LIGHT_BEFORE_SEAM)),
+    "maximize": ((INACTIVE_LIGHT_AFTER_SEAM,), (INACTIVE_LIGHT_BEFORE_SEAM,)),
+    "restore": ((INACTIVE_LIGHT_AFTER_SEAM,), (INACTIVE_LIGHT_BEFORE_SEAM,)),
+    "close": ((INACTIVE_SEAM, INACTIVE_LIGHT_AFTER_SEAM), ()),
+}
 # DWM lights the glass 8 pixels around the letters, brighter behind the active window's. GTK 3 blurs a shadow wider.
 TITLE_GLOW_LAYERS = {"active": 5, "inactive": 3}
 TITLE_GLOW_BLUR = {"gtk3": 7, "gtk4": 11}

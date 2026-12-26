@@ -151,7 +151,8 @@ def test_aero_taskbar_sheet_chrome_sits_on_the_guests_rows_and_columns(qt_app, t
         page = sheet.page
         bar = page.tabs.tabBar()
         # win7-sp1-aero-taskbar-properties: the selected tab's border starts at row 7 and column 6, the other tabs'
-        # at row 9, the page's border runs from row 27 to row 385 and column 389 with one white row and two white columns after it,
+        # at row 9, the page's border runs from row 27 to row 385 and column 389 with one white row and two white
+        # columns after it,
         # and the buttons' borders span rows 394 to 414 at columns 156 to 228, 237 to 309 and 318 to 390, one
         # pixel inside each 75 by 23 control.
         origin = bar.mapTo(sheet, bar.rect().topLeft())
@@ -696,3 +697,48 @@ def test_category_inner_bevel_fades_to_rgb_243_248_255_at_96_dpi(highlighted_cat
         (244, 249, 255),
         (243, 248, 255),
     ]
+
+
+def test_focus_rectangle_of_a_category_never_passes_row_20_at_96_dpi(tmp_path):
+    press = render_category_state(tmp_path, "category-press")
+    with Image.open(press.with_name("category-focus.png")) as image:
+        dots = np.asarray(image.convert("RGB"))[:, 9:152, 1] == 0
+    assert np.flatnonzero(dots.sum(axis=1) > 40).tolist() == [0, 20]
+
+
+@pytest.fixture(scope="module")
+def home_at_96_dpi(tmp_path_factory):
+    output = tmp_path_factory.mktemp("home") / "home.png"
+    folder = REPO.parent / "tests/references/themes/win7"
+    render = [sys.executable, str(REPO.parent / "tests/visual/render_properties.py"), str(folder / "manifest.json")]
+    subprocess.run([*render, "control-panel", str(output), "784", "522"], check=True, timeout=30)
+    with Image.open(output) as image:
+        return np.asarray(image.convert("RGB"), dtype=int)
+
+
+@pytest.fixture(scope="module")
+def native_home():
+    with Image.open(REPO.parent / "tests/references/themes/win7/control-panel.png") as image:
+        return np.asarray(image.convert("RGB"), dtype=int)
+
+
+@pytest.mark.parametrize(
+    ("picture", "box"),
+    (("refresh", (513, 7, 530, 26)), ("search", (763, 8, 780, 26)), ("address", (73, 6, 91, 26))),
+)
+def test_navigation_band_pictures_match_best_without_any_shift(home_at_96_dpi, native_home, picture, box):
+    left, top, right, bottom = box
+    native = native_home[top:bottom, left:right]
+    errors = {
+        (across, down): np.abs(
+            native - home_at_96_dpi[top + down : bottom + down, left + across : right + across]
+        ).mean()
+        for across in range(-2, 3)
+        for down in range(-2, 3)
+    }
+    assert min(errors, key=errors.get) == (0, 0)
+
+
+@pytest.mark.parametrize(("x", "y"), ((72, 16), (533, 8), (300, 6), (300, 25)), ids=("left", "right", "top", "bottom"))
+def test_address_box_has_a_light_line_inside_its_edge(home_at_96_dpi, native_home, x, y):
+    assert np.abs(home_at_96_dpi[y, x] - native_home[y, x]).max() <= 6

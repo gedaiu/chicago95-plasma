@@ -43,7 +43,7 @@ FIELD = {"min-height": "0", "min-width": "0"}
 
 with on_grid(STANDARD):
     BUTTON_STATES = {
-        **button_states(),
+        **button_states(hold=1),
         DEFAULT_BUTTON: (
             (("#3c7fb1",) * 2, ("#30d4ff", "#25cffb"), ("#98e7fd", "#76d6f5")),
             glossy("#ebf6fc", "#e5f3fb", "#cbe8f8", "#b8ddf2"),
@@ -91,7 +91,7 @@ def entry_css(gtk3):
 
 RESTING = ":not(:hover):not(:active):not(:checked):not(:disabled)"
 with on_grid(STANDARD):
-    COMBO_FACES = button_states(lift=0.5)
+    COMBO_FACES = button_states(lift=0.5, hold=1)
 COMBO_STATES = {
     RESTING: (COMBO_FACES[""], INK),
     ":hover": (COMBO_FACES[":hover"], INK),
@@ -101,9 +101,9 @@ COMBO_STATES = {
 COMBO_GTK3 = "combobox > box > button.combo:only-child"
 
 
-def combo_box(state):
+def combo_box(state, drop=0):
     (rings, face), ink = COMBO_STATES[state]
-    arrow = (svg_image(7, 4, crisp_triangle(7, 4, ink)), f"{far('x', 5)} calc(50% + 0.5px)", "7px 4px")
+    arrow = (svg_image(7, 4, crisp_triangle(7, 4, ink)), f"{far('x', 5)} calc(50% + {0.5 + drop:g}px)", "7px 4px")
     return stacked([arrow], ringed_box(rings, face, 2.75))
 
 
@@ -583,18 +583,26 @@ def tint(colour, stops):
     return ", ".join(f"rgba({colour}, {opacity:g}) {pixel + 0.5:g}px" for pixel, opacity in stops)
 
 
+def eased(stops, shares):
+    """The black shade over (start, stop) rows, weakened to each one's share towards the bar's outer edge."""
+    return tuple(
+        (start, stop, tint("0, 0, 0", tuple((pixel, opacity * share) for pixel, opacity in stops)))
+        for start, stop, share in shares
+    )
+
+
 # Both ends of a bar darken inside one lighter line, faintly above the gloss's break and strongly below it: the
 # rows each shade covers from the glaze's own sides, and its opacity along the bar.
 TROUGH_ENDS = (
-    (2, None, tint("255, 255, 255", ((0, 0.3), (1, 0)))),
+    (2, None, tint("255, 255, 255", ((0, 0.12), (1, 0)))),
     (2, 6, tint("0, 0, 0", ((0, 0), (1, 0.035), (9, 0)))),
     (6, None, tint("0, 0, 0", ((0, 0), (1, 0.07), (9, 0)))),
 )
 FILL_ENDS = (
     (0, 6, tint("0, 255, 0", ((0, 0.3), (1, 0.2), (2, 0.127), (3, 0.063), (4, 0.063), (5, 0.024), (6, 0)))),
     (6, None, tint("130, 255, 140", ((0, 0.28), (1, 0.09), (2, 0.04), (3, 0.02), (5, 0)))),
-    (2, 6, tint("0, 0, 0", ((0, 0.05), (6, 0.055), (18, 0)))),
-    (6, None, tint("0, 0, 0", ((0, 0.13), (6, 0.17), (12, 0.1), (19, 0)))),
+    *eased(((0, 0.05), (6, 0.055), (18, 0)), ((2, 3, 0.25), (3, 6, 1))),
+    *eased(((0, 0.13), (6, 0.17), (12, 0.1), (19, 0)), ((6, 13, 1), (13, 14, 0.85), (14, 15, 0.7), (15, None, 0.5))),
 )
 REACH = 20
 
@@ -605,15 +613,18 @@ VERTICAL_TROUGH = (
     PROGRESS_TROUGH[2],
 )
 VERTICAL_TROUGH_ENDS = (
-    (2, None, tint("255, 255, 255", ((0, 0.3), (1, 0)))),
+    (2, None, tint("255, 255, 255", ((0, 0.12), (1, 0)))),
     (2, 10, tint("0, 0, 0", ((0, 0), (1, 0.04), (9, 0)))),
     (10, None, tint("0, 0, 0", ((0, 0), (1, 0.07), (9, 0)))),
 )
 VERTICAL_FILL_ENDS = (
     (0, 9, tint("0, 255, 0", ((0, 0.28), (1, 0.06), (2, 0)))),
     (9, None, tint("130, 255, 140", ((0, 0.28), (1, 0.03), (2, 0)))),
-    (2, 9, tint("0, 0, 0", ((0, 0.05), (1, 0.06), (2, 0.06), (4, 0.025), (7, 0)))),
-    (9, None, tint("0, 0, 0", ((0, 0.13), (1, 0.155), (2, 0.17), (3, 0.128), (4, 0.075), (5, 0.04), (7, 0)))),
+    *eased(((0, 0.05), (1, 0.06), (2, 0.06), (4, 0.025), (7, 0)), ((2, 3, 0.25), (3, 4, 0.7), (4, 9, 1))),
+    *eased(
+        ((0, 0.13), (1, 0.155), (2, 0.17), (3, 0.128), (4, 0.075), (5, 0.04), (7, 0)),
+        ((9, 12, 1), (12, 13, 0.85), (13, 14, 0.7), (14, None, 0.5)),
+    ),
 )
 
 
@@ -636,7 +647,7 @@ def upright_trough():
         (edge, "2px 100%", f"{span('x', 4)} 1px"),
     ]
     surface = upright_bar(VERTICAL_TROUGH, VERTICAL_TROUGH_ENDS, 1, "#dadada", 10)
-    return stacked([*frame, *surface[:-1]], ringed_box((("#9f9f9f",) * 2,), solid(VERTICAL_TROUGH[1]), 2))
+    return stacked([*frame, *surface[:-1]], ringed_box((("#9f9f9f",) * 2,), solid(VERTICAL_TROUGH[1]), 2.75))
 
 
 def shaded_ends(ends, inset, level):
@@ -658,7 +669,7 @@ def progress_boxes(level):
         return upright_trough(), layers_css(upright_bar(PROGRESS_FILL, VERTICAL_FILL_ENDS, 0, "#9ceeac", 9))
     trough = stacked(
         [*shaded_ends(TROUGH_ENDS, 1, True), *glazed(*PROGRESS_TROUGH, 1)[:-1]],
-        ringed_box(PROGRESS_FRAME, solid(PROGRESS_TROUGH[1]), 2),
+        ringed_box(PROGRESS_FRAME, solid(PROGRESS_TROUGH[1]), 2.75),
     )
     return trough, layers_css([*shaded_ends(FILL_ENDS, 0, True), *glazed(*PROGRESS_FILL, 0)])
 

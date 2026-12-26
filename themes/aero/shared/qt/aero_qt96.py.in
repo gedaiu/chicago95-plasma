@@ -285,6 +285,11 @@ def centred_line(rect, width):
     return rect.adjusted((rect.width() - width) // 2, 0, 0, 0)
 
 
+def line_top(rect, height):
+    """Where a line starts in its box: the odd pixel is left below it."""
+    return rect.top() + (rect.height() - height) // 2
+
+
 def draw_centred(painter, rect, flags, text):
     width = painter.fontMetrics().size(Qt.TextSingleLine | Qt.TextShowMnemonic, text).width()
     painter.drawText(centred_line(rect, width), Qt.AlignLeft | Qt.TextDontClip | flags, text)
@@ -622,7 +627,8 @@ class AeroStandardStyle(AeroDeviceStyle):
         if control == QStyle.CC_ComboBox and not option.editable:
             state = pseudo_class(option)
             box = {"": art.RESTING, ":active": art.PRESSED}.get(state, state)
-            return paint_box(painter, option.rect, combo_box(box))
+            drop = widget.property("chicago95-arrow-drop") if widget else None
+            return paint_box(painter, option.rect, combo_box(box, drop or 0))
         return super().drawComplexControl(control, option, painter, widget)
 
     def drawPrimitive(self, element, option, painter, widget=None):
@@ -716,7 +722,8 @@ class AeroStandardStyle(AeroDeviceStyle):
         if element in (QStyle.CE_CheckBox, QStyle.CE_RadioButton):
             return QCommonStyle.drawControl(self, element, option, painter, widget)
         if element == QStyle.CE_ComboBoxLabel and not option.editable and option.currentIcon.isNull():
-            field = option.rect.adjusted(3, 4, -17, 0)
+            field = option.rect.adjusted(3, 0, -17, 0)
+            field.setTop(line_top(option.rect, option.fontMetrics.height()))
             return self.draw_line(painter, option, field, option.currentText, art.DISABLED_INK)
         if element == QStyle.CE_TabBarTabShape and self.plain_tab(option):
             return self.draw_tab(option, painter)

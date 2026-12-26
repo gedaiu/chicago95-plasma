@@ -264,10 +264,23 @@ def test_combo_gloss_breaks_half_a_pixel_above_the_middle():
     assert "calc(50% + -0.5px)" in face
 
 
-
 @pytest.mark.parametrize("name", ("FILL_ENDS", "VERTICAL_FILL_ENDS"))
 def test_shade_at_the_end_of_a_fill_weakens_towards_its_outer_edge(name):
     shades = [stops for _, _, stops in getattr(aero_gtk96, name) if stops.startswith("rgba(0, 0, 0")]
     first_opacities = [float(re.match(r"rgba\(0, 0, 0, ([\d.]+)\)", stops).group(1)) for stops in shades]
     assert first_opacities[0] < first_opacities[1]
     assert first_opacities[-1] < first_opacities[-2] < first_opacities[-3]
+
+
+@pytest.mark.parametrize(
+    ("shift", "held"),
+    (
+        (-1, "#ebebeb calc(50% + -1px), #dddddd calc(50% + -1px), #dddddd calc(50% + 0px)"),
+        (1, "#ebebeb calc(50% + 0px), #ebebeb calc(50% + 1px), #dddddd calc(50% + 1px)"),
+    ),
+    ids=("resting", "pressed"),
+)
+def test_gloss_holds_one_row_on_the_far_side_of_its_break(shift, held):
+    with aero_gtk4.on_grid(aero_gtk4.STANDARD):
+        face = aero_gtk4.glossy("#f2f2f2", "#ebebeb", "#dddddd", "#cfcfcf", shift, hold=1)
+    assert held in face and "#f2f2f2 1.5px" in face

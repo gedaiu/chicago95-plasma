@@ -2015,7 +2015,12 @@ class AddressBar(QWidget):
             if not icon.isNull()
             else start_logo_pixmap().scaled(16, 16, Qt.KeepAspectRatio, Qt.SmoothTransformation)
         )
-        box_layout.addSpacing(2)
+        if self.standard:
+            # The guest's icon sits a row above the middle, behind the light line inside the box's edge.
+            self.icon.setFixedHeight(18)
+            self.icon.setAlignment(Qt.AlignTop)
+            box_layout.addWidget(self.light_line("#f6f9fb"))
+        box_layout.addSpacing(1 if self.standard else 2)
         box_layout.addWidget(self.icon)
         if aero:
             separator = AeroCrumbArrow(8) if self.standard else QLabel("▸")
@@ -2040,7 +2045,8 @@ class AddressBar(QWidget):
             self.box.setObjectName("aeroBreadcrumb")
             edges = "#59656f; border-top-color: #394651" if self.standard else "#435564"
             face = (
-                "stop:0 #f3f6fa,stop:.05 #c9dae7,stop:.5 #cfdeeb,stop:.92 #cbdcea,stop:1 #eff4f9"
+                "stop:0 #f3f6fa,stop:.09 #f3f6fa,stop:.091 #c9dae7,stop:.5 #cfdeeb,stop:.908 #cbdcea,stop:.909 #eff4f9,"
+                "stop:1 #eff4f9"
                 if self.standard
                 else "stop:0 #f5f8fb,stop:.07 #becfe0,stop:.25 #c2d2e2,stop:.9 #c0d1e2,stop:1 #eff4f8"
             )
@@ -2072,12 +2078,22 @@ class AddressBar(QWidget):
                 QIcon(str(control_panel_asset("aero-refresh-96.svg" if self.standard else "aero-refresh.svg")))
             )
             refresh.setIconSize(QSize(16, 16))
-            refresh.setFixedSize(25 if self.standard else 22, height - 4)
+            refresh.setFixedSize(24 if self.standard else 22, height - 4)
             divider = "#585e64" if self.standard else "#6f859b"
-            refresh.setStyleSheet(f"QToolButton#aeroAddressRefresh {{ border-left: 1px solid {divider}; }}")
+            inset = " padding: 2px 0 0 3px;" if self.standard else ""
+            refresh.setStyleSheet(f"QToolButton#aeroAddressRefresh {{ border-left: 1px solid {divider};{inset} }}")
             refresh.clicked.connect(self.refresh_requested)
             box_layout.addWidget(refresh)
+            if self.standard:
+                box_layout.addWidget(self.light_line("#f4f8fb"))
         layout.addWidget(self.box, 1)
+
+    @staticmethod
+    def light_line(colour):
+        line = QWidget()
+        line.setFixedWidth(1)
+        line.setStyleSheet(f"background: {colour};")
+        return line
 
     def build_known_pages_menu(self):
         return known_pages_menu(self, self.known_page_tuples, self.navigate.emit)
@@ -4361,8 +4377,8 @@ class AeroCategoryCard(QFrame):
         home_at_96_dpi = scale == 1 and isinstance(self.parentWidget(), AeroCategoryView)
         pixels = round(width * scale) + (2 if home_at_96_dpi else 0)
         width = (pixels + pixels % 2) / scale
-        # On the 96-DPI guest the rectangle starts one row above the heading's text cell and ends on its last row.
-        rise, growth = (0.5, 0) if scale == 1 else (2.5, 1)
+        # On the 96-DPI guest the home rectangle starts one row above the heading's text cell and ends a row short.
+        rise, growth = (0.5, -1 if home_at_96_dpi else 0) if scale == 1 else (2.5, 1)
         box = QRectF(heading.x() - 2.5, heading.y() - rise, width, heading.height() + growth)
         painter.drawRect(box)
 
@@ -7829,6 +7845,7 @@ class ResolutionPicker(QComboBox):
     def __init__(self):
         super().__init__()
         self.popup = None
+        self.setProperty("chicago95-arrow-drop", 1)
         self.currentIndexChanged.connect(self.sync_slider)
 
     @classmethod

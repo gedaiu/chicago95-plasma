@@ -103,8 +103,8 @@ SystemAurorae {
         z: -1
         radius: 14
         samples: 29
-        opacity: decoration.client.active ? 0.85 : 0.65
-        spread: 0.5
+        opacity: decoration.client.active ? .5 : .33
+        spread: .7
         color: "white"
         transparentBorder: true
         cached: true

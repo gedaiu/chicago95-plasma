@@ -1,51 +1,136 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 128 96">
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 102 76">
   <defs>
     <linearGradient id="desktop" x2="1" y2="1" gradientUnits="objectBoundingBox">
       <stop stop-color="#8799c2"/>
       <stop offset=".38" stop-color="#697db1"/>
       <stop offset="1" stop-color="#304681"/>
     </linearGradient>
-    <linearGradient id="glass" x2="0" y2="1" gradientUnits="objectBoundingBox">
-      <stop stop-color="#bcdff7"/>
-      <stop offset=".03" stop-color="#eff8fe"/>
-      <stop offset=".11" stop-color="#6bb5e8"/>
-      <stop offset=".91" stop-color="#72b5e3"/>
-      <stop offset=".95" stop-color="#c6e6f9"/>
-      <stop offset=".98" stop-color="#d4edfc"/>
-      <stop offset="1" stop-color="#8fc9ee"/>
+    <linearGradient id="top" gradientUnits="userSpaceOnUse" x2="102">
+      <stop offset="0" stop-color="#eaf5fc"/>
+      <stop offset="0.098" stop-color="#eaf5fc"/>
+      <stop offset="0.5" stop-color="#deeffb"/>
+      <stop offset="0.912" stop-color="#a1d3f4"/>
+      <stop offset="0.98" stop-color="#7bc1f0"/>
+    </linearGradient>
+    <linearGradient id="bottom" gradientUnits="userSpaceOnUse" x2="102">
+      <stop offset="0.0196" stop-color="#90cbf2"/>
+      <stop offset="0.0784" stop-color="#c3e3f8"/>
+      <stop offset="0.5" stop-color="#c6e4f8"/>
+      <stop offset="0.922" stop-color="#b4dcf6"/>
+      <stop offset="0.971" stop-color="#70bcee"/>
+    </linearGradient>
+    <linearGradient id="base" gradientUnits="userSpaceOnUse" x2="102">
+      <stop offset="0.0196" stop-color="#8fcaf2"/>
+      <stop offset="0.0784" stop-color="#abd7f5"/>
+      <stop offset="0.5" stop-color="#add8f5"/>
+      <stop offset="0.922" stop-color="#95cdf3"/>
+      <stop offset="0.971" stop-color="#6ebbee"/>
+    </linearGradient>
+    <linearGradient id="left" gradientUnits="userSpaceOnUse" y2="76" x2="0">
+      <stop offset="0.0263" stop-color="#e8f4fc"/>
+      <stop offset="0.211" stop-color="#e2f1fb"/>
+      <stop offset="0.395" stop-color="#d8ecfa"/>
+      <stop offset="0.789" stop-color="#a2d3f4"/>
+      <stop offset="0.961" stop-color="#8fcaf2"/>
+    </linearGradient>
+    <linearGradient id="near" gradientUnits="userSpaceOnUse" y2="76" x2="0">
+      <stop offset="0.0263" stop-color="#e6f3fc"/>
+      <stop offset="0.105" stop-color="#e1f1fb"/>
+      <stop offset="0.395" stop-color="#cae6f9"/>
+      <stop offset="0.789" stop-color="#90cbf2"/>
+      <stop offset="0.961" stop-color="#92ccf2"/>
+    </linearGradient>
+    <linearGradient id="inset" gradientUnits="userSpaceOnUse" y2="76" x2="0">
+      <stop offset="0.0658" stop-color="#70bbec"/>
+      <stop offset="0.395" stop-color="#59b0e9"/>
+      <stop offset="0.789" stop-color="#37a0e4"/>
+      <stop offset="0.934" stop-color="#6cbaee"/>
+    </linearGradient>
+    <linearGradient id="rim" gradientUnits="userSpaceOnUse" x2="102">
+      <stop offset="0" stop-color="#cae6f9"/>
+      <stop offset="0.5" stop-color="#cae6f9"/>
+      <stop offset="0.922" stop-color="#abd7f5"/>
+      <stop offset="0.98" stop-color="#7fc3f0"/>
+    </linearGradient>
+    <linearGradient id="side" gradientUnits="userSpaceOnUse" y2="76" x2="0">
+      <stop offset="0.0132" stop-color="#cae6f9"/>
+      <stop offset="0.395" stop-color="#cae6f9"/>
+      <stop offset="0.789" stop-color="#c3e3f8"/>
+      <stop offset="0.934" stop-color="#92ccf1"/>
+      <stop offset="0.987" stop-color="#65b7ed"/>
+    </linearGradient>
+    <linearGradient id="rim-ink" gradientUnits="userSpaceOnUse" x2="102">
+      <stop offset="0" stop-color="#351906"/>
+      <stop offset="0.5" stop-color="#351906"/>
+      <stop offset="0.922" stop-color="#54280a"/>
+      <stop offset="0.98" stop-color="#803c0f"/>
+    </linearGradient>
+    <linearGradient id="side-ink" gradientUnits="userSpaceOnUse" y2="76" x2="0">
+      <stop offset="0.0132" stop-color="#351906"/>
+      <stop offset="0.395" stop-color="#351906"/>
+      <stop offset="0.789" stop-color="#3c1c07"/>
+      <stop offset="0.934" stop-color="#6d330e"/>
+      <stop offset="0.987" stop-color="#9a4812"/>
     </linearGradient>
     <linearGradient id="paper" x2="0" y2="1" gradientUnits="objectBoundingBox">
       <stop stop-color="#fbfbfb"/>
       <stop offset="1" stop-color="#c8c8c8"/>
     </linearGradient>
   </defs>
-  <rect x=".5" y=".5" width="127" height="95" fill="url(#glass)" stroke="#544132" stroke-dasharray=".7 .7"/>
-  <path d="M4.9 91V4.9h118.2V91z" fill="#a0cbed" stroke="#8fc6ee" stroke-width="1.2"/>
-  <rect x="6.4" y="6.4" width="115.2" height="83.2" fill="url(#desktop)" stroke="#3d548b"/>
-  <path d="M6 82h116v8H6z" fill="#4b66a3" opacity=".83"/>
-  <path d="M6 81.9h116" stroke="#7088bd"/>
-  <g transform="translate(59 14)">
-    <rect x="-1.5" y="-1" width="59" height="50" rx="2" fill="#294063" opacity=".5"/>
-    <rect width="55" height="46" rx="1" fill="url(#paper)" stroke="#83909b"/>
-    <path d="M1 2h53" stroke="#fff" stroke-width="2"/>
-    <path d="M35 1.4h2m2 0h2m2 0h3" stroke="#a6abb1"/>
-    <path d="M3 5.7h26.5v34h-26.5zM47 5.7h5v21.3h-5z" fill="#8599aa"/>
-    <path d="M25 5.7h12.5m-12.5 2.9h12.5m-12.5 2.9h12.5m-12.5 2.9h12.5m-12.5 2.9h12.5m-12.5 2.9h12.5m-12.5 10h12.5m-12.5 2.9h12.5m-12.5 2.9h12.5" transform="translate(7.5 0)" fill="none" stroke="#bababa" stroke-width="1.3"/>
+  <path d="M0 .5H102M.5 0V76" stroke="#8bc7ef"/>
+  <path d="M1 1.5H101" stroke="url(#rim)"/>
+  <path d="M1.5 1V75" stroke="url(#side)"/>
+  <path d="M1 75.5H102M101.5 1V76" stroke="#1575b5"/>
+  <path d="M2 74.5H101" stroke="#1ea5ff"/>
+  <path d="M100.5 2V75" stroke="#1b95e6"/>
+  <g fill="none" stroke-dasharray="1 1">
+    <path d="M0 .5H102" stroke="#743810"/>
+    <path d="M.5 0V76" stroke="#743810"/>
+    <path d="M1 1.5H101" stroke="url(#rim-ink)"/>
+    <path d="M1.5 1V75" stroke="url(#side-ink)"/>
+    <path d="M1 75.5H102" stroke="#ea8a4a"/>
+    <path d="M101.5 1V76" stroke="#ea8a4a"/>
+    <path d="M2 74.5H101" stroke="#e15a00"/>
+    <path d="M100.5 2V75" stroke="#e46a19"/>
   </g>
-  <g transform="translate(7.5 39)">
-    <rect width="38" height="41" fill="#364973" stroke="#7d90b4"/>
-    <rect x="1.3" y="2.3" width="23" height="36.5" fill="#f9f9f9"/>
-    <path d="M4 6h2.5m-2.5 3.8h2.5m-2.5 3.7h2.5m-2.5 3.8h2.5m-2.5 3.7h2.5" fill="none" stroke="#777" stroke-width="2.4"/>
-    <path d="M7.5 5.5h12m-12 3.8h12m-12 3.7h12m-12 3.8h12m-12 3.7h12M2.5 30.5h15m-15 2.5h16"
-          fill="none" stroke="#dedede" stroke-width="1.6"/>
-    <path d="M26 7h9m-9 3h9m-9 3h9m-9 3h9m-9 3h9" fill="none" stroke="#5a6b95"/>
+  <path d="M2 2H100V4H2z" fill="url(#top)"/>
+  <path d="M2 72H100V73H2z" fill="url(#bottom)"/>
+  <path d="M2 73H100V74H2z" fill="url(#base)"/>
+  <path d="M2 4H3V72H2z" fill="url(#left)"/>
+  <path d="M3 4H4V72H3z" fill="url(#near)"/>
+  <path d="M98 4H99V72H98z" fill="#9fd2f4"/>
+  <path d="M99 4H100V72H99z" fill="#76bfef"/>
+  <g transform="scale(.796875 .791667)">
+    <rect x="6.4" y="6.4" width="115.2" height="83.2" fill="url(#desktop)" stroke="#3d548b"/>
+    <path d="M6 82h116v8H6z" fill="#4b66a3" opacity=".83"/>
+    <path d="M6 81.9h116" stroke="#7088bd"/>
+    <g transform="translate(59 14)">
+      <rect x="-1.5" y="-1" width="59" height="50" rx="2" fill="#294063" opacity=".5"/>
+      <rect width="55" height="46" rx="1" fill="url(#paper)" stroke="#83909b"/>
+      <path d="M1 2h53" stroke="#fff" stroke-width="2"/>
+      <path d="M35 1.4h2m2 0h2m2 0h3" stroke="#a6abb1"/>
+      <path d="M3 5.7h26.5v34h-26.5zM47 5.7h5v21.3h-5z" fill="#8599aa"/>
+      <path d="M25 5.7h12.5m-12.5 2.9h12.5m-12.5 2.9h12.5m-12.5 2.9h12.5m-12.5 2.9h12.5m-12.5 2.9h12.5m-12.5 10h12.5m-12.5 2.9h12.5m-12.5 2.9h12.5" transform="translate(7.5 0)" fill="none" stroke="#bababa" stroke-width="1.3"/>
+    </g>
+    <g transform="translate(7.5 39)">
+      <rect width="38" height="41" fill="#364973" stroke="#7d90b4"/>
+      <rect x="1.3" y="2.3" width="23" height="36.5" fill="#f9f9f9"/>
+      <path d="M4 6h2.5m-2.5 3.8h2.5m-2.5 3.7h2.5m-2.5 3.8h2.5m-2.5 3.7h2.5" fill="none" stroke="#777" stroke-width="2.4"/>
+      <path d="M7.5 5.5h12m-12 3.8h12m-12 3.7h12m-12 3.8h12m-12 3.7h12M2.5 30.5h15m-15 2.5h16"
+            fill="none" stroke="#dedede" stroke-width="1.6"/>
+      <path d="M26 7h9m-9 3h9m-9 3h9m-9 3h9m-9 3h9" fill="none" stroke="#5a6b95"/>
+    </g>
+    <circle cx="12.5" cy="85.7" r="3.7" fill="#3d72a8"/>
+    <path d="M10.3 84.3h2v2h-2z" fill="#ff7d33"/>
+    <path d="M12.7 84.3h2v2h-2z" fill="#9bc153"/>
+    <path d="M10.3 86.5h2v2h-2z" fill="#45b8ed"/>
+    <path d="M12.7 86.5h2v2h-2z" fill="#f8cb54"/>
+    <circle cx="65.3" cy="49.2" r="29" fill="#1b2183" fill-opacity=".72"/>
+    <circle cx="65.3" cy="49.2" r="31.2" fill="none" stroke="#f3f5ff" stroke-opacity=".82" stroke-width="5.4"/>
+    <path d="M55.3 41.5c4.3-1.7 7.8-5.3 10-10h5.9v34h-7.7V43.7c-2 1.9-5 3.5-8.2 4.3z" fill="#fff"/>
   </g>
-  <circle cx="12.5" cy="85.7" r="3.7" fill="#3d72a8"/>
-  <path d="M10.3 84.3h2v2h-2z" fill="#ff7d33"/>
-  <path d="M12.7 84.3h2v2h-2z" fill="#9bc153"/>
-  <path d="M10.3 86.5h2v2h-2z" fill="#45b8ed"/>
-  <path d="M12.7 86.5h2v2h-2z" fill="#f8cb54"/>
-  <circle cx="65.3" cy="49.2" r="29" fill="#1b2183" fill-opacity=".72"/>
-  <circle cx="65.3" cy="49.2" r="31.2" fill="none" stroke="#f3f5ff" stroke-opacity=".82" stroke-width="5.4"/>
-  <path d="M55.3 41.5c4.3-1.7 7.8-5.3 10-10h5.9v34h-7.7V43.7c-2 1.9-5 3.5-8.2 4.3z" fill="#fff"/>
+  <path d="M4 4H5V72H4z" fill="url(#inset)"/>
+  <path d="M5 4H97V5H5z" fill="#6ab8ed"/>
+  <path d="M5 71H97V72H5z" fill="#d1e9fa"/>
+  <path d="M97 4H98V72H97z" fill="#bbdff7"/>
 </svg>

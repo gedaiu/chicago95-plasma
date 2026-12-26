@@ -152,35 +152,46 @@ def ringed_box(rings, face, radius, *, inset=0):
     return layers_css(layers)
 
 
-def glossy(top, upper, lower, bottom, shift=-1):
+def glossy(top, upper, lower, bottom, shift=-1, hold=0):
     """The two-part Aero face: each part runs between the centres of its first and last pixel rows, and the
-    gloss breaks shift device pixels from the middle."""
-    half = device(0.5)
+    gloss breaks shift device pixels from the middle.
+
+    The part nearer the middle keeps its first colour for hold device pixels, as does the top one.
+    """
     middle = f"50% + {device(shift)}" if shift else "50%"
-    return (
-        f"linear-gradient(to bottom, {top} {half}, {upper} calc({middle}), "
-        f"{lower} calc({middle}), {bottom} calc(100% - {half}))"
-    )
+    inner = f"50% + {(shift + hold if shift < 0 else shift - hold) * 96 / _grid.get().dpi:g}px"
+    stops = [f"{top} {device(0.5 + hold)}", f"{upper} calc({middle})", f"{lower} calc({middle})"]
+    if hold:
+        stops.insert(*((3, f"{lower} calc({inner})") if shift < 0 else (1, f"{upper} calc({inner})")))
+    return f"linear-gradient(to bottom, {', '.join(stops)}, {bottom} calc(100% - {device(0.5)}))"
 
 
 PUSH_BUTTON = "button.text-button:not(.flat):not(.titlebutton)"
 DEFAULT_BUTTON = ".default:not(:hover):not(:active):not(:checked):not(:disabled)"
 
-def button_states(lift=1):
+
+def button_states(lift=1, hold=0):
     """Each push button state's rings and face, in lengths of the current grid.
 
-    The gloss breaks lift device pixels above the middle, and as far below it while the button is held.
+    The gloss breaks lift device pixels above the middle, and as far below it while the button is held;
+    see glossy for hold.
     """
     return {
-        "": ((("#707070",) * 2, ("#fcfcfc", "#f3f3f3")), glossy("#f2f2f2", "#ebebeb", "#dddddd", "#cfcfcf", -lift)),
+        "": (
+            (("#707070",) * 2, ("#fcfcfc", "#f3f3f3")),
+            glossy("#f2f2f2", "#ebebeb", "#dddddd", "#cfcfcf", -lift, hold),
+        ),
         DEFAULT_BUTTON: (
             (("#3c7fb1",) * 2, ("#40d7fc", "#35cef4"), ("#d2eef6", "#b0d1dc")),
-            glossy("#f0f3f5", "#e9eef1", "#d7e1e7", "#c8d5dd", -lift),
+            glossy("#f0f3f5", "#e9eef1", "#d7e1e7", "#c8d5dd", -lift, hold),
         ),
-        ":hover": ((("#3c7fb1",) * 2, ("#fafdfe", "#e8f5fc")), glossy("#eaf6fd", "#d9f0fc", "#bee6fd", "#a7d9f5", -lift)),
+        ":hover": (
+            (("#3c7fb1",) * 2, ("#fafdfe", "#e8f5fc")),
+            glossy("#eaf6fd", "#d9f0fc", "#bee6fd", "#a7d9f5", -lift, hold),
+        ),
         ":active, {}:checked": (
             (("#2c628b",) * 2, ("#9eb0ba", "#68b3db")),
-            glossy("#e5f4fc", "#c4e5f6", "#98d1ef", "#6db6dd", lift),
+            glossy("#e5f4fc", "#c4e5f6", "#98d1ef", "#6db6dd", lift, hold),
         ),
         ":disabled": ((("#adb2b5",) * 2, ("#fcfcfc",) * 2), solid("#f4f4f4")),
     }
