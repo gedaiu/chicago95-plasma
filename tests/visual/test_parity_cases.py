@@ -308,3 +308,25 @@ def test_rgb555_shows_navy_192_grey_and_white_as_120_184_and_248():
         (216, 216, 216),
         (248, 248, 248),
     ]
+
+
+@pytest.mark.parametrize(
+    ("value", "native", "shown"),
+    [
+        (223, 200, 216),
+        (51, 56, 48),
+        (51, 32, 48),
+        (223, 216, 216),
+        (192, 192, 192),
+        (192, 184, 184),
+        (51, 48, 48),
+        (51, 40, 40),
+        (66, 56, 56),
+        (102, 96, 96),
+        (102, 88, 96),
+    ],
+)
+def test_rgb555_beside_a_capture_takes_only_a_level_the_98_guest_gives_that_value(value, native, shown):
+    render, capture = (Image.new("RGB", (1, 1), (level,) * 3) for level in (value, native))
+
+    assert rgb555(render, capture).getpixel((0, 0)) == (shown,) * 3

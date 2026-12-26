@@ -22,38 +22,43 @@ Controls.Menu {
     readonly property string nativeFont: desktopConfiguration.chicago95NativeDesktopFont ? ClassicFonts.nativeFamily(look, windowScale, Qt.fontFamilies()) : ""
     readonly property string menuStrike: desktopConfiguration.chicago95NativeDesktopFont ? ClassicFonts.menuStrikeFamily(look, windowScale, Qt.fontFamilies()) : ""
     // Bitmap strikes are drawn unsmoothed on the device grid, with the classic embossed disabled text.
-    readonly property bool bitmapText: win9x || menuStrike !== ""
+    readonly property bool bitmapText: win9x || classic96 || menuStrike !== ""
     font.family: aero ? "Segoe UI" : menuStrike || nativeFont || (nt || luna ? "Tahoma" : "MS W98 UI")
     readonly property bool aero: look === "aero"
     readonly property bool aero96: aero && windowScale === 1
     readonly property bool luna: look === "luna"
     readonly property bool nt: look === "2000" || look === "2001"
     readonly property bool etched: win9x || nt
+    readonly property bool classic96: etched && windowScale === 1
     // XP and 7 cast a soft shadow four pixels past the right and bottom edges of their menus.
     readonly property bool castsShadow: look === "2001" || luna || aero
-    // Classic captures use 120 DPI. Aero's menu uses 96 DPI.
-    readonly property real unit: aero ? 1 : 0.8
-    readonly property real highlightHeight: aero ? 22 : Screen.devicePixelRatio === 1 && !nt && !luna ? 17 : (nt || luna ? 21 : 20) * unit
+    // The profiles count the guests' 120 DPI pixels. Aero's and the classic menus' 96 DPI layouts count their own.
+    readonly property real unit: aero || classic96 ? 1 : 0.8
+    readonly property real highlightHeight: aero ? 22 : classic96 ? 17 : (nt || luna ? 21 : 20) * unit
     readonly property color face: aero ? "#f0f0f0" : luna ? "#ffffff" : nt ? "#d4d0c8" : "#c0c0c0"
     readonly property color dark: aero ? "#979797" : luna ? "#aca899" : nt ? "#404040" : "#000000"
     readonly property var profiles: ({
             "1995": {
                 width: 138,
+                width96: 118,
                 rows: ["arrange", "line-up", "", "paste", "paste-shortcut", "", "new", "", "properties"],
                 heights: [20, 20, 11, 20, 20, 11, 20, 11, 22]
             },
             "1998": {
                 width: 143,
+                width96: 121,
                 rows: ["active", "", "arrange", "line-up", "", "refresh", "", "paste", "paste-shortcut", "", "new", "", "properties"],
                 heights: [20, 11, 20, 20, 11, 20, 11, 20, 20, 11, 20, 11, 22]
             },
             "2000": {
                 width: 146,
+                width96: 116,
                 rows: ["active", "", "arrange", "line-up", "refresh", "", "paste", "paste-shortcut", "", "new", "", "properties"],
                 heights: [21, 11, 21, 21, 21, 11, 21, 21, 11, 21, 11, 21]
             },
             "2001": {
                 width: 159,
+                width96: 127,
                 rows: ["arrange-by", "refresh", "", "paste", "paste-shortcut", "", "new", "", "properties"],
                 heights: [21, 21, 11, 21, 21, 11, 21, 11, 21]
             },
@@ -109,11 +114,12 @@ Controls.Menu {
             "personalize": "preferences-desktop-theme"
         })
     readonly property var profile: profiles[look] ?? profiles["1995"]
+    readonly property var rowHeights: classic96 ? profile.rows.map(action => action ? 17 : 9) : profile.heights
 
     popupType: Controls.Popup.Item
-    width: profile.width * unit
-    height: topPadding + bottomPadding + profile.heights.reduce((height, row) => height + row, 0) * unit
-    padding: (win9x ? 2 : 3) * unit
+    width: classic96 ? profile.width96 : profile.width * unit
+    height: topPadding + bottomPadding + rowHeights.reduce((height, row) => height + row, 0) * unit
+    padding: (win9x && !classic96 ? 2 : 3) * unit
     leftPadding: padding
     rightPadding: padding
     topPadding: padding
@@ -160,7 +166,7 @@ Controls.Menu {
             builtLook = look;
             for (let i = 0; i < profile.rows.length; ++i) {
                 const action = profile.rows[i];
-                const rowHeight = profile.heights[i] * unit;
+                const rowHeight = rowHeights[i] * unit;
                 if (!action) {
                     addItem(separator.createObject(contentItem, {
                         height: rowHeight
@@ -187,7 +193,8 @@ Controls.Menu {
         folder.updateActions();
         // Screen.devicePixelRatio is 2 under 125% scaling; only the window knows its device pixel.
         x = Math.round(point.x * windowScale) / windowScale;
-        y = Math.round(point.y * windowScale) / windowScale;
+        // Windows 2000 and XP open their menus a row below the pointer.
+        y = Math.round(point.y * windowScale) / windowScale + (classic96 && nt ? 1 : 0);
         open();
     }
 
@@ -209,7 +216,7 @@ Controls.Menu {
             visible: desktopMenu.etched
             width: parent.width - desktopMenu.unit
             height: parent.height - desktopMenu.unit
-            color: desktopMenu.face
+            color: desktopMenu.win9x ? "#dfdfdf" : desktopMenu.face
             Rectangle {
                 x: desktopMenu.unit
                 y: desktopMenu.unit
@@ -259,6 +266,7 @@ Controls.Menu {
             visible: desktopMenu.castsShadow
             unit: desktopMenu.unit
             trueColour: desktopMenu.aero
+            fifthPixel: desktopMenu.classic96
         }
     }
 
@@ -321,15 +329,16 @@ Controls.Menu {
                         readonly property bool shadow: index === 0
                         readonly property int mnemonic: item.text.indexOf("&")
                         visible: !shadow || (!item.enabled && desktopMenu.etched)
-                        x: (24 + (shadow ? 1 : 0)) * desktopMenu.unit - desktopMenu.padding - item.leftPadding
-                        y: ((desktopMenu.win9x ? 2 : 1) + (shadow ? 1 : 0)) * desktopMenu.unit - item.topPadding
+                        x: ((desktopMenu.classic96 && desktopMenu.nt ? 20 : 24) + (shadow ? 1 : 0)) * desktopMenu.unit - desktopMenu.padding - item.leftPadding
+                        y: ((desktopMenu.win9x && !desktopMenu.classic96 ? 2 : 1) + (shadow ? 1 : 0)) * desktopMenu.unit - item.topPadding
                         text: item.text.replace("&", "")
                         textFormat: Text.PlainText
                         // Match the subpixel origin used by the other native 120 DPI Plasma labels.
                         leftPadding: desktopMenu.bitmapText && desktopMenu.windowScale === 1.25 ? 0.125 : 0
                         font.family: desktopMenu.menuStrike || desktopMenu.nativeFont || "MS W98 UI"
                         font.pixelSize: 11
-                        font.hintingPreference: Font.PreferNoHinting
+                        font.kerning: !desktopMenu.classic96
+                        font.hintingPreference: desktopMenu.classic96 && desktopMenu.nt ? Font.PreferFullHinting : Font.PreferNoHinting
                         renderType: Text.NativeRendering
                         antialiasing: false
                         color: shadow || item.highlighted && item.enabled ? "white" : item.enabled ? "black" : desktopMenu.luna ? "#aca899" : "#808080"
@@ -357,13 +366,24 @@ Controls.Menu {
             }
             arrow: Shape {
                 visible: !!item.subMenu
-                x: desktopMenu.availableWidth + desktopMenu.padding - (desktopMenu.aero ? 16 : 14) * desktopMenu.unit
-                y: (desktopMenu.win9x ? 6 : desktopMenu.aero ? 7 : 5) * desktopMenu.unit
+                x: desktopMenu.availableWidth + desktopMenu.padding - (desktopMenu.aero ? 16 : desktopMenu.classic96 ? 13 : 14) * desktopMenu.unit
+                y: (desktopMenu.classic96 ? 4 : desktopMenu.win9x ? 6 : desktopMenu.aero ? 7 : 5) * desktopMenu.unit
                 width: 4 * desktopMenu.unit
                 height: 7 * desktopMenu.unit
+                Repeater {
+                    model: desktopMenu.classic96 ? 4 : 0
+                    Rectangle {
+                        required property int index
+                        x: index
+                        y: index
+                        width: 1
+                        height: 7 - 2 * index
+                        color: item.highlighted ? "white" : "black"
+                    }
+                }
                 ShapePath {
                     strokeWidth: -1
-                    fillColor: desktopMenu.aero ? "#282828" : item.highlighted ? "white" : "black"
+                    fillColor: desktopMenu.classic96 ? "transparent" : desktopMenu.aero ? "#282828" : item.highlighted ? "white" : "black"
                     startX: 0
                     startY: -0.5 * desktopMenu.unit
                     PathLine {
@@ -385,7 +405,7 @@ Controls.Menu {
             contentItem: Item {}
             Rectangle {
                 x: (desktopMenu.aero ? 31 : desktopMenu.win95 ? 3 : 4) * desktopMenu.unit - desktopMenu.padding
-                y: (desktopMenu.aero || desktopMenu.nt ? 4 : 5) * desktopMenu.unit
+                y: (desktopMenu.classic96 ? 3 : desktopMenu.aero || desktopMenu.nt ? 4 : 5) * desktopMenu.unit
                 width: desktopMenu.availableWidth - x - (desktopMenu.aero ? 0 : x)
                 height: desktopMenu.unit
                 color: desktopMenu.aero ? "#e0e0e0" : desktopMenu.luna ? "#aca899" : "#808080"

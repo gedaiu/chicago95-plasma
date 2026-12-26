@@ -129,13 +129,16 @@ def capture_category_press(window, output):
 
 def capture_xp_category_link(window, output):
     heading = window.xp_category_view.findChild(QLabel, "xpCategoryLink")
-    assert heading is not None
+    title_left, sample_left = 0, 42
+    if heading is None:
+        heading = window.xp_category_view.categories[0]
+        title_left, sample_left = heading.TITLE_LEFT, heading.TITLE_LEFT + 30
     center = heading.height() // 2
     scale = window.devicePixelRatioF()
     width, height = round(100 / scale), round(30 / scale)
-    sample = QRect(heading.mapTo(window, QPoint(42, center - height // 2)), QSize(width, height))
+    sample = QRect(heading.mapTo(window, QPoint(sample_left, center - height // 2)), QSize(width, height))
     outside = window.toolbar.mapTo(window, window.toolbar.rect().center())
-    inside = heading.mapTo(window, QPoint(12, center))
+    inside = heading.mapTo(window, QPoint(title_left + 12, center))
     strip = Image.new("RGB", (300, 30))
     for index, position in enumerate((outside, inside, outside)):
         QTest.mouseMove(window.windowHandle(), position)
@@ -499,8 +502,13 @@ def render(manifest, component, output, width, height, scale_override=None):
                 "control-panel-category",
                 "control-panel-category-link",
             ):
-                window.resize(round(int(width) / scale), round(int(height) / scale))
+                client = QSize(round(int(width) / scale), round(int(height) / scale))
+                window.resize(client)
                 window.show()
+                if metadata.get("control_panel_maximized"):
+                    window.setWindowState(Qt.WindowMaximized)
+                    app.processEvents()
+                    window.resize(client)
                 target = window
                 if component == "control-panel-end":
                     window.icon_view.setFocus()

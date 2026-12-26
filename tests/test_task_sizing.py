@@ -13,11 +13,11 @@ def sizing(qt_app):
 
 
 @pytest.mark.parametrize(
-    "configured, look, expected",
-    [(0, "1995", 95), (0, "1998", 160), (0, "2000", 160), (220, "1995", 220), (60, "2000", 60)],
+    "configured, expected",
+    [(0, 160), (220, 220), (60, 60)],
 )
-def test_max_button_width_is_the_configured_width_or_the_looks_own(sizing, configured, look, expected):
-    assert call(sizing, "maxButtonWidth", configured, look) == expected
+def test_max_button_width_is_the_configured_width_or_the_guests_160(sizing, configured, expected):
+    assert call(sizing, "maxButtonWidth", configured) == expected
 
 
 def test_tasks_applet_stores_the_max_button_width_with_zero_meaning_the_looks_own():
@@ -34,7 +34,7 @@ def test_tasks_applet_stores_the_max_button_width_with_zero_meaning_the_looks_ow
 def test_tasks_applet_sizes_its_buttons_with_the_sizing_library():
     main_qml = (TASKS_APPLET / "ui/main.qml").read_text()
 
-    assert "Sizing.maxButtonWidth(Plasmoid.configuration.maxButtonWidth, Plasmoid.configuration.look)" in main_qml
+    assert "Sizing.maxButtonWidth(Plasmoid.configuration.maxButtonWidth)" in main_qml
 
 
 @pytest.mark.parametrize("configured", [0, 220])

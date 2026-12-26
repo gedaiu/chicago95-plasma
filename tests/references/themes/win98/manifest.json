@@ -9,7 +9,10 @@
     "screen": [640, 480],
     "scale": 1,
     "launchers": ["user-desktop", "web-browser", "mail-client"],
-    "cursor": [385, 120, 397, 140]
+    "cursor": [385, 120, 397, 140],
+    "settings": {"DESKTOP_ICONS": "computer,documents,recycle"},
+    "absent_shortcuts": [[0, 150], [0, 300], [0, 375], [75, 0], [75, 75]],
+    "moved_shortcuts": [[[0, 225], [0, 150]]]
   },
   "file_manager_scale": 1,
   "session_screens": {
@@ -74,6 +77,7 @@
     "power-management": [336, 248, 370, 282],
     "telephony": [711, 248, 745, 282]
   },
+  "control_panel_maximized": true,
   "control_panel_selection": "Display",
   "display_page": "Appearance",
   "display_pages": {"background": "Background", "screen-saver": "Screen Saver", "web": "Web", "settings": "Settings"},

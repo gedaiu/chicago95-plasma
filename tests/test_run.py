@@ -6,8 +6,9 @@ import stat
 
 import pytest
 from conftest import load_script
-from PySide6.QtCore import Qt
+from PySide6.QtCore import QCoreApplication, QEvent, Qt
 from PySide6.QtTest import QTest
+from PySide6.QtWidgets import QApplication
 
 APPLICATIONS = [
     {"name": "Calculator", "icon": "accessories-calculator", "path": "/apps/kcalc.desktop"},
@@ -20,6 +21,15 @@ APPLICATIONS = [
 @pytest.fixture(scope="module")
 def run():
     return load_script("chicago95-run")
+
+
+@pytest.fixture(autouse=True)
+def deleted_dialogs(qt_app):
+    """Python's exit destroys leftover widgets in no fixed order, which crashes Qt on a history list with the focus."""
+    yield
+    for window in QApplication.topLevelWidgets():
+        window.deleteLater()
+    QCoreApplication.sendPostedEvents(None, QEvent.DeferredDelete)
 
 
 @pytest.mark.parametrize("widget_style", ("classic", "luna", "aero"))

@@ -1,0 +1,55 @@
+$shadow: #808080;
+
+/// A run of colour down a band, from one height to another.
+@function run($colour, $from, $to) {
+  @return linear-gradient(to bottom, transparent $from, $colour $from, $colour $to, transparent $to);
+}
+
+/// An Explorer band whose edge starts $first rows down: an etched left and top edge, then the grip.
+@mixin band($first, $grip) {
+  $layers: run($shadow, $first, 100%), run(white, $first + 1px, 100%), run($shadow, $first, $first + 1px),
+    run(white, $first + 1px, $first + 2px);
+  $sizes: 1px 100%, 1px 100%, 100% 100%, 100% 100%;
+  $positions: 0 0, 1px 0, 0 0, 0 0;
+
+  @if $grip {
+    $top: $first + 4px;
+    $end: calc(100% - 2px);
+    $layers: run($shadow, $top, $end), run($shadow, calc(100% - 3px), $end), run(white, $top, $top + 1px),
+      run(white, $top, $end), $layers;
+    $sizes: 1px 100%, 3px 100%, 2px 100%, 1px 100%, $sizes;
+    $positions: 6px 0, 4px 0, 4px 0, 4px 0, $positions;
+  }
+
+  background-image: $layers;
+  background-size: $sizes;
+  background-position: $positions;
+  background-repeat: no-repeat;
+}
+
+/// The menu band and the toolbar band at Explorer's 24-row pitch.
+@mixin bands($first, $grip, $menu-start, $item, $toolbar-start) {
+  .thunar menubar {
+    min-height: 22px;
+    border: 0;
+    padding: ($first + 2px) 0 0 $menu-start;
+    @include band($first, $grip);
+  }
+
+  .thunar menubar > menuitem {
+    min-height: 0;
+    border-width: 0;
+    margin: 0;
+    padding: $item;
+  }
+
+  .thunar menubar spinner {
+    min-height: 16px;
+  }
+
+  .thunar toolbar.horizontal:not(.osd) {
+    border: 0;
+    padding: 3px 2px 1px $toolbar-start;
+    @include band(0px, $grip);
+  }
+}

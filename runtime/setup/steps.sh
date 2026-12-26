@@ -453,6 +453,8 @@ if sys.argv[3] == "Chicago95":
                 band = Template(source.with_name("gtk-thunar-nt-menuband.css.in").read_text())
                 block += band.substitute(grip='url("win98-rebar.svg"), ' if grip else "",
                                         grip_size="9.6px 20px, " if grip else "")
+        if dpi == 96 and look in CLASSIC_LOOKS:
+            block += source.with_name(f"gtk-thunar-{sys.argv[6]}-96.css").read_text()
         block = without_gtk4_properties(block)
     elif look in CLASSIC_LOOKS:
         block += classic_gtk4_controls_css(assets, look=look, dpi=dpi, colours=colours)
@@ -813,7 +815,10 @@ apply_icon_set() {
     fi
     ;;
   esac
-  [ "$theme" = Chicago95 ] && [ "${SETUP_ICONS:-chicago95}" != chicago95 ] && ui_status "That icon set is unavailable; keeping Chicago95"
+  if [ "$theme" = Chicago95 ]; then
+    [ "${SETUP_ICONS:-chicago95}" = chicago95 ] || ui_status "That icon set is unavailable; keeping Chicago95"
+    [ ! -f "$HOME/.local/share/icons/Chicago95/index.theme" ] || install_taskbar_icon_frames Chicago95 win95 || return 1
+  fi
   install_toolbar_icons "$theme"
   select_desktop_icons Chicago95-Toolbar
   # Classic Explorer's toolbar icons turn to colour on hover. XP draws them in colour at rest.
@@ -867,6 +872,9 @@ install_toolbar_icons() { # install_toolbar_icons <icon set it inherits>
     release=2000
   fi
   case "${SETUP_START_MENU_STYLE:-}" in
+  1998)
+    [ "$buttons" = 2000 ] || buttons=1998 release=98
+    ;;
   2001 | luna)
     release=XP
     directory=actions/16,actions/24
@@ -875,8 +883,8 @@ install_toolbar_icons() { # install_toolbar_icons <icon set it inherits>
       put_tree "$REPO/data/toolbar-icons/2001/$size" "$dest/actions/$size"
     done
     ;;
-  *) put_tree "$REPO/data/toolbar-icons/$buttons" "$dest/actions/22" ;;
   esac
+  [ "$directory" != actions/22 ] || put_tree "$REPO/data/toolbar-icons/$buttons" "$dest/actions/22"
   {
     cat <<EOF
 [Icon Theme]

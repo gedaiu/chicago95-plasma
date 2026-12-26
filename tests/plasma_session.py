@@ -42,7 +42,6 @@ CHICAGO95_SRC = Path(os.environ.get("CHICAGO95_SRC", Path.home() / "src/Chicago9
 CONTENT = {
     "1995": dict(
         windows=[
-            ("Find: Files named", "gtk4", "minimized"),
             ("My Computer", "x11", "minimized"),
             ("Windows", "gtk3", (213, 207, 636, 444)),
             ("My Folder", "qt", (130, 94, 581, 284)),

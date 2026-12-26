@@ -50,7 +50,7 @@
       <default>0</default>
     </entry>
     <entry name="look" type="String">
-      <label>The look: "1995" (no Quick Launch, 95px task buttons), "1998" or "2000" (a pixel more before the Quick Launch)</label>
+      <label>The look: "1995" (no Quick Launch), "1998" or "2000" (a pixel more before the Quick Launch)</label>
       <default>1998</default>
     </entry>
     <entry name="taskbarStyle" type="String">

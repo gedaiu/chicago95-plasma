@@ -45,7 +45,7 @@ PlasmoidItem {
     readonly property int bandStart: -Kirigami.Units.smallSpacing   // the panel's gap between applets
     readonly property real contentX: bandStart + (showsGrip ? gripWidth : 0) - (showsSeparators && dock === "left" ? (metrics.bandOverlap ?? 0) : 0)
     readonly property bool showQuickLaunch: QuickLaunch.shown(Plasmoid.configuration.quickLaunch, Plasmoid.configuration.look)
-    readonly property int maxButtonWidth: Sizing.maxButtonWidth(Plasmoid.configuration.maxButtonWidth, Plasmoid.configuration.look)
+    readonly property int maxButtonWidth: Sizing.maxButtonWidth(Plasmoid.configuration.maxButtonWidth)
     readonly property int styledMaxButtonWidth: Sizing.styledButtonWidth(maxButtonWidth, Plasmoid.configuration.maxButtonWidth, {
         style: Plasmoid.configuration.taskbarStyle,
         referenceDpi: Plasmoid.configuration.referenceDpi
@@ -659,6 +659,13 @@ PlasmoidItem {
                         property: "look"
                         when: !root.isLuna
                         value: Plasmoid.configuration.look
+                    }
+                    Binding {
+                        target: face.item
+                        property: "windowLeft"
+                        when: Plasmoid.configuration.taskbarStyle === "classic"
+                        // A mapped position has no change signal: the button moves with its slot or as the applet resizes.
+                        value: [entry.x, root.width, entry.mapToItem(null, 0, 0).x].pop()
                     }
                     Binding {
                         target: face.item

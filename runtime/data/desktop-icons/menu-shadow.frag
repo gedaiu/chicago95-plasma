@@ -10,13 +10,17 @@ layout(std140, binding = 0) uniform Params {
     float strength;
     vec4 falloff;
     float tail;
+    float outermost;
+    vec2 nearStart;
+    vec2 farStart;
 };
 
 // The share of the shadow that the pixel whose centre lies this far inside an edge receives.
 float share(float depth)
 {
-    float pixel = depth - 0.5;
-    float reached = mix(falloff.x, falloff.y, clamp(pixel, 0.0, 1.0));
+    float pixel = depth - 1.5;
+    float reached = mix(outermost, falloff.x, clamp(pixel + 1.0, 0.0, 1.0));
+    reached = mix(reached, falloff.y, clamp(pixel, 0.0, 1.0));
     reached = mix(reached, falloff.z, clamp(pixel - 1.0, 0.0, 1.0));
     reached = mix(reached, falloff.w, clamp(pixel - 2.0, 0.0, 1.0));
     reached = mix(reached, tail, clamp(pixel - 3.0, 0.0, 1.0));
@@ -26,6 +30,6 @@ float share(float depth)
 void main()
 {
     vec2 position = qt_TexCoord0 * pixels;
-    vec2 depth = min(position, pixels - position);
+    vec2 depth = min(position + nearStart, pixels - position + farStart);
     fragColor = vec4(0.0, 0.0, 0.0, strength * share(depth.x) * share(depth.y) * qt_Opacity);
 }

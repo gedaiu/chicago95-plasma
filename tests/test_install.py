@@ -298,6 +298,20 @@ def test_dry_run_of_the_2000_look_puts_the_2000_toolbar_buttons_over_its_icon_se
     ] == [True, True]
 
 
+@pytest.mark.parametrize(
+    ("look", "bevel", "buttons"), (("1995", "1995", "1995"), ("1998", "1995", "1998"), ("2000", "2000", "2000"))
+)
+def test_each_classic_look_installs_its_own_explorer_buttons(tmp_path, look, bevel, buttons):
+    run_bash_with_steps(
+        tmp_path, f"SETUP_LOOK={look}; SETUP_START_MENU_STYLE={look}; SETUP_BEVEL={bevel}; install_toolbar_icons SE98"
+    )
+    installed = tmp_path / ".local/share/icons/Chicago95-Toolbar/actions/22"
+    native = REPO / "data/toolbar-icons" / buttons
+    assert {icon.name: icon.read_bytes() for icon in installed.iterdir()} == {
+        icon.name: icon.read_bytes() for icon in native.iterdir()
+    }
+
+
 def test_every_run_writes_the_look_into_each_taskbar_applet(tmp_path):
     """A taskbar built under one look follows the next: Start, the task list (its Quick Launch shows from
     1998 on), the tray and the clock each take the chosen look."""
@@ -2397,6 +2411,22 @@ def test_win98_thunar_menu_installs_its_grip_and_switches_with_the_look(tmp_path
     run_bash_with_steps(tmp_path, f"SETUP_LOOK=1995; {apply}")
     assert grip.name not in sheet.read_text()
     assert (REPO / "config/gtk-thunar-win95.css").read_text() in sheet.read_text()
+
+
+def test_a_custom_look_keeps_thunar_without_explorers_bands(tmp_path):
+    sheet = gtk3_theme_sheet(tmp_path)
+    run_bash_with_steps(tmp_path, "SETUP_LOOK=custom SETUP_DPI=96 import_gtk_progress Chicago95")
+    assert "/* Chicago95 progress BEGIN */" in sheet.read_text()
+    assert "Explorer bands at 96 DPI" not in sheet.read_text()
+
+
+@pytest.mark.parametrize("dpi", (96, 120))
+@pytest.mark.parametrize("look", ("1995", "1998", "2000", "2001"))
+def test_thunar_bands_take_explorers_pixels_at_96_dpi_only(tmp_path, look, dpi):
+    sheet = gtk3_theme_sheet(tmp_path)
+    run_bash_with_steps(tmp_path, f"SETUP_LOOK={look} SETUP_DPI={dpi} import_gtk_progress Chicago95")
+    bands = (REPO / f"config/gtk-thunar-{look}-96.css").read_text()
+    assert sheet.read_text().count(bands) == (dpi == 96)
 
 
 @pytest.mark.parametrize(("look", "style"), (("2000", "Chicago95"), ("2001", "Chicago95"), ("luna", "Chicago95Luna")))

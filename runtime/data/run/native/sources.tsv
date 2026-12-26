@@ -8,3 +8,4 @@ native/1995/run-16px.png	win95	WINDOWS/SYSTEM/SHDOCVW.DLL	group-258	1033	10	16	1
 native/1995/run.png	win95	WINDOWS/SYSTEM/SHDOCVW.DLL	group-258	1033	9	32	32	4
 native/1998/run-16px.png	win98	WINDOWS/SYSTEM/SHDOCVW.DLL	group-102	1033	5	16	16	4
 native/1998/run.png	win98	WINDOWS/SYSTEM/SHDOCVW.DLL	group-102	1033	4	32	32	4
+native/2001/run.png	winxp	WINDOWS/system32/shell32.dll	group-25	1033	218	32	32	32

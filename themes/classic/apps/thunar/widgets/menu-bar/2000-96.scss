@@ -1,0 +1,4 @@
+@use "rebar-96" as rebar;
+
+/* Windows 2000 Explorer bands at 96 DPI: the etched edge and the grip. */
+@include rebar.bands($first: 0px, $grip: true, $menu-start: 11px, $item: 0 8px, $toolbar-start: 18px);

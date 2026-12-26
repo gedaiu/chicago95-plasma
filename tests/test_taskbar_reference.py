@@ -20,7 +20,7 @@ BEVELS = {"1995": "1995", "1998": "1995", "2000": "2000", "2001": "2000"}
 HELD_START_BUTTON = {"2001"}
 # look: (Start button's left, right), [(task button left, right, pressed)], inclusive.
 BUTTONS = {
-    "1995": ((2, 55), [(60, 154, False), (158, 252, False), (256, 350, True), (354, 448, False)]),
+    "1995": ((2, 55), [(60, 219, False), (223, 382, True), (386, 545, False)]),
     "1998": ((2, 55), [(176, 335, False), (339, 498, True)]),
     "2000": ((2, 56), [(155, 314, True), (318, 477, False)]),
     "2001": ((2, 53), [(59, 218, False), (222, 381, False), (385, 544, False)]),

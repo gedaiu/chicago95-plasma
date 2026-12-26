@@ -1,0 +1,4 @@
+@use "rebar-96" as rebar;
+
+/* Windows XP Explorer bands at 96 DPI: the etched edge without a grip while the bars are locked. */
+@include rebar.bands($first: 0px, $grip: false, $menu-start: 2px, $item: 0 8px, $toolbar-start: 2px);

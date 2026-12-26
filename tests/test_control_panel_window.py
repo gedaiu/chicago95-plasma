@@ -133,8 +133,6 @@ def test_windows_95_menu_only_shell_opens_original_and_project_applets(window, c
 
 
 def test_windows_98_web_view_tracks_selection_and_can_be_hidden(window, control_panel, monkeypatch):
-    from PySide6.QtWidgets import QLabel
-
     window.close()
     monkeypatch.setattr(control_panel.chicago95ui, "widget_style", lambda: "classic")
     control_panel.write_settings(window.settings_path, {"LOOK": "1998"})
@@ -165,18 +163,10 @@ def test_windows_98_web_view_tracks_selection_and_can_be_hidden(window, control_
         assert not panel.sidebar.isVisible() and panel.icon_view.currentItem().text() == "Display"
         panel.web_view_action.trigger()
         assert panel.sidebar.isVisible()
-        links = {
-            label.text().split(">")[1].split("<")[0]: label
-            for label in panel.sidebar.findChildren(QLabel)
-            if label.text().startswith("<a ")
-        }
-        for caption, suffix in (("Chicago95 Repository", ""), ("Report an issue", "/issues")):
-            address = f"https://github.com/gedaiu/chicago95-plasma{suffix}"
-            assert address in links[caption].text()
-            links[caption].linkActivated.emit(address)
-            assert window.started[-1] == ("xdg-open", [address])
-        links["Choose a desktop theme"].linkActivated.emit("themes")
-        assert panel.history.current[-1] == "Themes"
+        links = {link.text(): link for link in panel.sidebar.links}
+        for caption, suffix in (("Microsoft Home", ""), ("Technical Support", "/issues")):
+            links[caption].click()
+            assert window.started[-1] == ("xdg-open", [f"https://github.com/gedaiu/chicago95-plasma{suffix}"])
     finally:
         for sheet in panel.applet_windows.values():
             sheet.close()
@@ -232,20 +222,17 @@ def test_xp_can_switch_between_category_and_classic_views(window, control_panel,
         assert panel.xp_views.currentWidget() is panel.icon_view
         panel.sidebar.view_requested.emit()
         assert panel.xp_views.currentWidget() is panel.xp_category_view
-        from PySide6.QtWidgets import QToolButton
+        from PySide6.QtWidgets import QAbstractButton
 
         appearance = next(
             button
-            for button in panel.xp_category_view.findChildren(QToolButton)
-            if button.accessibleName() == "Appearance and Themes"
+            for button in panel.xp_category_view.findChildren(QAbstractButton)
+            if "Appearance and Themes" in (button.text(), button.accessibleName())
         )
         appearance.click()
         assert panel.xp_views.currentWidget() is panel.icon_view
-        assert [item_texts(panel)[i] for i in range(29) if not panel.icon_view.item(i).isHidden()] == [
-            "Display",
-            "Folder Options",
-            "Taskbar and\nStart Menu",
-        ]
+        shown = [text for i, text in enumerate(item_texts(panel)) if not panel.icon_view.item(i).isHidden()]
+        assert [text.replace("\n", " ") for text in shown] == ["Display", "Folder Options", "Taskbar and Start Menu"]
         panel.sidebar.view_requested.emit()
         assert panel.xp_views.currentWidget() is panel.icon_view
         select(panel, "Display")

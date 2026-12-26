@@ -1,0 +1,8 @@
+/* Windows 95 bands at 96 DPI: the captions one row up and the address field two rows below the etched line. */
+.thunar menubar > menuitem {
+  padding: 0 6px 2px;
+}
+
+.thunar toolbar.horizontal:not(.osd) {
+  padding-top: 4px;
+}

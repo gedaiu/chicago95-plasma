@@ -30,6 +30,7 @@ from pathlib import Path
 import chicago95animations
 import chicago95apply
 import chicago95distro
+import chicago95explorer
 import chicago95ui  # noqa: E401,E702
 import chicago95update  # noqa: E402
 import login_preview
@@ -72,6 +73,7 @@ from PySide6.QtGui import (
     QFontMetricsF,
     QGuiApplication,
     QIcon,
+    QImage,
     QLinearGradient,
     QPainter,
     QPainterPath,
@@ -557,8 +559,6 @@ WIN98_APPLETS = (
     ),
 )
 
-WIN98_TOOLBAR_HEIGHT = 34
-WIN2000_TOOLBAR_HEIGHT = 19
 _WIN98_BY_NAME = {applet.name: applet for applet in WIN98_APPLETS}
 WIN2000_APPLETS = (
     _WIN95_BY_NAME["Accessibility Options"],
@@ -602,14 +602,10 @@ WIN2000_APPLETS = (
     _WIN95_BY_NAME["System"],
     replace(_WIN98_BY_NAME["Users"], name="Users and Passwords"),
 )
+# The captions that DrawText shortens to two lines; the others break between words.
 WIN2000_ICON_CAPTIONS = {
-    "Add/Remove Hardware": "Add/Re…\nHardware",
-    "Add/Remove Programs": "Add/Re…\nPrograms",
-    "Administrative Tools": "Administr…\nTools",
-    "Network and Dial-up Connections": "Network\nand Dial-…",
-    "Phone and Modem Options": "Phone and\nModem …",
-    "Scanners and Cameras": "Scanners\nand Ca…",
-    "Sounds and Multimedia": "Sounds\nand Mul…",
+    "Network and Dial-up Connections": "Network and\nDial-up Co...",
+    "Phone and Modem Options": "Phone and\nModem ...",
 }
 _WIN2000_BY_NAME = {applet.name: applet for applet in WIN2000_APPLETS}
 XP_APPLETS = (
@@ -689,6 +685,12 @@ XP_ICON_CAPTIONS = {
     "Taskbar and Start Menu": "Taskbar and\nStart Menu",
     "Wireless Network Setup Wizard": "Wireless\nNetwork\nSetup Wizard",
 }
+XP_CLASSIC_ICON_CAPTIONS = {
+    "Add or Remove Programs": "Add or\nRemov...",
+    "Phone and Modem Options": "Phone and\nModem ...",
+    "Regional and Language Options": "Regional and\nLanguage ...",
+    "Wireless Network Setup Wizard": "Wireless\nNetwork Set...",
+}
 XP_CATEGORIES = (
     ("Appearance and Themes", "Display", ("Display", "Folder Options", "Taskbar and Start Menu")),
     (
@@ -729,6 +731,8 @@ XP_CATEGORY_ART = {
     "Accessibility Options": "native/winxp/categories/accessibility-options.png",
     "Security Center": "native/winxp/categories/security-center.png",
 }
+XP_CLASSIC_ICON_VIEW_TOP = 4
+EXPLORER_STATUS_BAR_HEIGHT = 20
 XP_CLASSIC_TOOLBAR_HEIGHT = 23
 XP_LUNA_MENU_HEIGHT = 19
 XP_LUNA_TOOLBAR_HEIGHT = 30
@@ -1569,12 +1573,12 @@ class HeaderBand(QWidget):
     """One band of Explorer's header: an etched line above it (shadow over white), a raised grip at
     its left, then its content."""
 
-    def __init__(self, content=None, content_height=MENU_BAR_HEIGHT, grip=True, trailing=None, inset=BAND_INSET):
+    def __init__(self, content=None, content_height=MENU_BAR_HEIGHT, grip=True, trailing=None):
         super().__init__()
         self.has_grip = grip
         self.setFixedHeight(ETCHED_ROWS + content_height)
         layout = QHBoxLayout(self)
-        layout.setContentsMargins(inset if grip else 0, ETCHED_ROWS, 0 if trailing else 2, 0)
+        layout.setContentsMargins(BAND_INSET if grip else 0, ETCHED_ROWS, 0 if trailing else 2, 0)
         layout.setSpacing(0)
         if content is not None:
             layout.addWidget(content, 1)
@@ -1604,10 +1608,9 @@ class MenuBandStyle(chicago95ui.ClassicStyle):
     """The menu bar's captions centred in its 22-row band (tests/test_control_panel_header_reference.py):
     Qt sizes its items to the font and sits them against the top."""
 
-    def __init__(self, base, *, item_height=MENU_BAR_HEIGHT, win2000=False, win9x_look=None):
+    def __init__(self, base, *, item_height=MENU_BAR_HEIGHT, win9x_look=None):
         super().__init__(base)
         self.item_height = item_height
-        self.win2000 = win2000
         self.win9x_look = win9x_look
 
     @staticmethod
@@ -1627,9 +1630,7 @@ class MenuBandStyle(chicago95ui.ClassicStyle):
         grown = super().sizeFromContents(contents, option, size, widget)
         if contents == QStyle.CT_MenuBarItem:
             grown.setHeight(self.item_height)
-            if self.win2000:
-                grown.setWidth(grown.width() + 1)
-            elif self.win9x_look and widget is not None:
+            if self.win9x_look and widget is not None:
                 scale = chicago95ui.window_scale(widget)
                 font = chicago95ui.win9x_ui_font(self.win9x_look, scale)
                 if font is not None:
@@ -1661,10 +1662,7 @@ class MenuBandStyle(chicago95ui.ClassicStyle):
                 chicago95ui.paint_win9x_bitmap_text(painter, caption, font, left, option.rect.y() + baseline)
                 painter.restore()
                 return
-            if self.win2000:
-                option.rect.translate(2, -1)
-            else:
-                option.rect.adjust(0, 2, 0, 0)
+            option.rect.adjust(0, 2, 0, 0)
         super().drawControl(element, option, painter, widget)
 
 
@@ -1757,13 +1755,6 @@ class ToolbarButton(QToolButton):
         super().mousePressEvent(event)
 
 
-class Win98ToolbarButton(ToolbarButton):
-    HEIGHT, ICON_SIZE, LABEL_TOP, ARROW_WIDTH = WIN98_TOOLBAR_HEIGHT, 14, 18, 12
-
-    def main_width(self):
-        return max(55, self.fontMetrics().horizontalAdvance(self.text()) + 4)
-
-
 def start_logo_pixmap():
     """The Start button's logo: Setup's copy, else the flag shipped with the Start applet."""
     copies = sorted((Path.home() / ".local/share/chicago95").glob("start-logo.*"))
@@ -1782,6 +1773,17 @@ def status_pane_frames(width, stretches):
     widths.append(available - sum(widths))
     lefts = [sum(widths[:index]) + STATUS_PANE_GAP * index for index in range(len(widths))]
     return list(zip(lefts, widths, strict=True))
+
+
+def fixed_pane_frames(width, widths):
+    """(left, width) of each pane when only the pane without a width stretches."""
+    gaps = STATUS_PANE_GAP * (len(widths) - 1)
+    spare = max(0, width - gaps - sum(pane or 0 for pane in widths))
+    frames, left = [], 0
+    for pane in widths:
+        frames.append((left, spare if pane is None else pane))
+        left += frames[-1][1] + STATUS_PANE_GAP
+    return frames
 
 
 class StatusPane(QWidget):
@@ -1808,8 +1810,9 @@ class ClassicStatusBar(QStatusBar):
     """Windows' status bar: the panes reach the bottom edge and the last one runs under the size grip to the right
     edge. Qt's own keeps a row under its panes and the grip beside them, so this one places them itself."""
 
-    def __init__(self, panes, stretches=STATUS_PANE_STRETCHES):
+    def __init__(self, panes, stretches=STATUS_PANE_STRETCHES, *, widths=None):
         super().__init__()
+        self.widths = widths
         self.setSizeGripEnabled(False)
         self.setFixedHeight(STATUS_BAR_HEIGHT)
         self.pane_top = STATUS_PANE_TOP
@@ -1822,7 +1825,11 @@ class ClassicStatusBar(QStatusBar):
 
     def resizeEvent(self, event):
         super().resizeEvent(event)
-        frames = status_pane_frames(self.width(), self.stretches)
+        frames = (
+            fixed_pane_frames(self.width(), self.widths)
+            if self.widths
+            else status_pane_frames(self.width(), self.stretches)
+        )
         for pane, (left, width) in zip(self.panes, frames, strict=True):
             pane.setGeometry(left, self.pane_top, width, self.height() - self.pane_top)
         self.grip.move(self.width() - self.grip.width(), self.height() - self.grip.height())
@@ -1902,7 +1909,7 @@ class AddressBar(QWidget):
     navigate = Signal(tuple)
     refresh_requested = Signal()
 
-    def __init__(self, known_pages, aero=False, icon=None, native_icon=False, dropdown_button=ArrowButton):
+    def __init__(self, known_pages, aero=False, icon=None, dropdown_button=ArrowButton):
         super().__init__()
         self.aero = aero
         self.known_page_tuples = known_pages
@@ -1924,16 +1931,13 @@ class AddressBar(QWidget):
         box_layout.setSpacing(0)
         self.icon = QLabel()
         icon = icon if icon is not None else themed_icon(("preferences-system",))
-        if native_icon:
-            set_native_icon(self.icon, icon, 16)
-        else:
-            self.icon.setFixedSize(16, 16)
-            self.icon.setPixmap(
-                icon.pixmap(16, 16)
-                if not icon.isNull()
-                else start_logo_pixmap().scaled(16, 16, Qt.KeepAspectRatio, Qt.SmoothTransformation)
-            )
-        box_layout.addSpacing(0 if native_icon else 2)
+        self.icon.setFixedSize(16, 16)
+        self.icon.setPixmap(
+            icon.pixmap(16, 16)
+            if not icon.isNull()
+            else start_logo_pixmap().scaled(16, 16, Qt.KeepAspectRatio, Qt.SmoothTransformation)
+        )
+        box_layout.addSpacing(2)
         box_layout.addWidget(self.icon)
         if aero:
             separator = QLabel("▸")
@@ -4299,13 +4303,12 @@ class AeroCategoryView(QWidget):
 class ClassicAppletDelegate(QStyledItemDelegate):
     """Draw applet art on the native icon grid at fractional desktop scales."""
 
-    def __init__(self, view, artwork, *, xp_classic=False, xp_luna=False, win9x=False, win2000=False):
+    def __init__(self, view, artwork, *, xp_classic=False, xp_luna=False, win9x=False):
         super().__init__(view)
         self.artwork = artwork
         self.xp_classic = xp_classic
         self.xp_luna = xp_luna
         self.win9x = win9x
-        self.win2000 = win2000
 
     def device_icon_origin(self, transform, item_rect, icon, side):
         view = self.parent()
@@ -4355,12 +4358,11 @@ class ClassicAppletDelegate(QStyledItemDelegate):
         scale = painter.deviceTransform().m11()
         view = self.parent()
         xp = self.xp_classic or self.xp_luna
-        look = "2001" if xp else "2000"
         native_caption = (
-            (self.win2000 or xp)
+            xp
             and view.viewMode() == QListView.IconMode
             and scale == 1.25
-            and item.font.family() == chicago95ui.NT_CLASSIC_FONT_FAMILIES[look]
+            and item.font.family() == chicago95ui.NT_CLASSIC_FONT_FAMILIES["2001"]
         )
         caption = item.text
         if native_caption:
@@ -4377,7 +4379,7 @@ class ClassicAppletDelegate(QStyledItemDelegate):
         if self.xp_classic and transform.m11() == 1.25:
             # XP Classic's icon grid uses one extra device row above the glyph.
             top += 1
-        device_grid = self.win2000 or (self.xp_luna and scale == 1.25)
+        device_grid = self.xp_luna and scale == 1.25
         if device_grid and view.viewMode() == QListView.IconMode and not view.gridSize().isEmpty():
             left, top = self.device_icon_origin(transform, option.rect, icon, side)
             if self.xp_luna:
@@ -4401,17 +4403,90 @@ class ClassicAppletDelegate(QStyledItemDelegate):
                 chicago95ui.font_rendering(font, QFont.NoAntialias)
                 font.setHintingPreference(QFont.PreferFullHinting)
                 font.setKerning(False)
-            caption_gap = 6 if xp else 3
             self.paint_device_caption(
                 painter,
                 caption,
                 font,
                 left + side / 2,
-                top + side + caption_gap,
+                top + side + 6,
                 round(view.gridSize().width() * scale),
                 item.palette.text().color(),
             )
             painter.restore()
+
+
+class ExplorerAppletDelegate(QStyledItemDelegate):
+    """The large icons of Windows 2000 and XP Classic: a caption of two lines under the icon, all of it once chosen."""
+
+    ICON_LEFT, ICON_TOP, CAPTION_TOP = 22, 2, 38
+    CAPTION_WIDTH = 72
+
+    def __init__(self, view, artwork, look):
+        super().__init__(view)
+        self.look, self.artwork = look, artwork
+        self.captions = XP_CLASSIC_ICON_CAPTIONS if look == "2001" else WIN2000_ICON_CAPTIONS
+        self.pictures = {}
+        view.itemSelectionChanged.connect(view.viewport().update)
+
+    def draws_large_icons(self):
+        view = self.parent()
+        return view.viewMode() == QListView.IconMode and not view.gridSize().isEmpty()
+
+    def caption_lines(self, index, *, selected):
+        name = index.data(Qt.UserRole).name
+        caption = name if selected else self.captions.get(name, name)
+        return chicago95explorer.wrapped(caption, chicago95ui.classic_ui_font(self.look), self.CAPTION_WIDTH)
+
+    def sizeHint(self, option, index):  # noqa: N802
+        return self.parent().gridSize() if self.draws_large_icons() else super().sizeHint(option, index)
+
+    def picture(self, item, name, paper, veil):
+        key = (name, paper.rgb(), veil.rgb() if veil else None)
+        if key not in self.pictures:
+            if self.look == "2001":
+                image = QImage(str(control_panel_asset(self.artwork[name])))
+            else:
+                image = item.icon.pixmap(QSize(32, 32), 1.0).toImage()
+            if veil:
+                mix = chicago95explorer.even_mix if self.look == "2001" else chicago95explorer.five_bit_mix
+                image = chicago95explorer.veiled(image, veil, mix)
+            if self.look == "2001":
+                image = chicago95explorer.image_list_picture(image, paper)
+            self.pictures[key] = image
+        return self.pictures[key]
+
+    def paint(self, painter, option, index):
+        if not self.draws_large_icons():
+            super().paint(painter, option, index)
+            return
+        item = QStyleOptionViewItem(option)
+        self.initStyleOption(item, index)
+        palette, selected = item.palette, bool(item.state & QStyle.State_Selected)
+        left, top = option.rect.left(), option.rect.top()
+        veil = palette.highlight().color() if selected else None
+        painter.save()
+        picture = self.picture(item, index.data(Qt.UserRole).name, palette.base().color(), veil)
+        painter.drawImage(left + self.ICON_LEFT, top + self.ICON_TOP, picture)
+        font = chicago95ui.classic_ui_font(self.look)
+        lines = self.caption_lines(index, selected=selected)
+        widths = [chicago95explorer.text_width(line, font) for line in lines]
+        frame = QRect(0, top + self.CAPTION_TOP, max(widths) + 4, chicago95explorer.TEXT_PITCH * len(lines) + 2)
+        frame.moveLeft(left + self.ICON_LEFT + 16 - frame.width() // 2)
+        if selected:
+            painter.fillRect(frame, palette.highlight())
+        if item.state & QStyle.State_HasFocus:
+            corner = self.parent().viewport().mapTo(self.parent().window(), frame.topLeft())
+            colour = QColor(palette.highlight().color().rgb() ^ 0xFFFFFF) if selected else palette.text().color()
+            odd = (corner.x() + corner.y()) % 2
+            chicago95ui.paint_focus_dots(painter, QRectF(frame), colour, corner_dot=odd == (self.look == "2001"))
+        painter.setPen(palette.highlightedText().color() if selected else palette.text().color())
+        baseline = frame.top() + chicago95explorer.TEXT_ASCENT
+        for line, width in zip(lines, widths, strict=True):
+            chicago95explorer.paint_text(
+                painter, line, font, frame.left() + 2 + (frame.width() - 4 - width) // 2, baseline
+            )
+            baseline += chicago95explorer.TEXT_PITCH
+        painter.restore()
 
 
 class Win95AppletView(QListWidget):
@@ -4518,8 +4593,11 @@ class Win9xAppletDelegate(ClassicAppletDelegate):
             painter.fillRect(frame, palette.highlight())
         if item.state & QStyle.State_HasFocus:
             colour = QColor(palette.highlight().color().rgb() ^ 0xFFFFFF) if selected else palette.text().color()
-            corner_dot = (frame.x() + frame.y()) % 2 == 0
-            chicago95ui.paint_focus_dots(painter, QRectF(frame), colour, corner_dot=corner_dot)
+            if self.look == "1998":
+                chicago95ui.paint_bevel_rings(painter, frame, [(colour, colour)])
+            else:
+                corner_dot = (frame.x() + frame.y()) % 2 == 0
+                chicago95ui.paint_focus_dots(painter, QRectF(frame), colour, corner_dot=corner_dot)
         for path, line_width, ascent, descent in lines:
             painter.save()
             painter.translate(frame.left() + 2 + (width - line_width) // 2, top + ascent)
@@ -4543,6 +4621,8 @@ class Win9xStatusLabel(QLabel):
         painter.setPen(self.palette().windowText().color())
         _, _, ascent, descent = chicago95ui.win9x_bitmap_text(self.text(), font, scale, mnemonics=False)
         baseline = (self.height() + (ascent - descent) / scale) / 2
+        if self.look == "1998":
+            baseline = math.floor(baseline)
         chicago95ui.paint_win9x_bitmap_text(painter, self.text(), font, 0, baseline, mnemonics=False)
 
 
@@ -7895,108 +7975,6 @@ class ScreenResolutionPage(QWidget):
         self.finished.emit()
 
 
-class ExplorerSidebar(QWidget):
-    """The Web View introduction and the selected applet's description."""
-
-    theme_requested = Signal()
-
-    def __init__(self, actions, *, win2000=False):
-        super().__init__()
-        self.win2000 = win2000
-        self.art = control_panel_picture("win2000-sidebar.svg" if win2000 else "win98-sidebar.svg")
-        if not win2000:
-            # The Explorer HTML template paints WVLEFT.BMP once, at its native size.
-            self.cloud = QPixmap(str(control_panel_asset("win98-web-view.png")))
-        self.setFixedWidth(146 if win2000 else 174)
-        if not win2000:
-            font = QFont("Verdana")
-            font.setPixelSize(10)
-            chicago95ui.font_rendering(font, QFont.NoAntialias)
-            font.setHintingPreference(QFont.PreferFullHinting)
-            font.setKerning(False)
-            self.setFont(font)
-        layout = QVBoxLayout(self)
-        layout.setContentsMargins(*(10, 7, 4, 10) if win2000 else (12, 12, 10, 10))
-        layout.setSpacing(0)
-        icon = QLabel()
-        if win2000:
-            artwork = control_panel_bitmap_icon("native/win2k/control-panel.png")
-            icon.setPixmap(artwork.pixmap(QSize(26, 26), chicago95ui.window_scale(self)))
-        else:
-            set_native_icon(icon, control_panel_bitmap_icon("native/win98/control-panel.png"), 32)
-        layout.addWidget(icon, 0, Qt.AlignLeft)
-        layout.addSpacing(5 if win2000 else 3)
-        heading = QLabel("Control Panel" if win2000 else "Control\nPanel")
-        font = QFont(self.font())
-        if win2000:
-            font.setFamily("Sans Serif")
-            font.setPixelSize(17)
-        else:
-            font.setPixelSize(22)
-        font.setBold(True)
-        heading.setFont(font)
-        heading.setFixedHeight(25 if win2000 else 51)
-        layout.addWidget(heading)
-        layout.addSpacing(15 if win2000 else 25)
-        if win2000:
-            self.search = QLineEdit()
-            self.search.setAccessibleName("Search Control Panel")
-            self.search.setPlaceholderText("Search Control Panel")
-            self.search.hide()
-            layout.addWidget(self.search)
-        self.applet_title = QLabel()
-        title_font = self.applet_title.font()
-        title_font.setBold(True)
-        self.applet_title.setFont(title_font)
-        layout.addWidget(self.applet_title)
-        self.description = QLabel()
-        self.description.setTextFormat(Qt.PlainText)
-        self.description.setAlignment(Qt.AlignLeft | Qt.AlignTop)
-        self.description.setWordWrap(True)
-        layout.addWidget(self.description)
-        for caption, address in (
-            ("Chicago95 Updates" if win2000 else "Chicago95 Repository", "https://github.com/gedaiu/chicago95-plasma"),
-            (
-                "Technical Support" if win2000 else "Report an issue",
-                "https://github.com/gedaiu/chicago95-plasma/issues",
-            ),
-        ):
-            link = QLabel(f'<a href="{address}">{caption}</a>')
-            link.setTextInteractionFlags(Qt.TextBrowserInteraction)
-            link.linkActivated.connect(lambda target: actions.start_process("xdg-open", [target]))
-            layout.addWidget(link)
-            layout.addSpacing(3)
-        if not win2000:
-            themes = QLabel('<a href="themes">Choose a desktop theme</a>')
-            themes.setTextInteractionFlags(Qt.TextBrowserInteraction)
-            themes.linkActivated.connect(lambda _target: self.theme_requested.emit())
-            layout.addWidget(themes)
-        layout.addStretch()
-        self.show_applet(None)
-
-    def show_applet(self, applet):
-        self.applet_title.setVisible(applet is not None)
-        self.applet_title.setText(applet.name if applet else "")
-        self.description.setFixedHeight(35 if applet else 90 if self.win2000 else 105)
-        self.description.setText(
-            applet.description
-            if applet
-            else "Use the settings in Control Panel to personalize your computer.\n\n"
-            "Select an item to view its description."
-        )
-
-    def paintEvent(self, _event):
-        painter = QPainter(self)
-        painter.fillRect(self.rect(), Qt.white)
-        if self.win2000:
-            self.art.render(painter, QRectF(0, 0, self.width(), 82))
-        else:
-            scale = painter.deviceTransform().m11()
-            self.cloud.setDevicePixelRatio(scale)
-            painter.drawPixmap(0, 0, self.cloud)
-            self.art.render(painter, QRectF(0, round(98.4 * scale) / scale, self.width(), 1 / scale))
-
-
 class XPTaskPane(QWidget):
     view_requested = Signal()
     theme_requested = Signal()
@@ -8191,6 +8169,9 @@ class ControlPanel(QMainWindow):
         scale = chicago95ui.window_scale(self)
         self.xp_device_grid = self.xp and scale == 1.25
         self.luna_header_96 = self.xp_luna and scale == 1
+        self.explorer = None if self.xp_luna or self.xp_device_grid else chicago95explorer.LOOKS.get(look)
+        if style != "classic":
+            self.explorer = None
         self.xp_category = False
         self.xp_group = None
         self.uses_web_view = self.win98 or self.win2000 or self.xp
@@ -8214,7 +8195,7 @@ class ControlPanel(QMainWindow):
             self.category_view = self.build_category_view()
             self.pages.addWidget(self.category_view)
         self.set_view("Category" if self.aero else "Large Icons")
-        if self.xp or self.win98:
+        if self.uses_web_view:
             self.icon_view.setFocus()
         self.show_selection()
         self.refresh_navigation()
@@ -8235,15 +8216,19 @@ class ControlPanel(QMainWindow):
             view.setItemDelegate(AeroAppletDelegate(view))
         elif self.xp:
             art_by_applet = XP_APPLET_ART
-            view.setItemDelegate(
-                ClassicAppletDelegate(view, art_by_applet, xp_classic=not self.xp_luna, xp_luna=self.xp_luna)
-            )
+            if self.explorer:
+                art_by_applet = {name: art.replace("/winxp/", "/winxp-classic/") for name, art in art_by_applet.items()}
+                view.setItemDelegate(ExplorerAppletDelegate(view, art_by_applet, self.explorer.look))
+            else:
+                view.setItemDelegate(
+                    ClassicAppletDelegate(view, art_by_applet, xp_classic=not self.xp_luna, xp_luna=self.xp_luna)
+                )
         elif self.win95 or self.uses_web_view:
             art_by_applet = WIN95_APPLET_ART if self.win95 else WIN98_APPLET_ART if self.win98 else WIN2000_APPLET_ART
             delegate = (
                 Win9xAppletDelegate(view, art_by_applet, self.win9x_look)
                 if self.win9x_look
-                else ClassicAppletDelegate(view, art_by_applet, win2000=self.win2000)
+                else ExplorerAppletDelegate(view, art_by_applet, "2000")
             )
             view.setItemDelegate(delegate)
             view.setSelectionMode(QListView.ExtendedSelection)
@@ -8255,7 +8240,11 @@ class ControlPanel(QMainWindow):
         view.setLineWidth(2)
         for applet in self.applets:
             art = art_by_applet.get(applet.name)
-            icon = control_panel_bitmap_icon(art, xp_grid=self.xp) if art else themed_icon(applet.icon_names)
+            icon = (
+                control_panel_bitmap_icon(art, xp_grid=self.xp and not self.explorer)
+                if art
+                else themed_icon(applet.icon_names)
+            )
             item = QListWidgetItem(icon, applet.name)
             item.setData(Qt.UserRole, applet)
             view.addItem(item)
@@ -8264,22 +8253,21 @@ class ControlPanel(QMainWindow):
         return view
 
     def build_web_view(self):
-        frame = QFrame()
-        frame.setFrameStyle(QFrame.StyledPanel | QFrame.Sunken)
-        frame.setLineWidth(2)
+        frame = chicago95explorer.ExplorerPageFrame(self.explorer) if self.explorer else QFrame()
+        if not self.explorer:
+            frame.setFrameStyle(QFrame.StyledPanel | QFrame.Sunken)
+            frame.setLineWidth(2)
         self.icon_view.setFrameShape(QFrame.NoFrame)
-        self.sidebar = (
-            XPTaskPane(self.actions, luna=self.xp_luna)
-            if self.xp
-            else ExplorerSidebar(self.actions, win2000=self.win2000)
-        )
-        self.sidebar.theme_requested.connect(lambda: self.open_applet("Themes"))
+        if self.explorer:
+            self.sidebar = self.build_explorer_pane()
+        else:
+            self.sidebar = XPTaskPane(self.actions, luna=self.xp_luna)
+            self.sidebar.theme_requested.connect(lambda: self.open_applet("Themes"))
         if self.win2000 or self.xp:
             self.sidebar.search.textChanged.connect(self.filter_web_applets)
         self.sidebar_area = QWidget()
         sidebar_layout = QHBoxLayout(self.sidebar_area)
-        gap = 0 if self.xp else 13 if self.win2000 else 15
-        sidebar_layout.setContentsMargins(0, 0, gap, 0)
+        sidebar_layout.setContentsMargins(0, 0, 0, 0)
         sidebar_layout.addWidget(self.sidebar)
         self.sidebar_area.setAutoFillBackground(True)
         self.sidebar_area.setBackgroundRole(QPalette.Base)
@@ -8293,10 +8281,27 @@ class ControlPanel(QMainWindow):
             self.xp_views.addWidget(self.icon_view)
             self.xp_category_view = self.build_xp_categories()
             self.xp_views.addWidget(self.xp_category_view)
+            if self.explorer:
+                self.icon_view.setViewportMargins(0, XP_CLASSIC_ICON_VIEW_TOP, 0, 0)
+                self.icon_view.setBackgroundRole(QPalette.Base)
+                self.icon_view.setAutoFillBackground(True)
             row.addWidget(self.xp_views, 1)
         else:
             row.addWidget(self.icon_view, 1)
         return frame
+
+    def build_explorer_pane(self):
+        def open_address(address):
+            self.actions.start_process("xdg-open", [address])
+
+        if self.xp:
+            return chicago95explorer.XpClassicTaskPane(control_panel_asset, open_address)
+        look = self.explorer.look
+        background = "win98-web-view.png" if self.win98 else "native/win2k/web-view.png"
+        icon = control_panel_bitmap_icon(f"native/{self.explorer.artwork}/control-panel.png")
+        return chicago95explorer.ExplorerWebPane(
+            look, control_panel_asset(background), icon.pixmap(QSize(32, 32), 1.0), open_address
+        )
 
     def build_status_bar(self):
         """Windows 98's status bar: three sunken panes (the message, a spare one, the place) and a size grip."""
@@ -8316,6 +8321,10 @@ class ControlPanel(QMainWindow):
         if self.win98:
             set_native_icon(self.status_place_icon, control_panel_bitmap_icon("native/win98/my-computer.png"), 16)
             place = Win9xStatusLabel("1998", "My Computer")
+        elif self.win2000:
+            icon = QIcon(str(control_panel_asset("native/win2k/my-computer-16px.png")))
+            set_native_icon(self.status_place_icon, icon, 16)
+            place = QLabel("My Computer")
         else:
             icon = themed_icon(("computer",))
             self.status_place_icon.setPixmap(
@@ -8325,14 +8334,21 @@ class ControlPanel(QMainWindow):
             )
             place = QLabel("My Computer")
         message, spare = chrome.status_pane(self.status_message), chrome.status_pane(QLabel())
+        if self.win98:
+            self.status_count = Win9xStatusLabel("1998")
+            spare = chrome.status_pane(self.status_count)
         first, second = (spare, message) if self.win98 else (message, spare)
         self.status_panes = (first, second, chrome.status_pane(self.status_place_icon, place))
         if self.win98:
-            status_bar = ClassicStatusBar(self.status_panes, (38, 34, 28))
+            status_bar = ClassicStatusBar(self.status_panes, widths=(240, None, 218))
         elif self.win2000:
-            status_bar = ClassicStatusBar(self.status_panes, (64, 13, 23))
+            status_bar = ClassicStatusBar(self.status_panes, widths=(None, 76, 153))
         else:
             status_bar = chrome.status_bar(self.status_panes)
+        if self.win98 or self.win2000:
+            status_bar.setFixedHeight(EXPLORER_STATUS_BAR_HEIGHT)
+            for pane in self.status_panes:
+                pane.layout().setContentsMargins(2, 1, 1, 1)
         self.setStatusBar(status_bar)
 
     def build_header(self):
@@ -8341,26 +8357,24 @@ class ControlPanel(QMainWindow):
             self.build_aero_header()
             return
         self.menu_bar = QMenuBar()
-        compact_menu = (self.uses_web_view and not self.xp_luna) or self.win95
-        menu_height = 20 if compact_menu else MENU_BAR_HEIGHT
+        if self.explorer:
+            self.build_explorer_header()
+            return
+        menu_height = 20 if self.win95 else MENU_BAR_HEIGHT
         item_height = menu_height
-        if self.win98:
-            menu_height = item_height = 18
-        elif self.win95 and chicago95ui.window_scale(self) == 1:
+        if self.win95 and chicago95ui.window_scale(self) == 1:
             menu_height, item_height = 19, 18
         elif self.xp_luna:
             menu_height = XP_LUNA_MENU_HEIGHT
         self.menu_style = (
-            MenuBandStyle("Windows", item_height=item_height, win2000=self.win2000, win9x_look=self.win9x_look)
-            if compact_menu
+            MenuBandStyle("Windows", item_height=item_height, win9x_look=self.win9x_look)
+            if self.win95
             else chrome.menu_style()
         )
         if self.luna_header_96:
             menu_height = 22
         if self.xp_device_grid or self.luna_header_96:
             self.menu_style = self.xp_device_menu_style()
-        if self.win2000:
-            self.menu_bar.setFont(chicago95ui.ui_font(11, look="2000"))
         self.menu_bar.setStyle(self.menu_style)
         self.menu_bar.setFixedHeight(menu_height)
         self.build_menus()
@@ -8383,37 +8397,99 @@ class ControlPanel(QMainWindow):
         if self.xp_device_grid:
             self.build_xp_device_header(known_pages)
             return
-        address_icon = None
-        if self.win98:
-            address_icon = control_panel_bitmap_icon("native/win98/control-panel.png")
-        elif self.uses_web_view:
-            address_icon = QIcon(str(control_panel_asset("win98-control-panel.svg")))
-        self.address_bar = AddressBar(known_pages, icon=address_icon, native_icon=self.win98)
+        address_icon = QIcon(str(control_panel_asset("win98-control-panel.svg"))) if self.xp else None
+        self.address_bar = AddressBar(known_pages, icon=address_icon)
         self.address_bar.navigate.connect(self.navigate)
         address_row = self.address_bar
-        if self.win2000 or self.xp:
+        if self.xp:
             address_row, go = self.address_row_with_go()
-            if self.win2000:
-                go.setIcon(QIcon(str(control_panel_asset("win2000-go.svg"))))
-                go.setIconSize(QSize(11, 12))
-            else:
-                go.setIcon(QIcon.fromTheme("go-jump"))
+            go.setIcon(QIcon.fromTheme("go-jump"))
         self.header = QWidget()
         layout = QVBoxLayout(self.header)
         layout.setContentsMargins(0, 0, 0, 0)
         layout.setSpacing(0)
-        header_band = (
-            functools.partial(HeaderBand, inset=9 if self.win98 else 6) if compact_menu else chrome.header_band
-        )
+        header_band = chrome.header_band
         for band in (
             header_band(self.menu_bar, menu_height, trailing=self.logo_box),
             header_band(self.toolbar, self.toolbar.height()),
-            header_band(address_row, MENU_BAR_HEIGHT + 2) if self.win98 else header_band(address_row),
+            header_band(address_row),
         ):
             layout.addWidget(band)
         if not self.uses_web_view:
             layout.addWidget(header_band(None, 0, grip=False))
         self.setMenuWidget(self.header)
+
+    def build_explorer_header(self):
+        spec = self.explorer
+        self.menu_style = chicago95explorer.ExplorerMenuStyle(spec)
+        self.menu_bar.setStyle(self.menu_style)
+        self.build_menus()
+        self.build_standard_navigation()
+        self.toolbar = self.build_explorer_toolbar()
+        folder = f"native/{spec.artwork}"
+        if self.win2000:
+            icon = control_panel_bitmap_icon(f"{folder}/control-panel.png").pixmap(QSize(16, 16), 1.0)
+        else:
+            paper = self.palette().base().color()
+            icon = chicago95explorer.shown_icon(
+                control_panel_asset(f"{folder}/control-panel-16px.png"), spec.look, paper
+            )
+        go_icon = control_panel_asset(f"{folder}/toolbar/go.png")
+        known_pages = [HOME_PAGE] + [HOME_PAGE + (applet.name,) for applet in APPLETS if not applet.external_tool]
+        self.address_bar = chicago95explorer.ExplorerAddressBand(
+            spec, icon, go_icon, known_pages_menu(self, known_pages, self.navigate)
+        )
+        self.address_bar.navigate.connect(self.navigate)
+        self.address_bar.go.connect(lambda: self.show_page(self.history.current))
+        self.header = chicago95explorer.ExplorerHeader(
+            spec, self.menu_bar, self.toolbar, self.address_bar, self.explorer_logo_painter()
+        )
+        self.setMenuWidget(self.header)
+
+    def explorer_logo_painter(self):
+        if self.xp:
+            from chicago95lunacontrolpanel import paint_logo_box
+
+            return lambda painter, box: paint_logo_box(painter, box, 20)
+        flag = QPixmap(str(control_panel_asset(f"native/{self.explorer.artwork}/toolbar/flag.png")))
+
+        def paint(painter, box):
+            painter.fillRect(box, Qt.black)
+            painter.drawPixmap(box.left() + (box.width() - flag.width()) // 2, box.top(), flag)
+
+        return paint
+
+    def build_explorer_toolbar(self):
+        toolbar = chicago95explorer.ExplorerToolbar(self.explorer, control_panel_asset)
+        split, drop = QToolButton.MenuButtonPopup, QToolButton.InstantPopup
+        folders = QAction("Folders", self)
+        folders.triggered.connect(lambda: self.actions.start_process("xdg-open", [str(Path.home())]))
+        history = QAction("History", self)
+        menu = QMenu(toolbar)
+        menu.aboutToShow.connect(lambda: self.fill_navigation_history(menu))
+        history.setMenu(menu)
+        views = QAction("Views", self)
+        views.setMenu(self.view_menu)
+        known = {
+            "Back": (self.back_action, split),
+            "Forward": (self.forward_action, split),
+            "Up": (self.up_action, None),
+            "Search": (self.web_search_action(), None),
+            "Folders": (folders, None),
+            "History": (history, drop),
+            "Views": (views, drop),
+        }
+        self.toolbar_buttons = {}
+        for name in self.explorer.slots:
+            action, popup = known.get(name) or (QAction(name, self), None)
+            self.toolbar_buttons[name] = toolbar.add_button(name, action, popup)
+        for name in ("Copy To Folder", "Move To Folder"):
+            if name in self.toolbar_buttons:
+                self.toolbar_buttons[name].defaultAction().setEnabled(False)
+        for name, act in (("Copy", self.copy_current_applet), ("Properties", self.open_current_applet)):
+            if name in self.toolbar_buttons:
+                self.toolbar_buttons[name].defaultAction().triggered.connect(act)
+        return toolbar
 
     def address_row_with_go(self):
         address_row = QWidget()
@@ -8882,7 +8958,7 @@ class ControlPanel(QMainWindow):
         self.up_action = QAction(QIcon.fromTheme("go-up"), "Up", self)
         self.back_action.triggered.connect(lambda: self.jump(-1))
         self.forward_action.triggered.connect(lambda: self.jump(1))
-        self.up_action.triggered.connect(lambda: self.navigate(parent_location(self.history.current)))
+        self.up_action.triggered.connect(self.go_up)
         if self.win95:
             for action, shortcut in (
                 (self.back_action, "Alt+Left"),
@@ -8892,11 +8968,18 @@ class ControlPanel(QMainWindow):
                 action.setShortcut(shortcut)
                 self.addAction(action)
 
+    def go_up(self):
+        current = self.history.current
+        if self.explorer and parent_location(current) == current:
+            self.actions.start_process("xdg-open", ["computer:/"])
+            return
+        self.navigate(parent_location(current))
+
     def build_standard_toolbar(self):
-        if self.win2000 or self.xp:
+        if self.xp:
             return self.build_compact_toolbar()
         toolbar = QWidget()
-        toolbar.setFixedHeight(WIN98_TOOLBAR_HEIGHT if self.win98 else TOOLBAR_HEIGHT)
+        toolbar.setFixedHeight(TOOLBAR_HEIGHT)
         layout = QHBoxLayout(toolbar)
         layout.setContentsMargins(0, 0, 0, 0)
         layout.setSpacing(0)
@@ -8905,34 +8988,19 @@ class ControlPanel(QMainWindow):
         self.toolbar_buttons = {}
 
         def add_button(action, has_menu=False):
-            button_class = Win98ToolbarButton if self.win98 else window_chrome().toolbar_button
-            button = button_class(action, has_menu)
+            button = window_chrome().toolbar_button(action, has_menu)
             self.toolbar_buttons[action.text()] = button
             layout.addWidget(button)
 
         def add_separator():
             separator = QFrame()
             separator.setFrameStyle(QFrame.VLine | QFrame.Sunken)
-            separator.setFixedWidth(5 if self.win98 else 6)
+            separator.setFixedWidth(6)
             layout.addWidget(separator)
 
         for action, has_menu in ((self.back_action, True), (self.forward_action, True), (self.up_action, False)):
             add_button(action, has_menu)
         add_separator()
-        if self.win98:
-            groups = (
-                (("Cut", "edit-cut"), ("Copy", "edit-copy"), ("Paste", "edit-paste")),
-                (("Undo", "edit-undo"),),
-                (("Delete", "edit-delete"), ("Properties", "document-properties")),
-            )
-            for group in groups:
-                for caption, icon in group:
-                    action = QAction(QIcon.fromTheme(icon), caption, self)
-                    action.setEnabled(False)
-                    add_button(action)
-                add_separator()
-            self.toolbar_buttons["Copy"].defaultAction().triggered.connect(self.copy_current_applet)
-            self.toolbar_buttons["Properties"].defaultAction().triggered.connect(self.open_current_applet)
         add_button(views_action, has_menu=True)
         layout.addStretch(1)
         return toolbar
@@ -8947,9 +9015,7 @@ class ControlPanel(QMainWindow):
 
             return self.build_xp_device_toolbar(LunaToolbarLook if self.xp_luna else XpClassicToolbarLook)
         toolbar = QWidget()
-        height = (
-            XP_LUNA_TOOLBAR_HEIGHT if self.xp_luna else XP_CLASSIC_TOOLBAR_HEIGHT if self.xp else WIN2000_TOOLBAR_HEIGHT
-        )
+        height = XP_LUNA_TOOLBAR_HEIGHT if self.xp_luna else XP_CLASSIC_TOOLBAR_HEIGHT
         toolbar.setFixedHeight(height)
         row = QHBoxLayout(toolbar)
         row.setContentsMargins(0, 0, 0, 0)
@@ -8960,8 +9026,7 @@ class ControlPanel(QMainWindow):
             control = QToolButton()
             control.setDefaultAction(action)
             control.setAutoRaise(True)
-            icon_size = 18 if self.xp else 13
-            control.setIconSize(QSize(icon_size, icon_size))
+            control.setIconSize(QSize(18, 18))
             control.setFixedHeight(height)
             if text:
                 control.setToolButtonStyle(Qt.ToolButtonTextBesideIcon)
@@ -8985,23 +9050,6 @@ class ControlPanel(QMainWindow):
         folders = QAction(themed_icon(("folder-open", "folder")), "Folders", self)
         folders.triggered.connect(lambda: self.actions.start_process("xdg-open", [str(Path.home())]))
         button(folders, text=True)
-        if self.win2000:
-            history = QAction(themed_icon(("document-open-recent", "view-history")), "History", self)
-            menu = QMenu(toolbar)
-            menu.aboutToShow.connect(lambda: self.fill_navigation_history(menu))
-            history.setMenu(menu)
-            button(history, text=True, popup=QToolButton.InstantPopup)
-            separator()
-            for caption, icon in (
-                ("Copy", "edit-copy"),
-                ("Paste", "edit-paste"),
-                ("Delete", "edit-delete"),
-                ("Undo", "edit-undo"),
-            ):
-                action = QAction(themed_icon((icon,)), caption, self)
-                action.setEnabled(False)
-                button(action)
-            self.toolbar_buttons["Copy"].defaultAction().triggered.connect(self.copy_current_applet)
         separator()
         views = QAction(themed_icon(("view-list-icons", "view-list-details")), "Views", self)
         views.setMenu(self.view_menu)
@@ -9076,6 +9124,18 @@ class ControlPanel(QMainWindow):
             self.icon_view.item(index).setHidden(outside_group or query not in applet.name.casefold())
 
     def build_xp_categories(self):
+        if not self.explorer:
+            return self.build_styled_xp_categories()
+        page = chicago95explorer.XpCategoryPage(
+            [
+                (title, control_panel_asset(XP_CATEGORY_ART[primary].replace("/winxp/", "/winxp-classic/")), members)
+                for title, primary, members in XP_CATEGORIES
+            ]
+        )
+        page.category_chosen.connect(self.open_xp_category)
+        return page
+
+    def build_styled_xp_categories(self):
         scroll = QScrollArea()
         scroll.setFrameShape(QFrame.NoFrame)
         scroll.setWidgetResizable(True)
@@ -9149,6 +9209,8 @@ class ControlPanel(QMainWindow):
         self.sidebar.view_link.setText("Switch to Classic View" if self.xp_category else "Switch to Category View")
         show_categories = self.xp_category and self.xp_group is None and self.sidebar.search.isHidden()
         self.xp_views.setCurrentWidget(self.xp_category_view if show_categories else self.icon_view)
+        if self.explorer:
+            self.toolbar_buttons["Views"].defaultAction().setEnabled(not show_categories)
         self.filter_web_applets(self.sidebar.search.text())
         if not show_categories and self.sidebar.search.isHidden():
             self.icon_view.setFocus()
@@ -9176,13 +9238,12 @@ class ControlPanel(QMainWindow):
         if self.win95 or self.uses_web_view:
             icon_size = round(icon_size / chicago95ui.window_scale(self))
         self.icon_view.setIconSize(QSize(icon_size, icon_size))
-        self.icon_view.setGridSize(QSize(60, 75) if self.win2000 and name == "Large Icons" else view.grid)
+        self.icon_view.setGridSize(view.grid)
         for row in range(self.icon_view.count()):
             item = self.icon_view.item(row)
             applet = item.data(Qt.UserRole)
-            if (self.win2000 or self.xp) and name == "Large Icons":
-                captions = XP_ICON_CAPTIONS if self.xp else WIN2000_ICON_CAPTIONS
-                caption = captions.get(applet.name, applet.name)
+            if self.xp and not self.explorer and name == "Large Icons":
+                caption = XP_ICON_CAPTIONS.get(applet.name, applet.name)
                 item.setText(caption)
                 item.setToolTip(applet.name if caption != applet.name else "")
                 continue
@@ -9195,10 +9256,9 @@ class ControlPanel(QMainWindow):
         selected = self.icon_view.selectedItems()
         if self.uses_web_view and not self.xp:
             applet = selected[0].data(Qt.UserRole) if selected else None
-            self.sidebar.show_applet(applet)
-            self.toolbar_buttons["Copy"].defaultAction().setEnabled(bool(applet))
             if self.win98:
-                self.toolbar_buttons["Properties"].defaultAction().setEnabled(bool(applet))
+                self.status_count.setText(f"{len(selected)} object(s) selected" if selected else "")
+            self.sidebar.show_applet(applet)
             self.status_message.setText(
                 applet.description if applet else f"{self.icon_view.count()} object(s)" if self.win2000 else ""
             )
@@ -9419,7 +9479,7 @@ class ControlPanel(QMainWindow):
             self.address_bar.show_page(current)
         self.back_action.setEnabled(self.history.can_go_back)
         self.forward_action.setEnabled(self.history.can_go_forward)
-        self.up_action.setEnabled(parent_location(current) != current)
+        self.up_action.setEnabled(bool(self.explorer) or parent_location(current) != current)
         if self.aero:
             self.home_heading.setVisible(current == HOME_PAGE)
             return

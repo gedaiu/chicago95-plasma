@@ -108,9 +108,9 @@ def test_nt_classic_run_matches_guest(qt_app, tmp_path, monkeypatch, style, gues
         image = qimage_to_pil(dialog.grab().toImage())
         dialog.close()
     assert image.size == native.size
-    if style == "2000":
-        icon = (14, 40, 46, 72)
-        assert image.crop(icon).tobytes() == native.crop(icon).tobytes()
+    # XP's dialog stretches the icon to 33 rows.
+    icon = (14, 40, 46, 73)
+    assert image.crop(icon).tobytes() == native.crop(icon).tobytes()
     for x in (75, 190, 266):
         for y in (81, 82, 83, 84, 100, 101, 102, 103):
             assert image.getpixel((x, y)) == native.getpixel((x, y)), (x, y)

@@ -912,3 +912,14 @@ The Windows 2000 and XP Classic `motion/title-strip.json` speeds were remeasured
 the framebuffer at about 650 frames per second. The Windows 95 and 98 speeds are the earlier recordings. Those
 guests run on an emulated CPU, and repeated recordings of the same strip on Windows 98 ranged from about 2 to 7
 pixels per millisecond with the sampling rate, so a new measurement would not be more accurate.
+
+At 96 DPI the installed artwork changed with these captures, and this replaces the frame numbers given above for
+the 120-DPI taskbars:
+
+- Quick Launch and Notepad 16×16 frames are the guests' eight-bit ones. Windows 98 uses `SHELL32.DLL` 35/294,
+  `IEXPLORE.EXE` 32528/5, `MSIMN.EXE` 2/4 and `NOTEPAD.EXE` 2/8. Windows 95 uses `NOTEPAD.EXE` 2/4, and Windows 2000
+  uses 2/8. XP Classic uses the alpha frame 2/9.
+- XP's shell blends its image lists one level brighter than plain alpha. The `icons/desktop/2001` pictures and XP's
+  Notepad carry that level in their colours, so they equal the guest's desktop when Plasma blends them.
+- `data/toolbar-icons/1998` holds the coloured Explorer buttons from the guest's `BROWSEUI.DLL`. Its bitmaps and tiles
+  are listed in `data/toolbar-icons/sources.tsv`.

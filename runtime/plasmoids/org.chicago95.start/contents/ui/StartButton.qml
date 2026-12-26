@@ -46,9 +46,9 @@ Item {
             return Qt.fontFamilies().includes("Tahoma") ? "Tahoma" : "";
         if (look === "2000" && pixelScale === 1)
             return Qt.fontFamilies().includes(tahoma2000Family) ? tahoma2000Family : "";
-        if (pixelScale !== 1.25 || (look !== "1995" && look !== "1998"))
+        if ((pixelScale !== 1.25 && pixelScale !== 1) || (look !== "1995" && look !== "1998"))
             return "";
-        const family = "Chicago95 Windows " + look.slice(2) + " 120 DPI";
+        const family = "Chicago95 Windows " + look.slice(2) + (pixelScale === 1 ? "" : " 120 DPI");
         return Qt.fontFamilies().includes(family) ? family : "";
     }
     // At 120 DPI the XP Classic button is 26 pixels tall, one shorter than the Windows 2000 bevel.
@@ -62,7 +62,7 @@ Item {
     readonly property bool xpClassic96: isXpClassic && pixelScale === 1 && nativeStartFont !== ""
     readonly property real trailingFace: useNtStrike ? 1 - label.leftPadding + (use2000Strike ? 1 / pixelScale : 0) : bevel !== "2000" ? 0 : xpClassic96 ? 1 : isXpClassic ? -2 : 1
     // The text's advance runs 3px past its last stroke: the original's face before the bevel.
-    implicitWidth: contentX + content.implicitWidth + (label.visible ? 0 : 3) + 2 + trailingFace + (win95DeviceGrid ? -1 / pixelScale : usesWin98Inset && nativeStartFont ? 2 : 0)
+    implicitWidth: contentX + content.implicitWidth + (label.visible ? 0 : 3) + 2 + trailingFace + (win95DeviceGrid ? -1 / pixelScale : (usesWin98Inset || pixelScale === 1 && bevel !== "2000") && nativeStartFont ? 2 : 0)
     implicitHeight: buttonHeight
 
     Item {
@@ -225,6 +225,19 @@ Item {
                 // A pixel font: drawn without smoothing, like the original's text.
                 renderType: Text.NativeRendering
                 antialiasing: button.smoothText
+            }
+        }
+
+        // DrawFocusRect inverts what it crosses: on Windows 98 three of its dots fall on the flag's black foot.
+        Repeater {
+            model: focusOutline.visible && button.look === "1998" && button.pixelScale === 1 && String(button.logoSource).endsWith("/logo-flag-16.png") ? 3 : 0
+            Rectangle {
+                required property int index
+                x: 7 + 2 * index
+                y: 18
+                width: 1
+                height: 1
+                color: button.face
             }
         }
     }

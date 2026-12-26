@@ -27,7 +27,8 @@ pytestmark = [
 
 SESSION_LOOKS = [look for look in BUTTONS if look in CONTENT]  # 1995, 1998, 2000, 2001
 ICON_TOP = 7  # every icon's top row in the originals
-TASK_ICON_LEFT = 4  # from a task button's left edge; a row lower while pressed
+# From a task button's left edge; a row lower while pressed.
+TASK_ICON_LEFT = {"1995": 4, "1998": 4, "2000": 4, "2001": 5}
 QUICK_LAUNCH = {"1998": [72, 95, 118, 141], "2000": [74, 97, 120]}  # the icons' left columns: 23px cells
 ETCHED_LINES = {"1998": [58, 165], "2000": [60, 144]}  # the separators' etched lines
 TRAY_ICONS = {"1995": [560], "1998": [543, 560], "2000": [548], "2001": []}  # XP Classic's tray holds the clock alone
@@ -150,7 +151,7 @@ def test_1995_has_no_quick_launch(ours):
 
 @pytest.mark.parametrize("look", SESSION_LOOKS)
 def test_task_button_icons_sit_where_the_originals_do(ours, look):
-    expected = [icon_box(left + TASK_ICON_LEFT, ICON_TOP + pressed) for left, _right, pressed in BUTTONS[look][1]]
+    expected = [icon_box(left + TASK_ICON_LEFT[look], ICON_TOP + pressed) for left, _right, pressed in BUTTONS[look][1]]
     first, last = BUTTONS[look][1][0][0], BUTTONS[look][1][-1][1]
     assert squares(ours(look), first, last + 1) == expected
 

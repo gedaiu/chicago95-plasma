@@ -20,7 +20,7 @@ pytestmark = [
 
 LOOK = "1998"
 SHOWN = 2
-ETCHED_ROW = 12  # a taskbar row the separators' etched lines cross, clear of their grips' ends
+ETCHED_ROWS = range(8, 20)  # taskbar rows the separators' etched lines cross, clear of their grips' ends
 CHEVRON_ART = REPO / "data/icons/tray-chevron.png"
 
 
@@ -42,11 +42,14 @@ def taskbar(desktops, band, metrics):
 
 
 def etched_lines(image):
-    """Columns where a separator's etched line (shadow, then white) runs down the taskbar's middle row."""
+    """Columns where a separator's etched line (shadow, then white) runs down the taskbar's middle rows."""
     return [
         x
         for x in range(image.width - 1)
-        if image.getpixel((x, ETCHED_ROW)) == (128, 128, 128) and image.getpixel((x + 1, ETCHED_ROW)) == (255, 255, 255)
+        if all(
+            (image.getpixel((x, y)), image.getpixel((x + 1, y))) == ((128, 128, 128), (255, 255, 255))
+            for y in ETCHED_ROWS
+        )
     ]
 
 
@@ -64,9 +67,9 @@ def separator_left(line, metrics):
 def test_no_separator_sits_beside_start_and_the_window_buttons_follow_it(taskbar, band, metrics):
     content_x = ETCHED_LINES[LOOK][0] - metrics["separatorLead"]  # where the docked-left band's separator starts
     tasks_x = content_x + metrics["gapWithoutQuickLaunch"]
-    first_task_icon = squares(taskbar, tasks_x, tasks_x + 2 * TASK_ICON_LEFT + ICON_SIZE)[0]
+    first_task_icon = squares(taskbar, tasks_x, tasks_x + 2 * TASK_ICON_LEFT[LOOK] + ICON_SIZE)[0]
 
-    assert (len(etched_lines(taskbar)), first_task_icon[0]) == (2, tasks_x + TASK_ICON_LEFT)
+    assert (len(etched_lines(taskbar)), first_task_icon[0]) == (2, tasks_x + TASK_ICON_LEFT[LOOK])
 
 
 def test_the_chevron_leads_the_band_right_after_its_left_separator_pointing_left(taskbar, band, metrics):

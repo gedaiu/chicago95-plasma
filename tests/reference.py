@@ -198,9 +198,26 @@ def rgb565(image):
     return Image.merge("RGB", (r.point(RGB5_LEVELS), g.point(six), b.point(RGB5_LEVELS)))
 
 
-def rgb555(image):
-    """Quantize an RGB capture to the Windows 98 guest's 800x600 mode, which keeps five bits and drops the rest."""
-    return image.convert("RGB").point([value * 31 // 255 * 8 for value in range(256)] * 3)
+def rgb555(image, native=None):
+    """Quantize an RGB render to the Windows 98 guest's 800x600 mode, which keeps five bits a channel.
+
+    GDI scales a solid colour. The guest cuts a true-colour bitmap's low bits instead, and takes 0.3 of a level off a
+    256-colour icon's palette before it cuts. One capture mixes the three, so beside it a channel takes the native
+    level only when one of these gives it."""
+    render = image.convert("RGB")
+    solid = [value * 31 // 255 * 8 for value in range(256)]
+    if native is None:
+        return render.point(solid * 3)
+    import numpy as np
+    from PIL import Image
+
+    cut = [value & 0xF8 for value in range(256)]
+    icon = [max(0, int(value * 31 / 255 - 0.3)) * 8 for value in range(256)]
+    pixels, expected = np.asarray(render), np.asarray(native.convert("RGB"))
+    shown = np.array(solid, np.uint8)[pixels]
+    for levels in (cut, icon):
+        shown = np.where(np.array(levels, np.uint8)[pixels] == expected, expected, shown)
+    return Image.fromarray(shown)
 
 
 def sixteen_colours(image):

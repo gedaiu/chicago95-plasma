@@ -956,7 +956,7 @@ def install_desktop_folder_view(setup):
                     itemPosition: Qt.point(main.x, main.y)
                     z: label.z
                     x: snap(label.x + (label.width - width) / 2)
-                    y: snap(label.y + (label.height - height) / 2)
+                    y: main.classic96 ? label.y : snap(label.y + (label.height - height) / 2)
                     width: snap(Math.min(label.contentWidth, label.width) + 4)
                     height: snap(label.contentHeight + 2)
                 }
@@ -982,11 +982,12 @@ def install_desktop_folder_view(setup):
                     const positionKey = win2000 ? "chicago95Win2000Positioned"
                         : win98 ? "chicago95Win98Positioned" : "chicago95InboxPositioned";
                     if (settings[positionKey] || !(win98 || win2000 || settings.chicago95Win95Icons)) return;
-                    const desired = win2000
+                    const chosen = Array.from(settings.chicago95Shortcuts);
+                    const desired = (win2000
                         ? ["My Documents", "My Computer", "My Network Places", "Recycle Bin"]
                         : win98
                         ? ["My Computer", "My Documents", "Recycle Bin", "Network Neighborhood"]
-                        : ["My Computer", "Inbox", "Recycle Bin"];
+                        : ["My Computer", "Inbox", "Recycle Bin"]).filter(name => chosen.includes(name));
                     if (count < desired.length) return;
                     forceLayout();
                     const current = desired.map((_name, index) => itemAtIndex(index)?.display);
@@ -1012,6 +1013,7 @@ def install_desktop_folder_view(setup):
             '    <entry name="chicago95Win2000Icons" type="Bool"><default>false</default></entry>\n'
             '    <entry name="chicago95XpClassicIcons" type="Bool"><default>false</default></entry>\n'
             '    <entry name="chicago95XpLunaIcons" type="Bool"><default>false</default></entry>\n'
+            '    <entry name="chicago95Shortcuts" type="StringList"><default></default></entry>\n'
             '    <entry name="chicago95InboxPositioned" type="Bool"><default>false</default></entry>\n'
             '    <entry name="chicago95Win98Positioned" type="Bool"><default>false</default></entry>\n'
             '    <entry name="chicago95Win2000Positioned" type="Bool"><default>false</default></entry>\n'
@@ -1044,8 +1046,8 @@ def install_desktop_folder_view(setup):
             return Qt.fontFamilies().includes(family) ? family : "";
         }
         const edition = Plasmoid.configuration.chicago95Win98Icons ? "98" : "95";
-        const family = "Chicago95 Windows " + edition + " Desktop"
-            + (Plasmoid.configuration.chicago95IconScale === 1.25 ? " 120 DPI" : "");
+        const family = "Chicago95 Windows " + edition
+            + (Plasmoid.configuration.chicago95IconScale === 1.25 ? " Desktop 120 DPI" : "");
         return Qt.fontFamilies().includes(family) ? family : "";
     }
 
@@ -1055,7 +1057,8 @@ def install_desktop_folder_view(setup):
             "                    ? 32 / Plasmoid.configuration.chicago95IconScale\n"
             "                    : FolderTools.iconSizeFromTheme(Plasmoid.configuration.iconSize))",
             "const iconHeight = iconSize +": f"if ({classic} && isRootView) return 75;\n                        const iconHeight = iconSize +",
-            "const iconWidth = iconSize +": "if (root.isContainment && isRootView && (Plasmoid.configuration.chicago95Win2000Icons"
+            "const iconWidth = iconSize +": f"if ({classic} && isRootView && Plasmoid.configuration.chicago95IconScale === 1) return 75;\n"
+            "                        if (root.isContainment && isRootView && (Plasmoid.configuration.chicago95Win2000Icons"
             " || Plasmoid.configuration.chicago95XpClassicIcons)) return 60;\n"
             "                        if (root.isContainment && isRootView"
             ' && Plasmoid.configuration.chicago95MenuStyle === "aero") return 75;\n'
@@ -1068,35 +1071,38 @@ def install_desktop_folder_view(setup):
             "property bool isOnRootView: false": 'property bool isOnRootView: false\n    property string classicDesktopFont: ""\n'
             f"    readonly property bool classicIcons: isOnRootView && {classic}\n"
             f"    readonly property bool nativeIconSize: isOnRootView && ({native_size})\n"
+            "    readonly property bool classic96: classicIcons && Plasmoid.configuration.chicago95IconScale === 1\n"
             "    readonly property bool ntIcons: classicIcons && (Plasmoid.configuration.chicago95Win2000Icons"
             " || Plasmoid.configuration.chicago95XpClassicIcons)\n"
             "    readonly property bool aeroIcons: isOnRootView && Plasmoid.isContainment"
             ' && Plasmoid.configuration.chicago95MenuStyle === "aero"',
             "renderShadow: main.isOnRootView && !renaming": "renderShadow: main.isOnRootView && !renaming && !main.classicIcons",
             "x: root.useListViewMode ? 0 : Kirigami.Units.smallSpacing": "x: root.useListViewMode ? 0 : Kirigami.Units.smallSpacing"
-            " + (main.classicIcons ? (main.ntIcons ? -1 : Plasmoid.configuration.chicago95IconScale === 1"
-            " ? -3 : Plasmoid.configuration.chicago95Win98Icons ? 2 : 1)"
+            " + (main.classic96 ? -3 : main.classicIcons ? (main.ntIcons ? -1"
+            " : Plasmoid.configuration.chicago95Win98Icons ? 2 : 1)"
             " / Plasmoid.configuration.chicago95IconScale : main.aeroIcons ? 1 : 0)",
+            "return parent.width - (Kirigami.Units.smallSpacing * 2);": "return main.classic96 ? 72 : parent.width - (Kirigami.Units.smallSpacing * 2);",
             "y: root.useListViewMode ? 0 : Kirigami.Units.smallSpacing": "y: root.useListViewMode ? 0 : main.classicIcons ? 1 / Plasmoid.configuration.chicago95IconScale"
             " : Kirigami.Units.smallSpacing - (main.aeroIcons ? 1 : 0)",
             "topMargin: Kirigami.Units.smallSpacing\n                        leftMargin:": "topMargin: main.classicIcons ? 1 / Plasmoid.configuration.chicago95IconScale"
             " : Kirigami.Units.smallSpacing\n                        leftMargin:",
             "height: main.GridView.view.iconSize": "height: main.GridView.view.iconSize\n"
             "                    Binding on roundToIconSize { when: main.nativeIconSize; value: false }",
-            "label.width: label.parent.width - Kirigami.Units.smallSpacing": "label.width: main.ntIcons ? 58 : label.useClassicDesktopFont ? Math.max(84, label.parent.width)\n"
+            "label.width: label.parent.width - Kirigami.Units.smallSpacing": "label.width: main.classic96 ? 72 : main.ntIcons ? 58 : label.useClassicDesktopFont ? Math.max(84, label.parent.width)\n"
             "                                    : label.parent.width + (main.classicIcons ? 4 : -Kirigami.Units.smallSpacing)",
-            "label.anchors.topMargin: Kirigami.Units.smallSpacing": "label.anchors.topMargin: Kirigami.Units.smallSpacing - (label.useClassicDesktopFont\n"
+            "label.anchors.topMargin: Kirigami.Units.smallSpacing": "label.anchors.topMargin: Kirigami.Units.smallSpacing - (label.useClassicDesktopFont && !main.classic96\n"
             "                                    ? 1 / label.Plasmoid.configuration.chicago95IconScale"
             " : main.aeroIcons ? 2 : 0)",
             "font.italic: main.isLink": """readonly property bool useClassicDesktopFont: main.classicIcons && main.classicDesktopFont !== ""
                     // Keep the centered glyph advances from rounding down at 125% scale.
-                    leftPadding: useClassicDesktopFont && Plasmoid.configuration.chicago95IconScale === 1.25 ? 0.125 : 0
+                    // Windows centers an odd-width label a pixel further right at 96 DPI.
+                    leftPadding: main.classic96 ? 1 : useClassicDesktopFont && Plasmoid.configuration.chicago95IconScale === 1.25 ? 0.125 : 0
                     Binding on font.italic { when: !label.useClassicDesktopFont; value: main.isLink }
                     Binding on font {
                         when: label.useClassicDesktopFont
                         value: Qt.font({
                             family: main.classicDesktopFont,
-                            pixelSize: main.ntIcons || Plasmoid.configuration.chicago95IconScale === 1.25 ? 11 : 13,
+                            pixelSize: 11,
                             italic: main.isLink,
                             kerning: false,
                             hintingPreference: main.ntIcons ? Font.PreferFullHinting : Font.PreferNoHinting
@@ -1192,6 +1198,7 @@ def desktop_icons(setup):
             if choices.get("EXPLORER", "thunar") == "dolphin" or choices.get("HAS_THUNAR", "0") != "1":
                 setup.run("sed", "-i", "s|^Exec=.*|Exec=dolphin computer:/|", target)
             setup.run("chmod", "+x", target)
+    shortcut_names = [desktop_link_name(desktop_icon_source(setup, icon)) for icon in icons]
     themed_icons = install_desktop_folder_view(setup)
     if not setup.dry_run and choices["IN_PLASMA"] != "1":
         setup.status("Plasma is not running; the desktop's icon layout is unchanged")
@@ -1204,16 +1211,13 @@ def desktop_icons(setup):
         f'    desktop.writeConfig("chicago95Win2000Icons", {json.dumps(themed_icons and style == "2000")});\n'
         f'    desktop.writeConfig("chicago95XpClassicIcons", {json.dumps(themed_icons and style == "2001")});\n'
         f'    desktop.writeConfig("chicago95XpLunaIcons", {json.dumps(themed_icons and style == "luna")});\n'
+        f'    desktop.writeConfig("chicago95Shortcuts", {json.dumps(shortcut_names)});\n'
         f'    desktop.writeConfig("chicago95MenuStyle", {json.dumps(style if themed_icons else "")});\n'
         f'    desktop.writeConfig("chicago95NativeDesktopFont", {json.dumps(native_font)});\n'
         f'    desktop.writeConfig("chicago95IconScale", {1.25 if choices.get("DPI") == "120" else 1});\n'
         "    desktop.reloadConfig();",
     )
-    if (
-        themed_icons
-        and style in ("1995", "1998", "2000")
-        and set(desktop_icon_defaults(choices).split(",")).issubset(icons)
-    ):
+    if themed_icons and style in ("1995", "1998", "2000") and len(icons) > 1:
         script = script.replace(
             "    desktop.reloadConfig();",
             '    if (Number(desktop.readConfig("sortMode", 0)) === 0) desktop.writeConfig("sortMode", -1);\n'

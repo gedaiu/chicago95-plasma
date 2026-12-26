@@ -24,6 +24,10 @@ const STYLES: Record<string, string[]> = {
   "config/gtk-thunar-win2000.css": ["apps/thunar/widgets/toolbar/2000"],
   "config/gtk-thunar-nt-menuband.css.in": ["apps/thunar/widgets/menu-bar/nt-120"],
   "config/gtk-thunar-tahoma-120.css.in": ["apps/thunar/widgets/menu-bar/tahoma-120"],
+  "config/gtk-thunar-1995-96.css": ["apps/thunar/widgets/menu-bar/1995-96"],
+  "config/gtk-thunar-1998-96.css": ["apps/thunar/widgets/menu-bar/1998-96"],
+  "config/gtk-thunar-2000-96.css": ["apps/thunar/widgets/menu-bar/2000-96"],
+  "config/gtk-thunar-2001-96.css": ["apps/thunar/widgets/menu-bar/2001-96"],
   "config/gtk-3.0/gtk.css": ["apps/thunar/widgets/location-toolbar/style"],
 };
 

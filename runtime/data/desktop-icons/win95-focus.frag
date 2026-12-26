@@ -7,13 +7,17 @@ layout(std140, binding = 0) uniform Params {
     mat4 qt_Matrix;
     float qt_Opacity;
     vec2 edge;
+    vec2 origin;
+    bool dotted;
 };
 layout(binding = 1) uniform sampler2D source;
 
 void main()
 {
     vec2 distanceToEdge = min(qt_TexCoord0, 1.0 - qt_TexCoord0);
-    if (all(greaterThanEqual(distanceToEdge, edge))) {
+    vec2 screen = floor(qt_TexCoord0 / edge) + origin;
+    bool skipped = dotted && mod(screen.x + screen.y, 2.0) < 0.5;
+    if (skipped || all(greaterThanEqual(distanceToEdge, edge))) {
         fragColor = vec4(0.0);
     } else {
         vec4 wallpaper = texture(source, qt_TexCoord0);

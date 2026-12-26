@@ -4,7 +4,6 @@ win2k/add-hardware.png	hdwwiz.cpl	100	8
 win2k/add-programs.png	appwiz.cpl	1500	8
 win2k/administrative-tools.png	main.cpl	500	8
 win2k/automatic-updates.png	wuaucpl.cpl	102	8
-win2k/control-panel.png	shell32.dll	137	8
 win2k/date-time.png	timedate.cpl	200	8
 win2k/display.png	desk.cpl	100	8
 win2k/folder-options.png	appwiz.cpl	1504	8
@@ -22,6 +21,30 @@ win2k/scanners.png	sticpl.cpl	111	8
 win2k/scheduled-tasks.png	mstask.dll	100	8
 win2k/sounds.png	mmsys.cpl	3004	4
 win2k/system.png	sysdm.cpl	1	8
+win2k/toolbar/back-hot.png	browseui.dll	bitmap 268 tile 0	8
+win2k/toolbar/back.png	browseui.dll	bitmap 267 tile 0	8
+win2k/toolbar/copy-to-hot.png	browseui.dll	bitmap 279 tile 44	8
+win2k/toolbar/copy-to.png	browseui.dll	bitmap 278 tile 44	8
+win2k/toolbar/delete-hot.png	browseui.dll	bitmap 279 tile 10	8
+win2k/toolbar/delete.png	browseui.dll	bitmap 278 tile 10	8
+win2k/toolbar/flag.png	browseui.dll	bitmap 306 frame 0	8
+win2k/toolbar/folders-hot.png	browseui.dll	bitmap 279 tile 43	8
+win2k/toolbar/folders.png	browseui.dll	bitmap 278 tile 43	8
+win2k/toolbar/forward-hot.png	browseui.dll	bitmap 268 tile 1	8
+win2k/toolbar/forward.png	browseui.dll	bitmap 267 tile 1	8
+win2k/toolbar/go.png	browseui.dll	bitmap 290	8
+win2k/toolbar/history-hot.png	browseui.dll	bitmap 268 tile 12	8
+win2k/toolbar/history.png	browseui.dll	bitmap 267 tile 12	8
+win2k/toolbar/move-to-hot.png	browseui.dll	bitmap 279 tile 45	8
+win2k/toolbar/move-to.png	browseui.dll	bitmap 278 tile 45	8
+win2k/toolbar/search-hot.png	browseui.dll	bitmap 268 tile 5	8
+win2k/toolbar/search.png	browseui.dll	bitmap 267 tile 5	8
+win2k/toolbar/undo-hot.png	browseui.dll	bitmap 279 tile 8	8
+win2k/toolbar/undo.png	browseui.dll	bitmap 278 tile 8	8
+win2k/toolbar/up-hot.png	browseui.dll	bitmap 279 tile 28	8
+win2k/toolbar/up.png	browseui.dll	bitmap 278 tile 28	8
+win2k/toolbar/views-hot.png	browseui.dll	bitmap 279 tile 38	8
+win2k/toolbar/views.png	browseui.dll	bitmap 278 tile 38	8
 win2k/users.png	netplwiz.dll	102	8
 win7/appearance-and-personalization.png	imageres.dll	197	32
 win7/clock-language-and-region.png	imageres.dll	144	32
@@ -49,29 +72,48 @@ win95/printers.png	MAIN.CPL	300	4
 win95/regional-settings.png	INTL.CPL	101	4
 win95/sounds.png	MMSYS.CPL	100	4
 win95/system.png	SYSDM.CPL	600	4
-win98/accessibility-options.png	ACCESS.CPL	110	4
-win98/add-hardware.png	SYSDM.CPL	602	4
-win98/add-programs.png	APPWIZ.CPL	1500	4
-win98/control-panel.png	SHELL32.DLL	36	4
-win98/date-time.png	TIMEDATE.CPL	200	4
+win98/accessibility-options.png	ACCESS.CPL	110	8
+win98/add-hardware.png	SYSDM.CPL	602	8
+win98/add-programs.png	APPWIZ.CPL	1500	8
+win98/date-time.png	TIMEDATE.CPL	200	8
 win98/display.png	DESK.CPL	100	4
-win98/fonts.png	MAIN.CPL	400	4
-win98/game-controllers.png	JOY.CPL	102	4
-win98/internet-options.png	INETCPL.CPL	4487	4
-win98/keyboard.png	MAIN.CPL	200	4
-win98/modems.png	MODEM.CPL	1000	4
-win98/mouse.png	MAIN.CPL	100	4
-win98/multimedia.png	MMSYS.CPL	99	4
-win98/my-computer.png	EXPLORER.EXE	100	4
-win98/network.png	NETCPL.CPL	100	4
+win98/fonts.png	MAIN.CPL	400	8
+win98/game-controllers.png	JOY.CPL	102	8
+win98/internet-options.png	INETCPL.CPL	4487	8
+win98/keyboard.png	MAIN.CPL	200	8
+win98/modems.png	MODEM.CPL	1000	8
+win98/mouse.png	MAIN.CPL	100	8
+win98/multimedia.png	MMSYS.CPL	99	8
+win98/network.png	NETCPL.CPL	100	8
 win98/odbc.png	ODBCCP32.CPL	1439	4
-win98/passwords.png	PASSWORD.CPL	1000	4
-win98/power-management.png	POWERCFG.CPL	202	4
-win98/printers.png	MAIN.CPL	300	4
-win98/regional-settings.png	INTL.CPL	101	4
-win98/sounds.png	MMSYS.CPL	100	4
-win98/system.png	SYSDM.CPL	600	4
-win98/telephony.png	TELEPHON.CPL	514	4
+win98/passwords.png	PASSWORD.CPL	1000	8
+win98/power-management.png	POWERCFG.CPL	202	8
+win98/printers.png	MAIN.CPL	300	8
+win98/regional-settings.png	INTL.CPL	101	8
+win98/sounds.png	MMSYS.CPL	100	8
+win98/system.png	SYSDM.CPL	600	8
+win98/telephony.png	TELEPHON.CPL	514	8
+win98/toolbar/back-hot.png	browseui.dll	bitmap 266 tile 0	8
+win98/toolbar/back.png	browseui.dll	bitmap 265 tile 0	8
+win98/toolbar/copy-hot.png	browseui.dll	bitmap 277 tile 6	8
+win98/toolbar/copy.png	browseui.dll	bitmap 276 tile 6	8
+win98/toolbar/cut-hot.png	browseui.dll	bitmap 277 tile 5	8
+win98/toolbar/cut.png	browseui.dll	bitmap 276 tile 5	8
+win98/toolbar/delete-hot.png	browseui.dll	bitmap 277 tile 10	8
+win98/toolbar/delete.png	browseui.dll	bitmap 276 tile 10	8
+win98/toolbar/flag.png	browseui.dll	bitmap 306 frame 0	8
+win98/toolbar/forward-hot.png	browseui.dll	bitmap 266 tile 1	8
+win98/toolbar/forward.png	browseui.dll	bitmap 265 tile 1	8
+win98/toolbar/paste-hot.png	browseui.dll	bitmap 277 tile 7	8
+win98/toolbar/paste.png	browseui.dll	bitmap 276 tile 7	8
+win98/toolbar/properties-hot.png	browseui.dll	bitmap 277 tile 15	8
+win98/toolbar/properties.png	browseui.dll	bitmap 276 tile 15	8
+win98/toolbar/undo-hot.png	browseui.dll	bitmap 277 tile 8	8
+win98/toolbar/undo.png	browseui.dll	bitmap 276 tile 8	8
+win98/toolbar/up-hot.png	browseui.dll	bitmap 277 tile 28	8
+win98/toolbar/up.png	browseui.dll	bitmap 276 tile 28	8
+win98/toolbar/views-hot.png	browseui.dll	bitmap 277 tile 38	8
+win98/toolbar/views.png	browseui.dll	bitmap 276 tile 38	8
 win98/users.png	INETCPL.CPL	1323	4
 winxp/accessibility-options.png	access.cpl	110	8
 winxp/add-hardware.png	hdwwiz.cpl	100	8
@@ -110,5 +152,66 @@ winxp/sounds.png	mmsys.cpl	3004	8
 winxp/speech.png	sapi.cpl	138	8
 winxp/system.png	sysdm.cpl	1	8
 winxp/taskbar.png	explorer.exe	107	8
+winxp-classic/toolbar/back-hot.png	shell32.dll	bitmap 205 tile 0	32
+winxp-classic/toolbar/back.png	shell32.dll	bitmap 204 tile 0	32
+winxp-classic/toolbar/folders-hot.png	shell32.dll	bitmap 215 tile 43	32
+winxp-classic/toolbar/folders.png	shell32.dll	bitmap 214 tile 43	32
+winxp-classic/toolbar/forward-hot.png	shell32.dll	bitmap 205 tile 1	32
+winxp-classic/toolbar/forward.png	shell32.dll	bitmap 204 tile 1	32
+winxp-classic/toolbar/go.png	shell32.dll	bitmap 230	32
+winxp-classic/toolbar/search-hot.png	shell32.dll	bitmap 205 tile 5	32
+winxp-classic/toolbar/search.png	shell32.dll	bitmap 204 tile 5	32
+winxp-classic/toolbar/up-hot.png	shell32.dll	bitmap 215 tile 28	32
+winxp-classic/toolbar/up.png	shell32.dll	bitmap 214 tile 28	32
+winxp-classic/toolbar/views-hot.png	shell32.dll	bitmap 215 tile 22	32
+winxp-classic/toolbar/views.png	shell32.dll	bitmap 214 tile 22	32
 winxp/users.png	nusrmgr.cpl	200	8
 winxp/wireless-network.png	xpsp2res.dll	2026	32
+winxp-classic/accessibility-options.png	access.cpl	110	32
+winxp-classic/add-hardware.png	hdwwiz.cpl	100	32
+winxp-classic/add-programs.png	appwiz.cpl	1500	32
+winxp-classic/administrative-tools.png	main.cpl	500	32
+winxp-classic/automatic-updates.png	wuaucpl.cpl	1	32
+winxp-classic/categories/accessibility-options.png	access.cpl	110	32
+winxp-classic/categories/add-or-remove-programs.png	appwiz.cpl	1500	32
+winxp-classic/categories/appearance-and-themes.png	shell32.dll	270	32
+winxp-classic/categories/date-time-and-region.png	shell32.dll	276	32
+winxp-classic/categories/network-and-internet.png	shell32.dll	273	32
+winxp-classic/categories/performance-and-maintenance.png	shell32.dll	275	32
+winxp-classic/categories/printers-and-other-hardware.png	shell32.dll	272	32
+winxp-classic/categories/security-center.png	wscui.cpl	200	32
+winxp-classic/categories/sounds-speech-and-audio.png	shell32.dll	277	32
+winxp-classic/categories/user-accounts.png	nusrmgr.cpl	200	32
+winxp-classic/date-and-time.png	timedate.cpl	200	32
+winxp-classic/display.png	desk.cpl	100	32
+winxp-classic/firewall.png	xpsp2res.dll	10605	32, its 48 px frame at 32 px as Explorer shrinks it
+winxp-classic/folder-options.png	shell32.dll	210	32
+winxp-classic/fonts.png	fontext.dll	1	32
+winxp-classic/game-controllers.png	joy.cpl	102	32
+winxp-classic/internet-options.png	inetcpl.cpl	4487	32
+winxp-classic/keyboard.png	main.cpl	200	32
+winxp-classic/modems.png	telephon.cpl	100	32
+winxp-classic/mouse.png	main.cpl	100	32
+winxp-classic/network-connections.png	ncpa.cpl	1001	32
+winxp-classic/network-setup.png	hnetwiz.dll	10000	32, its 48 px frame at 32 px as Explorer shrinks it
+winxp-classic/power-options.png	powercfg.cpl	202	32
+winxp-classic/printers-and-faxes.png	shell32.dll	138	32
+winxp-classic/regional-settings.png	intl.cpl	200	32
+winxp-classic/scanners.png	wiashext.dll	100	32
+winxp-classic/scheduled-tasks.png	mstask.dll	100	32
+winxp-classic/security-center.png	wscui.cpl	200	32
+winxp-classic/sounds.png	mmsys.cpl	3004	32
+winxp-classic/speech.png	sapi.cpl	138	32
+winxp-classic/system.png	sysdm.cpl	1	32
+winxp-classic/taskbar.png	explorer.exe	107	32
+winxp-classic/users.png	nusrmgr.cpl	200	32
+winxp-classic/wireless-network.png	xpsp2res.dll	2026	32, its 48 px frame at 32 px as Explorer shrinks it
+winxp-classic/control-panel.png	shell32.dll	137	32
+winxp-classic/task-update.png	shell32.dll	47	32
+winxp-classic/task-help.png	shell32.dll	24	32
+winxp-classic/pane-control-panel.png	shellstyle.dll	bitmap 22	32
+win2k/web-view.png	Web\wvleft.bmp	file	24
+win2k/my-computer.png	explorer.exe	100	8
+win98/control-panel.png	SHELL32.DLL	137	8
+win98/my-computer.png	EXPLORER.EXE	100	8
+win2k/control-panel.png	shell32.dll	137	8
