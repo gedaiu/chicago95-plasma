@@ -142,6 +142,7 @@
   "desktop/shortcuts/computer.desktop": "config/desktop/aero/computer.desktop",
   "desktop/shortcuts/documents.desktop": "config/desktop/aero/documents.desktop",
   "desktop/shortcuts/network.desktop": "config/desktop/aero/network.desktop",
+  "apps/control-panel/artwork/aero-administrator-shield.svg": "data/control-panel/aero-administrator-shield.svg",
   "apps/control-panel/artwork/aero-category-appearance.svg": "data/control-panel/aero-category-appearance.svg",
   "apps/control-panel/artwork/aero-category-clock.svg": "data/control-panel/aero-category-clock.svg",
   "apps/control-panel/artwork/aero-category-ease-of-access.svg": "data/control-panel/aero-category-ease-of-access.svg",

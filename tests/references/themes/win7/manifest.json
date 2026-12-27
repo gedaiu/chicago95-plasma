@@ -102,6 +102,9 @@
   "shutdown_scale": 1,
   "shutdown_os_name": "Windows 7",
   "shutdown_default_pulse_ms": 750,
+  "shutdown_keyboard_cues": ["shutdown"],
+  "run_default_pulse_ms": 0,
+  "taskbar_default_pulse_ms": 0,
   "shutdown_cursor": [
     227,
     155,

@@ -913,7 +913,7 @@ class ScanProgressDialog(QDialog):
         width = max(282, message.sizeHint().width() + 48)
         self.setFixedSize(width, 88)
         title.setGeometry(12, 8, width - 24, 20)
-        message.setGeometry(25, 33, width - 49, 22)
+        message.setGeometry(23, 33, width - 47, 23)
         self.move(parent.mapToGlobal(QPoint(-1, 0)))
 
     def paintEvent(self, event):
@@ -1097,8 +1097,7 @@ class DeviceManagerWindow(QWidget):
                 font.setKerning(False)
                 menus.setFont(font)
                 menus.setStyleSheet(
-                    menus.styleSheet()
-                    + "QMenuBar { spacing: 6px; } QMenuBar::item { padding: 2px 5px; }"
+                    menus.styleSheet() + "QMenuBar { spacing: 6px; } QMenuBar::item { padding: 2px 5px; }"
                 )
         else:
             # GDI's whole-pixel caption widths place each menu: Qt's unhinted widths drift a pixel by View.

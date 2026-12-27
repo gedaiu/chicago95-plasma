@@ -761,6 +761,13 @@ def draw_stock_bitmap_label(painter, rect, flags, palette, enabled, text, role):
     return True
 
 
+def whole_pixel_font(font):
+    """The font advancing in whole pixels and unkerned, as GDI spaces every letter at 96 DPI."""
+    font.setHintingPreference(QFont.PreferFullHinting)
+    font.setKerning(False)
+    return font
+
+
 def ui_font(pixel_size=11, bold=False, *, look=None):
     """The UI font at the originals' size: MS Sans Serif 8 points, 11px. The pixel font is drawn on an
     11px grid; at any other size its letters land on fractional pixels and space unevenly. On a whole
@@ -771,6 +778,8 @@ def ui_font(pixel_size=11, bold=False, *, look=None):
         font.setPixelSize(pixel_size)
         font.setBold(bold)
         font_rendering(font, QFont.PreferAntialias)
+        if widget_style() == "aero" and window_scale() == 1:
+            whole_pixel_font(font)
         return font
     if look is None:
         look = selected_look()

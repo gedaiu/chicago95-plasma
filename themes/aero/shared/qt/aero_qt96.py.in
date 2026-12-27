@@ -18,6 +18,7 @@ from aero_gtk4 import (
     layers_css,
     on_grid,
 )
+from chicago95aerobutton import DefaultPulse
 from chicago95ui import AeroDeviceStyle
 from PySide6.QtCore import QByteArray, QPoint, QRect, QRectF, QSize, Qt
 from PySide6.QtGui import QColor, QIcon, QImage, QLinearGradient, QPainter, QPalette
@@ -32,6 +33,7 @@ from PySide6.QtWidgets import (
     QLineEdit,
     QMenuBar,
     QPlainTextEdit,
+    QPushButton,
     QScrollBar,
     QSlider,
     QStyle,
@@ -216,6 +218,16 @@ def paint_box(painter, rect, properties):
     painter.drawImage(rect.topLeft(), box_picture(*parts, rect.width(), rect.height()))
 
 
+def paint_default_button(painter, rect, glow):
+    """The default button's face, its glow from 0 at rest to 1 at the height of the pulse."""
+    if glow < 1:
+        paint_box(painter, rect, resting_default_box())
+    painter.save()
+    painter.setOpacity(painter.opacity() * glow)
+    paint_box(painter, rect, button_box(DEFAULT_BUTTON))
+    painter.restore()
+
+
 def measured(draw):
     """A control's boxes keep their 96 DPI lengths; each is built once."""
 
@@ -228,6 +240,7 @@ def measured(draw):
 
 
 button_box = measured(art.button_box)
+resting_default_box = measured(art.resting_default_box)
 combo_box = measured(art.combo_box)
 spin_button = measured(art.spin_button)
 progress_boxes = measured(art.progress_boxes)
@@ -355,6 +368,8 @@ class AeroStandardStyle(AeroDeviceStyle):
         if drawn_here and self.measured_widget(target):
             # Under a style sheet Kvantum's event filter paints these itself, past this drawing.
             target.removeEventFilter(self.baseStyle())
+        if isinstance(target, QPushButton) and target.findChild(DefaultPulse) is None:
+            DefaultPulse(target)
         return result
 
     def styleHint(self, hint, option=None, widget=None, data=None):
@@ -692,7 +707,11 @@ class AeroStandardStyle(AeroDeviceStyle):
             return painter.drawRect(option.rect.adjusted(0, 0, -1, -1))
         plain_button = QStyleOptionButton.Flat | QStyleOptionButton.HasMenu
         if element == QStyle.CE_PushButtonBevel and not option.features & plain_button:
-            return paint_box(painter, option.rect, button_box(button_state(option)))
+            state = button_state(option)
+            pulse = widget.findChild(DefaultPulse) if widget is not None else None
+            if state == DEFAULT_BUTTON and pulse is not None:
+                return paint_default_button(painter, option.rect, pulse.currentValue())
+            return paint_box(painter, option.rect, button_box(state))
         if element == QStyle.CE_PushButtonLabel and option.icon.isNull() and not option.features & plain_button:
             return self.draw_caption(painter, option, option.rect.translated(0, -1), art.DISABLED_INK)
         if element in (QStyle.CE_MenuBarEmptyArea, QStyle.CE_MenuBarItem) and isinstance(widget, QMenuBar):

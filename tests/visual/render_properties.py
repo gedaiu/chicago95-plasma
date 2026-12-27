@@ -19,6 +19,16 @@ from reference import grab_client, installed_look, qimage_to_pil  # noqa: E402
 from showcase import themed  # noqa: E402
 
 
+def hold_default_pulse(window, elapsed):
+    """The moment of the default button's pulse the guest's still frame caught, in milliseconds."""
+    if elapsed is None:
+        return
+    from chicago95aerobutton import DefaultPulse
+
+    for pulse in window.findChildren(DefaultPulse):
+        pulse.hold(elapsed)
+
+
 def aero_style(app):
     config = Path(os.environ["XDG_CONFIG_HOME"]) / "Kvantum"
     theme = config / "Windows7Aero"
@@ -335,16 +345,16 @@ def capture_shutdown(app, folder, metadata, component, output, scale, size):
         capture_shutdown_cover(shutdown, stage, output, size)
         return
     dialog = shutdown.screenshot_dialog(False, include_optional_radio=metadata.get("shutdown_optional_radio"))
-    dialog.setProperty("lunaShowMnemonics", component in metadata.get("shutdown_keyboard_cues", ()))
+    dialog.setProperty(
+        "keyboardCues" if metadata["look"] == "aero" else "lunaShowMnemonics",
+        component in metadata.get("shutdown_keyboard_cues", ()),
+    )
     try:
         dialog.show()
         app.processEvents()
         assert dialog.devicePixelRatioF() == scale
-        if component == "shutdown" and "shutdown_default_pulse_ms" in metadata:
-            # The guest's still frame caught OK part-way through its default pulse.
-            pulse = dialog.buttons["confirm"].pulse
-            pulse.pause()
-            pulse.setCurrentTime(metadata["shutdown_default_pulse_ms"])
+        if component == "shutdown":
+            hold_default_pulse(dialog, metadata.get("shutdown_default_pulse_ms"))
             app.processEvents()
         if component == "shutdown-button-states":
             capture_shutdown_buttons(
@@ -446,6 +456,7 @@ def render(manifest, component, output, width, height, scale_override=None):
                 if text:
                     QTest.keyClicks(dialog.field.lineEdit(), text)
                 assert dialog.buttons["OK"].isEnabled() == bool(text)
+                hold_default_pulse(dialog, metadata.get("run_default_pulse_ms"))
                 for focus in run_states.get("tab_focus", {}).get(state, ()):
                     QTest.keyClick(app.focusWidget(), Qt.Key_Tab)
                     assert dialog.buttons[focus].hasFocus() and dialog.buttons[focus].isDefault()
@@ -505,6 +516,7 @@ def render(manifest, component, output, width, height, scale_override=None):
                 window.open_applet("Taskbar")
                 dialog = window.applet_windows["Taskbar"]
                 app.processEvents()
+                hold_default_pulse(dialog, metadata.get("taskbar_default_pulse_ms"))
                 assert dialog.grab().save(output)
                 return
             if hover:

@@ -1,7 +1,8 @@
 import numpy as np
 import pytest
 from PySide6.QtCore import QRectF, Qt
-from PySide6.QtGui import QImage, QPainter
+from PySide6.QtGui import QFont, QImage, QPainter
+from PySide6.QtTest import QTest
 
 
 @pytest.fixture
@@ -78,3 +79,38 @@ def test_switch_user_dropdown_ink_occupies_rows_4_through_11_in_the_first_13_pix
     pixels = np.frombuffer(image.bits(), np.uint8).reshape(image.height(), image.width(), 4)
     rows = np.where(pixels[:, :, :3].min(axis=2) < 100)[0]
     assert (1 + rows.min(), 1 + rows.max()) == (4, 11)
+
+
+def test_the_chooser_keeps_its_access_keys_hidden_until_a_key_asks_for_them(chooser, qt_app):
+    chooser.show()
+    QTest.keyClick(chooser.combo, Qt.Key_Down)
+    assert chooser.property("keyboardCues") is None
+
+
+@pytest.mark.parametrize("key", [Qt.Key_Alt, Qt.Key_Tab])
+def test_alt_or_tab_shows_the_choosers_access_keys(chooser, qt_app, key):
+    chooser.show()
+    QTest.keyClick(chooser.combo, key)
+    assert chooser.property("keyboardCues") is True
+
+
+def test_hibernate_on_the_closed_drop_down_ends_by_column_53_as_in_the_guests_11_pixel_lettering(
+    shutdown, qt_app, monkeypatch, chooser, request
+):
+    monkeypatch.setattr(shutdown, "sleep_action_available", lambda action: True)
+    original_font = qt_app.font()
+    request.addfinalizer(lambda: qt_app.setFont(original_font))
+    qt_app.setFont(QFont("Segoe UI", 20))
+    dialog = shutdown.AeroSessionDialog()
+    dialog.combo.setCurrentIndex(dialog.combo.findText("Hibernate"))
+    image = dialog.combo_face.grab().toImage()
+    ink = [x for x in range(5, 200) if any(image.pixelColor(x, y).value() < 120 for y in range(5, 15))]
+    assert max(ink) <= 53
+
+
+@pytest.mark.parametrize(
+    ("point", "native"), [((37, 93), (0, 24, 230)), ((41, 93), (199, 211, 255)), ((41, 101), (68, 87, 206))]
+)
+def test_the_computers_screen_is_split_into_a_vivid_left_and_a_pale_right_half(chooser, point, native):
+    drawn = chooser.grab().toImage().pixelColor(*point).getRgb()[:3]
+    assert max(abs(ours - theirs) for ours, theirs in zip(drawn, native, strict=True)) <= 40, drawn

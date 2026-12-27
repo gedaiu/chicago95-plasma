@@ -1,6 +1,6 @@
 import chicago95ui
 import pytest
-from PySide6.QtGui import QFont
+from PySide6.QtGui import QFont, QFontMetrics
 from PySide6.QtWidgets import QApplication
 
 
@@ -102,3 +102,17 @@ def test_installer_style_override_changes_the_rendered_themes_page(tmp_path):
     assert ImageChops.difference(renders["auto"], renders["classic"]).getbbox() is None
     assert ImageChops.difference(renders["luna"], renders["classic"]).getbbox()
     assert renders["aero"].width > renders["classic"].width
+
+
+@pytest.mark.parametrize(("scale", "whole"), ((1, True), (1.5, False)))
+def test_aero_ui_font_advances_in_whole_pixels_only_at_96_dpi(qt_app, look_in_rc, monkeypatch, scale, whole):
+    look_in_rc("[Look]\nwidgetStyle=aero\n")
+    monkeypatch.setattr(chicago95ui, "window_scale", lambda widget=None: scale)
+    assert (chicago95ui.ui_font(12).hintingPreference() == QFont.PreferFullHinting) is whole
+
+
+def test_whole_pixel_font_leaves_letter_pairs_unkerned_as_gdi_does(qt_app):
+    font = QFont("Segoe UI")
+    font.setPixelSize(12)
+    pair, letters = (QFontMetrics(chicago95ui.whole_pixel_font(font)).horizontalAdvance(text) for text in ("Ta", "T"))
+    assert pair - letters == QFontMetrics(font).horizontalAdvance("a")

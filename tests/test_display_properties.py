@@ -604,6 +604,8 @@ def test_windows_9x_scheme_list_names_the_guests_own_look_windows_standard(win9x
 def resolution_popup(control_panel, qt_app):
     monkeypatch = pytest.MonkeyPatch()
     monkeypatch.setattr(control_panel.chicago95ui, "widget_style", lambda: "aero")
+    font = qt_app.font()
+    qt_app.setFont(control_panel.chicago95ui.ui_font(12))
     picker = control_panel.ResolutionPicker()
     picker.addItems(
         [f"{width} × {height}" for width, height in ((1920, 1080), (1680, 1050), (1600, 900), (1440, 900))]
@@ -619,6 +621,7 @@ def resolution_popup(control_panel, qt_app):
     # The flyout deletes itself on close; let that happen while its picker is alive.
     QCoreApplication.sendPostedEvents(None, QEvent.DeferredDelete)
     picker.close()
+    qt_app.setFont(font)
     monkeypatch.undo()
 
 
@@ -665,6 +668,22 @@ def test_aero_resolution_flyout_labels_keep_the_guests_one_18_pixel_step_between
     bottoms = [y for y in range(labels.height - 1) if inked[y] and not inked[y + 1]]
     # The guest's label bottoms: 46, 65, 84, 103, 122, 141, 160, 178, 197, 216, 235, 254, 273.
     assert [lower - upper for upper, lower in zip(bottoms, bottoms[1:], strict=False)] == [19] * 6 + [18] + [19] * 5
+
+
+def test_aero_resolution_flyout_letters_high_and_the_modes_as_wide_as_the_guest(resolution_flyout):
+    from conftest import REPO
+    from PIL import Image
+
+    with Image.open(REPO.parent / "tests/references/themes/win7/display-properties/resolution-picker.png") as sheet:
+        native = sheet.convert("L")
+
+    def ink_edges(image, box):
+        cell = image.convert("L").crop(box)
+        inked = [x for x in range(cell.width) if any(cell.getpixel((x, y)) < 215 for y in range(cell.height))]
+        return inked[0], inked[-1]
+
+    for box in ((14, 8, 120, 28), (46, 33, 130, 50)):
+        assert ink_edges(resolution_flyout, box) == pytest.approx(ink_edges(native, box), abs=1), box
 
 
 CLASSIC_TABS = {

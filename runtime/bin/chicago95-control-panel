@@ -946,6 +946,53 @@ AERO_CATEGORIES = {
 }
 
 
+@dataclass(frozen=True)
+class HomeLink:
+    text: str
+    applet: str = ""
+    tab: str = ""
+    command: tuple[str, ...] = ()
+    administrator: bool = False
+
+
+# The links Windows 7's home page lists; each category's own page lists this project's tasks, AERO_CATEGORIES.
+AERO_HOME_LINKS = {
+    "System and Security": (
+        HomeLink("Review your computer's status", "System"),
+        HomeLink("Back up your computer", command=("plasma-discover", "--search", "backup")),
+        HomeLink("Find and fix problems", command=("plasma-systemmonitor",)),
+    ),
+    "Network and Internet": (
+        HomeLink("Connect to the Internet", "Modems"),
+        HomeLink("View network status and tasks", command=("kcmshell6", "kcm_networkmanagement")),
+        HomeLink("Choose homegroup and sharing options", command=("kcmshell6", "kcm_samba")),
+    ),
+    "Hardware and Sound": (
+        HomeLink("View devices and printers", "Add New Hardware"),
+        HomeLink("Add a device", command=("kcmshell6", "kcm_bluetooth")),
+        HomeLink("Connect to a projector", "Display", "Settings"),
+        HomeLink("Adjust commonly used mobility settings", command=POWER_SETTINGS),
+    ),
+    "Programs": (HomeLink("Uninstall a program", command=("plasma-discover",)),),
+    "User Accounts and Family Safety": (
+        HomeLink("Add or remove user accounts", command=("kcmshell6", "kcm_users"), administrator=True),
+        HomeLink("Set up parental controls for any user", command=("kcmshell6", "kcm_users"), administrator=True),
+    ),
+    "Appearance and Personalization": (
+        HomeLink("Change the theme", "Themes"),
+        HomeLink("Change desktop background", "Display", "Background"),
+        HomeLink("Adjust screen resolution", "Display", "Settings"),
+    ),
+    "Clock, Language, and Region": (
+        HomeLink("Change keyboards or other input methods", command=("kcmshell6", "kcm_keyboard")),
+    ),
+    "Ease of Access": (
+        HomeLink("Let Windows suggest settings", command=("kcmshell6", "kcm_access")),
+        HomeLink("Optimize visual display", "Fonts"),
+    ),
+}
+
+
 LOOK_BUTTON_WIDTH, MIN_BUTTON_WIDTH, MAX_BUTTON_WIDTH = 160, 60, 300
 
 COLORS_PATTERN = re.compile(r"^#[0-9A-Fa-f]{6}(,#[0-9A-Fa-f]{6})?$")
@@ -2050,7 +2097,7 @@ class AddressBar(QWidget):
                 if self.standard
                 else "stop:0 #f5f8fb,stop:.07 #becfe0,stop:.25 #c2d2e2,stop:.9 #c0d1e2,stop:1 #eff4f8"
             )
-            ink = "#000000; padding: 0 2px 1px" if self.standard else "#172632; padding: 0 2px"
+            ink = "#000000; padding: 0 0 1px 3px" if self.standard else "#172632; padding: 0 2px"
             self.box.setStyleSheet(
                 f"QFrame#aeroBreadcrumb {{ border: 1px solid {edges}; border-bottom-color: #799db9;"
                 f" background: qlineargradient(x1:0,y1:0,x2:0,y2:1,{face}); }}"
@@ -2106,6 +2153,11 @@ class AddressBar(QWidget):
                 self.crumb_layout.addWidget(QLabel(">"))
             crumb = QToolButton()
             crumb.setText(part)
+            if self.standard:
+                # The guest letters the address on glass, where it smooths in grey.
+                letters = chicago95ui.whole_pixel_font(crumb.font())
+                letters.setStyleStrategy(QFont.PreferAntialias | QFont.NoSubpixelAntialias)
+                crumb.setFont(letters)
             crumb.setAutoRaise(True)
             crumb.clicked.connect(lambda _checked=False, target=page[:depth]: self.navigate.emit(target))
             self.crumb_layout.addWidget(crumb)
@@ -4327,7 +4379,7 @@ class AeroCategoryHeading(QPushButton):
         font = self.font()
         font.setStretch(100 if native_advances else 108)
         if native_advances:
-            font.setHintingPreference(QFont.PreferFullHinting)
+            chicago95ui.whole_pixel_font(font)
             self.setStyleSheet("font-size: 16px; margin: -1px 0 1px -1px;")
         self.setFont(font)
 
@@ -4335,6 +4387,23 @@ class AeroCategoryHeading(QPushButton):
         if event.type() in (QEvent.FocusIn, QEvent.FocusOut) and (card := self.parentWidget()):
             card.update()
         return super().event(event)
+
+
+class AeroAdministratorLink(QPushButton):
+    """A task only administrators may do: Windows letters it right after a shield."""
+
+    SHIELD = QRect(0, 1, 16, 16)
+    OVERHANG = 3
+
+    def __init__(self, text):
+        super().__init__(text)
+        self.setStyleSheet(f"padding-left: {15 + self.OVERHANG}px")
+        self.setFixedHeight(17)
+
+    def paintEvent(self, event):
+        super().paintEvent(event)
+        painter = QPainter(self)
+        control_panel_picture("aero-administrator-shield.svg").render(painter, QRectF(self.SHIELD))
 
 
 class AeroCategoryCard(QFrame):
@@ -7861,7 +7930,6 @@ class ResolutionPicker(QComboBox):
         popup = QFrame(self, Qt.Popup | Qt.FramelessWindowHint)
         popup.setAttribute(Qt.WA_DeleteOnClose)
         popup.destroyed.connect(self.popup_destroyed)
-        popup.setFont(chicago95ui.ui_font(11))
         popup.setObjectName("resolutionFlyout")
         popup.setStyleSheet(
             "#resolutionFlyout { background: white; border: 1px solid #646464; }"
@@ -8936,6 +9004,8 @@ class ControlPanel(QMainWindow):
         titles = QHBoxLayout(self.home_heading)
         heading = QLabel("Adjust your computer's settings")
         heading.setStyleSheet(f"font-size: {16 if standard else 15}px; color: #003399;")
+        if standard:
+            heading.setFont(chicago95ui.whole_pixel_font(heading.font()))
         titles.addWidget(heading, 1)
         view_by = QLabel("View by:")
         if standard:
@@ -9006,9 +9076,10 @@ class ControlPanel(QMainWindow):
             column = QVBoxLayout()
             column.setSpacing(0)
             layout.addLayout(column, 1)
-            for index, (category, (icon, links)) in enumerate(
+            for index, (category, (icon, _)) in enumerate(
                 list(AERO_CATEGORIES.items())[offset : offset + 4], start=offset
             ):
+                links = AERO_HOME_LINKS[category]
                 card = AeroCategoryCard()
                 card.setMinimumHeight((AERO_CATEGORY_HEIGHTS_96 if at_96_dpi else AERO_CATEGORY_HEIGHTS)[index])
                 row = QHBoxLayout(card)
@@ -9016,7 +9087,8 @@ class ControlPanel(QMainWindow):
                 row.setContentsMargins(
                     2 if offset == 0 else 0, max(0, 2 - heading_rise), 2, 0 if clock else 1 if at_96_dpi else 2
                 )
-                row.setSpacing(10 if offset == 0 or at_96_dpi else 11)
+                overhang = AeroAdministratorLink.OVERHANG if any(link.administrator for link in links) else 0
+                row.setSpacing((10 if offset == 0 or at_96_dpi else 11) - overhang)
                 picture = QToolButton()
                 picture.setAccessibleName(category)
                 picture.setIcon(control_panel_bitmap_icon(icon))
@@ -9038,7 +9110,10 @@ class ControlPanel(QMainWindow):
                 heading = AeroCategoryHeading(category, native_advances=at_96_dpi)
                 if at_96_dpi and len(links) == 1:
                     tasks.addSpacing(4)
-                tasks.addWidget(heading)
+                title_line = QHBoxLayout()
+                title_line.setContentsMargins(overhang, 0, 0, 0)
+                title_line.addWidget(heading)
+                tasks.addLayout(title_line)
                 if at_96_dpi and len(links) == 1:
                     tasks.addSpacing(4)
                 if heading_rise:
@@ -9047,12 +9122,17 @@ class ControlPanel(QMainWindow):
                     tasks.addSpacing(-tasks.spacing() - 1)
                 heading.clicked.connect(lambda _, title=category: self.navigate(HOME_PAGE + (title,)))
                 picture.clicked.connect(heading.click)
-                for text, applet, tab in links:
-                    button = QPushButton(text)
+                for link in links:
+                    button = AeroAdministratorLink(link.text) if link.administrator else QPushButton(link.text)
+                    if at_96_dpi:
+                        button.setFont(chicago95ui.whole_pixel_font(button.font()))
                     button.setAutoDefault(True)
                     button.setCursor(Qt.PointingHandCursor)
-                    button.clicked.connect(lambda _, name=applet, section=tab: self.open_category_task(name, section))
-                    tasks.addWidget(button)
+                    button.clicked.connect(lambda _, chosen=link: self.open_home_link(chosen))
+                    line = QHBoxLayout()
+                    line.setContentsMargins(0 if link.administrator else overhang, 0, 0, 0)
+                    line.addWidget(button)
+                    tasks.addLayout(line)
                 column.addWidget(card)
                 if not clock and not at_96_dpi:
                     column.addSpacing(6)
@@ -9169,6 +9249,12 @@ class ControlPanel(QMainWindow):
         self.pages.addWidget(page)
         self.category_details[category] = page
         return page
+
+    def open_home_link(self, link):
+        if link.command:
+            self.run_command(link.text, link.command)
+        else:
+            self.open_category_task(link.applet, link.tab)
 
     def open_category_task(self, name, tab):
         if self.aero and name == "Display" and tab and tab != "Settings":
@@ -9610,11 +9696,7 @@ class ControlPanel(QMainWindow):
         if applet.target:
             return self.open_applet(applet.target)
         if applet.command:
-            program, *arguments = applet.command
-            if self.actions.program_installed(program):
-                self.actions.start_process(program, arguments)
-            else:
-                self.actions.show_message(self, applet.name, f"{program} is unavailable on this desktop.")
+            self.run_command(applet.name, applet.command)
             return
         if applet.external_tool:
             self.actions.start_process(tool_path(applet.external_tool), [])
@@ -9626,6 +9708,13 @@ class ControlPanel(QMainWindow):
             self.open_window(name)
             return
         self.navigate(HOME_PAGE + (name,))
+
+    def run_command(self, title, command):
+        program, *arguments = command
+        if self.actions.program_installed(program):
+            self.actions.start_process(program, arguments)
+        else:
+            self.actions.show_message(self, title, f"{program} is unavailable on this desktop.")
 
     def open_window(self, applet_name):
         if applet_name not in self.applet_windows:

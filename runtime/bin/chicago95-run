@@ -512,7 +512,7 @@ class RunHistoryRows(chicago95ui.ListRowDelegate):
         if style == "1998" and scale == 1.25:
             self.label_offset = (3, 0)
         if style == "aero" or native_96dpi or (style in ("2000", "2001", "luna") and scale == 1):
-            self.label_offset = (2, 0)
+            self.label_offset = (2, -1 if style == "aero" and scale == 1 else 0)
         self.scale = scale
         self.row_height = 15 if style == "aero" else None
 

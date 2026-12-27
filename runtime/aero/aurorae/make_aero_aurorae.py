@@ -367,7 +367,8 @@ def around_client(x0, distance, geometry=RESTORED):
     """The client area grown by distance pixels: the outline of the client, of its dark line, then of its light one."""
     side, top = geometry.side, geometry.top
     above, below = ((0, 0), geometry.client_dark_radii, geometry.client_light_radii)[distance]
-    return (x0 + side - distance, top - distance, x0 + side + MIDDLE + distance, top + MIDDLE + distance), (above, above, below, below)
+    box = (x0 + side - distance, top - distance, x0 + side + MIDDLE + distance, top + MIDDLE + distance)
+    return box, (above, above, below, below)
 
 
 def frame_layers(x0, state, glass, geometry=RESTORED):
@@ -470,9 +471,9 @@ def side_reflection(state, x0=0):
 
 def frame_lights(x0):
     step = palette.CORNER_GLOW_SIZE + GAP
-    drawings = [
-        partial(corner_glow, side, state) for state in ("active", "inactive") for side in ("left", "right")
-    ] + [partial(side_reflection, state) for state in ("active", "inactive")]
+    drawings = [partial(corner_glow, side, state) for state in ("active", "inactive") for side in ("left", "right")] + [
+        partial(side_reflection, state) for state in ("active", "inactive")
+    ]
     return "\n".join(draw(x0 + index * step) for index, draw in enumerate(drawings))
 
 

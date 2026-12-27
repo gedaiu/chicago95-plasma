@@ -3,7 +3,17 @@
 from math import ceil, floor
 from pathlib import Path
 
-from PySide6.QtCore import QEvent, QPointF, QRectF, QSignalBlocker, QStandardPaths, Qt, QTimer, QVariantAnimation
+from PySide6.QtCore import (
+    QAbstractAnimation,
+    QEvent,
+    QPointF,
+    QRectF,
+    QSignalBlocker,
+    QStandardPaths,
+    Qt,
+    QTimer,
+    QVariantAnimation,
+)
 from PySide6.QtGui import QColor, QPainter, QPen, QTextLayout
 from PySide6.QtSvg import QSvgRenderer
 from PySide6.QtWidgets import QPushButton, QStyle, QStyleOptionButton, QStylePainter
@@ -43,6 +53,41 @@ def paint_mnemonic_underline(painter, caption, contents, color):
         painter.fillRect(inverse.mapRect(underline), color)
 
 
+class DefaultPulse(QVariantAnimation):
+    """The default button's way from Aero's DEFAULTED face to DEFAULTED_ANIMATING and back, while it is on screen."""
+
+    def __init__(self, button):
+        super().__init__(button)
+        self.button = button
+        # aero.msstyles gives PUSHBUTTON 1000 ms from one state to the other.
+        self.setDuration(2000)
+        self.setStartValue(0.0)
+        self.setKeyValueAt(0.5, 1.0)
+        self.setEndValue(0.0)
+        self.setLoopCount(-1)
+        self.valueChanged.connect(self.repaint_button)
+        button.installEventFilter(self)
+
+    def eventFilter(self, button, event):
+        if event.type() == QEvent.Hide:
+            self.stop()
+        elif event.type() == QEvent.Paint and button.isDefault() and self.state() == QAbstractAnimation.Stopped:
+            self.start()
+        return False
+
+    def repaint_button(self):
+        if self.button.isDefault():
+            self.button.update()
+        elif self.state() == QAbstractAnimation.Running:
+            self.stop()
+
+    def hold(self, elapsed):
+        """Keep the glow it has the given milliseconds into the pulse."""
+        self.start()
+        self.pause()
+        self.setCurrentTime(elapsed)
+
+
 class AeroDialogButton(QPushButton):
     # Milliseconds, from the Windows 7 Basic guest's Cancel-button capture.
     HOVER_DELAY, FADE_IN, FADE_OUT = 120, 400, 1500
@@ -61,6 +106,7 @@ class AeroDialogButton(QPushButton):
         self.hover_delay.timeout.connect(self.fade_hover)
         self.hover_animation = QVariantAnimation(self)
         self.hover_animation.valueChanged.connect(self.update_glow)
+        self.pulse = DefaultPulse(self)
 
     def update_glow(self, value):
         self.glow = value
@@ -166,11 +212,13 @@ class AeroStandardButton(AeroDialogButton):
         if self.devicePixelRatioF() != 1:
             super().render_face(painter, name, rect)
             return
-        from aero_gtk4 import DEFAULT_BUTTON
         from aero_gtk96 import PRESSED
-        from aero_qt96 import button_box, paint_box
+        from aero_qt96 import button_box, paint_box, paint_default_button
 
-        states = {"hover": ":hover", "pressed": PRESSED, self.default_face: DEFAULT_BUTTON, self.normal_face: ""}
+        if name == self.default_face:
+            paint_default_button(painter, rect.toRect(), self.pulse.currentValue())
+            return
+        states = {"hover": ":hover", "pressed": PRESSED, self.normal_face: ""}
         paint_box(painter, rect.toRect(), button_box(states[name]))
 
     def paint_caption(self, painter, option):
@@ -178,11 +226,14 @@ class AeroStandardButton(AeroDialogButton):
             super().paint_caption(painter, option)
             return
         caption = mnemonic_caption(option.text)
-        option.rect = option.rect.translated(-1 if caption else 0, 0)
+        text = caption[0] if caption else option.text
+        # GDI also gives an odd spare column to the left; Qt gives it to the right.
+        spare = option.rect.width() - option.fontMetrics.horizontalAdvance(text)
+        # It rounds the row left over in an even height the other way.
+        option.rect = option.rect.translated(spare % 2 - (1 if caption else 0), self.height() % 2 - 1)
         if caption:
             option.text = caption[0]
             if self.style().styleHint(QStyle.SH_UnderlineShortcut, option, self):
-                paint_mnemonic_underline(painter, caption, option.rect, option.palette.buttonText())
-        # GDI rounds the row left over in an even height the other way.
-        option.rect = option.rect.translated(0, self.height() % 2 - 1)
+                letters = option.rect.adjusted(0, 0, -(spare % 2), 0)
+                paint_mnemonic_underline(painter, caption, letters, option.palette.buttonText())
         painter.drawControl(QStyle.CE_PushButtonLabel, option)

@@ -5,6 +5,7 @@ import aero_gtk96
 import aero_qt96
 import pytest
 from aero_qt96 import AeroStandardStyle, evaluate_length
+from chicago95aerobutton import DefaultPulse
 from chicago95ui import AeroDeviceStyle
 from conftest import REPO
 from PySide6.QtCore import QEvent, QRect, Qt
@@ -94,6 +95,8 @@ def test_resting_button_is_707070_over_an_fcfcfc_rim(style):
 def test_default_button_glows_30d4ff_and_98e7fd(style):
     button = QPushButton()
     button.setDefault(True)
+    rendered(button, style, (83, 24))
+    button.findChild(DefaultPulse).hold(1000)
     assert column(rendered(button, style, (83, 24)), 40, (1, 2, 3)) == ("#3c7fb1", "#30d4ff", "#98e7fd")
 
 

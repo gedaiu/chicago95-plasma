@@ -1672,6 +1672,23 @@ def test_run_history_popup(theme, state, run_history_popup, visual_output):
     exact(expected, actual, visual_output / theme / "run/qt" / f"history-{state}")
 
 
+def ink_box(image, threshold=100):
+    """The bounds of what stands out from the image's own first pixel."""
+    pixels = np.asarray(image.convert("L"), dtype=int)
+    rows, columns = np.where(np.abs(pixels - pixels[0, 0]) > threshold)
+    return columns.min(), rows.min(), columns.max(), rows.max()
+
+
+@pytest.mark.parametrize("row", (0, 1, 2))
+def test_win7_run_history_letters_stand_on_the_guests_pixel_rows(row, run_history_popup):
+    if "win7" not in RUN_HISTORY_THEMES:
+        pytest.skip("needs the win7 history captures")
+    expected, actual = run_history_popup("win7", "open")
+    label = (2, 2 + 15 * row, 200, 15 + 15 * row)
+    assert ink_box(actual.crop(label), 60) == pytest.approx(ink_box(expected.crop(label), 60), abs=1)
+    assert ink_box(actual.crop(label), 60)[3] == ink_box(expected.crop(label), 60)[3]
+
+
 @reference_parameters("theme", [theme for theme in ("win95", "win98") if theme in RUN_HISTORY_THEMES])
 def test_run_history_matches_native_text_with_imported_font(theme, qt_app, run_history_popup):
     from PySide6.QtGui import QFontDatabase
@@ -2744,6 +2761,15 @@ def test_device_manager_scan_progress(device_manager_scan_reference, region, bou
         # The window underneath shows through the two rounded corners.
         mask[:6, :6] = mask[:6, -6:] = False
     exact(expected, actual, visual_output / "win7" / "device-manager" / "qt" / "scan-progress" / region, mask)
+
+
+def test_device_manager_scan_message_covers_the_guests_columns(device_manager_scan_reference):
+    reference, output = device_manager_scan_reference
+    message = (12, 34, 270, 54)
+    with Image.open(reference / "scan-progress.png") as original, Image.open(output / "scan-progress.png") as capture:
+        expected, actual = ink_box(original.crop(message)), ink_box(capture.crop(message))
+    assert actual[0] == pytest.approx(expected[0], abs=1)
+    assert actual[2] == pytest.approx(expected[2], abs=2)
 
 
 @pytest.fixture(scope="module")

@@ -764,6 +764,17 @@ def qt_gallery():
     window.setFocus()
     root.show()
 
+    def hold_default_pulse(elapsed):
+        """The moment of the default button's pulse each Windows 7 capture caught."""
+        if look != "aero":
+            return
+        from chicago95aerobutton import DefaultPulse
+
+        for pulse in window.findChildren(DefaultPulse):
+            pulse.hold(elapsed)
+
+    hold_default_pulse(1000)
+
     if native and scale != 1:
         origin = window.mapTo(root, QPoint(0, 0))
         for key, widget in widgets.items():
@@ -798,6 +809,7 @@ def qt_gallery():
             entry = widgets["entry/text"]
             entry.setFocus()
             entry.selectAll()
+            hold_default_pulse(550)
             assert entry.selectedText() == "Sample"
             Path("gallery-qt-selected").touch()
         else:

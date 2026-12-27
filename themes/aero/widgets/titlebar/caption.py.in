@@ -31,7 +31,10 @@ CAPTION_HEIGHT = 28
 NATIVE_CAPTION_DPI = 144
 # Logical rows a restored GTK 3 header's content fills. At 144 DPI its own bottom rule takes one more of the 44
 # device pixels.
-RESTORED_CAPTION_ROWS = {96: palette.TITLE_HEIGHT, NATIVE_CAPTION_DPI: math.floor(css_pixels(44, NATIVE_CAPTION_DPI)) - 1}
+RESTORED_CAPTION_ROWS = {
+    96: palette.TITLE_HEIGHT,
+    NATIVE_CAPTION_DPI: math.floor(css_pixels(44, NATIVE_CAPTION_DPI)) - 1,
+}
 
 
 def gtk4_caption_top(dpi):
@@ -160,7 +163,11 @@ def lit_frame_css(directory, frame, gtk4):
         ("reflection", f"{side - 2}px {share}", "1px 0"),
         ("reflection", f"{side - 2}px {share}", "calc(100% - 1px) 0"),
     ]
-    client = ("linear-gradient(#f0f0f0, #f0f0f0)", f"calc(100% - {2 * side}px) calc(100% - {top + side}px)", f"{side}px {top}px")
+    client = (
+        "linear-gradient(#f0f0f0, #f0f0f0)",
+        f"calc(100% - {2 * side}px) calc(100% - {top + side}px)",
+        f"{side}px {top}px",
+    )
     painted = [client] if gtk4 else []
 
     def images(state):
@@ -656,7 +663,8 @@ window.maximized:not(.nautilus-window) headerbar button.titlebutton.maximize {{
                 f"inset 0 {depth * pixel:.6f}px alpha({ink}, {alpha / 255:.6f})"
                 for depth, (ink, alpha) in enumerate((outer, highlight), 1)
             )
-            rules.append(rule(f"{header}{pseudo}", background=glass_background(palette.FRAME_GLASS[state]), box_shadow=rim))
+            glass = glass_background(palette.FRAME_GLASS[state])
+            rules.append(rule(f"{header}{pseudo}", background=glass, box_shadow=rim))
     rules.append(rule(header, padding_left="0") if gtk4 else rule(header, padding="0"))
     rules.append(
         rule(

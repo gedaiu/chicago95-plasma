@@ -1,0 +1,37 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 16 16">
+  <defs>
+    <linearGradient id="edge" x2="0" y2="1">
+      <stop stop-color="#8f8f8f"/>
+      <stop offset="1" stop-color="#858585"/>
+    </linearGradient>
+    <linearGradient id="rim" x2="0" y2="1">
+      <stop stop-color="#d2d2d2"/>
+      <stop offset=".5" stop-color="#dedede"/>
+      <stop offset="1" stop-color="#d4d4d4"/>
+    </linearGradient>
+    <radialGradient id="blue-top" cx=".62" cy=".36" r=".62">
+      <stop stop-color="#7cc4ee"/>
+      <stop offset=".6" stop-color="#3f9fdf"/>
+      <stop offset="1" stop-color="#1f77c8"/>
+    </radialGradient>
+    <radialGradient id="yellow-top" cx=".36" cy=".38" r=".68">
+      <stop stop-color="#ffee58"/>
+      <stop offset="1" stop-color="#d2a52a"/>
+    </radialGradient>
+    <radialGradient id="yellow-bottom" cx=".65" cy=".35" r=".85">
+      <stop stop-color="#fae84c"/>
+      <stop offset="1" stop-color="#cf9f3c"/>
+    </radialGradient>
+    <radialGradient id="blue-bottom" cx=".5" cy=".42" r=".68">
+      <stop stop-color="#1a94fa"/>
+      <stop offset=".6" stop-color="#1480e4"/>
+      <stop offset="1" stop-color="#3a72bc"/>
+    </radialGradient>
+  </defs>
+  <path d="M6.4 .5C5.2 1.7 3.6 2.5 1.5 2.6V8.4C1.5 11.8 4 14.3 6.6 15.5H9.4C12 14.3 14.5 11.8 14.5 8.4V2.6C12.4 2.5 10.8 1.7 9.6 .5Z"
+        fill="url(#rim)" stroke="url(#edge)" stroke-width="1" stroke-linejoin="round"/>
+  <path d="M8 1.9H6.3C5.4 2.8 4.4 3.4 3 3.8V8H8Z" fill="url(#blue-top)"/>
+  <path d="M8 1.9V8H13V3.8C11.6 3.4 10.6 2.8 9.7 1.9Z" fill="url(#yellow-top)"/>
+  <path d="M3 8V8.6C3 11 4.8 13 7 14H8V8Z" fill="url(#yellow-bottom)"/>
+  <path d="M8 8V14H9C11.2 13 13 11 13 8.6V8Z" fill="url(#blue-bottom)"/>
+</svg>

@@ -64,6 +64,12 @@ def button_box(state):
     return stacked(pressed_sides(), box) if state == PRESSED else box
 
 
+def resting_default_box():
+    """The default button between two pulses; its own state in the sheet is the pulse's height."""
+    rings, face = button_states(hold=1)[DEFAULT_BUTTON]
+    return ringed_box(rings, face, 3.25, inset=1)
+
+
 def button_css():
     rules = [rule(PUSH_BUTTON + state.format(PUSH_BUTTON), {**BARE, **button_box(state)}) for state in BUTTON_STATES]
     return "".join(rules) + (

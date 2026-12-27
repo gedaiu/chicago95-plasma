@@ -239,6 +239,91 @@ def test_aero_navigation_glow_and_applet_hover(qt_app, monkeypatch, tmp_path):
         window.close()
 
 
+HOME_LINKS_OF_WINDOWS_7 = {
+    "System and Security": ["Review your computer's status", "Back up your computer", "Find and fix problems"],
+    "Network and Internet": [
+        "Connect to the Internet",
+        "View network status and tasks",
+        "Choose homegroup and sharing options",
+    ],
+    "Hardware and Sound": [
+        "View devices and printers",
+        "Add a device",
+        "Connect to a projector",
+        "Adjust commonly used mobility settings",
+    ],
+    "Programs": ["Uninstall a program"],
+    "User Accounts and Family Safety": ["Add or remove user accounts", "Set up parental controls for any user"],
+    "Appearance and Personalization": [
+        "Change the theme",
+        "Change desktop background",
+        "Adjust screen resolution",
+    ],
+    "Clock, Language, and Region": ["Change keyboards or other input methods"],
+    "Ease of Access": ["Let Windows suggest settings", "Optimize visual display"],
+}
+
+
+@pytest.fixture
+def aero_home(qt_app, monkeypatch, tmp_path):
+    panel = load_script("chicago95-control-panel")
+    monkeypatch.setattr(panel.chicago95ui, "widget_style", lambda: "aero")
+    launched, messages = [], []
+    actions = panel.Actions(
+        start_process=lambda program, arguments: launched.append((program, *arguments)),
+        program_installed=lambda program: program != "plasma-discover",
+        show_message=lambda parent, title, text: messages.append(text),
+    )
+    window = panel.ControlPanel(settings_path=tmp_path / "setup.conf", actions=actions)
+    window.show()
+    qt_app.processEvents()
+    yield window, launched, messages
+    for sheet in window.applet_windows.values():
+        sheet.reject()
+    window.close()
+
+
+def home_cards(window):
+    from PySide6.QtWidgets import QFrame, QPushButton
+
+    cards = window.category_view.findChildren(QFrame, "categoryCard")
+    return [card.findChildren(QPushButton) for card in cards]
+
+
+def test_home_link_to_a_program_that_is_not_installed_reports_it_and_starts_nothing(aero_home):
+    window, launched, messages = aero_home
+    uninstall = next(link for card in home_cards(window) for link in card if link.text() == "Uninstall a program")
+    uninstall.click()
+    assert (launched, messages) == ([], ["plasma-discover is unavailable on this desktop."])
+
+
+def test_home_lists_the_links_windows_7_lists_under_each_category(aero_home):
+    window, _, _ = aero_home
+    assert {
+        heading.text(): [link.text() for link in links] for heading, *links in home_cards(window)
+    } == HOME_LINKS_OF_WINDOWS_7
+
+
+def test_only_the_two_user_account_links_carry_the_blue_and_yellow_administrator_shield(aero_home):
+    window, _, _ = aero_home
+
+    def yellow_pixels(link):
+        image = link.grab().toImage()
+        colours = (image.pixelColor(x, y) for x in range(16) for y in range(image.height()))
+        return sum(colour.red() > 200 and colour.green() > 180 and colour.blue() < 100 for colour in colours)
+
+    shielded = [link.text() for card in home_cards(window) for link in card if yellow_pixels(link) > 20]
+    assert shielded == HOME_LINKS_OF_WINDOWS_7["User Accounts and Family Safety"]
+
+
+@pytest.mark.parametrize("label", [label for labels in HOME_LINKS_OF_WINDOWS_7.values() for label in labels])
+def test_home_link_opens_a_page_a_sheet_or_a_program(aero_home, label):
+    window, launched, messages = aero_home
+    page = window.pages.currentWidget()
+    next(link for card in home_cards(window) for link in card if link.text() == label).click()
+    assert launched or messages or window.applet_windows or window.pages.currentWidget() is not page
+
+
 def test_aero_categories_open_applets_and_restore_home(qt_app, monkeypatch, tmp_path):
     from PySide6.QtCore import Qt
     from PySide6.QtTest import QTest
@@ -303,9 +388,11 @@ def test_aero_categories_open_applets_and_restore_home(qt_app, monkeypatch, tmp_
                 window.category_view if action.text() == "Category" else window.icon_view
             )
         window.set_view("Category")
-        for _, tasks in panel.AERO_CATEGORIES.values():
+        for category, (_, tasks) in panel.AERO_CATEGORIES.items():
             for label, name, tab in tasks:
-                buttons[label].click()
+                window.navigate((*panel.HOME_PAGE, category))
+                detail = window.pages.currentWidget()
+                next(button for button in detail.findChildren(QPushButton) if button.text() == label).click()
                 applet = panel.APPLET_BY_NAME[name]
                 if applet.external_tool:
                     assert launched[-1] == panel.tool_path(applet.external_tool)
@@ -742,3 +829,31 @@ def test_navigation_band_pictures_match_best_without_any_shift(home_at_96_dpi, n
 @pytest.mark.parametrize(("x", "y"), ((72, 16), (533, 8), (300, 6), (300, 25)), ids=("left", "right", "top", "bottom"))
 def test_address_box_has_a_light_line_inside_its_edge(home_at_96_dpi, native_home, x, y):
     assert np.abs(home_at_96_dpi[y, x] - native_home[y, x]).max() <= 6
+
+
+def ink_columns(image, box, darkest):
+    left, top, right, bottom = box
+    dark = (image[top:bottom, left:right].mean(axis=2) < darkest).any(axis=0)
+    return left + np.where(dark)[0]
+
+
+@pytest.mark.parametrize(
+    ("box", "darkest"),
+    (((60, 50, 430, 78), 150), ((108, 8, 188, 26), 90)),
+    ids=("page heading", "address"),
+)
+def test_text_ends_within_one_pixel_of_the_guest_at_96_dpi(home_at_96_dpi, native_home, box, darkest):
+    ours, native = (ink_columns(image, box, darkest) for image in (home_at_96_dpi, native_home))
+    assert (ours[0], ours[-1]) == pytest.approx((native[0], native[-1]), abs=1)
+
+
+def test_address_text_is_smoothed_in_grey_without_colour_fringes(home_at_96_dpi):
+    letters = home_at_96_dpi[8:26, 110:180]
+    ink = letters[letters.mean(axis=2) < 150]
+    assert ink.size and (ink.max(axis=1) - ink.min(axis=1)).max() <= 40
+
+
+@pytest.mark.parametrize("ring", (15, 43), ids=("back", "forward"))
+def test_resting_navigation_ring_closes_on_the_guests_row_28_at_96_dpi(home_at_96_dpi, native_home, ring):
+    ours, native = (image[20:32, ring].mean(axis=1) for image in (home_at_96_dpi, native_home))
+    assert (20 + ours.argmin(), 20 + native.argmin()) == (28, 28)
