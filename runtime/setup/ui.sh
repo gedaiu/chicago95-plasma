@@ -15,15 +15,16 @@ ui_init() {
     UI_PLAIN=1
     return
   fi
+  # A trap replaces the default action, so INT and TERM must exit themselves; EXIT then restores the screen.
+  # Without one, bash can drop a Ctrl+C that arrives while tput runs.
+  trap 'exit 130' INT
+  trap 'exit 143' TERM
   UI_COLS=$(tput cols)
   UI_ROWS=$(tput lines)
   [ "$UI_COLS" -ge 60 ] && [ "$UI_ROWS" -ge 20 ] || UI_PLAIN=1
   [ "$UI_PLAIN" = 1 ] && return
   tput civis
-  # A trap replaces the default action, so INT and TERM must exit themselves; EXIT then restores the screen.
   trap ui_restore EXIT
-  trap 'exit 130' INT
-  trap 'exit 143' TERM
 }
 
 ui_restore() {

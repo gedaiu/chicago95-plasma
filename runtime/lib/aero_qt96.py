@@ -261,6 +261,11 @@ def drawing(name, *arguments):
     return layers_css([(getattr(art, name)(*arguments), "0 0", f"{width}px {height}px")])
 
 
+@functools.cache
+def indicator_bitmap(control, state, mark):
+    return QImage.fromData(art.indicator_bitmap(control, state, mark))
+
+
 @measured
 def slider_thumb(state, level):
     return layers_css([(art.slider_thumb(state, level), "0 0", "11px 19px" if level else "19px 11px")])
@@ -676,11 +681,15 @@ class AeroStandardStyle(AeroDeviceStyle):
 
     @staticmethod
     def draw_indicator(element, option, painter):
-        name = "check_face" if element == QStyle.PE_IndicatorCheckBox else "radio_face"
+        control = "check" if element == QStyle.PE_IndicatorCheckBox else "radio"
         mark = ":checked" if option.state & QStyle.State_On else ""
         if option.state & QStyle.State_NoChange:
             mark = ":indeterminate"
-        paint_box(painter, option.rect, drawing(name, pseudo_class(option), mark))
+        state = pseudo_class(option)
+        if painter.deviceTransform().isScaling():
+            paint_box(painter, option.rect, drawing(f"{control}_face", state, mark))
+        else:
+            painter.drawImage(option.rect.topLeft(), indicator_bitmap(control, state, mark))
 
     @staticmethod
     def draw_branch(option, painter):

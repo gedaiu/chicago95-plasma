@@ -24,7 +24,7 @@ def test_refuses_to_import_an_unknown_kind_named_wallpaper(tmp_path):
     command = [sys.executable, ROOT / "tools/import-windows-7-icons.py", "wallpaper", tmp_path, tmp_path / "output"]
     finished = subprocess.run(command, check=False, capture_output=True, text=True)
     assert finished.returncode == 1
-    assert "category|taskbar" in finished.stderr
+    assert "category|taskbar|indicators|orb" in finished.stderr
     assert not (tmp_path / "output").exists()
 
 
@@ -42,6 +42,20 @@ def test_refuses_a_file_that_holds_no_icon_group_195(tmp_path):
 )
 def test_windows_multiplies_a_colour_by_its_alpha_with_three_roundings_down(colour, alpha, drawn):
     assert importer().windows_premultiplied(np.array([colour]), np.array([alpha])).tolist() == [drawn]
+
+
+@pytest.mark.skipif(shutil.which("wrestool") is None, reason="needs wrestool from icoutils")
+def test_refuses_a_theme_that_holds_no_check_box_image_508(tmp_path):
+    (tmp_path / "aero.msstyles").write_bytes(b"MZ")
+    with pytest.raises(SystemExit, match="holds no IMAGE resource 508"):
+        importer().import_indicators(tmp_path, tmp_path)
+
+
+def test_premultiplied_level_survives_storing_it_as_a_straight_colour():
+    levels, alphas = (side.ravel() for side in np.meshgrid(np.arange(256), np.arange(1, 256)))
+    levels, alphas = levels[levels <= alphas], alphas[levels <= alphas]
+    straight = importer().from_premultiplied(np.stack([levels, levels, levels, alphas], axis=-1))[..., 0]
+    np.testing.assert_array_equal((2 * straight * alphas + 255) // 510, levels)
 
 
 def test_stored_colour_premultiplies_in_qt_to_the_level_windows_draws(qt_app):

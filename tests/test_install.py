@@ -2701,6 +2701,12 @@ def test_98_sign_in_names_the_imported_ms_sans_serif_and_no_bold_greeter_font(tm
     ]
 
 
+def test_tools_install_the_windows_7_indicator_bitmaps_beside_their_modules(tmp_path):
+    log = dry_run_log(tmp_path, "--components=controlpanel", "--look=aero")
+    installed = tmp_path / ".local/lib/chicago95/aero-indicators"
+    assert f"would: cp -r {REPO}/lib/aero-indicators {installed}.new" in log
+
+
 def test_se98_taskbar_frames_keep_large_icon_sizes_on_reinstall(tmp_path):
     theme = tmp_path / ".local/share/icons/SE98"
     large = theme / "apps/48/internet-mail.png"

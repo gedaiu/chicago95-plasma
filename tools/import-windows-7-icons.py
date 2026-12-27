@@ -1,9 +1,13 @@
 #!/usr/bin/env python3
-"""Import the Control Panel category icons or the 32-pixel taskbar icons from a Windows 7 installation.
+"""Import artwork that Windows 7 draws from bitmaps at 100% scale.
 
-Usage: import-windows-7-icons.py category|taskbar FOLDER OUTPUT [OUTPUT ...]
+Usage: import-windows-7-icons.py category|taskbar|indicators|orb FOLDER OUTPUT [OUTPUT ...]
 
-FOLDER holds imageres.dll, and for the taskbar also wmploc.DLL and iexplore.exe.
+FOLDER holds the files each kind reads:
+  category    imageres.dll: the Control Panel category icons
+  taskbar     imageres.dll, wmploc.DLL and iexplore.exe: the 32-pixel program icons
+  indicators  aero.msstyles: every state of the 13-pixel check box and radio button
+  orb         explorer.exe: the Start orb at rest, under the pointer and held
 
 Explorer multiplies an icon by its alpha, divides it out and multiplies again, rounding down each time. The small
 frames are stored with the colours for which Qt's single, rounded multiplication draws the same levels. The 256-pixel
@@ -14,6 +18,7 @@ import io
 import struct
 import subprocess
 import sys
+from itertools import product
 from pathlib import Path
 
 import numpy as np
@@ -37,6 +42,10 @@ TASKBAR_ICONS = {
     "web-browser": ("iexplore.exe", 32528),
     "windows-media-player": ("wmploc.DLL", 102),
 }
+INDICATOR_STATES = ("normal", "hover", "pressed", "disabled")
+INDICATORS = {"check": (508, ("off", "on", "mixed")), "radio": (517, ("off", "on"))}
+INDICATOR_SIDE = 13
+ORB_BITMAP = 6801
 SIZE_SUFFIXES = {16: "-16px", 24: "-24px", 32: "-32px", 48: "", 256: "-256px"}
 PNG_SIGNATURE = b"\x89PNG"
 
@@ -97,7 +106,44 @@ def import_taskbar_icons(folder, output):
         save_icon(for_qt(icon_frames(folder / library, group)[32]), output / f"{name}.png")
 
 
-IMPORTERS = {"category": import_category_icons, "taskbar": import_taskbar_icons}
+def resource(library, kind, name):
+    command = ["wrestool", "-x", "--raw", f"-t{kind}", f"-n{name}", str(library)]
+    extracted = subprocess.run(command, check=False, capture_output=True).stdout
+    if not extracted:
+        raise SystemExit(f"{library} holds no {kind} resource {name}")
+    return extracted
+
+
+def from_premultiplied(pixels):
+    """Straight colours that premultiply to the same levels: the theme and Explorer store theirs premultiplied."""
+    straight = pixels.copy()
+    alpha = pixels[..., 3:]
+    straight[..., :3] = (2 * pixels[..., :3] * 255 + alpha) // np.maximum(2 * alpha, 1)
+    return straight
+
+
+def import_indicators(folder, output):
+    for control, (name, marks) in INDICATORS.items():
+        image = Image.open(io.BytesIO(resource(folder / "aero.msstyles", "IMAGE", name)))
+        strip = from_premultiplied(np.asarray(image.convert("RGBA")).astype(int))
+        for index, (mark, state) in enumerate(product(marks, INDICATOR_STATES)):
+            frame = strip[index * INDICATOR_SIDE : (index + 1) * INDICATOR_SIDE]
+            save_icon(frame, output / f"{control}-{mark}-{state}.png")
+
+
+def import_orb(folder, output):
+    bitmap = resource(folder / "explorer.exe", "2", ORB_BITMAP)
+    header, width, height = struct.unpack_from("<Iii", bitmap)
+    rows = np.frombuffer(bitmap, np.uint8, width * height * 4, header).reshape(height, width, 4)
+    save_icon(from_premultiplied(rows[::-1, :, [2, 1, 0, 3]].astype(int)), output / "windows7-orb.png")
+
+
+IMPORTERS = {
+    "category": import_category_icons,
+    "taskbar": import_taskbar_icons,
+    "indicators": import_indicators,
+    "orb": import_orb,
+}
 
 
 if __name__ == "__main__":

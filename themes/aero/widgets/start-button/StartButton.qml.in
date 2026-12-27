@@ -11,6 +11,8 @@ Item {
     property url logoSource
     property bool hovered: pointer.hovered
     property bool windowsLogo: false
+    // At 100% the guest's own bitmap, glass included, is the orb; other scales take the drawings.
+    readonly property bool nativeOrb: windowsLogo && (Window.window?.devicePixelRatio ?? Screen.devicePixelRatio) === 1
     property bool held
     property string look: "1995"
     property string bevel: "1995"
@@ -97,6 +99,7 @@ Item {
     }
     KSvg.SvgItem {
         id: orb
+        visible: !button.nativeOrb
         imagePath: "widgets/startbutton" // the whole picture: the orb sits in it where Windows 7's does
         implicitWidth: 58
         implicitHeight: 40
@@ -108,7 +111,7 @@ Item {
     WindowsOrb {
         id: windowsFrames
         y: orb.y
-        source: button.windowsLogo ? Qt.resolvedUrl("windows7-orb.svg") : ""
+        source: button.windowsLogo ? Qt.resolvedUrl(button.nativeOrb ? "windows7-orb.png" : "windows7-orb.svg") : ""
         hovered: button.hovered
         engaged: button.engaged
     }

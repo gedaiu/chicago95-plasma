@@ -115,3 +115,26 @@ def test_open_menu_keeps_the_pressed_glass_after_the_pointer_leaves(qt_app, tmp_
     finally:
         bus.unregisterService(service)
         view.close()
+
+
+def test_windows_orb_is_the_guests_bitmap_at_100_percent_without_the_drawn_glass(qt_app):
+    from PySide6.QtCore import QUrl
+    from PySide6.QtQuick import QQuickView
+
+    view = QQuickView()
+    view.setSource(QUrl.fromLocalFile(str(GLOW.with_name("StartButton.qml"))))
+    assert not view.errors()
+    button = view.rootObject()
+    button.setProperty("windowsLogo", True)
+    view.show()
+    try:
+        native = view.devicePixelRatio() == 1
+        assert button.property("nativeOrb") == native
+        frames = next(child for child in button.childItems() if child.property("engaged") is not None)
+        assert frames.property("source").fileName() == ("windows7-orb.png" if native else "windows7-orb.svg")
+        glass = next(child for child in button.childItems() if child.property("imagePath") == "widgets/startbutton")
+        assert glass.isVisible() != native
+        button.setProperty("windowsLogo", False)
+        assert glass.isVisible()
+    finally:
+        view.close()

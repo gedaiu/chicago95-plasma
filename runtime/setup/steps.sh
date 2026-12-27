@@ -1500,6 +1500,7 @@ step_tools_common() { # shared by every PySide6 component; idempotent
   if installed_differs "$REPO/data/qml" ~/.local/share/chicago95/qml; then SHELL_CHANGED=1; fi
   # Every module of lib/: the tools import them from here, and one left out stops them at start.
   for lib_module in "$REPO"/lib/*.py; do put_file "$lib_module" ~/.local/lib/chicago95/"$(basename "$lib_module")"; done
+  put_tree "$REPO/lib/aero-indicators" ~/.local/lib/chicago95/aero-indicators
   put_file "$REPO/data/2000-logon-banner.png" ~/.local/share/chicago95/2000-logon-banner.png
   for lock_asset in 2000-lock-banner.png xp-lock-banner.png; do
     put_file "$REPO/data/$lock_asset" ~/.local/share/chicago95/"$lock_asset"

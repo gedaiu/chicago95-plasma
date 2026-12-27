@@ -110,6 +110,8 @@
   "widgets/calendar/CalendarFlyout.qml": "aero/plasmoids/org.chicago95.clock/contents/ui/aero/CalendarFlyout.qml",
   "widgets/start-button/LogoGlow.qml": "aero/plasmoids/org.chicago95.start/contents/ui/aero/LogoGlow.qml",
   "widgets/start-button/WindowsOrb.qml": "aero/plasmoids/org.chicago95.start/contents/ui/aero/WindowsOrb.qml",
+  "widgets/controls/indicators": "lib/aero-indicators",
+  "widgets/start-button/windows7-orb.png": "aero/plasmoids/org.chicago95.start/contents/ui/aero/windows7-orb.png",
   "widgets/start-button/windows7-orb.svg": "aero/plasmoids/org.chicago95.start/contents/ui/aero/windows7-orb.svg",
   "widgets/quick-launch/ExplorerIcon.qml": "aero/plasmoids/org.chicago95.tasks/contents/ui/aero/ExplorerIcon.qml",
   "widgets/task-button/HoverGlow.qml": "aero/plasmoids/org.chicago95.tasks/contents/ui/aero/HoverGlow.qml",

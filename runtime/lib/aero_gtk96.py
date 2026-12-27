@@ -1,8 +1,9 @@
 """Windows 7 controls for GTK 3 and GTK 4 at 96 DPI, measured on the VM's widget gallery."""
 
 import re
-from base64 import b64decode
+from base64 import b64decode, b64encode
 from hashlib import sha256
+from pathlib import Path
 
 from aero_gtk4 import (
     BARE,
@@ -35,7 +36,7 @@ from aero_gtk4 import (
 from aero_gtk4 import COMBO as COMBO_GTK4
 from aero_progress import css_gradient
 
-EMBEDDED = re.compile(r'url\("data:image/svg\+xml;base64,([^"]+)"\)')
+EMBEDDED = re.compile(r'url\("data:image/(svg\+xml|png);base64,([^"]+)"\)')
 SELECTORS = re.compile(r"([^{};]+)\{")
 
 INK, DISABLED_INK = "#000000", "#838383"
@@ -267,6 +268,25 @@ def radio_face(state, mark):
     return svg_image(CHECK_SIDE, CHECK_SIDE, drawing)
 
 
+INDICATORS = Path(__file__).with_name("aero-indicators")
+INDICATOR_STATES = {"": "normal", ":hover": "hover", ":active": "pressed", ":disabled": "disabled"}
+INDICATOR_MARKS = {"": "off", ":checked": "on", ":indeterminate": "mixed"}
+
+
+def indicator_bitmap(control, state, mark):
+    """Windows 7's own picture of a check box or radio button at 96 DPI, as a PNG file's bytes."""
+    return (INDICATORS / f"{control}-{INDICATOR_MARKS[mark]}-{INDICATOR_STATES[state]}.png").read_bytes()
+
+
+def indicator_face(control, state, mark):
+    """The bitmap where a CSS pixel is a device pixel; any other scale takes the drawing."""
+    drawing = {"check": check_face, "radio": radio_face}[control](state, mark)
+    bitmap = b64encode(indicator_bitmap(control, state, mark)).decode()
+    return (
+        f'-gtk-scaled(url("data:image/png;base64,{bitmap}"), {drawing}) 0 0 / {CHECK_SIDE}px {CHECK_SIDE}px no-repeat'
+    )
+
+
 def indicator_css(gtk3):
     side = f"{CHECK_SIDE}px"
     rules = [
@@ -287,21 +307,20 @@ def indicator_css(gtk3):
         rule(
             f"checkbutton{state} > check{mark}",
             {
-                "background": f"{check_face(state, mark)} 0 0 / {side} {side} no-repeat",
+                "background": indicator_face("check", state, mark),
                 "-gtk-icon-source": "none",
+                # The 144 DPI sheet greys one shared drawing; this one has its own disabled artwork.
+                **({"filter": "none"} if state == ":disabled" and not gtk3 else {}),
             },
         )
         for state in CHECK_WELLS
         for mark in CHECK_MARKS
     ]
-    if not gtk3:
-        # The 144 DPI sheet greys one shared drawing; this one has its own disabled drawings.
-        rules.append(rule("checkbutton:disabled > check", {"filter": "none"}))
     rules += [
         rule(
             ", ".join(f"{owner}{state} > radio{mark}" for owner in ("checkbutton", "radiobutton")),
             {
-                "background": f"{radio_face(state, mark)} 0 0 / {side} {side} no-repeat",
+                "background": indicator_face("radio", state, mark),
                 "-gtk-icon-source": "none",
             },
         )
@@ -1087,8 +1106,9 @@ def artwork_files(sheet, assets):
     assets.mkdir(parents=True, exist_ok=True)
 
     def write(match):
-        drawing = b64decode(match.group(1))
-        path = assets.resolve() / f"{sha256(drawing).hexdigest()[:16]}.svg"
+        kind, encoded = match.groups()
+        drawing = b64decode(encoded)
+        path = assets.resolve() / f"{sha256(drawing).hexdigest()[:16]}.{kind.removesuffix('+xml')}"
         path.write_bytes(drawing)
         return f'url("{path.as_uri()}")'
 

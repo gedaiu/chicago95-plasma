@@ -10,7 +10,7 @@ from chicago95aerobutton import DefaultPulse
 from chicago95ui import AeroDeviceStyle
 from conftest import REPO
 from PIL import Image
-from PySide6.QtCore import QEvent, QRect, Qt
+from PySide6.QtCore import QEvent, QRect, QSize, Qt
 from PySide6.QtGui import QColor, QFont, QImage, QPainter
 from PySide6.QtWidgets import (
     QApplication,
@@ -24,6 +24,7 @@ from PySide6.QtWidgets import (
     QSpinBox,
     QStyle,
     QStyleFactory,
+    QStyleOptionButton,
     QStyleOptionFrame,
     QStyleOptionSlider,
     QTabWidget,
@@ -357,3 +358,37 @@ def test_96_dpi_radio_face_stays_near_the_original_art(qt_app, index, limit):
         aero_qt96.paint_box(painter, drawn.rect(), aero_qt96.drawing("radio_face", state, mark))
     error = np.asarray(qimage_to_pil(drawn), int) - np.asarray(native.convert("RGB"), int)
     assert np.sqrt((error**2).mean()) < limit
+
+
+def drawn_indicator(element, state, ratio):
+    option = QStyleOptionButton()
+    option.rect = QRect(0, 0, 13, 13)
+    option.state = state
+    image = QImage(13 * ratio, 13 * ratio, QImage.Format_RGB32)
+    image.setDevicePixelRatio(ratio)
+    image.fill(QColor("#f0f0f0"))
+    with QPainter(image) as painter:
+        AeroStandardStyle.draw_indicator(element, option, painter)
+    return image
+
+
+@pytest.mark.parametrize(
+    ("name", "element", "state"),
+    (
+        ("check-off-normal", QStyle.PE_IndicatorCheckBox, QStyle.State_Enabled),
+        ("check-on-disabled", QStyle.PE_IndicatorCheckBox, QStyle.State_On),
+        ("check-mixed-normal", QStyle.PE_IndicatorCheckBox, QStyle.State_Enabled | QStyle.State_NoChange),
+        ("radio-on-normal", QStyle.PE_IndicatorRadioButton, QStyle.State_Enabled | QStyle.State_On),
+        ("radio-off-hover", QStyle.PE_IndicatorRadioButton, QStyle.State_Enabled | QStyle.State_MouseOver),
+    ),
+)
+def test_indicator_is_the_theme_bitmap_at_100_percent_and_a_drawing_at_200(qt_app, name, element, state):
+    bitmap = QImage(str(REPO / f"lib/aero-indicators/{name}.png"))
+    assert bitmap.size() == QSize(13, 13)
+    for ratio, same in ((1, True), (2, False)):
+        expected = QImage(13 * ratio, 13 * ratio, QImage.Format_RGB32)
+        expected.setDevicePixelRatio(ratio)
+        expected.fill(QColor("#f0f0f0"))
+        with QPainter(expected) as painter:
+            painter.drawImage(0, 0, bitmap)
+        assert (drawn_indicator(element, state, ratio) == expected) == same

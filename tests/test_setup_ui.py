@@ -16,14 +16,18 @@ echo "still running after Ctrl+C"
 """
 
 
-def exit_code_after_ctrl_c(script):
+def exit_code_after_ctrl_c(script, shown):
+    """The exit code when Ctrl+C is pressed once the screen has shown this text."""
     pid, terminal = pty.fork()
     if pid == 0:
         fcntl.ioctl(0, termios.TIOCSWINSZ, struct.pack("HHHH", 25, 80, 0, 0))
         os.environ["TERM"] = "xterm-256color"
         os.execvp("bash", ["bash", "-c", script])
+    output = b""
+    while shown not in output:
+        output += os.read(terminal, 65536)
+    time.sleep(0.2)  # the prompt appears just before bash starts to read
     os.set_blocking(terminal, False)
-    time.sleep(0.5)
     os.write(terminal, b"\x03")
     deadline = time.monotonic() + 3
     while time.monotonic() < deadline:
@@ -40,7 +44,14 @@ def exit_code_after_ctrl_c(script):
 
 
 def test_ctrl_c_on_a_setup_screen_exits_with_code_130():
-    assert exit_code_after_ctrl_c(WAITING_SETUP_SCREEN) == 130
+    assert exit_code_after_ctrl_c(WAITING_SETUP_SCREEN, b"Next >") == 130
+
+
+def test_ctrl_c_while_setup_measures_the_terminal_exits_with_code_130(tmp_path):
+    measuring = tmp_path / "tput"
+    measuring.write_text("#!/bin/bash\ntrap '' INT\necho measuring >/dev/tty\nsleep 1\necho 80\n")
+    measuring.chmod(0o755)
+    assert exit_code_after_ctrl_c(f"PATH={tmp_path}:$PATH{WAITING_SETUP_SCREEN}", b"measuring") == 130
 
 
 def run_with_typeahead(script, early, later, tmp_path):

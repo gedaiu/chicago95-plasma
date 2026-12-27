@@ -92,6 +92,29 @@ def test_vector_artwork_has_no_crisp_edges(name):
     assert "crispEdges" not in drawing
 
 
+@TOOLKITS
+@pytest.mark.parametrize("state", ("", ":hover", ":active", ":disabled"))
+@pytest.mark.parametrize(
+    ("node", "marks"),
+    (("check", ("", ":checked", ":indeterminate")), ("radio", ("", ":checked"))),
+    ids=("check", "radio"),
+)
+def test_indicator_is_the_theme_bitmap_at_100_percent_and_a_drawing_above(gtk3, state, node, marks, tmp_path):
+    sheet = written_rules(aero_gtk96.aero_gtk96_controls_css(tmp_path, gtk3=gtk3))
+    for mark in marks:
+        name = f"checkbutton{state} > {node}{mark}"
+        face = next(
+            rule["background"]
+            for selectors, rule in sheet.items()
+            if name in selectors.split(", ") and "background" in rule
+        )
+        bitmap, drawing = re.fullmatch(
+            r"-gtk-scaled\((url\([^)]+\)), (url\([^)]+\))\) 0 0 / 13px 13px no-repeat", face
+        ).groups()
+        assert ("image/png" in bitmap, "image/svg+xml" in drawing) == (not gtk3, not gtk3)
+        assert (".png" in bitmap, ".svg" in drawing) == (gtk3, gtk3)
+
+
 def test_setup_adds_the_96_dpi_controls_to_both_gtk_sheets():
     steps = (REPO / "setup/steps.sh").read_text()
     start = steps.index('if sys.argv[3] == "Chicago95Aero" and sys.argv[7] == "96":')
