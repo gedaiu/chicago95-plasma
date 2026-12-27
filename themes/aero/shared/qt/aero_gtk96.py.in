@@ -210,20 +210,23 @@ def check_face(state, mark):
 RADIO_CENTRE = (6, 7)
 # The edge, the rim and its radius, the well and its radius: each disc covers the one before it.
 RADIO_RINGS = {
-    "": ("#8f9090", ("#f4f4f4", 5.02), (("#afb5ba", "#b6babe", "#d1d2d2", "#f2f2f3"), 4)),
-    ":hover": ("#5586a3", ("#f4f4f4", 5.02), (("#79c6f9", "#86cbfa", "#a5d8fb", "#dcf2fe"), 4)),
-    ":active": ("#2c628b", ("#f4f4f4", 5.02), (("#5eb6f7", "#6cbdf8", "#8fccf9", "#cfebfd"), 4)),
+    "": ("#888989", ("#f1f0f0", 5.13), (("#a5acb3", "#adb2b7", "#cbcecf", "#f3f4f6"), 3.94)),
+    ":hover": ("#4c7f9e", ("#d9f5f8", 5.13), (("#70c2fa", "#6fc2f7", "#8ed4fc", "#e5f7ff"), 3.94)),
+    ":active": ("#245980", ("#c3e9f5", 5.11), (("#49a7ed", "#49acf0", "#6bc4f8", "#dbf4ff"), 3.94)),
     ":disabled": ("#8d8d8d", ("#fdfdfd", 5.08), (("#d3d3d3", "#d5d5d5", "#e0e0e0", "#efefef"), 4.07)),
 }
+# The unmarked face: its radius and colours.
 RADIO_FACES = {
-    "": ("#bbc3cb", "#e5e6e6", "#ffffff"),
-    ":hover": ("#b1dffd", "#d5effe", "#ffffff"),
-    ":active": ("#9dd5fc", "#c6e8fd", "#eaf6fe"),
-    ":disabled": ("#f3f3f3", "#f7f7f7", "#fbfbfb"),
+    "": (3.06, ("#c6cbd1", "#e5e5e6", "#f9f8f8")),
+    ":hover": (3.06, ("#acddfd", "#c2e9fd", "#ecf8fe")),
+    ":active": (3.01, ("#8ecefe", "#a8defc", "#e3f6fd")),
+    ":disabled": (2.95, ("#f3f3f3", "#f7f7f7", "#fbfbfb")),
 }
 # The mark: its dark ring and radius, then the ball's radius, light and colours outward from the light.
-RADIO_BALL = (("#2c5777", "#183e5b"), 3.4, 2.2, (4.4, 4.62, 4.45), ("#ffffff", "#dff8ec", "#25a2ce", "#087ac2"))
 RADIO_BALLS = {
+    "": (("#29475f", "#0d273b"), 3.41, 2.14, (4.32, 4.33, 4.88), ("#ffffff", "#ecffff", "#27a3cb", "#0676bf")),
+    ":hover": (("#2a455d", "#0f2537"), 3.41, 2.13, (4.46, 4.68, 4.77), ("#ffffff", "#e3ffff", "#23c2f8", "#078ce4")),
+    ":active": (("#253f51", "#162e44"), 3.45, 2.26, (4.6, 4.59, 4.16), ("#ffffff", "#9cdfff", "#1b648a", "#064e7d")),
     ":disabled": (("#959595",) * 2, 3.2, 2.27, (4.61, 4.9, 2.62), ("#ffffff", "#ffffff", "#dedede", "#b3b3b3")),
 }
 
@@ -254,8 +257,8 @@ def radio_face(state, mark):
     edge, (rim, rim_radius), (well, well_radius) = RADIO_RINGS[state]
     drawing = disc(5.98, edge) + disc(rim_radius, rim) + lit_disc("well", well_radius, well, (0, 0.35, 0.7, 1))
     if mark != ":checked":
-        return svg_image(CHECK_SIDE, CHECK_SIDE, drawing + lit_disc("face", 2.95, RADIO_FACES[state], (0.1, 0.5, 0.9)))
-    ring, ring_radius, ball_radius, (x, y, reach), ball = RADIO_BALLS.get(state, RADIO_BALL)
+        return svg_image(CHECK_SIDE, CHECK_SIDE, drawing + lit_disc("face", *RADIO_FACES[state], (0.1, 0.5, 0.9)))
+    ring, ring_radius, ball_radius, (x, y, reach), ball = RADIO_BALLS[state]
     light = (
         f'<defs><radialGradient id="ball" gradientUnits="userSpaceOnUse" cx="{x}" cy="{y}" r="{reach}">'
         f"{colour_stops(ball, (0, 0.3, 0.6, 1))}</radialGradient></defs>"

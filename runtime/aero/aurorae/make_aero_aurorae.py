@@ -279,7 +279,8 @@ PIECES = ("topleft", "top", "topright", "left", "center", "right", "bottomleft",
 
 class Frame(NamedTuple):
     """A frame's borders around a stretchable middle, the radii of its outline and, above
-    and below, of the lines around the client. The outline's radius shrinks by corner_shrink with each pixel inwards."""
+    and below, of the lines around the client. The outline's radius shrinks by corner_shrink with each pixel inwards.
+    A mitred dark line turns its corners along a diagonal instead of an arc."""
 
     side: int
     top: int
@@ -288,6 +289,7 @@ class Frame(NamedTuple):
     client_dark_radii: tuple[float, float] = (0, 0)
     client_light_radii: tuple[float, float] = (0, 0)
     corner_shrink: float = 1
+    client_dark_mitred: bool = False
 
     @property
     def width(self):
@@ -306,6 +308,7 @@ RESTORED = Frame(
     client_dark_radii=(1, 1),
     client_light_radii=(2, 1.65),
     corner_shrink=1.25,
+    client_dark_mitred=True,
 )
 # The 144 DPI guest's frame in device pixels (tests/references/themes/win7/widget-gallery): 7 and 40 rows of glass
 # between the same one-pixel lines, with wider corners. The decoration paints these pieces on a 150% output's pixel
@@ -325,26 +328,32 @@ def piece_boxes(x0, geometry=RESTORED):
     ]
 
 
-def rounded_path(box, radii):
-    """A box with its corners (top left, top right, bottom right, bottom left) rounded by radii."""
+def rounded_path(box, radii, mitred=False):
+    """A box with its corners (top left, top right, bottom right, bottom left) rounded by radii, or cut straight."""
     left, top, right, bottom = box
     top_left, top_right, bottom_right, bottom_left = radii
+
+    def turn(radius, x, y):
+        if not radius:
+            return ""
+        return f"L{x},{y}" if mitred else f"A{radius},{radius} 0 0 1 {x},{y}"
+
     return (
         f"M{left},{top + top_left}"
-        + (f"A{top_left},{top_left} 0 0 1 {left + top_left},{top}" if top_left else "")
+        + turn(top_left, left + top_left, top)
         + f"H{right - top_right}"
-        + (f"A{top_right},{top_right} 0 0 1 {right},{top + top_right}" if top_right else "")
+        + turn(top_right, right, top + top_right)
         + f"V{bottom - bottom_right}"
-        + (f"A{bottom_right},{bottom_right} 0 0 1 {right - bottom_right},{bottom}" if bottom_right else "")
+        + turn(bottom_right, right - bottom_right, bottom)
         + f"H{left + bottom_left}"
-        + (f"A{bottom_left},{bottom_left} 0 0 1 {left},{bottom - bottom_left}" if bottom_left else "")
+        + turn(bottom_left, left, bottom - bottom_left)
         + "z"
     )
 
 
 def clipped(shape, piece):
     """The part of a rounded box inside a piece: their overlap, keeping a corner's rounding where the piece holds it."""
-    box, radii = shape
+    box, radii, *mitred = shape
     left, top = max(box[0], piece[0]), max(box[1], piece[1])
     right, bottom = min(box[2], piece[2]), min(box[3], piece[3])
     if right <= left or bottom <= top:
@@ -352,7 +361,7 @@ def clipped(shape, piece):
     corners = ((left, top), (right, top), (right, bottom), (left, bottom))
     own = ((box[0], box[1]), (box[2], box[1]), (box[2], box[3]), (box[0], box[3]))
     kept = tuple(radius if corner == mine else 0 for corner, mine, radius in zip(corners, own, radii, strict=True))
-    return rounded_path((left, top, right, bottom), kept)
+    return rounded_path((left, top, right, bottom), kept, *mitred)
 
 
 def inset(x0, distance, geometry=RESTORED):
@@ -368,7 +377,7 @@ def around_client(x0, distance, geometry=RESTORED):
     side, top = geometry.side, geometry.top
     above, below = ((0, 0), geometry.client_dark_radii, geometry.client_light_radii)[distance]
     box = (x0 + side - distance, top - distance, x0 + side + MIDDLE + distance, top + MIDDLE + distance)
-    return box, (above, above, below, below)
+    return box, (above, above, below, below), geometry.client_dark_mitred and distance == 1
 
 
 def frame_layers(x0, state, glass, geometry=RESTORED):

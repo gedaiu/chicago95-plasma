@@ -3,13 +3,15 @@
 import aero_gtk4
 import aero_gtk96
 import aero_qt96
+import numpy as np
 import pytest
 from aero_qt96 import AeroStandardStyle, evaluate_length
 from chicago95aerobutton import DefaultPulse
 from chicago95ui import AeroDeviceStyle
 from conftest import REPO
+from PIL import Image
 from PySide6.QtCore import QEvent, QRect, Qt
-from PySide6.QtGui import QColor, QFont, QImage
+from PySide6.QtGui import QColor, QFont, QImage, QPainter
 from PySide6.QtWidgets import (
     QApplication,
     QCheckBox,
@@ -29,6 +31,7 @@ from PySide6.QtWidgets import (
     QTreeWidgetItem,
     QWidget,
 )
+from reference import qimage_to_pil
 
 
 @pytest.fixture
@@ -333,3 +336,24 @@ def test_resolution_arrow_sits_one_pixel_lower_when_its_picker_asks_for_it():
     with aero_gtk4.on_grid(aero_gtk4.STANDARD):
         resting, lowered = (aero_gtk96.combo_box(aero_gtk96.RESTING, drop)["background-position"] for drop in (0, 1))
     assert "calc(50% + 0.5px)" in resting and "calc(50% + 1.5px)" in lowered
+
+
+@pytest.mark.parametrize(("index", "limit"), ((0, 6), (1, 6), (2, 6), (4, 8), (5, 8), (6, 8)))
+def test_96_dpi_radio_face_stays_near_the_original_art(qt_app, index, limit):
+    from aero_sprites import part_table, sprite_dir, sprites_available, straight
+
+    if not sprites_available():
+        pytest.skip("requires the extracted Windows 7 control artwork")
+    part = part_table()["BUTTON"]["RADIOBUTTON"]["0"]
+    strip = straight(Image.open(sprite_dir() / part["IMAGEFILE1"]).convert("RGBA"))
+    side = strip.width
+    native = Image.new("RGBA", (side, side), "#f0f0f0")
+    native.alpha_composite(strip.crop((0, side * index, side, side * (index + 1))))
+
+    state, mark = ("", ":hover", ":active")[index % 4], ":checked" if index >= 4 else ""
+    drawn = QImage(side, side, QImage.Format_RGB32)
+    drawn.fill(QColor("#f0f0f0"))
+    with QPainter(drawn) as painter:
+        aero_qt96.paint_box(painter, drawn.rect(), aero_qt96.drawing("radio_face", state, mark))
+    error = np.asarray(qimage_to_pil(drawn), int) - np.asarray(native.convert("RGB"), int)
+    assert np.sqrt((error**2).mean()) < limit

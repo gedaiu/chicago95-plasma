@@ -378,3 +378,19 @@ def test_restored_frame_outline_turns_its_corner_24_levels_or_less_from_the_vm_o
     corner = frame_piece_pixels(qt_app, piece, "black")
     drawn = {at: corner.pixelColor(*at).green() for at in measured}
     assert sum(abs(drawn[at] - level) for at, level in measured.items()) / len(measured) <= 24, drawn
+
+
+@pytest.mark.parametrize(
+    ("piece", "joint", "light_at", "native_share"),
+    [
+        ("decoration-topleft", (7, 29), (6, 28), (118 - 20) / (192 - 20)),
+        ("decoration-bottomleft", (7, 0), (6, 1), (81 - 20) / (153 - 20)),
+    ],
+)
+def test_restored_frame_softens_the_joint_of_the_client_lines_like_the_vm(qt_app, piece, joint, light_at, native_share):
+    side = frame_piece_pixels(qt_app, "decoration-left", VM_GLASS)
+    light, dark = (side.pixelColor(x, 0).green() for x in (6, 7))
+    corner = frame_piece_pixels(qt_app, piece, VM_GLASS)
+    share = (corner.pixelColor(*joint).green() - dark) / (light - dark)
+    assert share == pytest.approx(native_share, abs=0.25)
+    assert corner.pixelColor(*light_at).green() < light

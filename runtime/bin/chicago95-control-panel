@@ -44,6 +44,7 @@ from chicago95aerotaskbar import (
     TaskbarGroupBox,
     TaskbarTabBar,
     TaskbarTextLabel,
+    taskbar_dialog_font,
     taskbar_template_rect,
 )
 from chicago95setup import setting_choices
@@ -5568,6 +5569,7 @@ class AeroTaskbarTab(SettingsTab):
         self.checkbox(peek, "AERO_PEEK", "Use Aero &Peek to preview the desktop", 171, "yes")
 
         help_link = QLabel('<a style="color:#0066cc" href="taskbar">How do I customize the taskbar?</a>', self)
+        help_link.setFont(taskbar_dialog_font())
         help_link.setGeometry(10, 318, 240, 22)
         help_link.linkActivated.connect(
             lambda: actions.show_message(

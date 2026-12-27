@@ -90,8 +90,10 @@ def import_windows_7(tmp_path, **extra):
     return data / "fonts/Chicago95/Windows7/MS-Sans-Serif-96-Regular.ttf"
 
 
-def test_windows_7_import_succeeds_without_microsoft_sans_serif(tmp_path):
-    assert not import_windows_7(tmp_path).exists()
+def test_windows_7_import_succeeds_without_microsoft_sans_serif_and_tahoma(tmp_path):
+    stock_font = import_windows_7(tmp_path)
+    assert not stock_font.exists()
+    assert not stock_font.with_name("Tahoma-96-Regular.ttf").exists()
 
 
 def test_windows_7_stock_font_stands_eleven_pixels_over_the_baseline_and_two_under_it(tmp_path, segoe):
@@ -118,6 +120,7 @@ def segoe():
     [
         ("MICROSS", "MS-Sans-Serif-96-Regular.ttf", "Chicago95 Windows 7 MS Sans Serif", 11),
         ("SEGOEUI", "Segoe-UI-96-Regular.ttf", "Chicago95 Windows 7 Segoe UI", 12),
+        ("TAHOMA", "Tahoma-96-Regular.ttf", "Chicago95 Windows 7 Tahoma", 11),
     ],
 )
 def test_windows_7_dialog_font_spaces_letters_by_the_whole_pixels_windows_gives_them(
@@ -131,3 +134,18 @@ def test_windows_7_dialog_font_spaces_letters_by_the_whole_pixels_windows_gives_
         assert [round(font["hmtx"][glyph][0] / pixel, 2) for glyph in letters] == windows
         assert font["name"].getDebugName(1) == family
         assert "GPOS" not in font
+
+
+@pytest.mark.parametrize(
+    ("replaced", "name", "size", "pixels_left"),
+    [("SEGOEUI", "Segoe-UI-96-Regular.ttf", 12, 0), ("TAHOMA", "Tahoma-96-Regular.ttf", 11, 0.5)],
+)
+def test_only_the_dialog_tahoma_stands_half_a_pixel_left_as_windows_7_draws_it(
+    tmp_path, segoe, replaced, name, size, pixels_left
+):
+    folder = import_windows_7(tmp_path, **{replaced: segoe}).parent
+    with TTFont(segoe) as original, TTFont(folder / name) as font:
+        glyph = original.getBestCmap()[ord("n")]
+        moved = original["glyf"][glyph].xMin - font["glyf"][glyph].xMin
+        assert moved == round(pixels_left * font["head"].unitsPerEm / size)
+        assert font["hmtx"][glyph][1] == font["glyf"][glyph].xMin

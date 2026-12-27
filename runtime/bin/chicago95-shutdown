@@ -1821,7 +1821,7 @@ class AeroSessionDialog(QDialog):
         self.setWindowIcon(QIcon.fromTheme("computer"))
         self.setFixedSize(458, 223)
         font = chicago95ui.ui_font()
-        font.setFamilies(["Tahoma", "Liberation Sans", "Noto Sans"])
+        font.setFamilies(["Chicago95 Windows 7 Tahoma", "Tahoma", "Liberation Sans", "Noto Sans"])
         font.setHintingPreference(QFont.PreferFullHinting)
         self.setFont(font)
         self.setObjectName("aeroShutdownChooser")

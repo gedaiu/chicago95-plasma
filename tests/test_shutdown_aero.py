@@ -114,3 +114,7 @@ def test_hibernate_on_the_closed_drop_down_ends_by_column_53_as_in_the_guests_11
 def test_the_computers_screen_is_split_into_a_vivid_left_and_a_pale_right_half(chooser, point, native):
     drawn = chooser.grab().toImage().pixelColor(*point).getRgb()[:3]
     assert max(abs(ours - theirs) for ours, theirs in zip(drawn, native, strict=True)) <= 40, drawn
+
+
+def test_chooser_asks_for_the_windows_7_tahoma_first(chooser):
+    assert chooser.font().families()[:2] == ["Chicago95 Windows 7 Tahoma", "Tahoma"]

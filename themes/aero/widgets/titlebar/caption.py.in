@@ -90,7 +90,8 @@ def border_sample_width(dpi):
 
 def whole_frame_svg(state):
     """The 96-DPI frame around a stretchable client, caption rows included."""
-    layers = frame_layers(0, state, palette.FRAME_GLASS[state], RESTORED)
+    # GTK 4 blends the slices' edge pixels into the stretched lines: a light joint would run along the client.
+    layers = frame_layers(0, state, palette.FRAME_GLASS[state], RESTORED._replace(client_dark_mitred=False))
     paths = "".join(
         f'<path d="{rounded_path(*outer)}{rounded_path(*inner)}" fill="{colour}" '
         f'fill-opacity="{alpha / 255:.4f}" fill-rule="evenodd"/>'

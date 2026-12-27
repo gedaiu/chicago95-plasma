@@ -691,6 +691,20 @@ def test_gtk_frame_top_at_96_dpi_is_two_outer_lines_26_rows_of_glass_and_two_cli
     )
 
 
+def test_gtk_frame_keeps_the_client_joint_dark_because_gtk4_smears_it_along_the_stretched_line(qt_app, gtk_caption):
+    from PySide6.QtCore import QByteArray
+    from PySide6.QtGui import QImage, QPainter
+    from PySide6.QtSvg import QSvgRenderer
+
+    renderer = QSvgRenderer(QByteArray(gtk_caption.frame_slice_svg("active", 96).encode()))
+    image = QImage(renderer.defaultSize(), QImage.Format_RGB32)
+    image.fill("black")
+    with QPainter(image) as painter:
+        renderer.render(painter)
+    joint, line = (image.pixelColor(7, row).green() for row in (46, 45))
+    assert joint - line <= 24
+
+
 @pytest.mark.parametrize("gtk4", [False, True], ids=["gtk3", "gtk4"])
 def test_gtk_title_glow_is_no_brighter_behind_an_inactive_title_than_3_of_5_layers(gtk_caption, tmp_path, gtk4):
     css = gtk_caption.caption_css(tmp_path, gtk4)

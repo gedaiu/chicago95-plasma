@@ -71,10 +71,22 @@ def install_stock_font(source, destination):
         font.save(destination)
 
 
-def install_dialog_font(source, destination):
+def move_left(font, units):
+    for name in font.getGlyphOrder():
+        glyph = font["glyf"][name]
+        if glyph.isComposite() or not glyph.numberOfContours:
+            continue
+        glyph.coordinates.translate((-units, 0))
+        glyph.recalcBounds(font["glyf"])
+        advance, bearing = font["hmtx"][name]
+        font["hmtx"][name] = (advance, bearing - units)
+
+
+def install_dialog_font(source, destination, family, size, pixels_left=0):
     with TTFont(source) as font:
-        rename_family(font, "Chicago95 Windows 7 Segoe UI")
-        space_in_whole_pixels(font, 12)
+        rename_family(font, family)
+        space_in_whole_pixels(font, size)
+        move_left(font, round(pixels_left * font["head"].unitsPerEm / size))
         font.save(destination)
 
 
@@ -103,7 +115,12 @@ def main():
                 destination_font = Path(scratch) / "ClassicMenu-96.ttf"
                 write_font(strike, destination_font, "Chicago95 Windows XP MS Sans Serif", 96, False)
             if args.edition == "7":
-                install_dialog_font(sources["segoeui.ttf"], Path(scratch) / "Segoe-UI-96-Regular.ttf")
+                segoe, tahoma = (Path(scratch) / f"{name}-96-Regular.ttf" for name in ("Segoe-UI", "Tahoma"))
+                install_dialog_font(sources["segoeui.ttf"], segoe, "Chicago95 Windows 7 Segoe UI", 12)
+                if "tahoma.ttf" in sources:
+                    install_dialog_font(
+                        sources["tahoma.ttf"], tahoma, "Chicago95 Windows 7 Tahoma", 11, pixels_left=0.5
+                    )
                 if "micross.ttf" in sources:
                     install_stock_font(sources["micross.ttf"], Path(scratch) / "MS-Sans-Serif-96-Regular.ttf")
             if args.edition in ("2000", "xp"):

@@ -29,7 +29,7 @@ def taskbar_template_rect(x, y, width, height):
 
 def taskbar_dialog_font():
     font = QFont()
-    font.setFamilies(["Tahoma", "Segoe UI", "Noto Sans"])
+    font.setFamilies(["Chicago95 Windows 7 Tahoma", "Tahoma", "Segoe UI", "Noto Sans"])
     font.setPixelSize(11)
     font.setHintingPreference(QFont.PreferFullHinting)
     return font
@@ -127,7 +127,7 @@ class TaskbarComboBox(QComboBox):
         self.initStyleOption(option)
         self.style().drawComplexControl(QStyle.CC_ComboBox, option, painter, self)
         painter.setPen(self.palette().buttonText().color())
-        TaskbarCaption(self.currentText()).draw(painter, 3, 15)
+        TaskbarCaption(self.currentText()).draw(painter, 4, 15)
 
 
 class TaskbarDialogButton(QPushButton):

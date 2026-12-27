@@ -5,6 +5,7 @@ import shutil
 import subprocess
 import sys
 
+import chicago95aerotaskbar
 import numpy as np
 import pytest
 from conftest import REPO, load_script
@@ -172,6 +173,10 @@ def test_aero_taskbar_sheet_chrome_sits_on_the_guests_rows_and_columns(qt_app, t
         }
     finally:
         window.close()
+
+
+def test_taskbar_sheet_captions_ask_for_the_windows_7_tahoma_first(qt_app):
+    assert chicago95aerotaskbar.taskbar_dialog_font().families()[:2] == ["Chicago95 Windows 7 Tahoma", "Tahoma"]
 
 
 @pytest.mark.parametrize("widget_style", ["classic", "aero"])
@@ -619,9 +624,24 @@ def test_taskbar_page_at_96_dpi_has_the_sp1_group_outlines_and_combo_corners(tas
     assert np.abs(drawn - expected).max() <= 1
 
 
-def test_auto_hide_caption_starts_at_column_46_beside_the_13_pixel_checkbox(taskbar_capture):
-    ink = np.asarray(taskbar_capture)[82:96, 44:165].min(axis=2) < 100
-    assert 44 + np.where(ink)[1].min() == 46
+def best_column_shift(drawn, native, box):
+    left, top, right, bottom = box
+    expected = np.asarray(native.convert("RGB").crop(box), int)
+
+    def difference(shift):
+        moved = drawn.crop((left - shift, top, right - shift, bottom))
+        return np.abs(np.asarray(moved, int) - expected).mean()
+
+    return min(range(-3, 4), key=difference)
+
+
+@pytest.mark.parametrize(
+    "box",
+    [(46, 84, 156, 96), (190, 132, 232, 145), (190, 161, 325, 174), (300, 219, 358, 233), (20, 356, 178, 367)],
+    ids=["auto-hide", "location", "grouping", "customize", "help link"],
+)
+def test_taskbar_page_caption_matches_windows_best_without_a_shift(taskbar_capture, box):
+    assert best_column_shift(taskbar_capture, screenshot("win7-sp1-aero-taskbar-properties"), box) == 0
 
 
 def test_lock_the_taskbar_opens_with_the_sp1_keyboard_focus_rectangle(taskbar_capture):
