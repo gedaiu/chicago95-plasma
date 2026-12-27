@@ -1,7 +1,9 @@
-"""The category icons from the guest's imageres.dll, stored so that Qt draws them with Windows 7's own rounding."""
+"""The icons from the guest's own files, stored so that Qt draws them with Windows 7's own rounding."""
 
 import importlib.util
 import shutil
+import subprocess
+import sys
 
 import numpy as np
 import pytest
@@ -11,11 +13,19 @@ ROOT = REPO.parent
 
 
 def importer():
-    path = ROOT / "tools/import-windows-7-category-icons.py"
-    spec = importlib.util.spec_from_file_location("category_icon_import", path)
+    path = ROOT / "tools/import-windows-7-icons.py"
+    spec = importlib.util.spec_from_file_location("windows_7_icon_import", path)
     module = importlib.util.module_from_spec(spec)
     spec.loader.exec_module(module)
     return module
+
+
+def test_refuses_to_import_an_unknown_kind_named_wallpaper(tmp_path):
+    command = [sys.executable, ROOT / "tools/import-windows-7-icons.py", "wallpaper", tmp_path, tmp_path / "output"]
+    finished = subprocess.run(command, check=False, capture_output=True, text=True)
+    assert finished.returncode == 1
+    assert "category|taskbar" in finished.stderr
+    assert not (tmp_path / "output").exists()
 
 
 @pytest.mark.skipif(shutil.which("wrestool") is None, reason="needs wrestool from icoutils")

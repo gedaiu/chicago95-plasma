@@ -2126,6 +2126,17 @@ def test_luna_taskbar_label_uses_the_native_white_ink(desktop_scenes):
     assert ink(expected) == ink(actual) == {(255, 255, 255)}
 
 
+@collect_when("win7" in feature_themes("desktop_samples.scale"))
+@pytest.mark.parametrize(
+    "left", (73, 135, 197, 259), ids=("internet-explorer", "explorer", "media-player", "control-panel")
+)
+def test_win7_populated_taskbar_icon_is_the_guests_own(desktop_scenes, left):
+    bounds = (left, 4, left + 32, 36)
+    expected, actual = (np.asarray(image.crop(bounds), int) for image in populated_taskbar_pair(desktop_scenes, "win7"))
+    # The glass behind the see-through edges is fitted within a few levels.
+    assert np.abs(expected - actual).mean() < 2
+
+
 @collect_when("win98" in feature_themes("desktop_samples.scale"))
 @pytest.mark.parametrize(
     ("left", "top", "size"),

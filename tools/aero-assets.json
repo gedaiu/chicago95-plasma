@@ -239,5 +239,6 @@
   "screens/splash/postxp/seven-text.png": "splash/chicago95.splashscreen/contents/splash/postxp/seven-text.png",
   "screens/splash/postxp/seven.png": "splash/chicago95.splashscreen/contents/splash/postxp/seven.png",
   "screens/boot/make_post_xp_boot.py.in": "setup/make_post_xp_boot.py",
+  "icons/taskbar": "data/taskbar-icons/win7",
   "icons/applications/windows-7-application.png": "data/icons/windows-7-application.png"
 }

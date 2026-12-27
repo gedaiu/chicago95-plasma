@@ -40,3 +40,21 @@ def test_reapplying_a_cached_windows_7_theme_installs_the_media_player_and_gadge
     assert [(vectors / "scalable/aero" / name).read_bytes() for name in names] == [
         (REPO / "aero/icons" / name).read_bytes() for name in names
     ]
+
+
+def test_setup_puts_the_guests_32_pixel_taskbar_icons_before_the_vectors(tmp_path, windows_7_icons):
+    (windows_7_icons / "index.theme").write_text("[Icon Theme]\nDirectories=apps\n\n[apps]\nSize=48\n")
+    setup = "SETUP_LOG=/dev/null; SETUP_ICONS=windows7; ui_progress() { :; }; kconf() { :; }"
+    run_bash_with_steps(tmp_path, f"{setup}; apply_icon_set && apply_icon_set")
+    theme = windows_7_icons.with_name("Windows-7-SVG")
+    index = (theme / "index.theme").read_text()
+    assert index.count("[taskbar/32]") == 1
+    assert "\nDirectories=taskbar/32,scalable/aero@1,apps," in index
+    assert {icon.name for icon in (theme / "taskbar/32").iterdir()} == {
+        "org.kde.dolphin.png",
+        "org.xfce.thunar.png",
+        "preferences-system.png",
+        "system-file-manager.png",
+        "web-browser.png",
+        "windows-media-player.png",
+    }

@@ -794,6 +794,7 @@ apply_icon_set() {
       run python3 "$REPO/aero/vector_art.py" icons "$icons" "$vectors" || return 1
     fi
     record "$vectors"
+    install_taskbar_icon_frames Windows-7-SVG win7 || return 1
     select_desktop_icons Windows-7-SVG
     for group in MainToolbarIcons ToolbarIcons; do
       kconf kdeglobals "$group" DefaultEffect none
