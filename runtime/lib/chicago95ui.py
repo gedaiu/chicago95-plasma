@@ -768,6 +768,18 @@ def whole_pixel_font(font):
     return font
 
 
+WINDOWS_7_BODY_FAMILIES = ["Chicago95 Windows 7 Segoe UI", "Segoe UI"]
+
+
+def windows_7_body_font():
+    """Windows 7's page text. Its 12-pixel C, T, m and x are spaced differently from Segoe UI's own outlines, which
+    the font Setup generates carries; the address bar and every other size keep the outlines' spacing."""
+    font = ui_font(12)
+    if window_scale() == 1:
+        font.setFamilies(WINDOWS_7_BODY_FAMILIES)
+    return font
+
+
 def ui_font(pixel_size=11, bold=False, *, look=None):
     """The UI font at the originals' size: MS Sans Serif 8 points, 11px. The pixel font is drawn on an
     11px grid; at any other size its letters land on fractional pixels and space unevenly. On a whole

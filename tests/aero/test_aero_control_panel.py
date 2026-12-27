@@ -51,7 +51,9 @@ def test_control_panel_and_taskbar_against_windows_7(tmp_path, scale):
         red, green, blue = np.moveaxis(np.asarray(image, dtype=int), 2, 0)
         y, x = np.where((green > red + 40) & (green > blue + 40))
         assert x.size > 50
-        return (x.min(), y.min())
+        # Reducing the picture leaves a lone fringe pixel above the letters.
+        rows, pixels = np.unique(y, return_counts=True)
+        return (x.min(), rows[pixels > 1].min())
 
     glass_home = Image.open(REPO.parent / "tests/references/themes/win7/control-panel.png").convert("RGB")
     size = tuple(round(length / scale) for length in home.size)
@@ -813,20 +815,123 @@ def test_focus_rectangle_of_a_category_never_passes_row_20_at_96_dpi(tmp_path):
     assert np.flatnonzero(dots.sum(axis=1) > 40).tolist() == [0, 20]
 
 
+WIN7_REFERENCES = REPO.parent / "tests/references/themes/win7"
+
+
+def rendered_page(component, folder):
+    output = folder / f"{component}.png"
+    with Image.open(WIN7_REFERENCES / f"{component}.png") as native:
+        size = [str(side) for side in native.size]
+    render = [sys.executable, str(REPO.parent / "tests/visual/render_properties.py")]
+    subprocess.run(
+        [*render, str(WIN7_REFERENCES / "manifest.json"), component, str(output), *size], check=True, timeout=30
+    )
+    with Image.open(output) as image:
+        return image.convert("RGB")
+
+
 @pytest.fixture(scope="module")
 def home_at_96_dpi(tmp_path_factory):
-    output = tmp_path_factory.mktemp("home") / "home.png"
-    folder = REPO.parent / "tests/references/themes/win7"
-    render = [sys.executable, str(REPO.parent / "tests/visual/render_properties.py"), str(folder / "manifest.json")]
-    subprocess.run([*render, "control-panel", str(output), "784", "522"], check=True, timeout=30)
-    with Image.open(output) as image:
-        return np.asarray(image.convert("RGB"), dtype=int)
+    return np.asarray(rendered_page("control-panel", tmp_path_factory.mktemp("home")), dtype=int)
 
 
 @pytest.fixture(scope="module")
 def native_home():
-    with Image.open(REPO.parent / "tests/references/themes/win7/control-panel.png") as image:
+    with Image.open(WIN7_REFERENCES / "control-panel.png") as image:
         return np.asarray(image.convert("RGB"), dtype=int)
+
+
+@pytest.mark.parametrize(
+    "box",
+    (
+        (131, 130, 298, 143),
+        (131, 147, 261, 160),
+        (131, 164, 251, 177),
+        (131, 210, 260, 220),
+        (131, 227, 294, 237),
+        (131, 244, 351, 257),
+        (131, 290, 270, 303),
+        (131, 307, 205, 317),
+        (131, 395, 241, 408),
+        (452, 212, 610, 225),
+        (451, 229, 584, 242),
+        (452, 283, 681, 296),
+        (452, 329, 613, 342),
+        (579, 62, 628, 75),
+    ),
+    ids=(
+        "review status",
+        "back up",
+        "fix problems",
+        "connect to the internet",
+        "network status",
+        "homegroup",
+        "devices and printers",
+        "add a device",
+        "uninstall a program",
+        "desktop background",
+        "screen resolution",
+        "keyboards",
+        "optimize display",
+        "view by",
+    ),
+)
+def test_home_text_matches_windows_best_without_a_shift(home_at_96_dpi, box):
+    drawn = Image.fromarray(home_at_96_dpi.astype(np.uint8))
+    with Image.open(WIN7_REFERENCES / "control-panel.png") as native:
+        assert best_column_shift(drawn, native, box) == 0
+
+
+def solid_ink(image, box):
+    left, top, right, bottom = box
+    letters = np.asarray(image)[top:bottom, left:right].reshape(-1, 3).astype(int)
+    darkness = letters.sum(axis=1)
+    colours, counts = np.unique(letters[darkness <= darkness.min() + 40], axis=0, return_counts=True)
+    return "#{:02x}{:02x}{:02x}".format(*colours[counts.argmax()])
+
+
+@pytest.mark.parametrize(
+    ("box", "colour"),
+    (((131, 108, 280, 126), "#006e12"), ((131, 268, 285, 284), "#006e12"), ((578, 60, 628, 76), "#5a6779")),
+    ids=("System and Security", "Hardware and Sound", "View by"),
+)
+def test_home_caption_has_the_ink_windows_gives_it(home_at_96_dpi, native_home, box, colour):
+    assert [solid_ink(image, box) for image in (home_at_96_dpi, native_home)] == [colour, colour]
+
+
+@pytest.fixture(scope="module")
+def display_page_at_96_dpi(tmp_path_factory):
+    return rendered_page("display-properties", tmp_path_factory.mktemp("display"))
+
+
+@pytest.mark.parametrize(
+    "box",
+    (
+        (114, 23, 389, 40),
+        (114, 289, 235, 304),
+        (236, 289, 305, 304),
+        (305, 287, 324, 304),
+        (325, 289, 405, 304),
+        (114, 316, 344, 329),
+        (113, 341, 322, 354),
+        (612, 70, 652, 84),
+        (607, 101, 657, 117),
+    ),
+    ids=(
+        "heading",
+        "projector link",
+        "or press the",
+        "Windows key",
+        "key and tap P",
+        "larger text",
+        "help link",
+        "Detect",
+        "Identify",
+    ),
+)
+def test_display_page_text_matches_windows_best_without_a_shift(display_page_at_96_dpi, box):
+    with Image.open(WIN7_REFERENCES / "display-properties.png") as native:
+        assert best_column_shift(display_page_at_96_dpi, native, box) == 0
 
 
 @pytest.mark.parametrize(

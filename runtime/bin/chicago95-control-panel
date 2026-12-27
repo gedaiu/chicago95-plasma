@@ -892,10 +892,10 @@ AERO_CATEGORY_STYLE = (
     "QWidget#categoryDetails { background: white; }"
     "QFrame#categoryCard { background: transparent; border: 1px solid transparent; border-radius: 3px; }"
     "QPushButton { background: transparent; text-align: left; border: 0; padding: 0; color: #0066cc; }"
-    "QPushButton[heading=true] { color: #006600; font-size: 15px; }"
+    "QPushButton[heading=true] { color: #006e12; font-size: 15px; }"
     "QPushButton:hover, QPushButton:focus { text-decoration: underline; color: #004499; }"
-    "QPushButton[heading=true]:focus { color: #006600; text-decoration: none; }"
-    "QPushButton[heading=true]:hover { color: #006600; text-decoration: underline; }"
+    "QPushButton[heading=true]:focus { color: #006e12; text-decoration: none; }"
+    "QPushButton[heading=true]:hover { color: #006e12; text-decoration: underline; }"
 )
 
 # Minimum card heights measured by the native heading intervals, excluding the 6 px gap.
@@ -4465,7 +4465,7 @@ class AeroCategoryCard(QFrame):
             fill.setColorAt(0.125, QColor.fromRgbF(250.75 / 255, 252.75 / 255, 1))
             shoulder = QColor.fromRgbF(248.5 / 255, 251.25 / 255, 1)
         fill.setColorAt(0.27, shoulder)
-        fill.setColorAt(0.36, QColor.fromRgbF(246.83 / 255, 250.57 / 255, 1))
+        fill.setColorAt(0.36, QColor.fromRgbF(246.83 / 255, 250.55 / 255, 1))
         fill.setColorAt(0.78, QColor.fromRgbF(239.65 / 255, 246.4 / 255, 1))
         fill.setColorAt(1, QColor.fromRgbF(236.4 / 255, 244.5 / 255, 1))
         painter.setPen(QColor("#b9d7fc"))
@@ -8037,6 +8037,12 @@ class ResolutionPicker(QComboBox):
 class ScreenResolutionPage(QWidget):
     finished = Signal()
 
+    # The application's per-control fonts win over the page's own, so the labels are told by style sheet.
+    BODY_TEXT_96 = (
+        f"QLabel, QPushButton[link=true] {{ font-family: '{"', '".join(chicago95ui.WINDOWS_7_BODY_FAMILIES)}'; }}"
+        "#resolutionHeading { font-family: 'Segoe UI'; }"
+    )
+
     def __init__(self, actions, change_screen_area):
         super().__init__()
         self.actions = actions
@@ -8050,7 +8056,8 @@ class ScreenResolutionPage(QWidget):
         self.setObjectName("screenResolution")
         self.setStyleSheet(
             "#screenResolution { background: white; }"
-            "#resolutionHeading { color: #003399; font-size: 16px; }"
+            + (self.BODY_TEXT_96 if standard else "")
+            + "#resolutionHeading { color: #003399; font-size: 16px; }"
             "QPushButton[link=true] { background: transparent; border: 0; padding: 0;"
             " color: #0066cc; text-align: left; }"
             "QPushButton[link=true]:hover { text-decoration: underline; }"
@@ -8186,19 +8193,22 @@ class ScreenResolutionPage(QWidget):
         button.clicked.connect(command)
         return button
 
-    @staticmethod
-    def projector_row(link):
+    def projector_row(self, link):
+        before_text, before_key, after_key = (2, 5, 5) if self.standard else (3, 3, 5)
         row = QHBoxLayout()
         row.setSpacing(0)
         row.addWidget(link)
         key = QSvgWidget(str(control_panel_asset("aero-windows-key.svg")))
         key.setFixedSize(14, 14)
         key.setAccessibleName("Windows logo")
-        row.addSpacing(3)
+        row.addSpacing(before_text)
         row.addWidget(QLabel("(or press the"))
-        row.addSpacing(3)
-        row.addWidget(key)
-        row.addSpacing(5)
+        row.addSpacing(before_key)
+        key_place = QVBoxLayout()
+        key_place.setContentsMargins(0, 2 if self.standard else 0, 0, 0)
+        key_place.addWidget(key)
+        row.addLayout(key_place)
+        row.addSpacing(after_key)
         row.addWidget(QLabel("key and tap P)"))
         row.addStretch()
         return row
@@ -9004,7 +9014,7 @@ class ControlPanel(QMainWindow):
             "QWidget#aeroHomeHeading { background: white; }"
             "QWidget#aeroHomeHeading[category=true] { background: "
             "qlineargradient(x1:0,y1:0,x2:0,y2:1,stop:0 #f2f6fb,stop:1 #fefeff); }"
-            "QLabel { color: #526477; }"
+            "QLabel { color: #5a6779; }"
             "QToolButton { background: transparent; border: 1px solid transparent; color: #0066cc; }"
             "QToolButton:hover { background: #e5f1ff; border-color: #b9d7fc; }"
         )
@@ -9018,11 +9028,11 @@ class ControlPanel(QMainWindow):
         if standard:
             view_by.setStyleSheet("padding-top: 3px;")
         titles.addWidget(view_by)
-        if standard:
-            titles.addSpacing(-2)
         self.view_menu = QMenu(self)
         self.view_button = AeroViewButton()
         self.view_button.setAutoRaise(True)
+        if standard:
+            self.view_button.setFont(chicago95ui.windows_7_body_font())
         self.view_button.setStyleSheet(
             "QToolButton::menu-indicator { image: none; } QToolButton { padding-right: 9px; padding-top: 3px; }"
             if standard
@@ -9095,7 +9105,9 @@ class ControlPanel(QMainWindow):
                     2 if offset == 0 else 0, max(0, 2 - heading_rise), 2, 0 if clock else 1 if at_96_dpi else 2
                 )
                 overhang = AeroAdministratorLink.OVERHANG if any(link.administrator for link in links) else 0
-                row.setSpacing((10 if offset == 0 or at_96_dpi else 11) - overhang)
+                # The 96-DPI guest starts plain task links a pixel left of the headings and shielded links.
+                outdent = 1 if at_96_dpi else 0
+                row.setSpacing((10 if offset == 0 or at_96_dpi else 11) - overhang - outdent)
                 picture = QToolButton()
                 picture.setAccessibleName(category)
                 picture.setIcon(control_panel_bitmap_icon(icon))
@@ -9118,7 +9130,7 @@ class ControlPanel(QMainWindow):
                 if at_96_dpi and len(links) == 1:
                     tasks.addSpacing(4)
                 title_line = QHBoxLayout()
-                title_line.setContentsMargins(overhang, 0, 0, 0)
+                title_line.setContentsMargins(overhang + outdent, 0, 0, 0)
                 title_line.addWidget(heading)
                 tasks.addLayout(title_line)
                 if at_96_dpi and len(links) == 1:
@@ -9132,12 +9144,12 @@ class ControlPanel(QMainWindow):
                 for link in links:
                     button = AeroAdministratorLink(link.text) if link.administrator else QPushButton(link.text)
                     if at_96_dpi:
-                        button.setFont(chicago95ui.whole_pixel_font(button.font()))
+                        button.setFont(chicago95ui.windows_7_body_font())
                     button.setAutoDefault(True)
                     button.setCursor(Qt.PointingHandCursor)
                     button.clicked.connect(lambda _, chosen=link: self.open_home_link(chosen))
                     line = QHBoxLayout()
-                    line.setContentsMargins(0 if link.administrator else overhang, 0, 0, 0)
+                    line.setContentsMargins(outdent if link.administrator else overhang, 0, 0, 0)
                     line.addWidget(button)
                     tasks.addLayout(line)
                 column.addWidget(card)

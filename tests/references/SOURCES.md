@@ -150,6 +150,8 @@ SP1 before credential entry. The strict test excludes the account-picture
 interior, including the cursor there. The 4:3 background in the theme
 at 1280×960 is IMAGE resource 5032 in the installed guest's `Windows/System32/imageres.dll`.
 The 1024×768 lock-screen reference uses IMAGE resource 5033 from the same file.
+The Control Panel category icons (`runtime/data/control-panel/native/win7/`) are icon groups 86, 88, 120, 144, 161, 195,
+196 and 197 of that file, imported by `tools/import-windows-7-category-icons.py`. The 72-pixel frames are not in the file.
 The same guest at 800×600 produced `themes/win7/sign-in/rejected-800x600.png`
 after one incorrect password submission. The comparison masks the software cursor.
 Return dismisses the confirmation and restores the credential form.

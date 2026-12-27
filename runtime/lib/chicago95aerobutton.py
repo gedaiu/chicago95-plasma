@@ -227,10 +227,10 @@ class AeroStandardButton(AeroDialogButton):
             return
         caption = mnemonic_caption(option.text)
         text = caption[0] if caption else option.text
-        # GDI also gives an odd spare column to the left; Qt gives it to the right.
+        # GDI gives an odd spare column to the left unless the caption has a shortcut letter; Qt gives it to the right.
         spare = option.rect.width() - option.fontMetrics.horizontalAdvance(text)
         # It rounds the row left over in an even height the other way.
-        option.rect = option.rect.translated(spare % 2 - (1 if caption else 0), self.height() % 2 - 1)
+        option.rect = option.rect.translated(0 if caption else spare % 2, self.height() % 2 - 1)
         if caption:
             option.text = caption[0]
             if self.style().styleHint(QStyle.SH_UnderlineShortcut, option, self):
