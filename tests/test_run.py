@@ -313,6 +313,13 @@ def test_the_start_menu_opens_our_run_dialog_when_installed_and_krunner_otherwis
     )
 
 
+@pytest.mark.parametrize(("scale", "first"), ((1.5, "Segoe UI"), (1, "Chicago95 Windows 7 Segoe UI")))
+def test_aero_run_asks_for_the_font_with_windows_letter_widths_only_at_96_dpi(run, qt_app, monkeypatch, scale, first):
+    monkeypatch.setattr(run.chicago95ui, "window_scale", lambda widget=None: scale)
+    dialog = run.RunDialog({"style": "aero", "widgetStyle": "aero"}, APPLICATIONS, [], history=[])
+    assert dialog.font().families()[0] == first
+
+
 def test_aero_run_label_underlines_its_mnemonic_only_when_the_window_asks_for_keyboard_cues(run, qt_app):
     from aero_qt96 import KEYBOARD_CUES, AeroStandardStyle
     from PySide6.QtWidgets import QPushButton, QStyle, QStyleFactory

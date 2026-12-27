@@ -220,6 +220,10 @@ screen or as flags:
 
 Use `--font-smoothing=yes` to opt in to grayscale text smoothing, or change **Smooth theme text** in **Control Panel → Fonts**. The default uses the rendering settings of the selected look.
 
+Use `--windows-text=yes`, or tick **Windows 7 coloured text** in **Control Panel → Fonts**, to draw text as Windows 7's ClearType does. It is off by default. Setup builds a small library (it needs a C compiler, `pkg-config` and `freetype-devel`), draws a line of text with it, and switches the option on only if that works. Every program started after the next log on loads the library through `LD_PRELOAD`. GTK 4 programs keep grey smoothing, and programs that bring their own FreeType, such as Firefox, keep their own text.
+
+If a program misbehaves, start it with `LD_PRELOAD= program` to check whether the library is the cause. Turn the option off and log out to remove it from every program.
+
 ### Control Panel
 
 ![The Control Panel](docs/control-panel.png)

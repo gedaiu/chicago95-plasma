@@ -461,7 +461,7 @@ class AeroStandardStyle(AeroDeviceStyle):
         if element == QStyle.SE_HeaderLabel and option.orientation == Qt.Horizontal:
             return QRect(option.rect.left() + 1, rect.top(), option.rect.width() - 7, rect.height())
         if element == QStyle.SE_LineEditContents and isinstance(widget.parentWidget(), QAbstractSpinBox):
-            return option.rect
+            return option.rect.adjusted(1, 0, 0, 0)
         if element == QStyle.SE_LineEditContents and isinstance(widget, QLineEdit) and widget.hasFrame():
             return rect.adjusted(1, 0, -1, 0)
         if element in (QStyle.SE_TabWidgetTabPane, QStyle.SE_TabWidgetTabContents):

@@ -610,7 +610,8 @@ class RunBehaviour:
         native_tahoma = False
         if self.style == "aero":
             font = chicago95ui.ui_font(12)
-            font.setFamilies(["Segoe UI", "Selawik", "Noto Sans", "DejaVu Sans"])
+            whole_pixel_family = ["Chicago95 Windows 7 Segoe UI"] if self.aero_96 else []
+            font.setFamilies([*whole_pixel_family, "Segoe UI", "Selawik", "Noto Sans", "DejaVu Sans"])
             self.setFont(font)
             body.setObjectName("aeroRunBody")
             body.setStyleSheet("QWidget#aeroRunBody { background: #f0f0f0; }")

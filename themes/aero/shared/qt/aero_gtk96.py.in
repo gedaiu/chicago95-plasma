@@ -365,7 +365,7 @@ def spin_css(gtk3):
             {**bare, "opacity": "0", "-gtk-icon-source": "none", "-gtk-icon-transform": "scale(0)"},
         ),
         rule(f"{editor} > button > image", {"min-width": "0", "min-height": "0", "opacity": "0"}),
-        rule(f"{text}, {text}:disabled", {**bare, "padding": "1px 3px 6px 2px"}),
+        rule(f"{text}, {text}:disabled", {**bare, "padding": "1px 3px 6px 3px"}),
         rule(f"{editor}:disabled", {"color": "#6d6d6d"}),
         rule(SPIN_BUTTON, {**BARE, "min-width": "18px", "min-height": "0", "padding": "0", "margin": "0"}),
     ]
@@ -386,7 +386,7 @@ def view_css(gtk3):
     rules = [
         "@define-color border_shade #6d6d6d;\n",
         rule("list", {**BARE, "padding": "2px", **square_frame(VIEW_EDGE, "#ffffff")}),
-        rule(row, {**BARE, "min-height": "0", "padding": "0 1px", "margin": "0"}),
+        rule(row, {**BARE, "min-height": "0", "padding": "0 1px 0 2px", "margin": "0"}),
         rule(f"{row}:selected, {row}.activatable:selected", {"background": "#3399ff", "color": "#ffffff"}),
         rule(text, {**BARE, "padding": "3px 3px", **edit_frame(EDIT_EDGES[""], "#ffffff")}),
         rule(

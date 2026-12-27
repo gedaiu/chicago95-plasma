@@ -15,6 +15,7 @@
 #     --screen=2560x1440@1.5  --panel=28  --explorer=thunar|dolphin  --saver=maze
 #     --idle=5  --cursor=48  --clippy=yes|no  --quick-launch=yes|no|auto  --task-grouping=always|full|never|auto  --font="MS W98 UI"  --font-scope=everywhere|desktop|none
 #     --font-smoothing=yes|no  opt in to smoother theme text
+#     --windows-text=yes|no  opt in to Windows 7's coloured text, through a library every program loads
 #     --start-text=Start  --start-logo=flag|penguin|/path/to/image  --banner-text=Chicago95
 #     --look=1995|1998|2000|2001|luna|aero|"active;inactive;banner background;banner text"  (colours: #RRGGBB, a,b = gradient)
 #     --decoration=classic|luna|aero  --widget-style=classic|luna|aero  --taskbar-style=classic|luna|aero  (each overrides the look's choice)
@@ -65,6 +66,11 @@ for arg in "$@"; do
     echo "Expected --font-smoothing=yes or no" >&2
     exit 2
     ;;
+  --windows-text=yes | --windows-text=no) OPT_WINDOWS_TEXT="${arg#*=}" ;;
+  --windows-text=*)
+    echo "Expected --windows-text=yes or no" >&2
+    exit 2
+    ;;
   --start-text=*) OPT_START_TEXT="${arg#*=}" ;;
   --start-logo=*) OPT_START_LOGO="${arg#*=}" ;;
   --banner-text=*) OPT_BANNER_TEXT="${arg#*=}" ;;
@@ -91,7 +97,7 @@ for arg in "$@"; do
   --branding=*) OPT_BRANDING="${arg#*=}" ;;
   --task-button-width=*) OPT_TASK_BUTTON_WIDTH="${arg#*=}" ;;
   --help | -h)
-    sed -n '2,18p' "$0"
+    sed -n '2,19p' "$0"
     exit 0
     ;;
   *) [ -z "$WANTED" ] && [[ "$arg" != --* ]] && WANTED="$arg" ;;
@@ -559,6 +565,7 @@ while IFS='=' read -r name value; do
   quicklaunch) SETUP_QUICK_LAUNCH=$value ;;
   grouping) SETUP_TASK_GROUPING=$value ;;
   smoothing) SETUP_FONT_SMOOTHING=$([ "$value" = yes ] && echo yes || echo no) ;;
+  windowstext) SETUP_WINDOWS_TEXT=$([ "$value" = yes ] && echo yes || echo no) ;;
   font) SETUP_FONT=$value ;;
   esac
 done < <(ui_pick_options \
@@ -571,6 +578,7 @@ done < <(ui_pick_options \
   "quicklaunch|Quick Launch on the taskbar (yes/no/auto: from the 1998 look on)|${OPT_QUICK_LAUNCH:-${SETUP_QUICK_LAUNCH:-auto}}" \
   "grouping|Group similar taskbar buttons (always/full/never/auto: Windows 7's always)|${OPT_TASK_GROUPING:-${SETUP_TASK_GROUPING:-auto}}" \
   "smoothing|Smooth theme text (yes/no)|${OPT_FONT_SMOOTHING:-${SETUP_FONT_SMOOTHING:-no}}" \
+  "windowstext|Windows 7 coloured text, loaded into every program (yes/no)|${OPT_WINDOWS_TEXT:-${SETUP_WINDOWS_TEXT:-no}}" \
   "font|UI font family|${OPT_FONT:-${SETUP_FONT:-MS W98 UI}}")
 SETUP_FONT_SCOPE=${OPT_FONT_SCOPE:-${SETUP_FONT_SCOPE:-everywhere}}
 [ -n "${OPT_FONT_SCOPE:-}" ] || choose_font_scope
@@ -668,6 +676,7 @@ TO_COPY=$(
     for component in $COMPONENTS; do declare -F "step_$component" >/dev/null && "step_$component"; done
     step_fonts
     step_font_smoothing
+    step_windows_text
   } >/dev/null 2>&1
   echo "$COPIED"
 )
@@ -686,6 +695,7 @@ for component in $COMPONENTS; do
 done
 step_fonts
 step_font_smoothing
+step_windows_text
 ui_status "All files are copied. Press ENTER for Next."
 ui_next
 ui_step_done 2

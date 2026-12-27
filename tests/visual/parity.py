@@ -247,6 +247,7 @@ def installed():
             components=components,
             settings=(*background, *settings),
             font_smoothing="no",
+            windows_text=os.environ.get("CHICAGO95_WINDOWS_TEXT") if look == "aero" else None,
         )
 
     yield prepare

@@ -2516,6 +2516,61 @@ step_font_smoothing() {
   fi
 }
 
+# Draws a line of text with the library loaded; ld.so only warns about one it cannot load.
+windows_text_works() { # windows_text_works <library>
+  QT_QPA_PLATFORM=offscreen LD_PRELOAD="$1" python3 - "$1" <<'EOF'
+import sys
+
+from PySide6.QtGui import QFont, QGuiApplication, QImage, QPainter
+
+app = QGuiApplication([])
+canvas = QImage(200, 30, QImage.Format_RGB32)
+painter = QPainter(canvas)
+painter.setFont(QFont("Segoe UI", 9))
+painter.drawText(5, 20, "Hamburgefonstiv")
+painter.end()
+sys.exit(sys.argv[1] not in open("/proc/self/maps").read())
+EOF
+}
+
+build_windows_text() { # build_windows_text <library>
+  local library="$1" flags
+  [ "${SETUP_DRY_RUN:-0}" = 1 ] && return 0
+  mkdir -p "$(dirname "$library")"
+  read -ra flags < <(pkg-config --cflags freetype2 2>>"$SETUP_LOG")
+  cc -O2 -shared -fPIC "${flags[@]}" "$REPO/aero/text/windows-text.c" -o "$library.new" >>"$SETUP_LOG" 2>&1 &&
+    windows_text_works "$library.new" >>"$SETUP_LOG" 2>&1 || {
+    rm -f "$library.new"
+    return 1
+  }
+  # Moved into place: running programs keep the copy they have open.
+  mv "$library.new" "$library"
+  record "$library"
+}
+
+step_windows_text() { # Windows 7's coloured text: a library every program of the next session loads
+  local library="$HOME/.local/share/chicago95/text/libchicago95windowstext.so" key
+  local environment="$HOME/.config/environment.d/chicago95-windows-text.conf"
+  local rule="${XDG_CONFIG_HOME:-$HOME/.config}/fontconfig/conf.d/64-chicago95-windows-text.conf"
+  if [ "${SETUP_WINDOWS_TEXT:-no}" = yes ] && ! build_windows_text "$library"; then
+    ui_status "Windows 7 text smoothing stays off: its library could not be built. It needs a C compiler, pkg-config and FreeType's development files (freetype-devel); see $SETUP_LOG"
+    SETUP_WINDOWS_TEXT=no
+  fi
+  if [ "${SETUP_WINDOWS_TEXT:-no}" = yes ]; then
+    put_file "$REPO/config/fontconfig/${rule##*/}" "$rule"
+    put_file "$REPO/config/environment.d/${environment##*/}" "$environment"
+    substitute_home "$environment"
+    set_gtk_interface font-antialiasing rgba
+    set_gtk_interface font-rgba-order rgb
+    return
+  fi
+  installed_by_setup "$environment" && [ -f "$environment" ] || return 0
+  run rm -f "$environment" "$rule"
+  for key in font-antialiasing font-rgba-order; do
+    if installed_by_setup "gsettings:$key"; then run gsettings reset org.gnome.desktop.interface "$key"; fi
+  done
+}
+
 # Luna uses its own fontconfig rules for Tahoma.
 apply_luna_gtk_font() {
   set_gtk_font "Tahoma 8"
@@ -2739,6 +2794,12 @@ applier_fonts() {
 }
 
 applier_font_smoothing() { step_font_smoothing; }
+
+applier_windows_text() {
+  local chosen="${SETUP_WINDOWS_TEXT:-no}"
+  step_windows_text
+  [ "${SETUP_WINDOWS_TEXT:-no}" = "$chosen" ] || setup_abort "Windows 7 text smoothing stays off: its library could not be built. See $SETUP_LOG"
+}
 
 applier_live_blur() { ensure_live_blur; }
 

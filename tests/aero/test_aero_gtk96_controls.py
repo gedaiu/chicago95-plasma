@@ -122,6 +122,19 @@ def test_menu_bar_glaze_breaks_after_seven_rows(gtk3, tmp_path):
 
 
 @TOOLKITS
+@pytest.mark.parametrize(
+    ("editor", "left"),
+    (("list > row", "2px"), (f"{aero_gtk96.SPIN} > spinbutton:not(.vertical) > {{text}}", "3px")),
+    ids=("list", "spin-box"),
+)
+def test_text_starts_on_the_column_windows_starts_it_on(gtk3, tmp_path, editor, left):
+    selector = editor.format(text="entry" if gtk3 else "text")
+    sheet = rules(aero_gtk96.aero_gtk96_controls_css(tmp_path, gtk3=gtk3))
+    padding = next(found["padding"] for name, found in sheet.items() if name.split(", ")[0] == selector)
+    assert padding.split()[-1] == left
+
+
+@TOOLKITS
 def test_report_header_is_twenty_two_rows_over_its_line(gtk3, tmp_path):
     with aero_gtk4.on_grid(aero_gtk4.STANDARD):
         assert [size for _, _, size in aero_gtk96.header_band()] == ["100% 1px", "100% 1px", "100% 22px"]

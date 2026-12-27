@@ -22,6 +22,7 @@ from PySide6.QtWidgets import (
     QSpinBox,
     QStyle,
     QStyleFactory,
+    QStyleOptionFrame,
     QStyleOptionSlider,
     QTabWidget,
     QTreeWidget,
@@ -107,6 +108,16 @@ def test_disabled_check_box_has_no_blue_in_its_mark(style):
     image = rendered(box, style, (30, 22))
     colours = [image.pixelColor(x, y) for x in range(13) for y in range(4, 17)]
     assert max(colour.blue() - colour.red() for colour in colours) <= 2
+
+
+def test_spin_box_text_starts_one_column_into_its_editor(style):
+    spin = QSpinBox()
+    rendered(spin, style, (75, 24))
+    editor = spin.findChild(QLineEdit)
+    option = QStyleOptionFrame()
+    editor.initStyleOption(option)
+    contents = style.subElementRect(QStyle.SE_LineEditContents, option, editor)
+    assert (contents.left() - option.rect.left(), contents.right()) == (1, option.rect.right())
 
 
 def test_spin_arrows_run_from_434b6a_at_the_tip_to_blue(style):

@@ -47,6 +47,16 @@ def install_font(source, destination, edition):
         font.save(destination)
 
 
+def space_in_whole_pixels(font, size):
+    """Windows' letter widths at one pixel size, which it reads from a table GTK ignores; it does not kern dialogs."""
+    pixel = font["head"].unitsPerEm / size
+    widths = font["hdmx"].hdmx.get(size, {}) if "hdmx" in font else {}
+    for glyph, pixels in widths.items():
+        font["hmtx"][glyph] = (round(pixels * pixel), font["hmtx"][glyph][1])
+    if "GPOS" in font:
+        del font["GPOS"]
+
+
 def install_stock_font(source, destination):
     """Windows 7's stock dialog font on the 11 and 2 pixels its VDMX table sets for the 11-pixel size, which
     FreeType does not read."""
@@ -57,6 +67,14 @@ def install_stock_font(source, destination):
         font["OS/2"].usWinDescent = round(2 * em / 11)
         font["hhea"].descent = -font["OS/2"].usWinDescent
         font["hhea"].lineGap = 0
+        space_in_whole_pixels(font, 11)
+        font.save(destination)
+
+
+def install_dialog_font(source, destination):
+    with TTFont(source) as font:
+        rename_family(font, "Chicago95 Windows 7 Segoe UI")
+        space_in_whole_pixels(font, 12)
         font.save(destination)
 
 
@@ -84,8 +102,10 @@ def main():
                 strike = ansi_strike(sources["sserife.fon"], 96)
                 destination_font = Path(scratch) / "ClassicMenu-96.ttf"
                 write_font(strike, destination_font, "Chicago95 Windows XP MS Sans Serif", 96, False)
-            if args.edition == "7" and "micross.ttf" in sources:
-                install_stock_font(sources["micross.ttf"], Path(scratch) / "MS-Sans-Serif-96-Regular.ttf")
+            if args.edition == "7":
+                install_dialog_font(sources["segoeui.ttf"], Path(scratch) / "Segoe-UI-96-Regular.ttf")
+                if "micross.ttf" in sources:
+                    install_stock_font(sources["micross.ttf"], Path(scratch) / "MS-Sans-Serif-96-Regular.ttf")
             if args.edition in ("2000", "xp"):
                 from make_nt_task_font import make_task_font
 

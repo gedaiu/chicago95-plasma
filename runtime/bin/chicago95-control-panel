@@ -184,6 +184,7 @@ COMPONENTS_BY_KEY = {
     "FONT": ("look",),
     "FONT_SCOPE": ("look",),
     "FONT_SMOOTHING": ("look", "taskbar"),
+    "WINDOWS_TEXT": ("look",),
     **{
         event.key: ("animations",)
         for event in chicago95animations.read_animations(chicago95animations.table_path()).events
@@ -5820,6 +5821,10 @@ def fonts_tab(settings, actions):
     )
     smoothing = tab.flag("FONT_SMOOTHING", "Smooth theme text")
     smoothing.setToolTip("Use grayscale antialiasing. Reopen applications to refresh their font rendering.")
+    windows_text = tab.flag("WINDOWS_TEXT", "Windows 7 coloured text")
+    windows_text.setToolTip(
+        "Draw text as Windows 7's ClearType does. Builds a small library that every program loads from the next log on."
+    )
     return tab
 
 

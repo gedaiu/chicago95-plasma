@@ -211,6 +211,7 @@ if (layout) {
       "desktop/glass-backdrop/metadata.json": "kwin-scripts/chicago95aeroglass/metadata.json",
       "effects/minimize/main.js.in": "kwin-effects/chicago95aerominimize/contents/code/main.js",
       "effects/minimize/metadata.json": "kwin-effects/chicago95aerominimize/metadata.json",
+      "text/windows-text.c.in": "aero/text/windows-text.c",
     }),
     ...packageAssets(join(shared, "screens"), output, screens),
     ...packageAssets(shared, output, components),

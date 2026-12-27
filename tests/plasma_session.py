@@ -190,7 +190,7 @@ kbuildsycoca6 >/dev/null 2>&1
 plasmashell --no-respawn >"$WORK/plasma-setup.log" 2>&1 &
 wait_for_plasma
 TMPDIR="$WORK" ./install.sh --plain --yes --components=base,look,taskbar,fonts{components} """
-    """--look={look} --screen={screen}@{setup_scale}{taskbar_style}{font_smoothing}{settings} """
+    """--look={look} --screen={screen}@{setup_scale}{taskbar_style}{font_smoothing}{windows_text}{settings} """
     """>"$WORK/install.log" 2>&1 </dev/null
 status=$?
 if [ "$status" -ne 0 ]; then exit "$status"; fi
@@ -453,9 +453,12 @@ def run_session(work, script, environment, screen, xwayland=False, scale=1, reco
     log_name = f"kwin-{'scaled-' if scale != 1 else ''}{script.stem}.log"
     verified = work / f"{script.stem}-capture-scale.json"
     verified.unlink(missing_ok=True)
+    preload = f"export LD_PRELOAD={quote(environment['LD_PRELOAD'])}\n" if "LD_PRELOAD" in environment else ""
     wrapper = work / f"checked-{script.name}"
     wrapper.write_text(
         "#!/bin/sh\nset -eu\n"
+        # KWin's file capabilities make the loader drop LD_PRELOAD for all it starts; at a log on, systemd passes it.
+        f"{preload}"
         f"kscreen-doctor output.Virtual-0.scale.{scale}\n"
         f"kscreen-doctor -j | {quote(sys.executable)} {quote(str(REPO.parent / 'tests/check_capture_scale.py'))} "
         f"{scale} {quote(str(verified))}\n"
@@ -491,6 +494,7 @@ SETUP_OPTIONS = (
     "tasks_config",
     "taskbar_style",
     "font_smoothing",
+    "windows_text",
     "settings",
     "components",
     "launchers",
@@ -523,6 +527,7 @@ def install(
     screen=None,
     setup_scale=1,
     font_smoothing=None,
+    windows_text=None,
 ):
     """Runs Setup's session for a look in work (see work_folder) and keeps a copy of the home it leaves, for
     show() to start each desktop from. tray_applets are Plasma applets shown in the tray (such as
@@ -532,7 +537,8 @@ def install(
     further Setup components to install (such as desktop); launchers supplies either a count of test icons or
     the themed icon names or desktop entry names for Quick Launch;
     screen (width, height) replaces the look's own size, 640x480 or SCREENS'. setup_scale supplies the
-    display scale to Setup. font_smoothing overrides text smoothing for the installed theme."""
+    display scale to Setup. font_smoothing overrides text smoothing for the installed theme;
+    windows_text="yes" adds Windows 7's coloured text, loaded into every later session as at a log on."""
     work = Path(work)
     screen_size = screen or screen_of(look)
     home, runtime = work / "home", work / "run"
@@ -577,6 +583,7 @@ def install(
             setup_scale=setup_scale,
             taskbar_style=f" --taskbar-style={taskbar_style}" if taskbar_style else "",
             font_smoothing=f" --font-smoothing={font_smoothing}" if font_smoothing else "",
+            windows_text=f" --windows-text={windows_text}" if windows_text else "",
             launchers=json.dumps(launcher_files),
             tray_applets=json.dumps(list(tray_applets)),
             hidden_applets=json.dumps(list(hidden_applets)),
@@ -608,6 +615,10 @@ def install(
     run_session(work, work / "setup.sh", environment, screen_size, scale=setup_scale)
     enforce_screenshot(work / "setup-screen.png", "Setup's")
     shutil.copytree(home, work / HOME_AFTER_SETUP, symlinks=True)
+    if windows_text == "yes":
+        library = home / ".local/share/chicago95/text/libchicago95windowstext.so"
+        assert library.is_file(), f"Setup did not build the text library. See {work / 'setup-screen.png'}"
+        environment["LD_PRELOAD"] = str(library)
     return Installed(look, work, screen_size, environment)
 
 

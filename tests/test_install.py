@@ -536,6 +536,94 @@ def test_font_smoothing_choice_is_saved_and_can_be_turned_off(tmp_path):
     assert not profile.exists()
 
 
+WINDOWS_TEXT_FILES = {
+    "environment": ".config/environment.d/chicago95-windows-text.conf",
+    "font rule": ".config/fontconfig/conf.d/64-chicago95-windows-text.conf",
+}
+
+
+def windows_text_files(home):
+    return {name for name, path in WINDOWS_TEXT_FILES.items() if (home / path).exists()}
+
+
+def test_windows_text_is_neither_built_nor_loaded_unless_chosen(tmp_path):
+    finished = run_setup(tmp_path, "--components=sounds")
+    assert finished.returncode == 0, finished.stdout + finished.stderr
+    assert read_saved_settings(tmp_path)["WINDOWS_TEXT"] == "no"
+    assert windows_text_files(tmp_path) == set()
+    assert not (tmp_path / ".local/share/chicago95/text").exists()
+
+
+def test_windows_text_refuses_a_value_other_than_yes_or_no(tmp_path):
+    refused = run_setup(tmp_path, "--components=sounds", "--windows-text=maybe")
+    assert (refused.returncode, refused.stderr) == (2, "Expected --windows-text=yes or no\n")
+
+
+@pytest.mark.parametrize(
+    "compiler",
+    ["exit 1", 'while [ "$1" != -o ]; do shift; done; echo broken > "$2"'],
+    ids=["build-fails", "library-does-not-load"],
+)
+def test_windows_text_stays_off_when_its_library_does_not_work(tmp_path, compiler):
+    (tmp_path / "stubs").mkdir()
+    (tmp_path / "stubs/cc").write_text(f"#!/bin/sh\n{compiler}\n")
+    (tmp_path / "stubs/cc").chmod(0o755)
+    finished = run_setup(tmp_path, "--components=sounds", "--windows-text=yes")
+    assert finished.returncode == 0, finished.stdout + finished.stderr
+    assert "Windows 7 text smoothing stays off" in finished.stdout
+    assert read_saved_settings(tmp_path)["WINDOWS_TEXT"] == "no"
+    assert windows_text_files(tmp_path) == set()
+
+
+def test_windows_text_gives_gtk_programs_coloured_smoothing_and_takes_it_back(tmp_path):
+    (tmp_path / "stubs").mkdir()
+    (tmp_path / "stubs/gsettings").write_text('#!/bin/sh\necho "$*" >> "$HOME/gsettings.log"\n')
+    (tmp_path / "stubs/gsettings").chmod(0o755)
+
+    def smoothing_calls(choice):
+        (tmp_path / "gsettings.log").write_text("")
+        finished = run_setup(tmp_path, "--components=sounds", f"--windows-text={choice}")
+        assert finished.returncode == 0, finished.stdout + finished.stderr
+        return [line for line in (tmp_path / "gsettings.log").read_text().splitlines() if "font-" in line]
+
+    interface = "org.gnome.desktop.interface"
+    assert smoothing_calls("no") == []
+    assert smoothing_calls("yes") == [
+        f"set {interface} font-antialiasing rgba",
+        f"set {interface} font-rgba-order rgb",
+    ]
+    assert smoothing_calls("no") == [f"reset {interface} font-antialiasing", f"reset {interface} font-rgba-order"]
+
+
+def test_applying_windows_text_alone_fails_when_its_library_cannot_be_built(tmp_path):
+    (tmp_path / "stubs").mkdir()
+    (tmp_path / "stubs/cc").write_text("#!/bin/sh\nexit 1\n")
+    (tmp_path / "stubs/cc").chmod(0o755)
+    refused = run_setup(tmp_path, "--apply=windows_text", "--windows-text=yes")
+    assert refused.returncode == 1
+    assert "Windows 7 text smoothing stays off" in refused.stdout
+    assert windows_text_files(tmp_path) == set()
+
+
+def test_windows_text_is_loaded_when_chosen_and_no_longer_once_turned_off(tmp_path):
+    enabled = run_setup(tmp_path, "--components=sounds", "--windows-text=yes")
+    assert enabled.returncode == 0, enabled.stdout + enabled.stderr
+    library = tmp_path / ".local/share/chicago95/text/libchicago95windowstext.so"
+    assert read_saved_settings(tmp_path)["WINDOWS_TEXT"] == "yes"
+    assert windows_text_files(tmp_path) == set(WINDOWS_TEXT_FILES)
+    environment = (tmp_path / WINDOWS_TEXT_FILES["environment"]).read_text()
+    assert f"LD_PRELOAD={library}:${{LD_PRELOAD}}\n" in environment
+    manifest = (tmp_path / ".local/share/chicago95/installed-files.txt").read_text().splitlines()
+    assert {str(library), *(str(tmp_path / path) for path in WINDOWS_TEXT_FILES.values())} <= set(manifest)
+
+    disabled = run_setup(tmp_path, "--components=sounds", "--windows-text=no")
+    assert disabled.returncode == 0, disabled.stdout + disabled.stderr
+    assert read_saved_settings(tmp_path)["WINDOWS_TEXT"] == "no"
+    assert windows_text_files(tmp_path) == set()
+    # Programs of the running session still name the library until the next log on.
+    assert library.exists()
+
+
 @pytest.mark.parametrize(("choice", "value"), (("yes", "true"), ("no", "false")))
 def test_font_smoothing_is_written_to_the_running_taskbar(tmp_path, choice, value):
     written = taskbar_script_written(tmp_path, f"SETUP_FONT_SMOOTHING={choice}")

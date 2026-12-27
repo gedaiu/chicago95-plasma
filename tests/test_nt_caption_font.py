@@ -76,8 +76,9 @@ def import_windows_7(tmp_path, **extra):
     source = tmp_path / "Fonts"
     source.mkdir()
     for name in ("segoeui.ttf", "segoeuib.ttf", "segoeuii.ttf", "segoeuiz.ttf"):
-        (source / name).write_bytes(b"font")
+        (source / name).write_bytes((REPO / "sddm/Chicago95Plasma/fonts/selawik/selawk.ttf").read_bytes())
     for name, font in extra.items():
+        (source / f"{name.lower()}.ttf").unlink(missing_ok=True)
         (source / f"{name}.TTF").write_bytes(font.read_bytes())
     data = tmp_path / "data"
     subprocess.run(
@@ -93,11 +94,8 @@ def test_windows_7_import_succeeds_without_microsoft_sans_serif(tmp_path):
     assert not import_windows_7(tmp_path).exists()
 
 
-def test_windows_7_stock_font_stands_eleven_pixels_over_the_baseline_and_two_under_it(tmp_path):
-    source = TREBUCHET.parent.parent / "Windows7/segoeui.ttf"
-    if not source.is_file():
-        pytest.skip("Import the VM fonts with setup/import-windows-nt-fonts.py")
-    with TTFont(import_windows_7(tmp_path, MICROSS=source)) as font:
+def test_windows_7_stock_font_stands_eleven_pixels_over_the_baseline_and_two_under_it(tmp_path, segoe):
+    with TTFont(import_windows_7(tmp_path, MICROSS=segoe)) as font:
         pixel = font["head"].unitsPerEm / 11
         assert (
             font["name"].getDebugName(1),
@@ -105,3 +103,31 @@ def test_windows_7_stock_font_stands_eleven_pixels_over_the_baseline_and_two_und
             round(-font["hhea"].descent / pixel, 2),
             font["hhea"].lineGap,
         ) == ("Chicago95 Windows 7 MS Sans Serif", 11, 2, 0)
+
+
+@pytest.fixture
+def segoe():
+    source = TREBUCHET.parent.parent / "Windows7/segoeui.ttf"
+    if not source.is_file():
+        pytest.skip("Import the VM fonts with setup/import-windows-nt-fonts.py")
+    return source
+
+
+@pytest.mark.parametrize(
+    ("replaced", "name", "family", "size"),
+    [
+        ("MICROSS", "MS-Sans-Serif-96-Regular.ttf", "Chicago95 Windows 7 MS Sans Serif", 11),
+        ("SEGOEUI", "Segoe-UI-96-Regular.ttf", "Chicago95 Windows 7 Segoe UI", 12),
+    ],
+)
+def test_windows_7_dialog_font_spaces_letters_by_the_whole_pixels_windows_gives_them(
+    tmp_path, segoe, replaced, name, family, size
+):
+    folder = import_windows_7(tmp_path, **{replaced: segoe}).parent
+    with TTFont(segoe) as original, TTFont(folder / name) as font:
+        pixel = font["head"].unitsPerEm / size
+        letters = [original.getBestCmap()[ord(letter)] for letter in "SampleFirst"]
+        windows = [original["hdmx"].hdmx[size][glyph] for glyph in letters]
+        assert [round(font["hmtx"][glyph][0] / pixel, 2) for glyph in letters] == windows
+        assert font["name"].getDebugName(1) == family
+        assert "GPOS" not in font
