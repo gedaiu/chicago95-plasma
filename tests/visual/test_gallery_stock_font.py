@@ -12,5 +12,10 @@ def test_no_stock_font_outside_the_measured_captures(look, scale):
     assert stock_control_font(look, scale) is None
 
 
-def test_windows_7_gallery_at_96_dpi_sends_default_gui_font():
-    assert stock_control_font("aero", 1) == ("Chicago95 Windows 98", 8.25)
+@pytest.mark.parametrize("look", ("1998", "2000", "2001", "luna"))
+def test_windows_98_to_xp_galleries_draw_the_bitmap_ms_sans_serif(look):
+    assert stock_control_font(look, 1) == ("Chicago95 Windows 98", 8.25)
+
+
+def test_windows_7_gallery_draws_the_outline_microsoft_sans_serif():
+    assert stock_control_font("aero", 1) == ("Chicago95 Windows 7 MS Sans Serif", 8.25)

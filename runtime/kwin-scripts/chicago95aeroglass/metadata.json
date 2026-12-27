@@ -1,0 +1,12 @@
+{
+  "KPackageStructure": "KWin/Script",
+  "KPlugin": {
+    "Description": "Paint the desktop beneath framed windows, for Windows 7 glass frames to blur",
+    "EnabledByDefault": false,
+    "Id": "chicago95aeroglass",
+    "License": "GPL-3.0",
+    "Name": "Windows 7 Aero glass backdrop"
+  },
+  "X-Plasma-API": "javascript",
+  "X-Plasma-MainScript": "code/main.js"
+}

@@ -70,3 +70,38 @@ def test_xp_import_copies_arial_bold_italic_for_the_welcome_screen_when_the_fold
         capture_output=True,
     )
     assert (data / "fonts/Chicago95/WindowsXP/arialbi.ttf").is_file()
+
+
+def import_windows_7(tmp_path, **extra):
+    source = tmp_path / "Fonts"
+    source.mkdir()
+    for name in ("segoeui.ttf", "segoeuib.ttf", "segoeuii.ttf", "segoeuiz.ttf"):
+        (source / name).write_bytes(b"font")
+    for name, font in extra.items():
+        (source / f"{name}.TTF").write_bytes(font.read_bytes())
+    data = tmp_path / "data"
+    subprocess.run(
+        [sys.executable, REPO / "setup/import-windows-nt-fonts.py", "7", source],
+        check=True,
+        env={**os.environ, "XDG_DATA_HOME": str(data)},
+        capture_output=True,
+    )
+    return data / "fonts/Chicago95/Windows7/MS-Sans-Serif-96-Regular.ttf"
+
+
+def test_windows_7_import_succeeds_without_microsoft_sans_serif(tmp_path):
+    assert not import_windows_7(tmp_path).exists()
+
+
+def test_windows_7_stock_font_stands_eleven_pixels_over_the_baseline_and_two_under_it(tmp_path):
+    source = TREBUCHET.parent.parent / "Windows7/segoeui.ttf"
+    if not source.is_file():
+        pytest.skip("Import the VM fonts with setup/import-windows-nt-fonts.py")
+    with TTFont(import_windows_7(tmp_path, MICROSS=source)) as font:
+        pixel = font["head"].unitsPerEm / 11
+        assert (
+            font["name"].getDebugName(1),
+            font["hhea"].ascent / pixel,
+            round(-font["hhea"].descent / pixel, 2),
+            font["hhea"].lineGap,
+        ) == ("Chicago95 Windows 7 MS Sans Serif", 11, 2, 0)

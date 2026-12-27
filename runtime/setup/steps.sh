@@ -1140,10 +1140,15 @@ apply_decoration() {
       run python3 "$REPO/aero/aurorae/install_caption.py" "$package" "$HOME/.local/share/aurorae/themes/$artwork" "$renderer"
     fi
     select_aero_blur
+    put_tree "$REPO/kwin-scripts/chicago95aeroglass" ~/.local/share/kwin/scripts/chicago95aeroglass
+    kconf kwinrc Plugins chicago95aeroglassEnabled true
   elif installed_by_setup kconf:kwinrc:Plugins:aeroglassblurEnabled; then
     kconf kwinrc Plugins aeroglassblurEnabled false
     kconf kwinrc Plugins blurEnabled true
     GLASS_EFFECT_CHANGED=1
+  fi
+  if [ "$SETUP_DECORATION" != aero ] && installed_by_setup kconf:kwinrc:Plugins:chicago95aeroglassEnabled; then
+    kconf kwinrc Plugins chicago95aeroglassEnabled false
   fi
   if [ "$SETUP_DECORATION" != aero ] && [ -f "$renderer" ]; then
     plugins=$(qtpaths6 --plugin-dir 2>/dev/null) || plugins=

@@ -207,6 +207,8 @@ if (layout) {
   const aero = layout === "aero" ? input : resolve(import.meta.dirname, "../themes/aero");
   compiled.push(
     ...packageAssets(aero, output, {
+      "desktop/glass-backdrop/main.js.in": "kwin-scripts/chicago95aeroglass/contents/code/main.js",
+      "desktop/glass-backdrop/metadata.json": "kwin-scripts/chicago95aeroglass/metadata.json",
       "effects/minimize/main.js.in": "kwin-effects/chicago95aerominimize/contents/code/main.js",
       "effects/minimize/metadata.json": "kwin-effects/chicago95aerominimize/metadata.json",
     }),

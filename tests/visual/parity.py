@@ -203,7 +203,7 @@ DISABLED_TITLE = "Caption parity disabled"
 DISABLED_APP = "org.chicago95.test.caption-disabled"
 # Equivalent solid backdrop for the restored Notepad caption in the 96-DPI recordings: the theme's active glass and
 # corner glow tint this RGB closest to the median of the glass row below the three buttons.
-AERO_CAPTION_BACKGROUND = "#003C85"
+AERO_CAPTION_BACKGROUND = "#0D4C8C"
 # DWM lays no corner glow on a maximized caption, so its recording needs a lighter equivalent.
 AERO_MAXIMIZED_BACKGROUND = "#6F93B8"
 
@@ -921,6 +921,17 @@ def test_widget_gallery_matches_windows(widget_gallery, control, renderer, visua
     actual = frames[renderer, state].control(key)
     mask = outside_selection_caret(expected) if control == "entry/selected" else None
     exact(expected, actual, visual_output / theme / "widget-controls" / renderer / control, mask, scale=scale)
+
+
+@reference_parameters("widget_gallery", standard_dpi_themes(GALLERY_SCALES, {"win7"}), indirect=True)
+@pytest.mark.parametrize("state", ("active", "inactive"))
+def test_win7_kwin_glass_takes_no_light_from_the_client_beside_it(widget_gallery, state):
+    _, _, native, frames = widget_gallery
+    expected, actual = (np.asarray(f.image, dtype=int) for f in (native[state], frames["qt", state]))
+    height, width = expected.shape[:2]
+    # The four glass columns between the client's edge line and the frame's rim, clear of the caption and corners.
+    glass = (slice(height // 2, height - 20), slice(width - 6, width - 2))
+    assert np.abs(expected[glass] - actual[glass]).max() <= 2
 
 
 @reference_parameters("widget_gallery", standard_dpi_themes(GALLERY_SCALES, CLASSIC_THEMES), indirect=True)
@@ -4257,11 +4268,11 @@ def installed_lock_screen_capture(request, installed, visual_output):
     assert greeter.is_file(), "The installed greeter is required for the lock-screen visual comparison"
     frames = lock_capture_frames(output / "installed.png", capture)
     log = output / "greeter.log"
-    blink = f"kwriteconfig6 --file kdeglobals --group KDE --key CursorBlinkRate {CARET_BLINK}\n"
+    blink = f"kwriteconfig6 --file kdeglobals --group KDE --key CursorBlinkRate {lock_caret_blink(capture)}\n"
     # A capture every half second or so cannot step over the second the caret stays hidden.
     shots = "sleep 0.3\n".join(f"spectacle -b -n -f -o {quote(str(frame))}\n" for frame in frames)
     script.write_text(
-        f"#!/bin/sh\nset -eu\n{blink if len(frames) > 1 else ''}"
+        f"#!/bin/sh\nset -eu\n{blink}"
         f"{quote(str(greeter))} --testing --immediateLock --shell org.kde.plasma.desktop "
         f">{quote(str(log))} 2>&1 &\npid=$!\ntrap 'kill \"$pid\" 2>/dev/null || true' EXIT\n"
         f"for attempt in $(seq 1 100); do\n"
@@ -4282,6 +4293,11 @@ def installed_lock_screen_capture(request, installed, visual_output):
 
 # The longest blink Plasma allows: the caret is hidden for a second of every two.
 CARET_BLINK = 2000
+
+
+def lock_caret_blink(capture):
+    """A steady caret, unless the guest was caught with it hidden."""
+    return CARET_BLINK if capture.get("caret_visible") is False else 0
 
 
 def lock_capture_frames(frame, capture):

@@ -144,7 +144,8 @@ the Windows 95 Appearance preview.
 For Windows 2000, XP Classic, XP Luna and Windows 7, use
 `python3 setup/import-windows-nt-fonts.py <2000|xp|7> /path/to/fonts`
 with the source VM's Fonts folder. Import Tahoma for Windows 2000,
-Tahoma and Trebuchet MS for XP, and Segoe UI for Windows 7. Setup uses
+Tahoma and Trebuchet MS for XP, and Segoe UI for Windows 7. The Windows 7
+import also takes Microsoft Sans Serif, which older dialogs use. Setup uses
 the installed fonts when you apply the corresponding look.
 
 ## Install

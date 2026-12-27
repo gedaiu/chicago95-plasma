@@ -21,27 +21,42 @@ OPTIONAL = {
 }
 
 
+def rename_family(font, family):
+    style = "Bold" if font["OS/2"].usWeightClass >= 700 else "Regular"
+    values = {
+        1: family,
+        3: f"{family} {style}",
+        4: f"{family} {style}",
+        6: f"{family.replace(' ', '')}-{style}",
+        16: family,
+        21: family,
+    }
+    for record in font["name"].names:
+        if record.nameID in values:
+            record.string = values[record.nameID]
+
+
 def install_font(source, destination, edition):
     if edition != "2000":
         shutil.copyfile(source, destination)
         return
     # XP ships a different version of Tahoma. Give 2000's face its own
     # family so applications can select it without replacing XP's font.
-    family = "Chicago95 Windows 2000 Tahoma"
     with TTFont(source) as font:
-        names = font["name"]
-        style = "Bold" if font["OS/2"].usWeightClass >= 700 else "Regular"
-        values = {
-            1: family,
-            3: f"{family} {style}",
-            4: f"{family} {style}",
-            6: f"Chicago95Windows2000Tahoma-{style}",
-            16: family,
-            21: family,
-        }
-        for record in names.names:
-            if record.nameID in values:
-                record.string = values[record.nameID]
+        rename_family(font, "Chicago95 Windows 2000 Tahoma")
+        font.save(destination)
+
+
+def install_stock_font(source, destination):
+    """Windows 7's stock dialog font on the 11 and 2 pixels its VDMX table sets for the 11-pixel size, which
+    FreeType does not read."""
+    with TTFont(source) as font:
+        rename_family(font, "Chicago95 Windows 7 MS Sans Serif")
+        em = font["head"].unitsPerEm
+        font["hhea"].ascent = font["OS/2"].usWinAscent = em
+        font["OS/2"].usWinDescent = round(2 * em / 11)
+        font["hhea"].descent = -font["OS/2"].usWinDescent
+        font["hhea"].lineGap = 0
         font.save(destination)
 
 
@@ -69,6 +84,8 @@ def main():
                 strike = ansi_strike(sources["sserife.fon"], 96)
                 destination_font = Path(scratch) / "ClassicMenu-96.ttf"
                 write_font(strike, destination_font, "Chicago95 Windows XP MS Sans Serif", 96, False)
+            if args.edition == "7" and "micross.ttf" in sources:
+                install_stock_font(sources["micross.ttf"], Path(scratch) / "MS-Sans-Serif-96-Regular.ttf")
             if args.edition in ("2000", "xp"):
                 from make_nt_task_font import make_task_font
 

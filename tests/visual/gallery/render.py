@@ -58,8 +58,10 @@ def stock_control_font(look, scale):
     Serif bitmap glyphs, including when the desktop default is Tahoma.
     Use the imported equivalent, not the desktop's message font.
     """
-    # Windows 7 draws the same advances through ClearType; its capture is at 96 DPI alone.
-    if look not in ("1998", "2000", "2001", "luna", *(("aero",) if scale == 1 else ())):
+    # Windows 7 maps the stock font to the outline Microsoft Sans Serif; its capture is at 96 DPI alone.
+    if look == "aero" and scale == 1:
+        return "Chicago95 Windows 7 MS Sans Serif", 8.25
+    if look not in ("1998", "2000", "2001", "luna"):
         return None
     if scale not in STOCK_FONT_FAMILIES:
         return None
@@ -668,14 +670,14 @@ def qt_gallery():
     else:
         window.resize(*layout["client"])
     font = stock_control_font(look, scale)
-    if font:
+    if font and look == "aero":
+        # Windows links Segoe UI into the stock font, where a field takes its password bullet from.
+        stock = QFont([font[0], "Segoe UI"])
+        stock.setPixelSize(11)
+        window.setFont(chicago95ui.whole_pixel_font(stock))
+    elif font:
         stock = chicago95ui.win9x_ui_font("1998", scale)
         if stock is not None:
-            if look == "aero":
-                # Windows links Segoe UI into the stock font, where a field takes its password bullet from.
-                stock.setFamilies([stock.family(), "Segoe UI"])
-                # Unsmoothed, Qt cuts that round bullet to a stump; the stock strikes are the same either way.
-                stock.setStyleStrategy(QFont.PreferAntialias | QFont.NoSubpixelAntialias)
             window.setFont(stock)
     marker = W.QWidget(window)
     marker.setGeometry(0, 0, 5, 5)

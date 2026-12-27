@@ -3528,6 +3528,17 @@ def test_aero_glass_keeps_kwins_blur_from_saturating_the_desktop_behind_it(tmp_p
     assert "kwriteconfig6 --file kwinrc --group Effect-blur --key Saturation 100" in log
 
 
+@pytest.mark.parametrize(("decoration", "enabled"), (("luna", False), ("aero", True)))
+def test_the_script_that_paints_the_desktop_beneath_glass_comes_with_the_aero_frame_alone(
+    tmp_path, decoration, enabled
+):
+    log = dry_run_log(tmp_path, "--components=look", f"--decoration={decoration}")
+    assert (
+        plugin("chicago95aeroglass", "true") in log,
+        f"cp -r {REPO}/kwin-scripts/chicago95aeroglass {tmp_path}/.local/share/kwin/scripts/chicago95aeroglass" in log,
+    ) == (enabled, enabled)
+
+
 def test_installed_native_glass_uses_the_vector_decoration_and_aero_blur(tmp_path):
     plugins = tmp_path / "plugins"
     decoration = plugins / "org.kde.kdecoration3/org.smod.smod.so"

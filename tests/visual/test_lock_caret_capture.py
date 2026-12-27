@@ -1,6 +1,7 @@
 from pathlib import Path
 
 import parity
+import pytest
 from PIL import Image
 
 FIELD = (255, 255, 255)
@@ -50,3 +51,12 @@ def test_selection_caret_mask_of_a_window_drops_only_the_caret_column_of_its_sel
     expected = np.ones((12, 20), dtype=bool)
     expected[4:7, 10] = False
     np.testing.assert_array_equal(parity.window_outside_selection_caret(frame, "entry/text"), expected)
+
+
+@pytest.mark.parametrize(
+    ("capture", "rate"),
+    [({"caret_visible": False}, parity.CARET_BLINK), ({"caret_visible": True}, 0), ({}, 0)],
+    ids=["hidden-in-windows", "shown-in-windows", "not-recorded"],
+)
+def test_lock_screen_caret_blinks_only_when_the_windows_capture_hides_it(capture, rate):
+    assert parity.lock_caret_blink(capture) == rate

@@ -226,7 +226,7 @@ def test_aero_recorded_maximized_glass_is_the_row_between_restore_and_the_client
     assert glass == aero_recording("restore").crop((0, 19, 27, 20)).resize(face.size, Image.Resampling.NEAREST)
 
 
-def test_aero_caption_desktop_tints_to_the_median_recorded_glass_within_one_level():
+def test_aero_caption_desktop_under_tint_and_corner_glow_is_the_median_recorded_glass_within_one_level():
     import importlib.util
 
     import numpy as np
@@ -237,13 +237,19 @@ def test_aero_caption_desktop_tints_to_the_median_recorded_glass_within_one_leve
     colour, alpha = palette.FRAME_GLASS["active"]
     desktop = np.array(list(bytes.fromhex(parity.AERO_CAPTION_BACKGROUND[1:])))
     tint = np.array(list(bytes.fromhex(colour[1:])))
-    ours = desktop + (tint - desktop) * alpha / 255
+    glass = desktop + (tint - desktop) * alpha / 255
     recorded = np.concatenate(
         [
             np.asarray(parity.native_caption_face("win7", "rest", index, f"motion/caption-{button}.png")[1])[0]
             for index, button in enumerate(parity.BUTTONS)
         ]
     )
+    glass_row, close_inset = 22, 6
+    columns_from_edge = close_inset + np.arange(len(recorded))[::-1]
+    from_corner = columns_from_edge + palette.CORNER_GLOW_LEAN["caption"] * glass_row
+    glow = np.interp(from_corner, *zip(*palette.CORNER_GLOW["active"], strict=True))[:, None]
+    light = np.array(list(bytes.fromhex(palette.LIGHT[1:])))
+    ours = np.median(glass + (light - glass) * glow, axis=0)
     assert np.abs(ours - np.median(recorded, axis=0)).max() <= 1
 
 
