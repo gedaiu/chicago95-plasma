@@ -1,0 +1,17 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="54" height="40" viewBox="0 0 54 40">
+  <defs>
+    <radialGradient id="crest" cx="27" cy="20" r="20" gradientUnits="userSpaceOnUse">
+      <stop offset=".875" stop-color="#fff" stop-opacity=".46"/><stop offset=".9" stop-color="#fff" stop-opacity=".355"/>
+      <stop offset=".925" stop-color="#fff" stop-opacity=".29"/><stop offset=".9375" stop-color="#fff" stop-opacity=".235"/>
+      <stop offset=".95" stop-color="#fff" stop-opacity=".13"/><stop offset=".97" stop-color="#fff" stop-opacity=".03"/>
+      <stop offset="1" stop-color="#fff" stop-opacity="0"/>
+    </radialGradient>
+    <radialGradient id="rim" cx="27" cy="20" r="20" gradientUnits="userSpaceOnUse">
+      <stop offset=".86" stop-color="#fff" stop-opacity=".24"/><stop offset=".88" stop-color="#fff" stop-opacity=".18"/>
+      <stop offset=".9" stop-color="#fff" stop-opacity=".09"/><stop offset=".92" stop-color="#fff" stop-opacity=".02"/>
+      <stop offset=".94" stop-color="#fff" stop-opacity="0"/>
+    </radialGradient>
+  </defs>
+  <path d="M7 1h40v7H7Z" fill="url(#crest)"/>
+  <path d="M7 8h40v32H7Z" fill="url(#rim)"/>
+</svg>

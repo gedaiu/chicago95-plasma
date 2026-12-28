@@ -108,6 +108,12 @@ Item {
         width: implicitWidth
         height: implicitHeight
     }
+    // The light Windows 7 puts behind the top of its orb.
+    Image {
+        visible: button.nativeOrb
+        y: orb.y
+        source: button.nativeOrb ? Qt.resolvedUrl("orb-crest.svg") : ""
+    }
     WindowsOrb {
         id: windowsFrames
         y: orb.y

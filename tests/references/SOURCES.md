@@ -154,6 +154,9 @@ The Control Panel category icons (`runtime/data/control-panel/native/win7/`) are
 196 and 197 of that file, imported by `tools/import-windows-7-icons.py`. The 72-pixel frames are not in the file.
 The 32-pixel taskbar icons (`themes/aero/icons/taskbar/32/`) come from the same guest through the same tool: icon groups
 27 (Control Panel) and 1023 (Explorer) of `imageres.dll`, 102 of `wmploc.DLL` and 32528 of `iexplore.exe`.
+The Start orb at 100% (`themes/aero/widgets/start-button/windows7-orb.png`) is bitmap 6801 of the guest's `explorer.exe`. The
+check boxes and radio buttons at 100% (`themes/aero/widgets/controls/indicators/`) are images 508 and 517 of its
+`aero.msstyles`. The same tool imports both. Other scales use the drawings.
 The same guest at 800×600 produced `themes/win7/sign-in/rejected-800x600.png`
 after one incorrect password submission. The comparison masks the software cursor.
 Return dismisses the confirmation and restores the credential form.

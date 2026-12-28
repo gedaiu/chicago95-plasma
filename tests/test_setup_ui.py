@@ -1,6 +1,7 @@
 import fcntl
 import os
 import pty
+import signal
 import struct
 import subprocess
 import termios
@@ -20,6 +21,8 @@ def exit_code_after_ctrl_c(script, shown):
     """The exit code when Ctrl+C is pressed once the screen has shown this text."""
     pid, terminal = pty.fork()
     if pid == 0:
+        # A test run in the background ignores Ctrl+C, and bash cannot trap a signal it inherits as ignored.
+        signal.signal(signal.SIGINT, signal.SIG_DFL)
         fcntl.ioctl(0, termios.TIOCSWINSZ, struct.pack("HHHH", 25, 80, 0, 0))
         os.environ["TERM"] = "xterm-256color"
         os.execvp("bash", ["bash", "-c", script])

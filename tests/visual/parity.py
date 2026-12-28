@@ -2137,6 +2137,14 @@ def test_win7_populated_taskbar_icon_is_the_guests_own(desktop_scenes, left):
     assert np.abs(expected - actual).mean() < 2
 
 
+@collect_when("win7" in feature_themes("desktop_samples.scale"))
+def test_win7_start_orb_is_the_guests_own_under_its_light_crest(desktop_scenes):
+    expected, actual = (
+        np.asarray(image.crop((8, 0, 46, 40)), int) for image in populated_taskbar_pair(desktop_scenes, "win7")
+    )
+    assert np.abs(expected - actual).max() <= 8
+
+
 @collect_when("win98" in feature_themes("desktop_samples.scale"))
 @pytest.mark.parametrize(
     ("left", "top", "size"),
