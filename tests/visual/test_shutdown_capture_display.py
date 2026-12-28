@@ -25,7 +25,7 @@ def test_9x_shutdown_capture_at_96_dpi_shows_the_dfdfdf_inner_light(theme, sourc
     assert LIGHT in colours
 
 
-def test_win7_shutdown_render_holds_ok_at_the_750_ms_pulse_face_ecf5fa_of_the_capture(tmp_path):
+def test_win7_shutdown_render_holds_ok_at_the_753_ms_pulse_face_ecf5fa_of_the_capture(tmp_path):
     folder = parity.THEMES["win7"][0]
     with Image.open(folder / "shutdown.png") as reference:
         native = reference.convert("RGB")

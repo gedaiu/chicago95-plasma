@@ -5,6 +5,7 @@ from base64 import b64decode, b64encode
 from hashlib import sha256
 from pathlib import Path
 
+import aero_originals as originals
 from aero_gtk4 import (
     BARE,
     DEFAULT_BUTTON,
@@ -34,6 +35,7 @@ from aero_gtk4 import (
     svg_image,
 )
 from aero_gtk4 import COMBO as COMBO_GTK4
+from aero_originals import at_100_percent
 from aero_progress import css_gradient
 
 EMBEDDED = re.compile(r'url\("data:image/(svg\+xml|png);base64,([^"]+)"\)')
@@ -51,6 +53,8 @@ with on_grid(STANDARD):
         ),
     }
 PRESSED = ":active, {}:checked"
+# The bitmap each state has among its control's.
+ORIGINAL_STATES = {"": 0, ":hover": 1, PRESSED: 2, ":active": 2, ":disabled": 3}
 
 
 def pressed_sides():
@@ -62,13 +66,16 @@ def pressed_sides():
 def button_box(state):
     rings, face = BUTTON_STATES[state]
     box = ringed_box(rings, face, 3.25 if state == DEFAULT_BUTTON else 2.75, inset=1)
-    return stacked(pressed_sides(), box) if state == PRESSED else box
+    if state == DEFAULT_BUTTON:
+        return at_100_percent(originals.pulsing_box(originals.STILL_STEP), box)
+    drawing = stacked(pressed_sides(), box) if state == PRESSED else box
+    return at_100_percent(originals.box("button", ORIGINAL_STATES[state]), drawing)
 
 
 def resting_default_box():
     """The default button between two pulses; its own state in the sheet is the pulse's height."""
     rings, face = button_states(hold=1)[DEFAULT_BUTTON]
-    return ringed_box(rings, face, 3.25, inset=1)
+    return at_100_percent(originals.box("button", 4), ringed_box(rings, face, 3.25, inset=1))
 
 
 def button_css():
@@ -79,16 +86,22 @@ def button_css():
     )
 
 
+def field_box(state, fill):
+    """A text field's edge, white rim and fill."""
+    index = 2 if state == ":focus-within" else ORIGINAL_STATES[state]
+    return at_100_percent(originals.field(index, fill), edit_frame(EDIT_EDGES[state], fill))
+
+
 def entry_css(gtk3):
     """GTK 3 gives a focused entry no focus-within state and highlights its text in Adwaita's blue."""
     rules = [
         rule(
             f"entry{state.replace('-within', '') if gtk3 else state}",
-            {**BARE, **edit_frame(edges, "#f0f0f0" if state == ":disabled" else "#ffffff")},
+            {**BARE, **field_box(state, "#f0f0f0" if state == ":disabled" else "#ffffff")},
         )
-        for state, edges in EDIT_EDGES.items()
+        for state in EDIT_EDGES
     ]
-    rules.append(rule("entry.chicago95-read-only:not(:disabled)", {**BARE, **edit_frame(EDIT_EDGES[""], "#f0f0f0")}))
+    rules.append(rule("entry.chicago95-read-only:not(:disabled)", {**BARE, **field_box("", "#f0f0f0")}))
     rules.append(rule("entry", {**FIELD, "color": INK, "padding": "2px 3px 5px"}))
     rules.append(rule("entry:disabled", {"color": "#6d6d6d"}))
     if gtk3:
@@ -111,7 +124,8 @@ COMBO_GTK3 = "combobox > box > button.combo:only-child"
 def combo_box(state, drop=0):
     (rings, face), ink = COMBO_STATES[state]
     arrow = (svg_image(7, 4, crisp_triangle(7, 4, ink)), f"{far('x', 5)} calc(50% + {0.5 + drop:g}px)", "7px 4px")
-    return stacked([arrow], ringed_box(rings, face, 2.75))
+    original = originals.box("list", {RESTING: 0, **ORIGINAL_STATES}[state])
+    return stacked([arrow], at_100_percent(original, ringed_box(rings, face, 2.75)))
 
 
 def combo_css(gtk3):
@@ -410,10 +424,10 @@ def view_css(gtk3):
         rule("list", {**BARE, "padding": "2px", **square_frame(VIEW_EDGE, "#ffffff")}),
         rule(row, {**BARE, "min-height": "0", "padding": "0 1px 0 2px", "margin": "0"}),
         rule(f"{row}:selected, {row}.activatable:selected", {"background": "#3399ff", "color": "#ffffff"}),
-        rule(text, {**BARE, "padding": "3px 3px", **edit_frame(EDIT_EDGES[""], "#ffffff")}),
+        rule(text, {**BARE, "padding": "3px 3px", **field_box("", "#ffffff")}),
         rule(
             f"{text}:disabled",
-            {**edit_frame(EDIT_EDGES[":disabled"], "#f0f0f0"), "color": "#6d6d6d", "opacity": "1"},
+            {**field_box(":disabled", "#f0f0f0"), "color": "#6d6d6d", "opacity": "1"},
         ),
         rule(f"{text} > text", {"background": "none", "color": INK}),
         rule(f"{text} > text:disabled", {"background": "none", "color": "#6d6d6d", "opacity": "1"}),
@@ -499,11 +513,17 @@ def tree_view_css():
     )
 
 
+def original_picture(name, state, drawing):
+    """The bitmap at 100%, the drawing at any other scale."""
+    bitmap, _, _ = originals.whole(name, state, "0 0")
+    return f"-gtk-scaled({bitmap}, {drawing})"
+
+
 def tree_expander(expanded):
     bars = '<rect x="2" y="4" width="5" height="1" fill="#4b63a7"/>'
     if not expanded:
         bars += '<rect x="4" y="2" width="1" height="5" fill="#4b63a7"/>'
-    return svg_image(
+    drawing = svg_image(
         9,
         9,
         '<defs><linearGradient id="face" x2="0" y2="1"><stop offset="0.25" stop-color="#fafbfb"/>'
@@ -511,6 +531,7 @@ def tree_expander(expanded):
         '<rect x="0.5" y="0.5" width="8" height="8" rx="0.8" fill="url(#face)" stroke="#919191"/>'
         f"{bars}",
     )
+    return original_picture("tree-expander", int(expanded), drawing)
 
 
 def list_view_css():
@@ -692,7 +713,15 @@ def shaded_ends(ends, inset, level):
 
 
 def progress_boxes(level):
-    """The trough and the fill of a bar."""
+    """The trough and the fill of a bar. An upright fill stays drawn: GTK 4 smears the bitmap's squeezed ends."""
+    trough, fill = drawn_progress_boxes(level)
+    trough = at_100_percent(originals.box("progress-trough" if level else "progress-trough-upright", 0), trough)
+    if level:
+        return trough, at_100_percent(originals.box("progress-fill", 0), fill)
+    return trough, fill
+
+
+def drawn_progress_boxes(level):
     if not level:
         return upright_trough(), layers_css(upright_bar(PROGRESS_FILL, VERTICAL_FILL_ENDS, 0, "#9ceeac", 9))
     trough = stacked(
@@ -826,6 +855,40 @@ def scroll_thumb(level, gripped=()):
     return stacked([*mark, *scroll_thumb_sides(level)], ringed_box(rings, face, 2))
 
 
+def scroll_thumb_original(level, grip_length="", *, covered=False):
+    """The thumb's bitmap, a pixel larger than the drawing on every side, with a grip of this length if any."""
+    marks = [originals.scroll_grip(level, grip_length)] if grip_length else []
+    if covered:
+        marks.insert(0, originals.scroll_grip_cover(level))
+    return stacked(marks, originals.box("scroll-thumb" if level else "scroll-thumb-upright", 0))
+
+
+def scroll_thumb_box(level, gtk3):
+    """The bitmap over the slider and its padding, or the drawing within the padding."""
+    width, depth = GRIP if level else GRIP[::-1]
+    if gtk3:
+        cover = grip_cover(level, "bottom" if level else "right")
+        drawing = stacked([cover], scroll_thumb(level, (f"{width}px", f"{depth}px")))
+        original = scroll_thumb_original(level, "10px", covered=True)
+    else:
+        drawing = scroll_thumb(level, shown_when_long(level, width, depth))
+        original = scroll_thumb_original(level, "clamp(0px, (100% - 18px) * 100, 10px)")
+    count = len(originals.split(drawing["background-image"], ","))
+    # GTK 3 keeps the bitmap's bands at every scale: the track hides their rim around the drawing.
+    rim = glazed(*SCROLL_TRACKS["horizontal" if level else "vertical"], 0, level=level) if gtk3 else []
+    names = ("background-image", "background-position", "background-size")
+    under = zip(*(originals.split(drawing[name], ",") for name in names), strict=True)
+    box = at_100_percent(original, layers_css([*under, *rim]))
+    total = len(originals.split(box["background-image"], ","))
+    return {**box, "background-origin": ", ".join(["content-box"] * count + ["padding-box"] * (total - count))}
+
+
+def scroll_track(level):
+    axis = "horizontal" if level else "vertical"
+    original = originals.box("scroll-track" if level else "scroll-track-upright", 0)
+    return at_100_percent(original, layers_css(glazed(*SCROLL_TRACKS[axis], 0, level=level)))
+
+
 def scrollbar_css(gtk3):
     rules = [rule("scrollbar, scrollbar > contents", {**BARE, "padding": "0", "margin": "0", "background": "none"})]
     if gtk3:
@@ -834,10 +897,7 @@ def scrollbar_css(gtk3):
             "-GtkScrollbar-has-forward-stepper": "true",
         }
         rules[0] += rule("scrollbar", steppers)
-    for axis, directions, across in (
-        ("horizontal", ("left", "right"), "bottom"),
-        ("vertical", ("up", "down"), "right"),
-    ):
+    for axis, directions in (("horizontal", ("left", "right")), ("vertical", ("up", "down"))):
         level = axis == "horizontal"
         track = glazed(*SCROLL_TRACKS[axis], 0, level=level)
         size = f"{SCROLL_BUTTON}px {SCROLL_BUTTON}px"
@@ -845,8 +905,10 @@ def scrollbar_css(gtk3):
             arrows = [scroll_arrow(direction, disabled) for direction in directions]
             lead = [(LEAD_SHADE, "0 1px", f"{SCROLL_BUTTON}px {span('y', 1)}")] if level and not disabled else []
             if gtk3:
-                rules.append(rule(f"scrollbar.{axis}{state} trough", {**BARE, "margin": "0", **layers_css(track)}))
-                for button, image, glow in zip(("up", "down"), arrows, (lead, [end_glow(level)]), strict=True):
+                rules.append(rule(f"scrollbar.{axis}{state} trough", {**BARE, "margin": "0", **scroll_track(level)}))
+                for button, direction, image, glow in zip(
+                    ("up", "down"), directions, arrows, (lead, [end_glow(level)]), strict=True
+                ):
                     box = {
                         **BARE,
                         "min-width": f"{SCROLL_BUTTON}px",
@@ -858,10 +920,24 @@ def scrollbar_css(gtk3):
                     rules.append(
                         rule(
                             f"scrollbar.{axis} > contents > button.{button}{state}",
-                            {**box, **layers_css([(image, "0 0", size), *glow, *track])},
+                            {
+                                **box,
+                                **at_100_percent(
+                                    layers_css(originals.scroll_button(direction, 3 if disabled else 0)),
+                                    layers_css([(image, "0 0", size), *glow, *track]),
+                                ),
+                            },
                         )
                     )
                 continue
+            original = stacked(
+                [
+                    layer
+                    for direction in directions
+                    for layer in originals.scroll_button(direction, 3 if disabled else 0)
+                ],
+                originals.box("scroll-track" if level else "scroll-track-upright", 0),
+            )
             near, end = ("0 0", f"{far('x')} 0") if level else ("0 0", f"0 {far('y')}")
             rules.append(
                 rule(
@@ -870,20 +946,23 @@ def scrollbar_css(gtk3):
                         **BARE,
                         "margin": "0",
                         "padding": f"0 {SCROLL_BUTTON}px" if level else f"{SCROLL_BUTTON}px 0",
-                        **layers_css([(arrows[0], near, size), (arrows[1], end, size), *lead, end_glow(level), *track]),
+                        **at_100_percent(
+                            original,
+                            layers_css(
+                                [(arrows[0], near, size), (arrows[1], end, size), *lead, end_glow(level), *track]
+                            ),
+                        ),
                     },
                 )
             )
-        width, depth = GRIP if level else GRIP[::-1]
-        thumb = scroll_thumb(level, (f"{width}px", f"{depth}px") if gtk3 else shown_when_long(level, width, depth))
         box = (
-            {"min-height": "16px", "min-width": "15px", "margin": "1px"}
+            {"min-height": "16px", "min-width": "15px", "margin": "0"}
             if level
-            else {"min-width": "16px", "min-height": "15px", "margin": "1px 1px -1px"}
+            else {"min-width": "16px", "min-height": "15px", "margin": "0 0 -2px"}
         )
-        if gtk3:
-            thumb = stacked([grip_cover(level, across)], thumb)
-        rules.append(rule(f"scrollbar.{axis} slider", {**BARE, "padding": "0", **box, **thumb}))
+        rules.append(
+            rule(f"scrollbar.{axis} slider", {**BARE, "padding": "1px", **box, **scroll_thumb_box(level, gtk3)})
+        )
         rules.append(
             rule(
                 f"scrollbar.{axis}:disabled slider, scrollbar.{axis} slider:disabled",
@@ -914,6 +993,11 @@ def pointer(inset):
 
 
 def slider_thumb(state, level):
+    name = "slider-thumb" if level else "slider-thumb-upright"
+    return original_picture(name, {**ORIGINAL_STATES, ":disabled": 4}[state], drawn_slider_thumb(state, level))
+
+
+def drawn_slider_thumb(state, level):
     edge, (rim_top, rim_bottom), (top, upper, lower, bottom) = THUMB_STATES[state]
     axis = 'x2="0" y2="1"' if level else 'x2="1" y2="0"'
     # The gloss breaks nine rows down, seven into the face.
@@ -936,13 +1020,14 @@ def slider_thumb(state, level):
 
 
 def slider_groove():
-    return layers_css(
+    drawing = layers_css(
         [
             (solid("#e7eaea"), "1px 1px", f"{span('x', 2)} {span('y', 2)}"),
             (solid("#b0b0b0"), "0 0", f"{span('x', 1)} {span('y', 1)}"),
             (solid("#fcfcfc"), "0 0", "100% 100%"),
         ]
     )
+    return at_100_percent(originals.box("slider-track", 0), drawing)
 
 
 def slider_css(gtk3):
@@ -1136,4 +1221,6 @@ def aero_gtk96_controls_css(assets, *, gtk3):
                 notebook_css(),
             )
         )
-    return artwork_files(with_backdrop_twins(sheet), assets) if gtk3 else sheet
+    if not gtk3:
+        return sheet
+    return artwork_files(originals.without_gradients_at_100_percent(with_backdrop_twins(sheet)), assets)

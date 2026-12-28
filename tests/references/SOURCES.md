@@ -157,6 +157,9 @@ The 32-pixel taskbar icons (`themes/aero/icons/taskbar/32/`) come from the same 
 The Start orb at 100% (`themes/aero/widgets/start-button/windows7-orb.png`) is bitmap 6801 of the guest's `explorer.exe`. The
 check boxes and radio buttons at 100% (`themes/aero/widgets/controls/indicators/`) are images 508 and 517 of its
 `aero.msstyles`. The same tool imports both. Other scales use the drawings.
+Buttons, text fields, drop-down lists, sliders, scroll bars, progress bars and tree expanders at 100%
+(`themes/aero/widgets/controls/originals/`) come from the same `aero.msstyles`; `CONTROL_IMAGES` in the tool lists each
+image's number. Spin boxes, tabs, headers and group boxes are drawings at every scale.
 The same guest at 800×600 produced `themes/win7/sign-in/rejected-800x600.png`
 after one incorrect password submission. The comparison masks the software cursor.
 Return dismisses the confirmation and restores the credential form.

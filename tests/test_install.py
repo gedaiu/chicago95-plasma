@@ -2701,10 +2701,11 @@ def test_98_sign_in_names_the_imported_ms_sans_serif_and_no_bold_greeter_font(tm
     ]
 
 
-def test_tools_install_the_windows_7_indicator_bitmaps_beside_their_modules(tmp_path):
+@pytest.mark.parametrize("folder", ["aero-indicators", "aero-originals"])
+def test_tools_install_the_windows_7_bitmaps_beside_their_modules(tmp_path, folder):
     log = dry_run_log(tmp_path, "--components=controlpanel", "--look=aero")
-    installed = tmp_path / ".local/lib/chicago95/aero-indicators"
-    assert f"would: cp -r {REPO}/lib/aero-indicators {installed}.new" in log
+    installed = tmp_path / ".local/lib/chicago95" / folder
+    assert f"would: cp -r {REPO}/lib/{folder} {installed}.new" in log
 
 
 def test_se98_taskbar_frames_keep_large_icon_sizes_on_reinstall(tmp_path):

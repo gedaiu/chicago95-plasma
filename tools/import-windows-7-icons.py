@@ -1,12 +1,13 @@
 #!/usr/bin/env python3
 """Import artwork that Windows 7 draws from bitmaps at 100% scale.
 
-Usage: import-windows-7-icons.py category|taskbar|indicators|orb FOLDER OUTPUT [OUTPUT ...]
+Usage: import-windows-7-icons.py category|taskbar|indicators|controls|orb FOLDER OUTPUT [OUTPUT ...]
 
 FOLDER holds the files each kind reads:
   category    imageres.dll: the Control Panel category icons
   taskbar     imageres.dll, wmploc.DLL and iexplore.exe: the 32-pixel program icons
   indicators  aero.msstyles: every state of the 13-pixel check box and radio button
+  controls    aero.msstyles: buttons, fields, lists, sliders, scroll bars, progress bars and tree expanders
   orb         explorer.exe: the Start orb at rest, under the pointer and held
 
 Explorer multiplies an icon by its alpha, divides it out and multiplies again, rounding down each time. The small
@@ -18,6 +19,7 @@ import io
 import struct
 import subprocess
 import sys
+import zlib
 from itertools import product
 from pathlib import Path
 
@@ -45,6 +47,27 @@ TASKBAR_ICONS = {
 INDICATOR_STATES = ("normal", "hover", "pressed", "disabled")
 INDICATORS = {"check": (508, ("off", "on", "mixed")), "radio": (517, ("off", "on"))}
 INDICATOR_SIDE = 13
+CONTROL_IMAGES = {
+    "button": 516,
+    "field": 529,
+    "list": 527,
+    "slider-track": 924,
+    "slider-thumb": 911,
+    "slider-thumb-upright": 917,
+    "scroll-button": 717,
+    "scroll-arrow": 718,
+    "scroll-track": 727,
+    "scroll-track-upright": 728,
+    "scroll-thumb": 732,
+    "scroll-thumb-upright": 733,
+    "scroll-grip": 721,
+    "scroll-grip-upright": 724,
+    "progress-trough": 652,
+    "progress-trough-upright": 654,
+    "progress-fill": 656,
+    "progress-fill-upright": 660,
+    "tree-expander": 925,
+}
 ORB_BITMAP = 6801
 SIZE_SUFFIXES = {16: "-16px", 24: "-24px", 32: "-32px", 48: "", 256: "-256px"}
 PNG_SIGNATURE = b"\x89PNG"
@@ -86,6 +109,25 @@ def icon_frames(library, group):
 
 def save_icon(pixels, path):
     Image.fromarray(pixels.astype(np.uint8), "RGBA").save(path, optimize=True)
+
+
+def save_unfiltered(pixels, path):
+    """A PNG whose rows aero_originals reads without an image library: every row is stored as it is."""
+    height, width = pixels.shape[:2]
+    rows = b"".join(b"\0" + row.astype(np.uint8).tobytes() for row in pixels)
+    chunks = (
+        (b"IHDR", struct.pack(">IIBBBBB", width, height, 8, 6, 0, 0, 0)),
+        (b"IDAT", zlib.compress(rows, 9)),
+        (b"IEND", b""),
+    )
+    path.write_bytes(
+        PNG_SIGNATURE
+        + b"\r\n\x1a\n"
+        + b"".join(
+            struct.pack(">I", len(body)) + kind + body + struct.pack(">I", zlib.crc32(kind + body))
+            for kind, body in chunks
+        )
+    )
 
 
 def for_qt(pixels):
@@ -131,6 +173,12 @@ def import_indicators(folder, output):
             save_icon(frame, output / f"{control}-{mark}-{state}.png")
 
 
+def import_controls(folder, output):
+    for name, image in CONTROL_IMAGES.items():
+        strip = Image.open(io.BytesIO(resource(folder / "aero.msstyles", "IMAGE", image)))
+        save_unfiltered(from_premultiplied(np.asarray(strip.convert("RGBA")).astype(int)), output / f"{name}.png")
+
+
 def import_orb(folder, output):
     bitmap = resource(folder / "explorer.exe", "2", ORB_BITMAP)
     header, width, height = struct.unpack_from("<Iii", bitmap)
@@ -142,6 +190,7 @@ IMPORTERS = {
     "category": import_category_icons,
     "taskbar": import_taskbar_icons,
     "indicators": import_indicators,
+    "controls": import_controls,
     "orb": import_orb,
 }
 

@@ -7,13 +7,12 @@ from base64 import b64decode
 from itertools import pairwise
 
 import aero_gtk96 as art
+import aero_originals as originals
 from aero_gtk4 import (
     DEFAULT_BUTTON,
     EDIT_EDGES,
-    SCROLL_TRACKS,
     STANDARD,
     edit_frame,
-    glazed,
     group_frame,
     layers_css,
     on_grid,
@@ -49,7 +48,7 @@ from PySide6.QtWidgets import (
     QTreeView,
 )
 
-LENGTH_TOKEN = re.compile(r"\s*(?:(?P<number>\d*\.?\d+)(?P<unit>px|%)?|(?P<symbol>calc|[-+*/()]))")
+LENGTH_TOKEN = re.compile(r"\s*(?:(?P<number>\d*\.?\d+)(?P<unit>px|%)?|(?P<symbol>calc|min|[-+*/(),]))")
 DIRECTIONS = {"bottom": (0, 0, 0, 1), "top": (0, 1, 0, 0), "right": (0, 0, 1, 0), "left": (1, 0, 0, 0)}
 
 
@@ -78,6 +77,10 @@ def _factor(tokens):
     if head == "-":
         value, rest = _factor(rest)
         return -value, rest
+    if head == "min":
+        first, rest = _sum(rest[1:])
+        second, rest = _sum(rest[1:])
+        return min(first, second), rest[1:]
     if head != "(":
         return head, rest
     value, rest = _sum(rest)
@@ -104,15 +107,7 @@ def _sum(tokens):
     return value, rest
 
 
-@functools.lru_cache(maxsize=512)
-def split_outside_brackets(text, separator):
-    parts, depth, start = [], 0, 0
-    for index, character in enumerate(text):
-        depth += (character == "(") - (character == ")")
-        if character == separator and not depth:
-            parts.append(text[start:index].strip())
-            start = index + 1
-    return tuple(part for part in (*parts, text[start:].strip()) if part)
+split_outside_brackets = functools.lru_cache(maxsize=512)(originals.split)
 
 
 def css_colour(text):
@@ -172,6 +167,9 @@ def pixel_centres(renderer, size, samples=9):
 
 
 def paint_layer(painter, image, box):
+    if image.startswith('url("data:image/png'):
+        picture = QImage.fromData(b64decode(image[image.index(",") + 1 : -2]))
+        return painter.drawImage(QPoint(math.floor(box.x()), math.floor(box.y())), picture)
     if image.startswith("url("):
         document = b64decode(image[image.index(",") + 1 : -2])
         # Qt also draws what lies outside the drawing's view.
@@ -189,12 +187,18 @@ def paint_layer(painter, image, box):
 
 
 @functools.lru_cache(maxsize=256)
-def box_picture(images, positions, sizes, width, height):
+def box_picture(images, positions, sizes, width, height, scaled):
     picture = QImage(width, height, QImage.Format_ARGB32_Premultiplied)
     picture.fill(Qt.transparent)
     painter = QPainter(picture)
     layers = zip(*(split_outside_brackets(text, ",") for text in (images, positions, sizes)), strict=True)
     for image, position, size in reversed(tuple(layers)):
+        if image.startswith("-gtk-scaled("):
+            chosen = split_outside_brackets(image[len("-gtk-scaled(") : -1], ",")[scaled]
+        else:
+            chosen = image
+        if chosen == originals.NOTHING:
+            continue
         across, down = (
             evaluate_length(part, whole)
             for part, whole in zip(split_outside_brackets(size, " "), (width, height), strict=True)
@@ -205,7 +209,7 @@ def box_picture(images, positions, sizes, width, height):
             evaluate_length(part, whole)
             for part, whole in zip(split_outside_brackets(position, " "), (width - across, height - down), strict=True)
         )
-        paint_layer(painter, image, QRectF(x, y, across, down))
+        paint_layer(painter, chosen, QRectF(x, y, across, down))
     painter.end()
     return picture
 
@@ -215,11 +219,15 @@ def paint_box(painter, rect, properties):
     if rect.isEmpty():
         return
     parts = (properties[f"background-{name}"] for name in ("image", "position", "size"))
-    painter.drawImage(rect.topLeft(), box_picture(*parts, rect.width(), rect.height()))
+    painter.drawImage(
+        rect.topLeft(), box_picture(*parts, rect.width(), rect.height(), painter.deviceTransform().isScaling())
+    )
 
 
 def paint_default_button(painter, rect, glow):
     """The default button's face, its glow from 0 at rest to 1 at the height of the pulse."""
+    if not painter.deviceTransform().isScaling():
+        return paint_box(painter, rect, pulsing_box(round(glow * 255)))
     if glow < 1:
         paint_box(painter, rect, resting_default_box())
     painter.save()
@@ -240,10 +248,10 @@ def measured(draw):
 
 
 button_box = measured(art.button_box)
+pulsing_box = measured(originals.pulsing_box)
 resting_default_box = measured(art.resting_default_box)
 combo_box = measured(art.combo_box)
 spin_button = measured(art.spin_button)
-progress_boxes = measured(art.progress_boxes)
 slider_groove = measured(art.slider_groove)
 resting_tab = measured(art.resting_tab)
 selected_tab = measured(art.selected_tab)
@@ -251,7 +259,8 @@ tab_pane = measured(art.tab_pane)
 group_box = measured(lambda: group_frame(0))
 header_filler = measured(lambda: layers_css(art.header_filler()))
 header_button = measured(art.header_button)
-edit_box = measured(lambda state, fill: edit_frame(EDIT_EDGES[state], fill))
+edit_box = measured(art.field_box)
+spin_frame = measured(lambda state, fill: edit_frame(EDIT_EDGES[state], fill))
 
 
 @measured
@@ -272,12 +281,23 @@ def slider_thumb(state, level):
 
 
 @measured
-def scroll_track(level):
-    return layers_css(glazed(*SCROLL_TRACKS["horizontal" if level else "vertical"], 0, level=level))
+def progress_boxes(level):
+    trough, fill = art.progress_boxes(level)
+    return trough, fill if level else originals.at_100_percent(originals.squeezed_fill(), fill)
 
 
 @measured
-def scroll_button(direction, disabled):
+def scroll_track(level):
+    return art.scroll_track(level)
+
+
+@measured
+def scroll_button(direction, state):
+    drawing = drawn_scroll_button(direction, state == ":disabled")
+    return originals.at_100_percent(layers_css(originals.scroll_button(direction, art.ORIGINAL_STATES[state])), drawing)
+
+
+def drawn_scroll_button(direction, disabled):
     size = f"{art.SCROLL_BUTTON}px {art.SCROLL_BUTTON}px"
     layers = [(art.scroll_arrow(direction, disabled), "0 0", size)]
     if direction == "left" and not disabled:
@@ -291,6 +311,11 @@ def scroll_button(direction, disabled):
 def scroll_thumb(level, gripped):
     width, depth = art.GRIP if level else art.GRIP[::-1]
     return art.scroll_thumb(level, (f"{width}px", f"{depth}px") if gripped else ())
+
+
+@measured
+def scroll_thumb_original(level, gripped):
+    return art.scroll_thumb_original(level, "10px" if gripped else "")
 
 
 @measured
@@ -587,16 +612,22 @@ class AeroStandardStyle(AeroDeviceStyle):
         directions = ("left", "right") if level else ("up", "down")
         for part, direction in zip(lines, directions[::-1] if reverse else directions, strict=True):
             area = self.scroll_rect(option, part)
+            state = "" if enabled else ":disabled"
             if enabled and option.activeSubControls & part and option.state & QStyle.State_MouseOver:
-                painter.fillRect(area, QColor("#b8d5eb" if option.state & QStyle.State_Sunken else "#dcebf6"))
-            paint_box(painter, area, scroll_button(direction, not enabled))
+                state = ":active" if option.state & QStyle.State_Sunken else ":hover"
+                painter.fillRect(area, QColor("#b8d5eb" if state == ":active" else "#dcebf6"))
+            paint_box(painter, area, scroll_button(direction, state))
         thumb = self.scroll_rect(option, QStyle.SC_ScrollBarSlider)
         if not enabled or thumb.isEmpty():
             return
         inset = (0, 1, 0, -1) if level else (1, 0, -1, 0)
         # Windows leaves the grip off a thumb shorter than its margins and the grip together.
         gripped = (thumb.width() if level else thumb.height()) > 16
-        paint_box(painter, thumb.adjusted(*inset), scroll_thumb(level, gripped))
+        face = thumb.adjusted(*inset)
+        if painter.deviceTransform().isScaling():
+            paint_box(painter, face, scroll_thumb(level, gripped))
+        else:
+            paint_box(painter, face.adjusted(-1, -1, 1, 1), scroll_thumb_original(level, gripped))
 
     def draw_slider(self, option, painter):
         if option.subControls & QStyle.SC_SliderGroove:
@@ -608,7 +639,7 @@ class AeroStandardStyle(AeroDeviceStyle):
 
     def draw_spin_box(self, option, painter):
         enabled = bool(option.state & QStyle.State_Enabled)
-        paint_box(painter, option.rect, edit_box("" if enabled else ":disabled", "#ffffff" if enabled else "#f0f0f0"))
+        paint_box(painter, option.rect, spin_frame("" if enabled else ":disabled", "#ffffff" if enabled else "#f0f0f0"))
         if option.buttonSymbols == QAbstractSpinBox.NoButtons:
             return
         halves = (

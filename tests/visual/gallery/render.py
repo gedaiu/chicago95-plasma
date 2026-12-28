@@ -775,7 +775,11 @@ def qt_gallery():
         for pulse in window.findChildren(DefaultPulse):
             pulse.hold(elapsed)
 
-    hold_default_pulse(1000)
+    def hold_window_pulse(state):
+        hold_default_pulse(878 if state == Qt.ApplicationActive else 1000)
+
+    hold_window_pulse(app.applicationState())
+    app.applicationStateChanged.connect(hold_window_pulse)
 
     if native and scale != 1:
         origin = window.mapTo(root, QPoint(0, 0))
@@ -811,7 +815,7 @@ def qt_gallery():
             entry = widgets["entry/text"]
             entry.setFocus()
             entry.selectAll()
-            hold_default_pulse(550)
+            hold_default_pulse(624)
             assert entry.selectedText() == "Sample"
             Path("gallery-qt-selected").touch()
         else:

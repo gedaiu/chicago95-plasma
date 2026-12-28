@@ -24,7 +24,7 @@ def test_refuses_to_import_an_unknown_kind_named_wallpaper(tmp_path):
     command = [sys.executable, ROOT / "tools/import-windows-7-icons.py", "wallpaper", tmp_path, tmp_path / "output"]
     finished = subprocess.run(command, check=False, capture_output=True, text=True)
     assert finished.returncode == 1
-    assert "category|taskbar|indicators|orb" in finished.stderr
+    assert "category|taskbar|indicators|controls|orb" in finished.stderr
     assert not (tmp_path / "output").exists()
 
 
@@ -49,6 +49,13 @@ def test_refuses_a_theme_that_holds_no_check_box_image_508(tmp_path):
     (tmp_path / "aero.msstyles").write_bytes(b"MZ")
     with pytest.raises(SystemExit, match="holds no IMAGE resource 508"):
         importer().import_indicators(tmp_path, tmp_path)
+
+
+@pytest.mark.skipif(shutil.which("wrestool") is None, reason="needs wrestool from icoutils")
+def test_refuses_a_theme_that_holds_no_button_image_516(tmp_path):
+    (tmp_path / "aero.msstyles").write_bytes(b"MZ")
+    with pytest.raises(SystemExit, match="holds no IMAGE resource 516"):
+        importer().import_controls(tmp_path, tmp_path)
 
 
 def test_premultiplied_level_survives_storing_it_as_a_straight_colour():

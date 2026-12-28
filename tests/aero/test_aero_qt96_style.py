@@ -97,11 +97,11 @@ def test_resting_button_is_707070_over_an_fcfcfc_rim(style):
     assert column(image, 40, (1, 2, 3)) == ("#707070", "#fcfcfc", "#f2f2f2")
 
 
-def test_default_button_glows_30d4ff_and_98e7fd(style):
+def test_default_button_glows_30d4ff_and_98e7fd_after_878_ms(style):
     button = QPushButton()
     button.setDefault(True)
     rendered(button, style, (83, 24))
-    button.findChild(DefaultPulse).hold(1000)
+    button.findChild(DefaultPulse).hold(878)
     assert column(rendered(button, style, (83, 24)), 40, (1, 2, 3)) == ("#3c7fb1", "#30d4ff", "#98e7fd")
 
 
@@ -138,8 +138,8 @@ def test_horizontal_scroll_thumb_covers_columns_46_to_65_at_a_value_of_25(style)
     bar.setPageStep(20)
     bar.setValue(25)
     image = rendered(bar, style, (146, 18))
-    edges = [x for x in range(40, 70) if image.pixelColor(x, 9).name() == "#979797"]
-    assert edges == [46, 65]
+    assert [image.pixelColor(x, 9).name() for x in (46, 65)] == ["#979797", "#9b9b9b"]
+    assert not {image.pixelColor(x, 9).name() for x in (45, 66)} & {"#979797", "#9b9b9b"}
 
 
 @pytest.mark.parametrize(("orientation", "size"), [(Qt.Horizontal, (146, 18)), (Qt.Vertical, (18, 104))])

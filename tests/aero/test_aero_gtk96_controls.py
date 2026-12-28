@@ -49,6 +49,11 @@ def test_gtk3_sheet_embeds_no_drawing_which_gtk3_never_paints(tmp_path):
     assert drawings and drawings == set(re.findall(r'url\("([^"]+)"\)', sheet))
 
 
+def test_gtk3_picks_no_gradient_at_100_percent_since_drawing_one_crashes_it(tmp_path):
+    sheet = aero_gtk96.aero_gtk96_controls_css(tmp_path, gtk3=True)
+    assert set(re.findall(r"-gtk-scaled\(([a-z-]+)\(", sheet)) == {"url"}
+
+
 @TOOLKITS
 def test_every_96_dpi_rule_places_each_background_layer(gtk3, tmp_path):
     for selector, properties in rules(aero_gtk96.aero_gtk96_controls_css(tmp_path, gtk3=gtk3)).items():
@@ -129,7 +134,8 @@ def test_vertical_bar_never_borrows_the_level_bar_shades(gtk3, tmp_path):
         layers(sheet[f"progressbar.{axis} > trough > progress"]["background-image"])
         for axis in ("horizontal", "vertical")
     )
-    assert "#9ceeac" in "".join(upright) and not set(level) & {layer for layer in upright if "rgba" in layer}
+    assert "#9ceeac" in "".join(upright)
+    assert not {layer for layer in level if "0.0125" in layer} & set(upright)
 
 
 @TOOLKITS
@@ -296,8 +302,8 @@ def test_gtk4_header_band_stays_inside_the_white_padding(tmp_path):
 
 def test_combo_gloss_breaks_half_a_pixel_above_the_middle():
     with aero_gtk4.on_grid(aero_gtk4.STANDARD):
-        face = layers(aero_gtk96.combo_box(aero_gtk96.RESTING)["background-image"])[-1]
-    assert "calc(50% + -0.5px)" in face
+        faces = aero_gtk96.combo_box(aero_gtk96.RESTING)["background-image"]
+    assert "calc(50% + -0.5px)" in faces
 
 
 @pytest.mark.parametrize("name", ("FILL_ENDS", "VERTICAL_FILL_ENDS"))

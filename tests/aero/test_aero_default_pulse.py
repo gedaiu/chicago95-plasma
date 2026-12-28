@@ -6,8 +6,8 @@ from PySide6.QtCore import QAbstractAnimation
 from PySide6.QtGui import QCursor
 from PySide6.QtWidgets import QDialog, QPushButton, QStyleFactory
 
-# The faces of the Run dialog's OK button at rest (run.png), and of the gallery's default button.
-RESTING, GLOWING = "#dff0f4", "#98e7fd"
+# The fourth row of the theme's two default bitmaps.
+RESTING, GLOWING = "#f2f2f2", "#8ce6fe"
 
 
 def close_to(colour, native):
