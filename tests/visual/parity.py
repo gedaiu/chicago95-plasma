@@ -852,7 +852,9 @@ def gallery_pair(theme, installed, visual_output, *, views=False):
     # The 256-color Windows 98 capture uses solid title bars. Install its
     # recorded colors through Setup just as for the native Run dialog.
     colors = tuple(metadata.get("widget_gallery_title_colors", {}).items())
-    session = installed(metadata["look"], scale, screen=(820, 580), settings=colors)
+    # DWM stretches the glass streaks over the guest's screen.
+    screen = (1024, 768) if metadata["look"] == "aero" else (820, 580)
+    session = installed(metadata["look"], scale, screen=screen, settings=colors)
     renderers = tuple(os.environ.get("CHICAGO95_GALLERY_RENDERERS", ",".join(gallery.RENDERERS)).split(","))
     assert set(renderers) <= set(gallery.RENDERERS) and renderers
     icon = None

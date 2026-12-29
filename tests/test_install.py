@@ -3651,9 +3651,13 @@ def test_installed_native_glass_uses_the_vector_decoration_and_aero_blur(tmp_pat
             f"theme {expected_aero_decoration(log)}",
             "aeroglassblurEnabled true",
             "blurEnabled false",
-            "AeroIntensity 101",
+            "AeroIntensity 107",
+            "AeroHue 210",
+            "AeroSaturation 54",
+            "AeroBrightness 99",
             "EnableCornerGlow false",
-            "CalibratedCaptionTint true",
+            "ReflectionIntensity 75",
+            "ActiveReflectionIntensity 90",
             "aero/aurorae/theme/decoration-native.svg",
         )
     )

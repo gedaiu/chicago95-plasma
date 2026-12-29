@@ -88,6 +88,88 @@ SIDE_REFLECTION = (
     (1, 0),
 )
 INACTIVE_REFLECTION = 0.15
+# The same light over the glass effect, which draws the streaks itself. In the caption it is DWMWindow's
+# LEFTHIGHLIGHTCORNER, at its 75% opacity and half as strong on an inactive window; the side borders are measured on
+# the widget gallery with the effect's own glass taken away.
+NATIVE_LIGHT = "#FFFFFF"
+NATIVE_CORNER_GLOW = {
+    "caption": (
+        1.71,
+        (
+            (0, 0.382),
+            (40, 0.372),
+            (60, 0.362),
+            (80, 0.35),
+            (98, 0.334),
+            (108, 0.318),
+            (116, 0.302),
+            (124, 0.281),
+            (132, 0.256),
+            (140, 0.226),
+            (148, 0.192),
+            (156, 0.156),
+            (164, 0.122),
+            (172, 0.091),
+            (180, 0.065),
+            (188, 0.046),
+            (196, 0.031),
+            (204, 0.02),
+            (212, 0.012),
+            (222, 0),
+        ),
+    ),
+    "side": (
+        0.96,
+        (
+            (0, 0.387),
+            (40, 0.363),
+            (60, 0.346),
+            (80, 0.317),
+            (98, 0.264),
+            (108, 0.217),
+            (116, 0.171),
+            (124, 0.13),
+            (132, 0.09),
+            (140, 0.058),
+            (148, 0.036),
+            (156, 0.024),
+            (164, 0.017),
+            (172, 0.008),
+            (180, 0.003),
+            (188, 0),
+        ),
+    ),
+}
+NATIVE_INACTIVE_GLOW = 0.5
+NATIVE_SIDE_REFLECTION = {
+    "active": (
+        (0, 0),
+        (0.4, 0),
+        (0.5, 0.07),
+        (0.56, 0.125),
+        (0.614, 0.17),
+        (0.669, 0.205),
+        (0.724, 0.27),
+        (0.778, 0.41),
+        (0.834, 0.54),
+        (0.888, 0.63),
+        (0.943, 0.71),
+        (0.984, 0.77),
+        (1, 0),
+    ),
+    "inactive": (
+        (0, 0),
+        (0.36, 0),
+        (0.456, 0.025),
+        (0.56, 0.04),
+        (0.7, 0.05),
+        (0.778, 0.062),
+        (0.834, 0.08),
+        (0.888, 0.094),
+        (0.984, 0.104),
+        (1, 0),
+    ),
+}
 # Maximized Notepad's caption is darker than the restored window over the
 # same Sky desktop. Leave the background visible through its stronger tint.
 # Row 19 below Restore in the 96-DPI motion recording is #62809F over the equivalent #6E93BA desktop.

@@ -5,7 +5,9 @@ import importlib.util
 import re
 
 import pytest
+from aero_sprites import part, requires_sprites, sprite_dir
 from conftest import REPO, run_bash_with_steps
+from PIL import Image
 
 THEME = REPO / "aero/aurorae/theme"
 spec = importlib.util.spec_from_file_location("make_aero_aurorae", REPO / "aero/aurorae/make_aero_aurorae.py")
@@ -273,6 +275,12 @@ def test_144_dpi_frame_rounds_the_client_lines_at_the_bottom_left_corner_like_th
     assert corner.pixelColor(8, 2).name() == VM_GLASS
 
 
+@pytest.mark.parametrize("state", ["", "inactive-"])
+def test_frame_for_the_glass_effect_adds_no_tint_of_its_own(qt_app, state):
+    piece = frame_piece_pixels(qt_app, f"decoration-{state}top", "#446688")
+    assert piece.pixelColor(piece.width() // 2, 15).name() == "#446688"
+
+
 @pytest.mark.parametrize("artwork", ["decoration.svg", "decoration-native.svg"])
 def test_decoration_lacks_no_corner_glow_or_side_reflection(artwork):
     lights = {
@@ -284,7 +292,7 @@ def test_decoration_lacks_no_corner_glow_or_side_reflection(artwork):
 # The widget gallery's side border at 96 DPI, 358 rows high: 210 at row 106, 127 at row 108 and 73 at row 110.
 def test_side_reflection_is_not_cut_off_at_full_light(qt_app):
     share = generator.palette.SIDE_REFLECTION_SHARE
-    light = frame_piece_pixels(qt_app, "reflection-active", "black")
+    light = frame_piece_pixels(qt_app, "reflection-active", "black", "decoration.svg")
     tint = generator.palette.FRAME_GLASS["active"][1] / 255
     levels = [
         light.pixelColor(1, round((row + 0.5) / (share * 358) * light.height() - 0.5)).green() * (1 - tint) + 15
@@ -334,7 +342,7 @@ def test_side_reflection_is_not_cut_off_at_full_light(qt_app):
     ],
 )
 def test_corner_glow_lights_the_glass_within_6_levels_of_the_vm(qt_app, state, glass, measured):
-    glow = frame_piece_pixels(qt_app, f"glow-left-{state}", "black")
+    glow = frame_piece_pixels(qt_app, f"glow-left-{state}", "black", "decoration.svg")
     tint = generator.palette.FRAME_GLASS[state][1] / 255
     lit = {at: glow.pixelColor(*at).green() * (1 - tint) + glass for at in measured}
     assert (glow.width(), glow.height()) == (224, 224)
@@ -343,9 +351,54 @@ def test_corner_glow_lights_the_glass_within_6_levels_of_the_vm(qt_app, state, g
     assert glow.pixelColor(199, 60).green() == 0
 
 
+def dwm_corner_light(state):
+    """The original corner light's opacity at a pixel, as DWM lays it on a window in this state."""
+    index = ("active", "inactive").index(state)
+    light = part("DWMWindow", "LEFTHIGHLIGHTCORNER")
+    left, top, right, bottom = light.atlas_rect
+    height = (bottom - top) // light.image_count
+    share = part("DWMWindow", "LEFTHIGHLIGHTCORNER", str(index + 1)).properties["OPACITY"] / 100
+    with Image.open(sprite_dir() / light.image_file) as atlas:
+        alpha = atlas.convert("RGBA").crop((left, top + index * height, right, top + (index + 1) * height))
+    return lambda x, y: alpha.getpixel((x, y))[3] * share
+
+
+@requires_sprites
+@pytest.mark.parametrize("state", ["active", "inactive"])
+def test_corner_light_over_the_glass_effect_is_within_4_levels_of_the_original(qt_app, state):
+    original = dwm_corner_light(state)
+    drawn = frame_piece_pixels(qt_app, f"glow-left-{state}", "black", "decoration-native.svg")
+    points = [(x, y) for y in (5, 14, 26) for x in range(12, 220, 8)] + [(4, y) for y in range(34, 172, 6)]
+    far = {at: (drawn.pixelColor(*at).green(), original(*at)) for at in points}
+    assert {at: levels for at, levels in far.items() if abs(levels[0] - levels[1]) > 4} == {}
+
+
+# The light in the green channel on the widget gallery's side borders, in rows of its 358, without the glass under it.
+@pytest.mark.parametrize(
+    ("state", "measured"),
+    [
+        ("active", {31: 92, 61: 110, 73: 117, 91: 171, 103: 198, 121: 35, 151: 8}),
+        ("inactive", {31: 47, 61: 51, 73: 51, 91: 53, 103: 53, 121: 18, 151: 5}),
+    ],
+)
+def test_side_light_over_the_glass_effect_is_within_4_levels_of_the_vm(qt_app, state, measured):
+    glow = frame_piece_pixels(qt_app, f"glow-left-{state}", "black")
+    reflection = frame_piece_pixels(qt_app, f"reflection-{state}", "black")
+    height = generator.palette.SIDE_REFLECTION_SHARE * 358
+
+    def lit(row):
+        rise = round((row + 0.5) / height * reflection.height() - 0.5)
+        side = reflection.pixelColor(2, rise).green() if rise < reflection.height() else 0
+        corner = glow.pixelColor(4, row).green()
+        return corner + side - corner * side / 255
+
+    far = {row: (round(lit(row)), level) for row, level in measured.items() if abs(lit(row) - level) > 4}
+    assert far == {}
+
+
 def test_corner_glow_leaves_the_opaque_dark_line_around_the_client_unlit(qt_app):
     # The VM's dark line is 21 where the glass beside it is 118 and 15 alike; the light line outside it brightens.
-    glow = frame_piece_pixels(qt_app, "glow-left-active", "black")
+    glow = frame_piece_pixels(qt_app, "glow-left-active", "black", "decoration.svg")
     assert [glow.pixelColor(x, 60).green() for x in (7, 8)] == [0, 0]
     assert [glow.pixelColor(60, y).green() for y in (29, 30)] == [0, 0]
     assert min(glow.pixelColor(6, 60).green(), glow.pixelColor(60, 28).green()) > 80
@@ -361,7 +414,9 @@ def test_side_reflection_is_no_narrower_than_the_glass_and_both_light_lines_besi
 
 def test_corner_glow_is_not_bluer_than_the_warm_white_of_the_vm(qt_app):
     # 5 rows down, the lit glass gains (102, 100, 98) over its own (10, 15, 20).
-    red, green, blue, _ = frame_piece_pixels(qt_app, "glow-left-active", "black").pixelColor(30, 10).getRgb()
+    red, green, blue, _ = (
+        frame_piece_pixels(qt_app, "glow-left-active", "black", "decoration.svg").pixelColor(30, 10).getRgb()
+    )
     assert 1 <= red - green <= 4
     assert 1 <= green - blue <= 4
 

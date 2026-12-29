@@ -432,23 +432,44 @@ def maximized(prefix, x0, state):
     return "\n".join(f'<g id="{prefix}{name}">{band}</g>' for name in PIECES)
 
 
-def light_stops(state, stops, extent=1):
-    """Light over the frame's glass, painted under its tint: the tint's share is made up for."""
+class Light(NamedTuple):
+    color: str
+    corner: dict
+    side: tuple
+
+
+def frame_light(state, *, native_glass):
+    """The light of a window in this state. The glass effect tints what lies behind the frame; without it, the light is
+    painted under the frame's own tint, whose share is made up for."""
+    if native_glass:
+        share = palette.NATIVE_INACTIVE_GLOW if state == "inactive" else 1
+        corner = {part: (lean, faded(stops, share)) for part, (lean, stops) in palette.NATIVE_CORNER_GLOW.items()}
+        return Light(palette.NATIVE_LIGHT, corner, palette.NATIVE_SIDE_REFLECTION[state])
     strength = 1 / (1 - palette.FRAME_GLASS[state][1] / 255)
+    share = palette.INACTIVE_REFLECTION if state == "inactive" else 1
+    stops = faded(palette.CORNER_GLOW[state], strength)
+    corner = {part: (lean, stops) for part, lean in palette.CORNER_GLOW_LEAN.items()}
+    return Light(palette.LIGHT, corner, faded(palette.SIDE_REFLECTION, share * strength))
+
+
+def faded(stops, share):
+    return [(position, opacity * share) for position, opacity in stops]
+
+
+def light_stops(color, stops, extent=1):
     return "".join(
-        f'<stop offset="{number(round(position / extent, 4))}" stop-color="{palette.LIGHT}" '
-        f'stop-opacity="{number(round(min(opacity * strength, 1), 4))}"/>'
+        f'<stop offset="{number(round(position / extent, 4))}" stop-color="{color}" '
+        f'stop-opacity="{number(round(min(opacity, 1), 4))}"/>'
         for position, opacity in stops
     )
 
 
-def corner_glow(side, state, x0=0):
+def corner_glow(side, state, x0=0, *, native_glass=False):
     """The light of an upper corner, clear of the frame's outer line and rounded with it: the caption's rows, then
     the side border below them, where the same light reaches further down."""
     size, name, left = palette.CORNER_GLOW_SIZE, f"glow-{side}-{state}", side == "left"
     near = x0 if left else x0 + size
-    stops = palette.CORNER_GLOW[state]
-    extent = stops[-1][0]
+    light = frame_light(state, native_glass=native_glass)
     radius = palette.TOP_RADIUS - RESTORED.corner_shrink
     outline = (x0 + left, 1, x0 + size - (not left), size), (radius, 0, 0, 0) if left else (0, radius, 0, 0)
     drawn = []
@@ -456,34 +477,34 @@ def corner_glow(side, state, x0=0):
     glass, seam = SIDE - 1, TOP - 1
     border = (x0, seam, x0 + glass, size) if left else (x0 + size - glass, seam, x0 + size, size)
     for part, box in (("caption", (x0, 0, x0 + size, seam)), ("side", border)):
-        lean = palette.CORNER_GLOW_LEAN[part]
+        lean, stops = light.corner[part]
+        extent = stops[-1][0]
         reach = extent / (1 + lean**2)
         far = near + (reach if left else -reach)
         drawn.append(
             f'<linearGradient id="{name}-{part}" gradientUnits="userSpaceOnUse" x1="{near}" y1="0" x2="{number(far)}" '
-            f'y2="{number(lean * reach)}">{light_stops(state, stops, extent)}</linearGradient>'
+            f'y2="{number(lean * reach)}">{light_stops(light.color, stops, extent)}</linearGradient>'
             f'<path d="{clipped(outline, box)}" fill="url(#{name}-{part})"/>'
         )
     return f'<g id="{name}"><rect x="{x0}" y="0" width="{size}" height="{size}" fill="none"/>{"".join(drawn)}</g>'
 
 
-def side_reflection(state, x0=0):
+def side_reflection(state, x0=0, *, native_glass=False):
     size, width, name = palette.CORNER_GLOW_SIZE, SIDE - 2, f"reflection-{state}"
-    share = palette.INACTIVE_REFLECTION if state == "inactive" else 1
-    stops = [(position, opacity * share) for position, opacity in palette.SIDE_REFLECTION]
+    light = frame_light(state, native_glass=native_glass)
     return (
         f'<linearGradient id="{name}-rise" x2="0" y2="1">'
-        f"{light_stops(state, stops)}</linearGradient>"
+        f"{light_stops(light.color, light.side)}</linearGradient>"
         f'<rect id="{name}" x="{x0}" y="0" width="{width}" height="{size}" fill="url(#{name}-rise)"/>'
     )
 
 
-def frame_lights(x0):
+def frame_lights(x0, *, native_glass):
     step = palette.CORNER_GLOW_SIZE + GAP
     drawings = [partial(corner_glow, side, state) for state in ("active", "inactive") for side in ("left", "right")] + [
         partial(side_reflection, state) for state in ("active", "inactive")
     ]
-    return "\n".join(draw(x0 + index * step) for index, draw in enumerate(drawings))
+    return "\n".join(draw(x0 + index * step, native_glass=native_glass) for index, draw in enumerate(drawings))
 
 
 def light_svgs():
@@ -514,49 +535,33 @@ def mask(x0):
     )
 
 
-def inactive_tint(gradient_id, title_rows):
-    """The restored inactive caption is cooler and darker than its frame: one tint, continuous into the side borders."""
-    side, _ = palette.GLASS["inactive"]
-    return (
-        f'<linearGradient id="{gradient_id}" gradientUnits="userSpaceOnUse" x1="0" y1="0" x2="0" y2="{title_rows}">'
-        f'<stop offset=".8" stop-color="#58A5E1"/><stop offset="1" stop-color="{side}"/></linearGradient>'
-    )
-
-
 def decoration_svg(*, native_glass=False):
     step, step_144 = FRAME_W + GAP, RESTORED_144.width + GAP
     left_144 = 5 * step
-    glass = {"": {"active": None, "inactive": None}, "-144": {"active": None, "inactive": None}}
-    definitions = ""
-    if native_glass:
-        _, opacity = palette.GLASS["inactive"]
-        glass = {
-            suffix: {"active": ("none", 0), "inactive": (f"url(#inactive-tint{suffix})", opacity)} for suffix in glass
-        }
-        tints = inactive_tint("inactive-tint", TOP) + inactive_tint("inactive-tint-144", RESTORED_144.top)
-        definitions = f"<defs>{tints}</defs>"
+    # The glass effect tints what lies behind the frame itself.
+    glass = ("none", 0) if native_glass else None
     body = "\n".join(
         [
-            frame("decoration-", 0, "active", glass=glass[""]["active"]),
-            frame("decoration-inactive-", step, "inactive", glass=glass[""]["inactive"]),
+            frame("decoration-", 0, "active", glass=glass),
+            frame("decoration-inactive-", step, "inactive", glass=glass),
             maximized("decoration-maximized-", 2 * step, "active"),
             maximized("decoration-maximized-inactive-", 3 * step, "inactive"),
             mask(4 * step),
-            frame("decoration-144-", left_144, "active", glass=glass["-144"]["active"], geometry=RESTORED_144),
+            frame("decoration-144-", left_144, "active", glass=glass, geometry=RESTORED_144),
             frame(
                 "decoration-144-inactive-",
                 left_144 + step_144,
                 "inactive",
-                glass=glass["-144"]["inactive"],
+                glass=glass,
                 geometry=RESTORED_144,
             ),
-            frame_lights(left_144 + 2 * step_144),
+            frame_lights(left_144 + 2 * step_144, native_glass=native_glass),
         ]
     )
     width = left_144 + 2 * step_144 + 6 * (palette.CORNER_GLOW_SIZE + GAP)
     return (
         f'<svg xmlns="http://www.w3.org/2000/svg" width="{width}" height="{palette.CORNER_GLOW_SIZE}">\n'
-        f"{definitions}{body}\n</svg>\n"
+        f"{body}\n</svg>\n"
     )
 
 

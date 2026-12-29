@@ -2,6 +2,23 @@
 set -eu
 cd "$WORK"
 python3 "$WORK/qt.py" org.chicago95.gallery.focus "Gallery focus" >focus.log 2>&1 &
+origin=20
+if [ "$GALLERY_LOOK" = aero ]; then
+    # The guest was captured over a black window, where its glass shows the same part of the screen's streaks.
+    origin=26
+    python3 - >backdrop.log 2>&1 <<'PYBACKDROP' &
+from PySide6.QtCore import Qt
+from PySide6.QtWidgets import QApplication, QWidget
+
+app = QApplication([])
+backdrop = QWidget(None, Qt.FramelessWindowHint)
+backdrop.setWindowTitle("Backdrop")
+backdrop.setStyleSheet("background: #000000")
+backdrop.setGeometry(app.primaryScreen().geometry())
+backdrop.show()
+app.exec()
+PYBACKDROP
+fi
 states=(active inactive interaction)
 options=()
 if [ "$GALLERY_PAGE" = views ]; then
@@ -27,13 +44,18 @@ for renderer in "${renderers[@]}"; do
 const windows = workspace.windowList();
 const gallery = windows.find(w => w.caption === 'Controls');
 const focus = windows.find(w => w.caption === 'Gallery focus');
-if (gallery && focus) {
+const backdrop = windows.find(w => w.caption === 'Backdrop');
+if (backdrop) {
+    backdrop.keepBelow = true;
+    backdrop.frameGeometry = {x: 0, y: 0, width: workspace.workspaceSize.width, height: workspace.workspaceSize.height};
+}
+if (gallery && focus && (backdrop || '$GALLERY_LOOK' !== 'aero')) {
     const size = gallery.frameGeometry;
     focus.frameGeometry = {x: 620, y: 440, width: 120, height: 90};
     // At 125% a classic Qt frame spans the native pixel height when its
     // output origin starts a quarter pixel into the decoration's logical grid.
     const top = '$renderer' === 'qt' && '$GALLERY_GTK3_BUFFER' === '1' && '$GALLERY_SCALE' === '1.25' ? 17 : 16;
-    gallery.frameGeometry = {x: 20, y: top, width: size.width, height: size.height};
+    gallery.frameGeometry = {x: $origin, y: top, width: size.width, height: size.height};
     workspace.activeWindow = '$state' === 'inactive' ? focus : gallery;
 }
 EOF
@@ -43,7 +65,7 @@ EOF
             sleep .25
             cat >"probe.js" <<EOF
 const w = workspace.windowList().find(w => w.caption === 'Controls');
-if (w && w.active === ('$state' !== 'inactive') && w.frameGeometry.x === 20) {
+if (w && w.active === ('$state' !== 'inactive') && w.frameGeometry.x === $origin) {
     const surface = w.bufferGeometry;
     // GTK 3 paints decoration outside Wayland's client geometry.
     const b = '$renderer' === 'gtk3' ? surface : w.frameGeometry;

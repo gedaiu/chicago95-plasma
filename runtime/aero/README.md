@@ -128,9 +128,10 @@ Windows 7 pixel for pixel: the bar, the orb, the pinned slots and their pitch, a
 - **Glass colour.** One plain background cannot separate the glass' opacity from its colour. The opacity keeps
   Windows 7's default 49% share for the background, and the colour is solved to give the references' median. A
   screenshot of glass over a varied wallpaper would let both be fitted.
-- **Aurorae frame streaks and afterglow.** The superbar draws DWM's streaks from the screen's corner, but an Aurorae
-  frame cannot know where it lies on the screen, so window frames have none; Windows 7's afterglow, which follows the
-  background's brightness, needs a compositor shader.
+- **Aurorae frame streaks and afterglow.** An Aurorae frame cannot know where it lies on the screen or how bright its
+  background is, so the fallback frame has neither DWM's streaks nor its afterglow. The glass effect built by
+  `build-native.sh` draws both: the streaks at 90% on active windows and 75% elsewhere, over Windows 7's Sky colour.
+  The build only loads in the KWin version it was made for, so run it again after each KWin update and then rerun Setup.
 - **Aurorae title glow.** The Aero decoration centres the window icon beside the black lettering and draws a soft white glow behind the caption. Systems without the Aurorae QML renderer or Qt graphical effects use the SVG decoration alone.
 - **Superbar menus.** The window picker shows each grouped window using Plasma’s screencast stream. Jump Lists show up to ten recent local documents for the selected application, followed by its desktop-entry actions. Setup’s taskbar reads both the shared XBEL history and KDE’s RecentDocuments links, orders documents by their last use in that application and combines duplicate entries.
 - **Paging arrow size.** No reference shows the superbar's arrows, so they are 17 wide (Windows' scroll bar width)

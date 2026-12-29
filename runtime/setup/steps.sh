@@ -1093,14 +1093,15 @@ select_aero_blur() {
   if [ "$native" = true ]; then
     kconf kwinrc Effect-aeroglassblur EnableTransparency true
     kconf kwinrc Effect-aeroglassblur BasicColorization false
+    # aero.msstyles' REFLECTIONMAP opacities: the active window's, and all other glass.
     kconf kwinrc Effect-aeroglassblur ReflectionIntensity 75
+    kconf kwinrc Effect-aeroglassblur ActiveReflectionIntensity 90
     kconf kwinrc Effect-aeroglassblur EnableCornerGlow false
-    kconf kwinrc Effect-aeroglassblur CalibratedCaptionTint true
-    # Fit the active glass against the Windows 7 VM's dark, light and blue mattes.
-    kconf kwinrc Effect-aeroglassblur AeroIntensity 101
+    # Windows 7's default Sky glass, 0x6b74b8fc: this intensity gives its colour, afterglow and blur balances 8, 43, 49.
+    kconf kwinrc Effect-aeroglassblur AeroIntensity 107
     kconf kwinrc Effect-aeroglassblur AeroHue 210
-    kconf kwinrc Effect-aeroglassblur AeroSaturation 60
-    kconf kwinrc Effect-aeroglassblur AeroBrightness 93
+    kconf kwinrc Effect-aeroglassblur AeroSaturation 54
+    kconf kwinrc Effect-aeroglassblur AeroBrightness 99
   fi
   select_aero_frame_glass "$native"
 }

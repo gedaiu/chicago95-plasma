@@ -59,14 +59,14 @@ The next revision separates the Minimize bevel into three nested curves and brig
 
 At framebuffer coordinate (780, 189), increasing the solid backdrop from RGB (24, 24, 24) to (232, 232, 232) changes the native glass from (27, 35, 43) to (168, 200, 232). A constant tint with a single SVG opacity would change all three channels by the same amount. Reproducing that response across backgrounds requires a change in how the backdrop is composited.
 
-The live 144-DPI KWin test uses those same desktop colours. The Aero blur effect now supplies the tint for active, restored windows. Setup fits its colorization parameters to the three VM mattes and turns off the effect's added corner glow. With the built-in blur, the fallback SVG supplies the tint. [Exact live comparisons and regression limits](../tests/visual/parity.py)
+The live 144-DPI KWin test uses those same desktop colours. The Aero blur effect now supplies the tint for active, restored windows. Setup gives it the Sky colour and balances that the three VM mattes prove (`#74b8fc`, with 8% colour, 43% afterglow and 49% background), draws the streaks at 90% on active windows and 75% elsewhere, and turns off the effect's added corner glow. With the built-in blur, the fallback SVG supplies the tint. [Exact live comparisons and regression limits](../tests/visual/parity.py)
 
 | Live KWin region      | Dark backdrop | Light backdrop | Blue backdrop |
 | --------------------- | ------------: | -------------: | ------------: |
 | Glass beside buttons  |  63.92 → 2.57 |   31.59 → 7.66 |  29.13 → 3.59 |
 | Complete button group |  22.33 → 5.45 |   10.04 → 5.41 |  11.87 → 5.28 |
 
-All six live crops still differ at zero tolerance. In an inactive-window check over the `#4395D1` desktop, changing the blur alone raised the sampled caption error from 7.32 to 14.89. The native-blur SVG now uses a cooler caption tint with a short gradient into the side borders. The caption error fell to 0.76, the right border fell from 22.20 to 19.66, and the bottom border fell from 20.58 to 15.46. [Inactive-window regression](../tests/aero/test_aero_caption.py)
+All six live crops still differ at zero tolerance. In an inactive-window check over the `#4395D1` desktop, changing the blur alone raised the sampled caption error from 7.32 to 14.89. The native-blur SVG then used a cooler caption tint with a short gradient into the side borders. The caption error fell to 0.76, the right border fell from 22.20 to 19.66, and the bottom border fell from 20.58 to 15.46. [Inactive-window regression](../tests/aero/test_aero_caption.py) That tint was compensating for misplaced streaks, so the native-blur SVG no longer has one: the effect alone colours the glass. The figures in this section predate that change.
 
 ### Caption hover and focus timing
 
