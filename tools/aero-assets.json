@@ -112,6 +112,7 @@
   "widgets/start-button/WindowsOrb.qml": "aero/plasmoids/org.chicago95.start/contents/ui/aero/WindowsOrb.qml",
   "widgets/controls/indicators": "lib/aero-indicators",
   "widgets/controls/originals": "lib/aero-originals",
+  "widgets/titlebar/originals": "aero/aurorae/theme/originals",
   "widgets/start-button/orb-crest.svg": "aero/plasmoids/org.chicago95.start/contents/ui/aero/orb-crest.svg",
   "widgets/start-button/windows7-orb.png": "aero/plasmoids/org.chicago95.start/contents/ui/aero/windows7-orb.png",
   "widgets/start-button/windows7-orb.svg": "aero/plasmoids/org.chicago95.start/contents/ui/aero/windows7-orb.svg",

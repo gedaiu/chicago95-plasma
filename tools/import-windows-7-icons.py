@@ -1,13 +1,14 @@
 #!/usr/bin/env python3
 """Import artwork that Windows 7 draws from bitmaps at 100% scale.
 
-Usage: import-windows-7-icons.py category|taskbar|indicators|controls|orb FOLDER OUTPUT [OUTPUT ...]
+Usage: import-windows-7-icons.py category|taskbar|indicators|controls|captions|orb FOLDER OUTPUT [OUTPUT ...]
 
 FOLDER holds the files each kind reads:
   category    imageres.dll: the Control Panel category icons
   taskbar     imageres.dll, wmploc.DLL and iexplore.exe: the 32-pixel program icons
   indicators  aero.msstyles: every state of the 13-pixel check box and radio button
   controls    aero.msstyles: buttons, fields, lists, sliders, scroll bars, progress bars and tree expanders
+  captions    aero.msstyles: the window buttons in every state, and the light around the one under the pointer
   orb         explorer.exe: the Start orb at rest, under the pointer and held
 
 Explorer multiplies an icon by its alpha, divides it out and multiplies again, rounding down each time. The small
@@ -22,6 +23,7 @@ import sys
 import zlib
 from itertools import product
 from pathlib import Path
+from typing import NamedTuple
 
 import numpy as np
 from PIL import Image
@@ -68,6 +70,42 @@ CONTROL_IMAGES = {
     "progress-fill-upright": 660,
     "tree-expander": 925,
 }
+DWM_ATLAS = 971
+CAPTION_STATES = {
+    "active": ("active", "hover", "pressed", "deactivated"),
+    "inactive": ("inactive", "hover-inactive", "pressed-inactive", "deactivated-inactive"),
+}
+# The atlas repeats the outer pixels of a cell around it for stretching; Windows draws the cell without them.
+RING = 1
+ATLAS_CELL_ROWS = 22
+
+
+class CaptionButton(NamedTuple):
+    """A window button in DWMWindow's atlas: the left and top of its four active and four inactive cells and of its
+    four symbols, and where the symbol stands in the ringed cell."""
+
+    active: tuple[int, int]
+    inactive: tuple[int, int]
+    cell_width: int
+    side_margin: int
+    width: int
+    symbol: tuple[int, int, int]
+    symbol_at: tuple[int, int]
+    glow: str
+
+
+CAPTION_BUTTONS = {
+    "minimize": CaptionButton((83, 88), (83, 264), 31, 12, 31, (0, 596, 14), (10, 3), "caption"),
+    "maximize": CaptionButton((83, 352), (83, 176), 31, 12, 29, (15, 60, 16), (6, 3), "caption"),
+    "restore": CaptionButton((83, 352), (83, 176), 31, 12, 29, (0, 540, 14), (7, 3), "caption"),
+    "close": CaptionButton((83, 568), (134, 0), 51, 20, 51, (0, 484, 13), (19, 3), "close"),
+}
+SYMBOL_ROWS = 14
+CAPTION_MARGIN_ROWS = (7, 9)
+# A glow's box in the atlas and its margins (left, right, top, bottom); it reaches ten pixels past the button.
+CAPTION_GLOWS = {"caption": ((83, 440, 132, 480), (9, 9, 8, 7)), "close": ((261, 0, 327, 40), (9, 8, 8, 7))}
+CAPTION_GLOW_EXTRA = {"caption": 20, "close": 19}
+CAPTION_GLOW_ROWS = 38
 ORB_BITMAP = 6801
 SIZE_SUFFIXES = {16: "-16px", 24: "-24px", 32: "-32px", 48: "", 256: "-256px"}
 PNG_SIGNATURE = b"\x89PNG"
@@ -179,6 +217,64 @@ def import_controls(folder, output):
         save_unfiltered(from_premultiplied(np.asarray(strip.convert("RGBA")).astype(int)), output / f"{name}.png")
 
 
+def premultiplied(pixels):
+    return np.dstack([pixels[..., :3] * (pixels[..., 3:] / 255), pixels[..., 3:]])
+
+
+def straight(pixels):
+    colours = pixels[..., :3] * 255 / np.maximum(pixels[..., 3:], 1e-9)
+    return np.dstack([colours, pixels[..., 3:]]).round().clip(0, 255)
+
+
+def squeezed(cell, width, margin):
+    """The cell's columns at another width: the margins as they are, the middle by its nearest pixels."""
+    middle = cell.shape[1] - 2 * margin
+    inner = width - 2 * margin
+    kept = [margin + int((column + 0.5) * middle / inner) for column in range(inner)]
+    return cell[:, [*range(margin), *kept, *range(cell.shape[1] - margin, cell.shape[1])]]
+
+
+def stretched(rows, count, near, far):
+    """Rows as DWM draws them at another count: the margins as they are, the rest blended between their neighbours."""
+    middle, inner = len(rows) - near - far, count - near - far
+    position = near + (np.arange(inner) + 0.5) * (middle - 1) / inner
+    above = position.astype(int)
+    share = (position - above)[:, None, None]
+    return np.concatenate([rows[:near], rows[above] * (1 - share) + rows[above + 1] * share, rows[len(rows) - far :]])
+
+
+def caption_face(atlas, button, window, state):
+    left, top = getattr(button, window)
+    top += state * ATLAS_CELL_ROWS
+    cell = premultiplied(atlas[top : top + ATLAS_CELL_ROWS, left : left + button.cell_width])
+    face = stretched(squeezed(cell, button.width, button.side_margin), ATLAS_CELL_ROWS, *CAPTION_MARGIN_ROWS)
+    left, top, width = button.symbol
+    top += state * SYMBOL_ROWS
+    symbol = premultiplied(atlas[top + RING : top + SYMBOL_ROWS - RING, left + RING : left + width - RING])
+    x, y = (at + RING for at in button.symbol_at)
+    below = face[y : y + symbol.shape[0], x : x + symbol.shape[1]]
+    below[:] = symbol + below * (1 - symbol[..., 3:] / 255)
+    return face[RING:-RING, RING:-RING]
+
+
+def caption_glow(atlas, name, face_width):
+    (left, top, right, bottom), (near, far, above, below) = CAPTION_GLOWS[name]
+    rows = stretched(premultiplied(atlas[top:bottom, left:right]), CAPTION_GLOW_ROWS, above, below)
+    columns = stretched(rows.transpose(1, 0, 2), face_width + CAPTION_GLOW_EXTRA[name], near, far)
+    return columns.transpose(1, 0, 2)
+
+
+def import_captions(folder, output):
+    image = Image.open(io.BytesIO(resource(folder / "aero.msstyles", "STREAM", DWM_ATLAS)))
+    atlas = np.asarray(image.convert("RGBA")).astype(float)
+    for kind, button in CAPTION_BUTTONS.items():
+        for window, names in CAPTION_STATES.items():
+            for state, name in enumerate(names):
+                save_icon(straight(caption_face(atlas, button, window, state)), output / f"{kind}-{name}.png")
+        glow = caption_glow(atlas, button.glow, button.width - 2 * RING)
+        save_icon(straight(glow), output / f"{kind}-glow.png")
+
+
 def import_orb(folder, output):
     bitmap = resource(folder / "explorer.exe", "2", ORB_BITMAP)
     header, width, height = struct.unpack_from("<Iii", bitmap)
@@ -191,6 +287,7 @@ IMPORTERS = {
     "taskbar": import_taskbar_icons,
     "indicators": import_indicators,
     "controls": import_controls,
+    "captions": import_captions,
     "orb": import_orb,
 }
 
