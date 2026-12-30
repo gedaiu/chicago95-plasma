@@ -638,6 +638,8 @@ def qt_gallery():
     classic = look in CLASSIC_LOOKS
 
     app = W.QApplication([])
+    # A blinking caret would be in the picture only some of the time.
+    app.setCursorFlashTime(0)
     chicago95ui.apply_style(app)
     # KWin composites an icon the client sends as if its straight alpha were premultiplied (Qt 6.11, KWin 6.8):
     # the caption icon comes from the program's desktop entry, as an installed program's does.

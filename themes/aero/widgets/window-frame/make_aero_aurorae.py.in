@@ -534,7 +534,7 @@ def light_stops(color, stops, extent=1):
     )
 
 
-def corner_glow(side, state, x0=0, *, native_glass=False, outline_path=rounded_path):
+def corner_glow(side, state, x0=0, *, native_glass=False, outline_path=rounded_path, lines_join=False):
     """The light of an upper corner, clear of the frame's outer line and rounded with it: the caption's rows, then
     the side border below them, where the same light reaches further down."""
     size, name, left = palette.CORNER_GLOW_SIZE, f"glow-{side}-{state}", side == "left"
@@ -543,18 +543,21 @@ def corner_glow(side, state, x0=0, *, native_glass=False, outline_path=rounded_p
     radius = palette.TOP_RADIUS - RESTORED.corner_shrink
     outline = (x0 + left, 1, x0 + size - (not left), size), (radius, 0, 0, 0) if left else (0, radius, 0, 0)
     drawn = []
-    # The client's dark line is opaque: the light stops before it.
+    # The client's dark line is opaque: the light stops before it, but reaches the pixel where the client's lines join.
     glass, seam = SIDE - 1, TOP - 1
+    joint = (x0 + glass, seam, x0 + SIDE, TOP) if left else (x0 + size - SIDE, seam, x0 + size - glass, TOP)
     border = (x0, seam, x0 + glass, size) if left else (x0 + size - glass, seam, x0 + size, size)
     for part, box in (("caption", (x0, 0, x0 + size, seam)), ("side", border)):
         lean, stops = light.corner[part]
         extent = stops[-1][0]
         reach = extent / (1 + lean**2)
         far = near + (reach if left else -reach)
+        lit = [box, joint] if part == "caption" and lines_join else [box]
+        path = "".join(clipped(outline, piece, outline_path) for piece in lit)
         drawn.append(
             f'<linearGradient id="{name}-{part}" gradientUnits="userSpaceOnUse" x1="{near}" y1="0" x2="{number(far)}" '
             f'y2="{number(lean * reach)}">{light_stops(light.color, stops, extent)}</linearGradient>'
-            f'<path d="{clipped(outline, box, outline_path)}" fill="url(#{name}-{part})"/>'
+            f'<path d="{path}" fill="url(#{name}-{part})"/>'
         )
     return f'<g id="{name}"><rect x="{x0}" y="0" width="{size}" height="{size}" fill="none"/>{"".join(drawn)}</g>'
 
@@ -572,7 +575,7 @@ def side_reflection(state, x0=0, *, native_glass=False):
 def frame_lights(x0, *, native_glass, outline_path=rounded_path):
     step = palette.CORNER_GLOW_SIZE + GAP
     drawings = [
-        partial(corner_glow, side, state, outline_path=outline_path)
+        partial(corner_glow, side, state, outline_path=outline_path, lines_join=outline_path is stepped_path)
         for state in ("active", "inactive")
         for side in ("left", "right")
     ] + [partial(side_reflection, state) for state in ("active", "inactive")]

@@ -290,20 +290,25 @@ def test_decoration_lacks_no_corner_glow_or_side_reflection(artwork):
 
 
 # The widget gallery's side border at 96 DPI, 358 rows high: 210 at row 106, 127 at row 108 and 73 at row 110.
+def side_light_height(window_height):
+    return generator.TOP + generator.palette.SIDE_REFLECTION_SHARE * (window_height - generator.TOP - generator.SIDE)
+
+
 def test_side_reflection_is_not_cut_off_at_full_light(qt_app):
-    share = generator.palette.SIDE_REFLECTION_SHARE
+    height = side_light_height(358)
     light = frame_piece_pixels(qt_app, "reflection-active", "black", "decoration.svg")
     tint = generator.palette.FRAME_GLASS["active"][1] / 255
     levels = [
-        light.pixelColor(1, round((row + 0.5) / (share * 358) * light.height() - 0.5)).green() * (1 - tint) + 15
+        light.pixelColor(1, round((row + 0.5) / height * light.height() - 0.5)).green() * (1 - tint) + 15
         for row in (106, 108)
     ]
-    assert round(share * 358) == 109
+    assert round(height) == 109
     assert levels[0] > 185
     assert 40 < levels[1] < 125
     assert light.pixelColor(1, light.height() - 1).green() < 55
     main = (REPO / "aero/aurorae/caption/contents/ui/main.qml").read_text()
-    assert f"frame.height * {share:g})" in main
+    share = generator.palette.SIDE_REFLECTION_SHARE
+    assert f"{generator.TOP} + (frame.height - {generator.TOP + generator.SIDE}) * {share:g})" in main
 
 
 # Glass (10, 15, 20) or (4, 7, 9) lit by DWM on the widget gallery's right side, mirrored, in the green channel. The
@@ -384,7 +389,7 @@ def test_corner_light_over_the_glass_effect_is_within_4_levels_of_the_original(q
 def test_side_light_over_the_glass_effect_is_within_4_levels_of_the_vm(qt_app, state, measured):
     glow = frame_piece_pixels(qt_app, f"glow-left-{state}", "black")
     reflection = frame_piece_pixels(qt_app, f"reflection-{state}", "black")
-    height = generator.palette.SIDE_REFLECTION_SHARE * 358
+    height = side_light_height(358)
 
     def lit(row):
         rise = round((row + 0.5) / height * reflection.height() - 0.5)

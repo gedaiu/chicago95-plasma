@@ -82,7 +82,7 @@ SystemAurorae {
             z: -1
             x: index % 2 ? frame.width - width - (onSide ? 1 : 0) : (onSide ? 1 : 0)
             width: onSide ? 6 : 224
-            height: onSide ? Math.round(frame.height * 0.305) : 224
+            height: onSide ? Math.round(30 + (frame.height - 38) * 0.2475) : 224
             imagePath: frame.auroraeTheme.decorationPath
             elementId: modelData + (decoration.client.active ? "-active" : "-inactive")
         }

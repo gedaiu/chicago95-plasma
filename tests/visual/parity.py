@@ -1000,6 +1000,7 @@ def test_classic_gtk4_pressed_button_top_stroke(widget_gallery, control):
 @gallery_parameters("widget_gallery", GALLERY_SCALES)
 @pytest.mark.parametrize("state", ("active", "inactive", "interaction"))
 def test_widget_gallery_window_matches_windows(widget_gallery, state, renderer, visual_output):
+    # TODO: win7 marked in tolerance-policy.json: lettering, the frame's marked pixels, and GTK's still default button.
     # TODO: winxp marked in tolerance-policy.json: the caption and control residue marked on the single parts.
     theme, scale, native, frames = widget_gallery
     # TODO: GTK windows of win98, and GTK and Qt windows of win2k and winxp-classic, are marked in
@@ -1012,6 +1013,14 @@ def test_widget_gallery_window_matches_windows(widget_gallery, state, renderer, 
 @pytest.fixture(scope="module")
 def navigation_gallery(request, installed, visual_output):
     return gallery_pair(request.param, installed, visual_output, views=True)
+
+
+@reference_parameters("navigation_gallery", standard_dpi_themes(NAVIGATION_SCALES, {"win7"}), indirect=True)
+def test_win7_kwin_side_light_ends_within_a_row_of_windows_on_a_378_pixel_window(navigation_gallery):
+    _, _, native, frames = navigation_gallery
+    border = slice(105, 118), slice(2, 6)
+    expected, actual = (np.asarray(f.image, dtype=int)[border] for f in (native["views"], frames["qt", "views"]))
+    assert np.abs(expected - actual).max() <= 16
 
 
 @gallery_parameters("navigation_gallery", NAVIGATION_SCALES)
@@ -1046,8 +1055,8 @@ def test_luna_navigation_gallery_keeps_the_native_menu_gap(navigation_gallery, r
 @pytest.mark.parametrize("state", ("active", "inactive"))
 @pytest.mark.parametrize("part", gallery.FRAME_PARTS)
 def test_window_frame_matches_windows(widget_gallery, part, state, renderer, visual_output):
-    # TODO: win7 marked in tolerance-policy.json, except title bars and GTK's bottom edge: glass only, rendered with
-    # the effect runtime/aero/build-native.sh builds for the running KWin.
+    # TODO: win7 marked in tolerance-policy.json: the glass, the title's lettering and halo, and in GTK the pixels where
+    # the client's lines join. Rendered with the effect runtime/aero/build-native.sh builds for the running KWin.
     # TODO: winxp marked in tolerance-policy.json: antialiased frame corners, one-level title bands; KWin sets
     # the caption icon a row low.
     theme, scale, native, frames = widget_gallery
@@ -1179,8 +1188,7 @@ def svg_themes(qt_app, tmp_path_factory):
     ],
 )
 def test_caption_matches_windows_pixels(theme, renderer, state, index, svg_themes, live_kwin, live_gtk, visual_output):
-    # TODO: win7 marked in tolerance-policy.json: the glass behind the cell. GTK 3's rest and close hover cells are
-    # not: they also lose a corner pixel.
+    # TODO: win7 marked in tolerance-policy.json: the glass behind the cell, and up to four corner pixels in GTK 3.
     # TODO: winxp marked in tolerance-policy.json: smooth button faces and glyph edges against the bitmap's
     # dither.
     _folder, metadata = THEMES[theme]

@@ -27,8 +27,9 @@ GLASS = {"active": ("#6081A2", 130), "inactive": ("#77C1FF", 128)}
 FRAME_GLASS = {"active": ("#3D5B79", 42), "inactive": ("#66B2E6", 10)}
 # The warm white light DWM lays on that glass, measured on the widget gallery's right side, which the screen-wide
 # streaks leave clear. The glow of each upper corner fades along x + lean y, in pixels from the corner, steeper in the
-# caption's rows than down the side border; the reflection on the side borders brightens down to 30% of the window's
-# height and fades out over the next two rows. An inactive window's reflection keeps the given share.
+# caption's rows than down the side border; the reflection on the side borders brightens down to a quarter of the
+# height between the caption and the bottom border and fades out over the next two rows. An inactive window's
+# reflection keeps the given share.
 LIGHT = "#FFFAF5"
 CORNER_GLOW_SIZE = 224
 CORNER_GLOW_LEAN = {"caption": 1.85, "side": 1.19}
@@ -75,7 +76,7 @@ CORNER_GLOW = {
         (214, 0),
     ),
 }
-SIDE_REFLECTION_SHARE = 0.305
+SIDE_REFLECTION_SHARE = 0.2475
 SIDE_REFLECTION = (
     (0, 0),
     (0.44, 0),

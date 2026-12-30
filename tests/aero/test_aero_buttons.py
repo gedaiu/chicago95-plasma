@@ -754,11 +754,12 @@ def test_gtk3_restored_caption_at_96_dpi_starts_faces_on_row_1_and_ends_close_tw
 
 @pytest.mark.parametrize("gtk4", [False, True], ids=["gtk3", "gtk4"])
 @pytest.mark.parametrize("state", ["active", "inactive"])
-def test_gtk_frame_at_96_dpi_lights_both_corners_and_30_5_percent_of_its_sides(gtk_caption, tmp_path, gtk4, state):
+def test_gtk_frame_at_96_dpi_lights_both_corners_and_its_sides_to_row_109_of_358(gtk_caption, tmp_path, gtk4, state):
     css = gtk_caption.caption_css(tmp_path, gtk4)
     lights = ", ".join(
         gtk_caption.scaled_graphic(tmp_path if gtk4 else tmp_path.parent, f"{name}-{state}")
         for name in ("glow-left", "glow-right", "reflection", "reflection")
     )
     assert lights in css
-    assert "224px 224px, 224px 224px, 6px 30.5%, 6px 30.5%" in css
+    assert "224px 224px, 224px 224px, 6px calc(24.75% + 20.595px), 6px calc(24.75% + 20.595px)" in css
+    assert round(0.2475 * 358 + 20.595) == 109

@@ -83,20 +83,33 @@ def test_corner_pixels_outside_the_light_are_within_3_levels_of_the_recorded_one
     assert error[unlit].max() <= 3
 
 
-@needs_rsvg
-@pytest.mark.parametrize("state", ["active", "inactive"])
-def test_corner_light_starts_on_the_recorded_pixel_of_each_row(state):
+def corner_light(side, state):
     markup = (THEME / "decoration-100.svg").read_text()
-    group = re.search(rf'<g id="glow-left-{state}">.*?</g>', markup).group()
+    group = re.search(rf'<g id="glow-{side}-{state}">.*?</g>', markup).group()
     x0 = int(re.search(r'<rect x="(\d+)"', group).group(1))
     size = generator.palette.CORNER_GLOW_SIZE
-    light = rasterized(
+    return rasterized(
         f'<svg xmlns="http://www.w3.org/2000/svg" width="{size}" height="{size}" '
         f'viewBox="{x0} 0 {size} {size}">{group}</svg>'
     )
+
+
+@needs_rsvg
+@pytest.mark.parametrize("state", ["active", "inactive"])
+def test_corner_light_starts_on_the_recorded_pixel_of_each_row(state):
+    light = corner_light("left", state)
     lit = light[:9, :9, 3] > 0
     assert not lit[0].any()
     assert [int(np.argmax(row)) for row in lit[1:]] == [6, 4, 3, 2, 2, 2, 1, 1]
+
+
+@needs_rsvg
+@pytest.mark.parametrize("state", ["active", "inactive"])
+@pytest.mark.parametrize("side", ["left", "right"])
+def test_corner_light_in_row_29_ends_on_column_7_where_the_clients_lines_join(side, state):
+    row = corner_light(side, state)[29, :, 3]
+    row = row if side == "left" else row[::-1]
+    assert (row[7] > 0.1, row[8:].max()) == (True, 0)
 
 
 @needs_rsvg

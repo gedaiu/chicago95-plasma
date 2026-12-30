@@ -247,6 +247,27 @@ def test_aero_navigation_glow_and_applet_hover(qt_app, monkeypatch, tmp_path):
         window.close()
 
 
+def test_navigation_recess_at_96_dpi_shows_a_resting_a_plain_a_lit_and_a_held_history_arrow(
+    qt_app, monkeypatch, tmp_path
+):
+    panel = load_script("chicago95-control-panel")
+    monkeypatch.setattr(panel.chicago95ui, "widget_style", lambda: "aero")
+    window = panel.ControlPanel(settings_path=tmp_path / "setup.conf")
+    window.show()
+    try:
+        well = window.findChild(panel.AeroNavigationWell)
+        states = [well.state()]
+        window.open_applet("Explorer")
+        states.append(well.state())
+        monkeypatch.setattr(well.history, "underMouse", lambda: True)
+        states.append(well.state())
+        well.history.setDown(True)
+        states.append(well.state())
+        assert states == [0, 1, 2, 3]
+    finally:
+        window.close()
+
+
 HOME_LINKS_OF_WINDOWS_7 = {
     "System and Security": ["Review your computer's status", "Back up your computer", "Find and fix problems"],
     "Network and Internet": [

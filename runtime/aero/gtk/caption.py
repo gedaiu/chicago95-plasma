@@ -206,14 +206,15 @@ def frame_css(directory, gtk4, dpi):
 
 def lit_frame_css(directory, frame, gtk4):
     """The light on the glass, under the frame picture. GTK 4 paints the client with it, on top."""
-    size, share = palette.CORNER_GLOW_SIZE, f"{100 * palette.SIDE_REFLECTION_SHARE:g}%"
+    size, share = palette.CORNER_GLOW_SIZE, palette.SIDE_REFLECTION_SHARE
     side, top = RESTORED.side, RESTORED.top
+    height = f"calc({100 * share:g}% + {top - share * (top + side):.6g}px)"
     assets = directory if gtk4 else directory.parent
     layers = [
         ("glow-left", f"{size}px {size}px", "0 0"),
         ("glow-right", f"{size}px {size}px", "100% 0"),
-        ("reflection", f"{side - 2}px {share}", "1px 0"),
-        ("reflection", f"{side - 2}px {share}", "calc(100% - 1px) 0"),
+        ("reflection", f"{side - 2}px {height}", "1px 0"),
+        ("reflection", f"{side - 2}px {height}", "calc(100% - 1px) 0"),
     ]
     client = (
         "linear-gradient(#f0f0f0, #f0f0f0)",
