@@ -103,10 +103,10 @@ SystemAurorae {
         width: parent ? Math.min(parent.width, Math.ceil(parent.contentWidth)) : 0
         height: parent ? parent.height : 0
         z: -1
-        radius: 14
-        samples: 29
-        opacity: decoration.client.active ? .5 : .33
-        spread: .7
+        radius: 16
+        samples: 33
+        opacity: decoration.client.active ? .43 : .33
+        spread: .78
         color: "white"
         transparentBorder: true
         cached: true

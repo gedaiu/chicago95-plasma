@@ -10,9 +10,7 @@ import aero_gtk96 as art
 import aero_originals as originals
 from aero_gtk4 import (
     DEFAULT_BUTTON,
-    EDIT_EDGES,
     STANDARD,
-    edit_frame,
     group_frame,
     layers_css,
     on_grid,
@@ -260,7 +258,6 @@ group_box = measured(lambda: group_frame(0))
 header_filler = measured(lambda: layers_css(art.header_filler()))
 header_button = measured(art.header_button)
 edit_box = measured(art.field_box)
-spin_frame = measured(lambda state, fill: edit_frame(EDIT_EDGES[state], fill))
 
 
 @measured
@@ -283,7 +280,9 @@ def slider_thumb(state, level):
 @measured
 def progress_boxes(level):
     trough, fill = art.progress_boxes(level)
-    return trough, fill if level else originals.at_100_percent(originals.squeezed_fill(), fill)
+    if level:
+        return trough, fill
+    return trough, originals.at_100_percent(originals.squeezed_fill(), art.drawn_progress_boxes(level)[1])
 
 
 @measured
@@ -639,7 +638,7 @@ class AeroStandardStyle(AeroDeviceStyle):
 
     def draw_spin_box(self, option, painter):
         enabled = bool(option.state & QStyle.State_Enabled)
-        paint_box(painter, option.rect, spin_frame("" if enabled else ":disabled", "#ffffff" if enabled else "#f0f0f0"))
+        paint_box(painter, option.rect, edit_box("" if enabled else ":disabled", "#ffffff" if enabled else "#f0f0f0"))
         if option.buttonSymbols == QAbstractSpinBox.NoButtons:
             return
         halves = (

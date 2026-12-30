@@ -287,23 +287,74 @@ def stretched(rows, margins, width, height):
     return [[rows[y][x] for x in columns] for y in taken(height, top, bottom, len(rows))]
 
 
-def squeezed_fill():
-    """The upright bar's fill: one shorter than its two ends squeezes them evenly, so its bands have no fixed length."""
+def fill_columns():
+    """Each run of equal columns in the upright bar's fill, with where it lies across the bar."""
     rows = frame("progress-fill-upright", 0)
-    left, right, top, bottom = PARTS["progress-fill-upright"].margins
-    columns, layers, at = list(zip(*rows, strict=True)), [], 0
+    left = PARTS["progress-fill-upright"].margins[0]
+    columns, at = list(zip(*rows, strict=True)), 0
     for column, run in groupby(columns):
         count = len(tuple(run))
-        near = at < left
         stretched = at <= left < at + count
-        x = f"{at}px" if near or stretched else less(len(columns) - at - count)
-        width = less(len(columns) - count) if stretched else f"{count}px"
+        x = f"{at}px" if at <= left else less(len(columns) - at - count)
+        yield column, x, less(len(columns) - count) if stretched else f"{count}px"
+        at += count
+
+
+def squeezed_fill():
+    """The upright bar's fill: one shorter than its two ends squeezes them evenly, so its bands have no fixed length."""
+    *_, top, bottom = PARTS["progress-fill-upright"].margins
+    layers = []
+    for column, x, width in fill_columns():
         layers += [
             (bands(column[:top], "bottom"), f"{x} 0", f"{width} min({top}px, 50%)"),
             (bands(column[-bottom:], "bottom"), f"{x} 100%", f"{width} min({bottom}px, 50%)"),
             (solid(css_colour(column[top])), f"{x} {top}px", f"{width} {less(top + bottom)}"),
         ]
-        at += count
+    return layers_css(layers)
+
+
+def gtk4_squeezed_fill():
+    """GTK 4 blends squeezed bands, but it can round: each row of the bitmap reaches from its first pixel to the last.
+
+    The bitmap's lower half mirrors its upper one, so the rows lie centred in each other. The first cannot be seen.
+    """
+    rows = frame("progress-fill-upright", 0)
+    left, right, top, _ = PARTS["progress-fill-upright"].margins
+    layers = []
+    for index in range(top, 0, -1):
+        row = rows[index]
+        if row == rows[index - 1]:
+            continue
+        start = f"round(up, min({top}px, 50% + 0px) * {index / top:g} - 0.5px, 1px)"
+        height = f"calc(100% - 2 * {start})"
+        layers += [
+            (picture([row[:left]]), "0 50%", f"{left}px {height}"),
+            (picture([row[-right:]]), "100% 50%", f"{right}px {height}"),
+            (solid(css_colour(row[left])), f"{left}px 50%", f"{less(left + right)} {height}"),
+        ]
+    return layers_css(layers)
+
+
+def fixed_rows(colours, direction):
+    """One pixel of each colour from the box's end, then nothing."""
+    stops = [f"{css_colour(colour)} {at}px" for row, colour in enumerate(colours) for at in (row, row + 1)]
+    return f"linear-gradient(to {direction}, {', '.join(stops)}, rgba(0, 0, 0, 0) {len(colours)}px)"
+
+
+def gtk3_squeezed_fill():
+    """GTK 3 has no min(): the ends and middle of a long fill lie over the squeezed ends, and shrink away when short."""
+    *_, top, bottom = PARTS["progress-fill-upright"].margins
+    middle = less(top + bottom)
+    ends = f"calc((100% - {top + bottom}px) * {max(top, bottom)})"
+    layers = []
+    for column, x, width in fill_columns():
+        layers += [
+            (fixed_rows(column[:top], "bottom"), f"{x} 0", f"{width} {ends}"),
+            (fixed_rows(column[: -bottom - 1 : -1], "top"), f"{x} 100%", f"{width} {ends}"),
+            (solid(css_colour(column[top])), f"{x} {top}px", f"{width} {middle}"),
+            (bands(column[:top], "bottom"), f"{x} 0", f"{width} 50%"),
+            (bands(column[-bottom:], "bottom"), f"{x} 100%", f"{width} 50%"),
+        ]
     return layers_css(layers)
 
 

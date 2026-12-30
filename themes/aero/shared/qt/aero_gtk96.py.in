@@ -39,7 +39,8 @@ from aero_originals import at_100_percent
 from aero_progress import css_gradient
 
 EMBEDDED = re.compile(r'url\("data:image/(svg\+xml|png);base64,([^"]+)"\)')
-SELECTORS = re.compile(r"([^{};]+)\{")
+# Starting only after a break keeps the search from crawling through each embedded picture.
+SELECTORS = re.compile(r"(?<![^{};])([^{};]+)\{")
 
 INK, DISABLED_INK = "#000000", "#838383"
 FIELD = {"min-height": "0", "min-width": "0"}
@@ -452,8 +453,8 @@ def spin_css(gtk3):
     bare = {**BARE, **FIELD, "background": "none", "padding": "0", "margin": "0"}
     text = f"{editor} > {'entry' if gtk3 else 'text'}"
     rules = [
-        rule(SPIN, {**BARE, **edit_frame(EDIT_EDGES[""], "#ffffff")}),
-        rule(f"{SPIN}:disabled", {**BARE, **edit_frame(EDIT_EDGES[":disabled"], "#f0f0f0")}),
+        rule(SPIN, {**BARE, **field_box("", "#ffffff")}),
+        rule(f"{SPIN}:disabled", {**BARE, **field_box(":disabled", "#f0f0f0")}),
         rule(f"{editor}, {editor}:disabled", {**bare, "color": INK}),
         rule(
             f"{editor} > button, {editor} > button:disabled",
@@ -796,13 +797,13 @@ def shaded_ends(ends, inset, level):
     return layers
 
 
-def progress_boxes(level):
-    """The trough and the fill of a bar. An upright fill stays drawn: GTK 4 smears the bitmap's squeezed ends."""
+def progress_boxes(level, gtk3=False):
+    """The trough and the fill of a bar."""
     trough, fill = drawn_progress_boxes(level)
     trough = at_100_percent(originals.box("progress-trough" if level else "progress-trough-upright", 0), trough)
     if level:
         return trough, at_100_percent(originals.box("progress-fill", 0), fill)
-    return trough, fill
+    return trough, at_100_percent(originals.gtk3_squeezed_fill() if gtk3 else originals.gtk4_squeezed_fill(), fill)
 
 
 def drawn_progress_boxes(level):
@@ -815,12 +816,12 @@ def drawn_progress_boxes(level):
     return trough, layers_css([*shaded_ends(FILL_ENDS, 0, True), *glazed(*PROGRESS_FILL, 0)])
 
 
-def progress_css():
+def progress_css(gtk3):
     rules = []
     for axis, level in (("horizontal", True), ("vertical", False)):
         bar = f"progressbar.{axis} > trough"
         cross = {"min-height": "16px", "min-width": "0"} if level else {"min-width": "16px", "min-height": "0"}
-        trough, fill = progress_boxes(level)
+        trough, fill = progress_boxes(level, gtk3)
         # Windows floors a half-filled bar one pixel short of the middle.
         padding = "1px 2px 1px 1px" if level else "1px"
         rules += [
@@ -1325,7 +1326,7 @@ def aero_gtk96_controls_css(assets, *, gtk3):
                 view_css(gtk3),
                 group_css(),
                 separator_css(),
-                progress_css(),
+                progress_css(gtk3),
                 scrollbar_css(gtk3),
                 slider_css(gtk3),
                 notebook_css(),

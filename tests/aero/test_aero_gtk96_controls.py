@@ -139,6 +139,15 @@ def test_vertical_bar_never_borrows_the_level_bar_shades(gtk3, tmp_path):
 
 
 @TOOLKITS
+@pytest.mark.parametrize(("state", "fill"), (("", "#ffffff"), (":disabled", "#f0f0f0")), ids=("rest", "disabled"))
+def test_spin_box_has_the_frame_of_a_text_field(gtk3, state, fill):
+    with aero_gtk4.on_grid(aero_gtk4.STANDARD):
+        sheet = rules(aero_gtk96.spin_css(gtk3))
+        frame = aero_gtk96.field_box(state, fill)
+    assert {name: sheet[aero_gtk96.SPIN + state][name] for name in LAYERED} == {name: frame[name] for name in LAYERED}
+
+
+@TOOLKITS
 def test_vertical_fill_covers_the_bottom_edge_of_its_trough(gtk3, tmp_path):
     sheet = rules(aero_gtk96.aero_gtk96_controls_css(tmp_path, gtk3=gtk3))
     assert sheet["progressbar.vertical > trough > progress"]["margin"] == "0 0 -1px"

@@ -938,6 +938,15 @@ def test_win7_kwin_glass_takes_no_light_from_the_client_beside_it(widget_gallery
     assert np.abs(expected[glass] - actual[glass]).max() <= 2
 
 
+@reference_parameters("widget_gallery", standard_dpi_themes(GALLERY_SCALES, {"win7"}), indirect=True)
+@pytest.mark.parametrize("state", ("active", "inactive"))
+def test_win7_kwin_title_halo_is_within_5_levels_of_windows_above_and_below_the_letters(widget_gallery, state):
+    _, _, native, frames = widget_gallery
+    expected, actual = (np.asarray(f.image, dtype=int) for f in (native[state], frames["qt", state]))
+    halo = np.r_[3:9, 22:29], slice(30, 80)
+    assert np.abs(expected[halo] - actual[halo]).mean() <= 5
+
+
 @reference_parameters("widget_gallery", standard_dpi_themes(GALLERY_SCALES, CLASSIC_THEMES), indirect=True)
 def test_classic_gtk3_default_button_horizontal_bevel(widget_gallery):
     _, _, native, frames = widget_gallery
@@ -1037,6 +1046,8 @@ def test_luna_navigation_gallery_keeps_the_native_menu_gap(navigation_gallery, r
 @pytest.mark.parametrize("state", ("active", "inactive"))
 @pytest.mark.parametrize("part", gallery.FRAME_PARTS)
 def test_window_frame_matches_windows(widget_gallery, part, state, renderer, visual_output):
+    # TODO: win7 marked in tolerance-policy.json, except title bars and GTK's bottom edge: glass only, rendered with
+    # the effect runtime/aero/build-native.sh builds for the running KWin.
     # TODO: winxp marked in tolerance-policy.json: antialiased frame corners, one-level title bands; KWin sets
     # the caption icon a row low.
     theme, scale, native, frames = widget_gallery
@@ -1168,8 +1179,8 @@ def svg_themes(qt_app, tmp_path_factory):
     ],
 )
 def test_caption_matches_windows_pixels(theme, renderer, state, index, svg_themes, live_kwin, live_gtk, visual_output):
-    # TODO: the win7 marks in tolerance-policy.json predate the original button bitmaps, so most no longer apply: what
-    # is left is the glass behind the cell.
+    # TODO: win7 marked in tolerance-policy.json: the glass behind the cell. GTK 3's rest and close hover cells are
+    # not: they also lose a corner pixel.
     # TODO: winxp marked in tolerance-policy.json: smooth button faces and glyph edges against the bitmap's
     # dither.
     _folder, metadata = THEMES[theme]
@@ -3491,7 +3502,8 @@ def shutdown_combo_state_images(theme, state, tmp_path):
 @reference_parameters("theme", feature_themes("shutdown_combo_states.scale"))
 @pytest.mark.parametrize("state", ["dropdown", "choices"])
 def test_shutdown_combo_states(theme, state, tmp_path, visual_output):
-    # TODO: win7 dropdown and choices marked in tolerance-policy.json: ClearType text, which also wraps earlier.
+    # TODO: win7 dropdown and choices marked in tolerance-policy.json: ClearType text, and a selector caught halfway
+    # through its hover fade.
     expected, actual = shutdown_combo_state_images(theme, state, tmp_path)
     exact(expected, actual, visual_output / theme / "shutdown" / "qt" / state)
 
@@ -4874,6 +4886,7 @@ def install_aero_session_art(data_home, monkeypatch):
 
 
 def test_shutdown_win7_plymouth_status(qt_app, tmp_path, visual_output, monkeypatch):
+    # TODO: marked in tolerance-policy.json: drawn wordmark and flag, lettering, resampled wallpaper.
     from test_post_xp_boot import SPLASH
 
     folder, _ = THEMES["win7"]

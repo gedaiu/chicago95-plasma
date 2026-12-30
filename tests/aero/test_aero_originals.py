@@ -1,13 +1,15 @@
 """Windows 7's own control bitmaps as CSS layers: fixed corners, and bands stretched the way Windows stretches rows."""
 
+import math
 import re
+from base64 import b64decode
 
 import aero_gtk96
 import aero_originals as originals
 import numpy as np
 import pytest
 from aero_gtk4 import STANDARD, on_grid
-from aero_qt96 import paint_box
+from aero_qt96 import css_colour, evaluate_length, paint_box
 from PIL import Image
 from PySide6.QtCore import QRect
 from PySide6.QtGui import QColor, QImage, QPainter
@@ -86,11 +88,87 @@ def test_box_has_the_pixels_of_the_stretched_bitmap(qt_app, name, state, width, 
     assert np.abs(drawn - stretched(name, state, width, height)).max() <= 1
 
 
-def test_short_upright_fill_squeezes_both_ends_to_eight_of_sixteen_rows(qt_app):
-    drawn = painted(originals.squeezed_fill(), 16, 16)
+def sampled_at_centres(properties, width, height):
+    """The layers over the window colour, as cairo paints them: a pixel takes a gradient's colour at its centre."""
+    names = ("image", "position", "size")
+    canvas = np.full((height, width, 3), 240.0)
+    layers = zip(*(originals.split(properties[f"background-{name}"], ",") for name in names), strict=True)
+    for image, position, size in reversed(tuple(layers)):
+        across, down = map(evaluate_length, originals.split(size, " "), (width, height))
+        left, top = map(evaluate_length, originals.split(position, " "), (width - across, height - down))
+        direction, *stops = originals.split(image[len("linear-gradient(") : -1], ",")
+        if not direction.startswith("to "):
+            direction, stops = "to bottom", [direction, *stops]
+        steps = []
+        for index, stop in enumerate(stops):
+            colour, *at = originals.split(stop, " ")
+            steps.append((evaluate_length(at[0], down) if at else index * down, css_colour(colour).getRgbF()))
+        for y in range(height):
+            along = y + 0.5 - top
+            if not 0 <= along < down:
+                continue
+            reached = along if direction == "to bottom" else down - along
+            colour = [step for at, step in steps if at <= reached][-1]
+            columns = [x for x in range(width) if 0 <= x + 0.5 - left < across]
+            canvas[y, columns] = np.array(colour[:3]) * 255 * colour[3] + canvas[y, columns] * (1 - colour[3])
+    return canvas
+
+
+SQUEEZED_FILLS = pytest.mark.parametrize("fill", (originals.squeezed_fill, originals.gtk3_squeezed_fill))
+
+
+@SQUEEZED_FILLS
+def test_short_upright_fill_squeezes_both_ends_to_eight_of_sixteen_rows(fill):
+    drawn = sampled_at_centres(fill(), 16, 16)
     column = [row[8][:3] for row in originals.frame("progress-fill-upright", 0)]
     expected = [column[index] for index in (1, 4, 7, 10, 14, 17, 20, 23)]
     assert np.abs(drawn[:8, 8] - expected).max() <= 1
+
+
+@SQUEEZED_FILLS
+@pytest.mark.parametrize("height", (51, 90, 400))
+def test_long_upright_fill_keeps_25_rows_at_each_end(fill, height):
+    differences = np.abs(sampled_at_centres(fill(), 16, height) - stretched("progress-fill-upright", 0, 16, height))
+    # GTK 3 lays a see-through corner pixel over the squeezed one.
+    differences[np.ix_((1, height - 2), (0, 15))] = 0
+    assert differences.max() <= 1
+
+
+def gtk4_heights(properties, height):
+    """The whole rows each layer covers, from GTK 4's own arithmetic."""
+    rounding = {"round": lambda _way, length, step: math.ceil(length / step - 1e-9) * step, "min": min, "up": None}
+    for size in originals.split(properties["background-size"], ","):
+        text = originals.split(size, " ")[1].removeprefix("calc").replace("px", "")
+        yield eval(re.sub(r"([\d.]+)%", lambda match: str(float(match[1]) * height / 100), text), rounding)
+
+
+@pytest.mark.parametrize("height", (7, 16, 30, 51, 90, 400))
+def test_gtk4_fill_centres_every_row_of_the_bitmap_on_whole_pixels(tmp_path, height):
+    properties = originals.gtk4_squeezed_fill()
+    path = tmp_path / "row.png"
+    column = [(0, 0, 0, 0)] * height
+    images = originals.split(properties["background-image"], ",")
+    for image, position, tall in reversed(
+        list(
+            zip(
+                images,
+                originals.split(properties["background-position"], ","),
+                gtk4_heights(properties, height),
+                strict=True,
+            )
+        )
+    ):
+        if position != "0 50%" or tall <= 0:
+            continue
+        path.write_bytes(b64decode(image[image.index(",") + 1 : -2]))
+        start = (height - tall) / 2
+        assert start == int(start)
+        column[int(start) : int(start + tall)] = [originals.read_strip(path)[0][5]] * int(tall)
+    ends = min(25, height / 2)
+    rows = originals.frame("progress-fill-upright", 0)
+    near = [rows[min(25, int((y + 0.5) * 25 / ends))][5] for y in range((height + 1) // 2)]
+    assert column[: len(near)] == near
+    assert column[::-1] == column
 
 
 def test_original_is_used_at_100_percent_and_the_drawing_at_200(qt_app):
@@ -126,6 +204,8 @@ GTK3_BOXES = {
     "track": (lambda: aero_gtk96.scroll_track(level=True), (100, 17)),
     "trough": (lambda: aero_gtk96.progress_boxes(level=True)[0], (138, 15)),
     "fill": (lambda: aero_gtk96.progress_boxes(level=True)[1], (67, 13)),
+    "upright-fill": (lambda: aero_gtk96.progress_boxes(level=False, gtk3=True)[1], (16, 16)),
+    "spin-box": (lambda: aero_gtk96.field_box("", "#ffffff"), (75, 24)),
 }
 
 

@@ -11,7 +11,7 @@ from chicago95ui import AeroDeviceStyle
 from conftest import REPO
 from PIL import Image
 from PySide6.QtCore import QEvent, QRect, QSize, Qt
-from PySide6.QtGui import QColor, QFont, QImage, QPainter
+from PySide6.QtGui import QColor, QFont, QImage, QPainter, QPalette
 from PySide6.QtWidgets import (
     QApplication,
     QCheckBox,
@@ -122,6 +122,19 @@ def test_spin_box_text_starts_one_column_into_its_editor(style):
     editor.initStyleOption(option)
     contents = style.subElementRect(QStyle.SE_LineEditContents, option, editor)
     assert (contents.left() - option.rect.left(), contents.right()) == (1, option.rect.right())
+
+
+@pytest.mark.parametrize(
+    ("enabled", "corner"),
+    ((True, ("#d6d7d9", "#bbbdc2", "#e2e3ea", "#e9ecf0")), (False, ("#d2d2d2", "#afafaf", "#afafaf", "#e3e3e3"))),
+    ids=("enabled", "disabled"),
+)
+def test_spin_box_corner_has_the_pixels_of_the_text_field_bitmap(style, enabled, corner):
+    spin = QSpinBox()
+    spin.setPalette(QPalette(QColor("#f0f0f0")))
+    spin.setEnabled(enabled)
+    image = rendered(spin, style, (75, 24))
+    assert tuple(image.pixelColor(x, y).name() for y in (0, 1) for x in (0, 1)) == corner
 
 
 def test_spin_arrows_run_from_434b6a_at_the_tip_to_blue(style):
