@@ -120,6 +120,7 @@
   "widgets/start-button/windows7-orb.svg": "aero/plasmoids/org.chicago95.start/contents/ui/aero/windows7-orb.svg",
   "widgets/quick-launch/ExplorerIcon.qml": "aero/plasmoids/org.chicago95.tasks/contents/ui/aero/ExplorerIcon.qml",
   "widgets/task-button/HoverGlow.qml": "aero/plasmoids/org.chicago95.tasks/contents/ui/aero/HoverGlow.qml",
+  "widgets/task-button/windows7-task-button.png": "aero/plasmoids/org.chicago95.tasks/contents/ui/aero/windows7-task-button.png",
   "widgets/pager/PageArrows.qml": "aero/plasmoids/org.chicago95.tasks/contents/ui/aero/PageArrows.qml",
   "widgets/tooltip/TaskToolTip.qml": "aero/plasmoids/org.chicago95.tasks/contents/ui/aero/TaskToolTip.qml",
   "widgets/system-tray/Overflow.qml": "aero/plasmoids/org.chicago95.trayframe/contents/ui/aero/Overflow.qml",

@@ -8,6 +8,7 @@ import shlex
 import shutil
 import subprocess
 import sys
+from contextlib import contextmanager, nullcontext
 from functools import cache
 from pathlib import Path
 from shlex import quote
@@ -4886,10 +4887,15 @@ AERO_LOGIN_ART = REPO / "sddm/Chicago95Plasma"
 
 
 def install_aero_session_art(data_home, monkeypatch):
-    """The 4:3 backdrop Setup installs for the Windows 7 session pages."""
+    """The 4:3 backdrop and the busy ring Setup installs for the Windows 7 session pages."""
+    monkeypatch.syspath_prepend(REPO / "aero")
+    from vector_art import bitmap_svg
+
     session = data_home / "chicago95/session"
     session.mkdir(parents=True)
     shutil.copyfile(AERO_LOGIN_ART / "AeroBackground4x3.jpg", session / "background-4x3.jpg")
+    with Image.open(THEMES["win7"][0] / "session/busy-ring.png") as ring:
+        (session / "spinner.svg").write_bytes(bitmap_svg(ring.convert("RGBA")))
     monkeypatch.setenv("XDG_DATA_HOME", str(data_home))
 
 
@@ -5290,6 +5296,49 @@ def test_session_end_cover(theme, stage, tmp_path, visual_output):
 LOADING_SCREENS = [(theme, stage) for theme, stage in SEQUENCE_STAGES if "loading" in stage]
 
 
+def held_busy_ring(view, frame):
+    """The Windows 7 page with its busy ring on the frame the guest's picture caught."""
+    from PySide6.QtCore import QObject
+    from PySide6.QtTest import QTest
+
+    page = view.rootObject().findChild(QObject, "sessionSpinner")
+    while page.property("statusText") is None:
+        page = page.parentItem()
+    page.setProperty("animated", False)
+    page.setProperty("frame", frame)
+    QTest.qWait(50)
+
+
+@contextmanager
+def smoothed_lettering(app):
+    """The application font as the Aero desktop sets it; the shared test application is a classic, unsmoothed one."""
+    from PySide6.QtGui import QFont
+
+    classic = app.font()
+    app.setFont(QFont("Segoe UI", 9))
+    try:
+        yield
+    finally:
+        app.setFont(classic)
+
+
+def loading_screen_pair(theme, stage, qt_app, tmp_path, monkeypatch):
+    from test_loading_screen_reference import splash_view
+
+    expected = sequence_frame(theme, stage["stage"])
+    settings = dict(stage["loading"])
+    if settings["logonStyle"] == "aero":
+        install_aero_session_art(tmp_path / "data", monkeypatch)
+        settings["brandLogo"] = AERO_LOGIN_ART / "AeroBrandFlag.svg"
+    if settings["logonStyle"] == "luna":
+        shutil.copytree(REPO / "luna", tmp_path / "splash/luna")
+    lettering = smoothed_lettering(qt_app) if settings["logonStyle"] == "aero" else nullcontext()
+    with lettering, splash_view(qt_app, tmp_path / "splash", booting=False, size=expected.size, **settings) as view:
+        if "ring_frame" in stage:
+            held_busy_ring(view, stage["ring_frame"])
+        return expected, qimage_to_pil(view.grabWindow()).convert("RGB")
+
+
 @pytest.mark.parametrize(
     ("theme", "stage"),
     LOADING_SCREENS,
@@ -5299,19 +5348,10 @@ def test_loading_screen_after_log_on(theme, stage, qt_app, tmp_path, visual_outp
     """The screen KSplash shows between log on and the desktop, at the start-up stage the guest's frame is from."""
     # TODO: winxp marked in tolerance-policy.json: Arial Bold Italic is not installed, so the word is slanted
     # Arial.
-    from test_loading_screen_reference import render_splash
-
-    expected = sequence_frame(theme, stage["stage"])
-    settings = dict(stage["loading"])
-    if settings["logonStyle"] == "aero":
-        install_aero_session_art(tmp_path / "data", monkeypatch)
-        settings["brandLogo"] = AERO_LOGIN_ART / "AeroBrandFlag.svg"
-    if settings["logonStyle"] == "luna":
-        shutil.copytree(REPO / "luna", tmp_path / "splash/luna")
-    actual = render_splash(qt_app, tmp_path / "splash", booting=False, size=expected.size, **settings)
+    expected, actual = loading_screen_pair(theme, stage, qt_app, tmp_path, monkeypatch)
     # The guest's software cursor is in its frames.
     mask = compared_pixels(expected.size, stage, ("exclude",))
-    exact(expected, actual.convert("RGB"), visual_output / theme / "loading/qt" / stage["stage"], mask, scale=1)
+    exact(expected, actual, visual_output / theme / "loading/qt" / stage["stage"], mask, scale=1)
 
 
 @pytest.fixture(scope="session")

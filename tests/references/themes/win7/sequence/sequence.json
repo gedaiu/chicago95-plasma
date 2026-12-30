@@ -39,6 +39,7 @@
       "test_loading_screen_after_log_on[win7-welcome]"
     ],
     "note": "Welcome with the busy ring after the password",
+    "ring_frame": 5,
     "loading": {
       "stage": 1,
       "logonStyle": "aero",

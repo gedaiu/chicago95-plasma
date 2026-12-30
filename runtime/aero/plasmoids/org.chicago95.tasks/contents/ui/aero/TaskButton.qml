@@ -1,4 +1,5 @@
 import QtQuick
+import QtQuick.Window
 import ".."
 import org.kde.ksvg as KSvg
 import org.kde.kirigami as Kirigami
@@ -21,15 +22,27 @@ Item {
 
     property int iconSize: 32
 
+    readonly property string faceState: (pressed ? "focus" : "") + (pressed && hovered ? "-" : "") + (hovered ? "hover" : "") || "normal"
+    // At 100% the guest's own bitmap is the button, as long as it needs no stretching; other sizes take the drawing.
+    readonly property bool nativeFace: windows < 2 && width === 60 && height === 40 && (Window.window?.devicePixelRatio ?? Screen.devicePixelRatio) === 1
+
     HoverHandler {
         id: pointer
     }
 
+    Image {
+        objectName: "original"
+        visible: task.nativeFace
+        source: "windows7-task-button.png"
+        sourceClipRect: Qt.rect(0, 40 * ["normal", "hover", "pressed", "focus", "focus-hover"].indexOf(task.faceState), 60, 40)
+    }
     KSvg.FrameSvgItem {
+        objectName: "drawing"
+        visible: !task.nativeFace
         anchors.fill: parent
         anchors.rightMargin: task.stackWidth
         imagePath: "widgets/tasks"
-        prefix: (task.pressed ? "focus" : "") + (task.pressed && task.hovered ? "-" : "") + (task.hovered ? "hover" : "") || "normal"
+        prefix: task.faceState
     }
     KSvg.FrameSvgItem {
         visible: task.windows > 1

@@ -1033,3 +1033,55 @@ def test_resting_navigation_button_at_96_dpi_is_within_10_levels_of_windows_wher
 def test_resting_navigation_ring_closes_on_the_guests_row_28_at_96_dpi(home_at_96_dpi, native_home, ring):
     ours, native = (image[20:32, ring].mean(axis=1) for image in (home_at_96_dpi, native_home))
     assert (20 + ours.argmin(), 20 + native.argmin()) == (28, 28)
+
+
+def arrow_ink(image, box):
+    left, top, right, bottom = box
+    dark = image[top:bottom, left:right].mean(axis=2) < 60
+    return {
+        top + row: (int(columns[0]) + left, int(columns[-1]) + left)
+        for row, ink in enumerate(dark)
+        if (columns := np.where(ink)[0]).size
+    }
+
+
+@pytest.mark.parametrize(
+    ("box", "rows"),
+    (
+        ((494, 11, 507, 21), {15: (496, 502), 16: (497, 501), 17: (498, 500), 18: (499, 499)}),
+        (
+            (96, 9, 105, 23),
+            {13: (98, 98), 14: (98, 99), 15: (98, 100), 16: (98, 101), 17: (98, 100), 18: (98, 99), 19: (98, 98)},
+        ),
+        (
+            (190, 9, 201, 23),
+            {
+                13: (193, 193),
+                14: (193, 194),
+                15: (193, 195),
+                16: (193, 196),
+                17: (193, 195),
+                18: (193, 194),
+                19: (193, 193),
+            },
+        ),
+    ),
+    ids=("drop-down", "after the icon", "after Control Panel"),
+)
+def test_address_box_arrow_has_the_guests_rows_of_ink_at_96_dpi(home_at_96_dpi, native_home, box, rows):
+    assert [arrow_ink(image, box) for image in (home_at_96_dpi, native_home)] == [rows, rows]
+
+
+def test_search_hint_is_smoothed_in_grey_without_colour_fringes(home_at_96_dpi):
+    letters = home_at_96_dpi[8:26, 548:662]
+    ink = letters[letters.mean(axis=2) < 200]
+    assert ink.size and (ink.max(axis=1) - ink.min(axis=1)).max() <= 2
+
+
+def test_rule_above_the_display_links_spans_the_guests_columns_115_to_679(display_page_at_96_dpi):
+    with Image.open(WIN7_REFERENCES / "display-properties.png") as image:
+        native = image.convert("RGB")
+    lines = [
+        np.where(np.asarray(page, dtype=int)[279].mean(axis=1) < 230)[0] for page in (display_page_at_96_dpi, native)
+    ]
+    assert [(line.min(), line.max()) for line in lines] == [(115, 679), (115, 679)]

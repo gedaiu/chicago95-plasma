@@ -11,6 +11,7 @@ The kinds, and the files each reads from FOLDER:
   controls    aero.msstyles: buttons, fields, lists, sliders, scroll bars, progress bars and tree expanders
   captions    aero.msstyles: the window buttons in every state, the light around the one under the pointer, and the
               corners of the window frame
+  task-button aero.msstyles: the superbar's button in its ten states
   orb         explorer.exe: the Start orb at rest, under the pointer and held
   navigation  ExplorerFrame.dll: Back and Forward in every state, and the four states of the recess behind them
   monitor     Display.dll: the selected monitor of Screen Resolution, its start menu and its window
@@ -76,6 +77,7 @@ CONTROL_IMAGES = {
     "progress-fill-upright": 660,
     "tree-expander": 925,
 }
+TASK_BUTTON_IMAGE = 1014
 DWM_ATLAS = 971
 CAPTION_STATES = {
     "active": ("active", "hover", "pressed", "deactivated"),
@@ -273,6 +275,12 @@ def import_controls(folder, output):
         save_unfiltered(from_premultiplied(np.asarray(strip.convert("RGBA")).astype(int)), output / f"{name}.png")
 
 
+def import_task_button(folder, output):
+    strip = Image.open(io.BytesIO(resource(folder / "aero.msstyles", "IMAGE", TASK_BUTTON_IMAGE)))
+    pixels = from_premultiplied(np.asarray(strip.convert("RGBA")).astype(int))
+    save_icon(pixels, output / "windows7-task-button.png")
+
+
 def premultiplied(pixels):
     return np.dstack([pixels[..., :3] * (pixels[..., 3:] / 255), pixels[..., 3:]])
 
@@ -382,6 +390,7 @@ IMPORTERS = {
     "indicators": import_indicators,
     "controls": import_controls,
     "captions": import_captions,
+    "task-button": import_task_button,
     "orb": import_orb,
     "navigation": import_navigation,
     "monitor": import_monitor,

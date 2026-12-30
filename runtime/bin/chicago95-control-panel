@@ -81,7 +81,6 @@ from PySide6.QtGui import (
     QPalette,
     QPen,
     QPixmap,
-    QPolygonF,
     QTextDocument,
     QTextLayout,
     QTextOption,
@@ -1991,16 +1990,10 @@ def known_pages_menu(parent, pages, navigate):
     return menu
 
 
-def paint_small_triangle(widget, points, fill="#000000", rim=None):
-    """The navigation band's little arrows at 96 DPI, whole pixels wide like the guest's."""
-    painter = QPainter(widget)
-    painter.setPen(QPen(QColor(rim), 1) if rim else Qt.NoPen)
-    painter.setBrush(QColor(fill))
-    painter.drawPolygon(QPolygonF([QPointF(x, y) for x, y in points]))
-
-
 class AeroCrumbArrow(QToolButton):
     """The arrow between two parts of the path."""
+
+    ROWS = (1, 2, 3, 4, 3, 2, 1)
 
     def __init__(self, inset):
         super().__init__()
@@ -2008,13 +2001,17 @@ class AeroCrumbArrow(QToolButton):
 
     def paintEvent(self, event):
         super().paintEvent(event)
-        if self.devicePixelRatioF() == 1:
-            x, y = self.inset, self.height() // 2 - 4
-            paint_small_triangle(self, ((x, y), (x + 4, y + 4), (x, y + 8)))
+        if self.devicePixelRatioF() != 1:
+            return
+        painter = QPainter(self)
+        for row, width in enumerate(self.ROWS, self.height() // 2 - 3):
+            painter.fillRect(self.inset - 1, row, 1, 1, QColor(0, 0, 0, 14))
+            painter.fillRect(self.inset, row, width - 1, 1, QColor("#000000"))
+            painter.fillRect(self.inset + width - 1, row, 1, 1, QColor(0, 0, 0, 234))
 
 
 class AeroDownArrow(QToolButton):
-    """The band's drop-down arrows: the guest's triangle with its light or shaded rim."""
+    """The band's drop-down arrows: the guest's triangle with its soft light rim."""
 
     def __init__(self, fill, rim):
         super().__init__()
@@ -2025,8 +2022,20 @@ class AeroDownArrow(QToolButton):
         if self.devicePixelRatioF() != 1:
             super().paintEvent(event)
             return
-        x, y = self.width() / 2, self.height() // 2 - 1.5
-        paint_small_triangle(self, ((x - 4, y), (x + 4, y), (x, y + 4)), self.fill, self.rim)
+        rim = QColor(self.rim)
+        soft_rim = QColor(rim.red(), rim.green(), rim.blue(), 145)
+        painter = QPainter(self)
+        middle, top = self.width() // 2, self.height() // 2 - 1
+
+        def centred(row, width, colour):
+            painter.fillRect(middle - width // 2, top + row, width, 1, colour)
+
+        centred(-1, 9, rim)
+        for row, width in enumerate(ARROW_ROWS):
+            centred(row, width + 2, rim)
+            centred(row, width, QColor(self.fill))
+            centred(row + 1, width + 2, soft_rim)
+        centred(len(ARROW_ROWS), 1, rim)
 
 
 class AddressBar(QWidget):
@@ -2107,7 +2116,7 @@ class AddressBar(QWidget):
                 "QToolButton:hover { background: #d5eafd; border-color: #92b8d5; }"
                 "QToolButton::menu-indicator { image: none; }"
             )
-            self.dropdown = AeroDownArrow("#000061", "#dfe9f2")
+            self.dropdown = AeroDownArrow("#00015b", "#f4f8fb")
             self.dropdown.setArrowType(Qt.DownArrow)
             self.dropdown.setPopupMode(QToolButton.InstantPopup)
             self.dropdown.setAutoRaise(True)
@@ -8271,7 +8280,9 @@ class ScreenResolutionPage(QWidget):
         fields.addSpacing(3 if standard else 5)
         fields.addWidget(self.link("Advanced settings", self.open_kde_display), 0, Qt.AlignRight)
         fields.addSpacing(6)
-        fields.addWidget(self.rule(1))
+        links_rule = self.rule(1)
+        links_rule.setMaximumWidth(565)
+        fields.addWidget(links_rule)
         fields.addSpacing(5 if standard else 8)
         for caption, command in (
             ("Connect to a projector", self.open_kde_display),
@@ -9194,6 +9205,8 @@ class ControlPanel(QMainWindow):
         def slant(text):
             font = search.font()
             font.setItalic(not text)
+            # The guest letters its hint in grey, like the address.
+            font.setStyleStrategy(QFont.PreferAntialias | QFont.NoSubpixelAntialias)
             search.setFont(font)
 
         search.setStyleSheet(
