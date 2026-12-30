@@ -63,13 +63,13 @@ def pressed_sides():
     return [(side, x, f"1px {span('y', 6)}") for x in ("2px 3px", f"{far('x', 2)} 3px")]
 
 
-def button_box(state):
+def button_box(state, height=None):
     rings, face = BUTTON_STATES[state]
     box = ringed_box(rings, face, 3.25 if state == DEFAULT_BUTTON else 2.75, inset=1)
     if state == DEFAULT_BUTTON:
-        return at_100_percent(originals.pulsing_box(originals.STILL_STEP), box)
+        return at_100_percent(originals.pulsing_box(originals.STILL_STEP, height), box)
     drawing = stacked(pressed_sides(), box) if state == PRESSED else box
-    return at_100_percent(originals.box("button", ORIGINAL_STATES[state]), drawing)
+    return at_100_percent(originals.box("button", ORIGINAL_STATES[state], height), drawing)
 
 
 def resting_default_box():
@@ -78,8 +78,12 @@ def resting_default_box():
     return at_100_percent(originals.box("button", 4), ringed_box(rings, face, 3.25, inset=1))
 
 
-def button_css():
-    rules = [rule(PUSH_BUTTON + state.format(PUSH_BUTTON), {**BARE, **button_box(state)}) for state in BUTTON_STATES]
+def button_css(gtk3):
+    height = None if gtk3 else 24
+    rules = [
+        rule(PUSH_BUTTON + state.format(PUSH_BUTTON), {**BARE, "text-shadow": "none", **button_box(state, height)})
+        for state in BUTTON_STATES
+    ]
     return "".join(rules) + (
         rule(PUSH_BUTTON, {**FIELD, "color": INK, "padding": "1px 3px 2px"})
         + rule(f"{PUSH_BUTTON}:disabled", {"color": DISABLED_INK})
@@ -345,20 +349,72 @@ def indicator_css(gtk3):
 
 
 SPIN_BUTTON = f"{SPIN} > box > button"
-ARROW_INKS = ("#7a92e6", "#434b6a")
+ARROW_INKS = ("#7085d1", "#5f6ea5", "#4d5678")
 SPIN_STATES = {
-    # edge, rim top and bottom, rim sides, face, arrow from its base to its tip
+    # edge, rim top and bottom, where its sides end, face, arrow from its base to its tip
     "": ("#abadb3", ("#fcfcfc", "#f3f3f3"), "#f9f9f9", ("#f2f2f2", "#e8e8e8", "#d1d1d1"), ARROW_INKS),
     ":hover": ("#3c7fb1", ("#fafdfe", "#e8f5fc"), "#f3fafd", ("#eaf6fd", "#d9f0fc", "#a7d9f5"), ARROW_INKS),
     ":active": ("#2c628b", ("#9eb0ba", "#68b3db"), "#8fb5cb", ("#e5f4fc", "#c4e5f6", "#6db6dd"), ARROW_INKS),
-    ":disabled": ("#bfbfbf", ("#eeeeee",) * 2, "#eeeeee", ("#eeeeee",) * 3, ("#d4d4d5", "#6d6f76")),
+    ":disabled": ("#bfbfbf", ("#eeeeee",) * 2, "#eeeeee", ("#eeeeee",) * 3, ("#c3c3c5", "#9fa0a5", "#7c7e84")),
 }
+# How far each row of the upper and of the lower half has darkened.
+SPIN_SHADES = {True: (0, 0.3, 0.4, 0.6, 1), False: (0, 0.1, 0.3, 0.4, 0.6, 1)}
+SPIN_RIM_SHADES = {True: (0, 1 / 3, 1 / 3, 2 / 3, 1), False: (0, 1 / 3, 1 / 3, 1 / 3, 2 / 3, 1)}
+
+
+ROW_STRIPS = {}
+
+
+def through_rows(*parts, stretch=False):
+    """A smooth fall through the centres of the (colour, rows) runs of each part, broken only between the parts.
+
+    A stretched one keeps the rows' shares of the height instead of their pixels.
+    """
+    rows = [(*bytes.fromhex(colour[1:]), 255) for part in parts for colour, count in part for _ in range(count)]
+
+    def at(place):
+        return f"{100 * place / len(rows):.6g}%" if stretch else f"{place:g}px"
+
+    stops, row = [], 0
+    for part in parts:
+        stops.append(f"{part[0][0]} {at(row)}")
+        for index, (colour, count) in enumerate(part):
+            if index or len(part) > 1:
+                stops.append(f"{colour} {at(row + 0.5)}")
+            row += count
+            if count > 1 and index < len(part) - 1:
+                stops.append(f"{colour} {at(row - 0.5)}")
+        stops.append(f"{part[-1][0]} {at(row)}")
+    gradient = f"linear-gradient(to bottom, {', '.join(stops)})"
+    ROW_STRIPS[gradient] = f"-gtk-scaled({originals.strip(rows)}, {gradient})"
+    return gradient
+
+
+def with_row_strips(sheet):
+    """GTK 4 averages a gradient over each row, a shade off at every bend: at 100% it gets the rows themselves."""
+    for gradient, strip in ROW_STRIPS.items():
+        sheet = sheet.replace(gradient, strip)
+    return sheet
+
+
+def between(first, last, share):
+    pairs = zip(bytes.fromhex(first[1:]), bytes.fromhex(last[1:]), strict=True)
+    return "#" + "".join(f"{round(start + (end - start) * share):02x}" for start, end in pairs)
+
+
+def shaded(first, last, shares):
+    """A gradient over a box of any height, this far from the first colour to the last at evenly spaced centres."""
+    stops = (
+        f"{between(first, last, share)} {100 * (index + 0.5) / len(shares):.6g}%" for index, share in enumerate(shares)
+    )
+    return f"linear-gradient(to bottom, {', '.join(stops)})"
 
 
 def spin_arrow(inks, up):
-    base, tip = inks
+    base, middle, tip = inks
     paint = (
-        f'<defs><linearGradient id="ink" x2="0" y2="1"><stop stop-color="{base}"/>'
+        '<defs><linearGradient id="ink" gradientUnits="userSpaceOnUse" x1="0" x2="0" y1="0.5" y2="2.5">'
+        f'<stop stop-color="{base}"/><stop offset="0.5" stop-color="{middle}"/>'
         f'<stop offset="1" stop-color="{tip}"/></linearGradient></defs>'
     )
     return svg_image(5, 3, paint + crisp_triangle(5, 3, "url(#ink)", up=up))
@@ -372,15 +428,18 @@ def spin_button(state, up):
     edge, (rim_top, rim_bottom), rim_side, (top_face, middle, bottom_face), inks = SPIN_STATES[state]
     top, bottom = (2, 0) if up else (0, 2)
     tall = top + bottom
-    face = f"linear-gradient(to bottom, {top_face}, {middle})"
     layers = [(spin_arrow(inks, up), f"calc(50% - 0.5px) {top + 3}px", "5px 3px")]
     if up:
-        layers.append((solid(bottom_face), f"3px {far('y', bottom + 2)}", f"{span('x', 6)} 1px"))
+        layers += [
+            (solid(bottom_face), f"3px {far('y', bottom + 2)}", f"{span('x', 7)} 1px"),
+            (solid(rim_bottom), f"2px {far('y', bottom + 2)}", f"{span('x', 5)} 1px"),
+        ]
+    shades = f"{top + 2}px", span("y", tall + (5 if up else 4))
     layers += [
-        (face, f"3px {top + 2}px", f"{span('x', 6)} {span('y', tall + 4)}"),
+        (shaded(top_face, middle, SPIN_SHADES[up]), f"3px {shades[0]}", f"{span('x', 7)} {shades[1]}"),
+        (shaded(rim_top, rim_side, SPIN_RIM_SHADES[up]), f"2px {shades[0]}", f"{span('x', 5)} {shades[1]}"),
         (solid(rim_top), f"2px {top + 1}px", f"{span('x', 5)} 1px"),
         (solid(rim_bottom), f"2px {far('y', bottom + 1)}", f"{span('x', 5)} 1px"),
-        (solid(rim_side), f"2px {top + 1}px", f"{span('x', 5)} {span('y', tall + 2)}"),
         (solid(edge), f"1px {top}px", f"{span('x', 3)} {span('y', tall)}"),
         (solid("#ffffff"), f"0 {1 if up else 0}px", f"{span('x', 1)} {span('y', 1)}"),
         (solid("#abadb3"), "0 0", "100% 100%"),
@@ -439,29 +498,53 @@ def view_css(gtk3):
     return "".join(rules) + (tree_view_css() if gtk3 else list_view_css())
 
 
-HEADER_FACE = "linear-gradient(to bottom, #ffffff 9px, #f7f8fa 9px, #f1f2f4 22px)"
-HEADER_DIVIDER = "linear-gradient(to bottom, #f2f2f2, #efefef 9px, #e7e8ea 9px, #dedfe1 22px)"
-HEADER_LIGHT = "linear-gradient(to bottom, rgba(255, 255, 255, 0.6), rgba(255, 255, 255, 0.6))"
+WHITE_ROWS = (("#ffffff", 9),)
+HEADER_FACE_END = (("#f5f6f8", 2), ("#f4f5f7", 1), ("#f3f4f6", 2), ("#f2f3f5", 1), ("#f1f2f4", 2))
+HEADER_FACE = through_rows(WHITE_ROWS, (("#f7f8fa", 2), ("#f6f7f9", 3), *HEADER_FACE_END))
+FILLER_FACE = through_rows(WHITE_ROWS, (("#f6f7f9", 5), *HEADER_FACE_END))
+DIVIDER_END = (("#e3e4e6", 2), ("#e1e2e4", 1), ("#e0e1e3", 2), ("#dfe0e2", 1), ("#dedfe1", 2))
+HEADER_DIVIDER = through_rows(
+    (("#f2f2f2", 3), ("#f1f1f1", 3), ("#f0f0f0", 2), ("#efefef", 1)),
+    (("#e7e8ea", 1), ("#e7e8e9", 1), ("#e5e6e7", 2), ("#e4e5e6", 1), *DIVIDER_END),
+)
+FILLER_DIVIDER = through_rows(
+    (("#f2f2f2", 3), ("#f1f1f1", 1), ("#f0f0f0", 2), ("#efefef", 3)),
+    (("#e5e6e7", 2), ("#e4e5e6", 1), ("#e5e6e7", 1), ("#e4e5e6", 1), *DIVIDER_END),
+)
+# A column's light over its face, and the brighter lines before each divider and after the last one.
+HEADER_LIGHT = solid("rgba(255, 255, 255, 0.455)")
+LIGHT_END = (("#fcfdfd", 2), ("#fcfcfd", 3), ("#fcfcfc", 1), ("#fbfcfc", 2))
+TRAILING_LIGHT = through_rows(WHITE_ROWS, (("#fcfcfd", 4), ("#fdfdfd", 1), *LIGHT_END))
+FILLER_LIGHT = through_rows(
+    (("#ffffff", 7),), (("#fcfcfd", 4), ("#fdfdfd", 1), ("#fcfcfd", 1), ("#fdfdfd", 1), *LIGHT_END)
+)
+DIVIDER_FOOT = solid("#fafafa")
 
 
-def header_band():
+def header_band(face=HEADER_FACE):
     """The report's header: white over a pale lower half, above a grey line and its light."""
     return [
         (solid("#d5d5d5"), "0 22px", "100% 1px"),
         (solid("#fbfbfb"), "0 23px", "100% 1px"),
-        (HEADER_FACE, "0 0", "100% 22px"),
+        (face, "0 0", "100% 22px"),
     ]
 
 
 def header_filler():
     """The band after the last column opens with that column's divider and its light."""
-    return [(HEADER_DIVIDER, "0 0", "1px 22px"), (HEADER_LIGHT, "1px 0", "1px 22px"), *header_band()]
+    return [
+        (FILLER_DIVIDER, "0 0", "1px 22px"),
+        (DIVIDER_FOOT, "0 23px", "1px 1px"),
+        (FILLER_LIGHT, "1px 0", "1px 22px"),
+        *header_band(FILLER_FACE),
+    ]
 
 
 def header_button():
     divided = [
         (HEADER_DIVIDER, "100% 0", "1px 22px"),
-        (HEADER_LIGHT, "calc(100% - 1px) 0", "1px 22px"),
+        (DIVIDER_FOOT, "100% 23px", "1px 1px"),
+        (TRAILING_LIGHT, "calc(100% - 1px) 0", "1px 22px"),
         (HEADER_LIGHT, "0 0", "1px 22px"),
         *header_band(),
     ]
@@ -479,10 +562,11 @@ def header_button():
 def last_header_button():
     """GTK 4 has no button after the last column: that column reaches two pixels into the band to draw its start."""
     divided = [
-        (HEADER_DIVIDER, far("x", 1) + " 0", "1px 22px"),
+        (FILLER_DIVIDER, far("x", 1) + " 0", "1px 22px"),
         (HEADER_DIVIDER, far("x", 2) + " 0", "1px 22px"),
-        (HEADER_LIGHT, "100% 0", "1px 22px"),
-        (HEADER_LIGHT, far("x", 3) + " 0", "1px 22px"),
+        (DIVIDER_FOOT, far("x", 1) + " 23px", "2px 1px"),
+        (FILLER_LIGHT, "100% 0", "1px 22px"),
+        (TRAILING_LIGHT, far("x", 3) + " 0", "1px 22px"),
         (HEADER_LIGHT, "0 0", "1px 22px"),
         *header_band(),
     ]
@@ -586,12 +670,12 @@ def list_view_css():
             layers_css(
                 [
                     (image, f"2px {2 + int(y.split()[1].rstrip('px'))}px", f"{span('x', 4)} {size.split()[1]}")
-                    for image, y, size in header_band()
+                    for image, y, size in header_band(FILLER_FACE)
                 ]
                 + [(solid("#ffffff"), "0 0", "100% 100%")]
             ),
         )
-        + rule(f"{table} > header", {**BARE, **FIELD, "padding": "0", **layers_css(header_band())})
+        + rule(f"{table} > header", {**BARE, **FIELD, "padding": "0", **layers_css(header_band(FILLER_FACE))})
         + rule(f"{table} > header > button", header_button())
         + rule(f"{table} > header > button:last-child", last_header_button())
         + rule(f"{table} > header > button label", {"margin": "0", "padding": "0", "font-weight": "normal"})
@@ -1081,6 +1165,18 @@ def tab_pane():
     )
 
 
+TAB_FACE = through_rows(
+    (("#f2f2f2", 2), *((colour, 1) for colour in ("#f1f1f1", "#f0f0f0", "#efefef", "#ededed", "#ececec", "#ebebeb"))),
+    [(f"#{shade * 3}", 1) for shade in "dd db da d8 d4 d2 d1 cf".split()],
+    stretch=True,
+)
+TAB_RIM = through_rows(
+    (("#fcfcfc", 3), ("#fbfbfb", 3), ("#fafafa", 3)),
+    (("#f6f6f6", 3), ("#f5f5f5", 1), ("#f4f4f4", 2), ("#f3f3f3", 2)),
+    stretch=True,
+)
+
+
 def resting_tab(near, gap):
     """A tab behind the selected one, starting near pixels into its own box and ending gap pixels before its end."""
     return layers_css(
@@ -1088,12 +1184,8 @@ def resting_tab(near, gap):
             (solid(TAB_EDGE), f"{near}px 2px", f"{span('x', near + gap)} 1px"),
             (solid(TAB_EDGE), f"{near}px 2px", f"1px {span('y', 2)}"),
             (solid(TAB_EDGE), f"{far('x', gap)} 2px", f"1px {span('y', 2)}"),
-            (
-                glossy("#f2f2f2", "#ebebeb", "#dddddd", "#cfcfcf", shift=0),
-                "2px 4px",
-                f"{span('x', gap + 4)} {span('y', 4)}",
-            ),
-            (vertical_rim(), f"{near + 1}px 3px", f"{span('x', near + gap + 2)} {span('y', 3)}"),
+            (TAB_FACE, "2px 4px", f"{span('x', gap + 4)} {span('y', 4)}"),
+            (TAB_RIM, f"{near + 1}px 3px", f"{span('x', near + gap + 2)} {span('y', 3)}"),
         ]
     )
 
@@ -1127,38 +1219,56 @@ def notebook_css():
     )
 
 
-def vertical_rim():
-    return "linear-gradient(to bottom, #fcfcfc, #fafafa 47%, #f6f6f6 53%, #f3f3f3)"
-
-
 MENU_HEIGHT = 19
-MENU_GLAZE = (
-    "linear-gradient(to bottom, #fefeff 0.5px, #f2f5fa 3.5px, #e5eaf5 7px, #d4dbed 7px, #d4dbed 7.5px, #e1e6f6 17.5px)"
+MENU_GLAZE = through_rows(
+    [(f"#{colour}", 1) for colour in "fefeff fcfdfe f6f8fc f2f5fa eff2f9 e8ecf6 e5eaf5".split()],
+    [
+        (f"#{colour}", 1)
+        for colour in "d4dbed d4dbee d6ddef d7def0 d9dff0 dae0f1 dce2f3 dee3f3 dfe4f4 e0e5f5 e1e6f6".split()
+    ],
+)
+MENU_LIGHT = through_rows(
+    [(f"#{colour}", 1) for colour in "fefeff fdfefe fafbfd f8fafc f7f8fc f3f5fa f2f4fa".split()],
+    [
+        (f"#{colour}", 1)
+        for colour in "e9ecf6 e9ecf6 eaedf7 eaeef7 ebeef7 eceff8 edf0f9 eef1f9 eef1f9 eff2fa f0f2fa".split()
+    ],
 )
 
 
 def menu_box():
-    """The menu bar's glaze, whose first column catches the light."""
-    light = "rgba(255, 255, 255, 0.5)"
+    """The menu bar's glaze, whose first and last columns catch the light."""
     return layers_css(
-        [(solid(light), "0 0", "1px 18px"), (solid("#b6bccc"), "0 18px", "100% 1px"), (MENU_GLAZE, "0 0", "100% 18px")]
+        [
+            (MENU_LIGHT, "0 0", "1px 18px"),
+            (MENU_LIGHT, "100% 0", "1px 18px"),
+            (solid("#b6bccc"), "0 18px", "100% 1px"),
+            (MENU_GLAZE, "0 0", "100% 18px"),
+        ]
     )
 
 
 def bands_css(gtk3):
     """The menu bar, the toolbar and the status bar."""
     item = "menubar > menuitem" if gtk3 else "menubar > item"
-    status = (
-        "linear-gradient(to bottom, #919191 1px, #ffffff 1px, #ffffff 2px, #f1eded 2px, #f1eded 19px, #ffffff 19px)"
-    )
+    status = [
+        (solid("#919191"), "0 0", "100% 1px"),
+        (solid("#ffffff"), "0 1px", "100% 1px"),
+        (solid("#ffffff"), "0 19px", "100% 1px"),
+        (solid("#ffffff"), "0 2px", "1px 17px"),
+        (solid("#d7d7d7"), "100% 2px", "1px 17px"),
+        (solid("#f1eded"), "0 0", "100% 100%"),
+    ]
+    pane_end = [(solid("#d7d7d7"), "100% 2px", "1px 17px")]
     # The label class keeps Thunar's own icon buttons out of these.
     button = "toolbar > toolbutton > button.image-button.text-button" if gtk3 else ".toolbar > button.flat.text-below"
     return (
         rule("menubar", {**BARE, "padding": "0 0 1px", "color": INK, **menu_box()})
         + rule(item, {"padding": "1px 7px 0" if gtk3 else "1px 7px"})
         + rule(f"{item} > label", {"color": INK})
-        + rule(".statusbar, statusbar > box", {"background-image": status})
+        + rule(".statusbar, statusbar > box", layers_css(status))
         + rule("statusbar label", {"color": INK})
+        + ("" if gtk3 else rule(".statusbar > .status-pane:not(:last-child)", {**BARE, **layers_css(pane_end)}))
         + rule(button, {"padding": "0 3px" if gtk3 else "3px 2px 0", "margin": "0"})
         + rule(f"{button} label", {"padding": "0", "margin": "-1px 0 1px" if gtk3 else "0"})
         + rule("toolbar, .toolbar", {"padding": "0 0 0 1px" if gtk3 else "0 0 0 2px"})
@@ -1207,7 +1317,7 @@ def aero_gtk96_controls_css(assets, *, gtk3):
                 window_css(),
                 label_css(),
                 bands_css(gtk3),
-                button_css(),
+                button_css(gtk3),
                 entry_css(gtk3),
                 combo_css(gtk3),
                 indicator_css(gtk3),
@@ -1222,5 +1332,5 @@ def aero_gtk96_controls_css(assets, *, gtk3):
             )
         )
     if not gtk3:
-        return sheet
+        return with_row_strips(sheet)
     return artwork_files(originals.without_gradients_at_100_percent(with_backdrop_twins(sheet)), assets)

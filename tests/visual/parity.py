@@ -915,6 +915,7 @@ def test_widget_gallery_matches_windows(widget_gallery, control, renderer, visua
     # TODO: winxp marked in tolerance-policy.json: antialiased corners and smooth faces; GTK cuts a half-full
     # bar's last segment, sets the vertical thumb a pixel high, the password dots a pixel low and shows a caret
     # beside a selection.
+    # TODO: win7 marked in tolerance-policy.json: letters only, ClearType against the toolkit's own text rendering.
     theme, scale, native, frames = widget_gallery
     # TODO: GTK progress/half and scrollbar/horizontal of win98, win2k and winxp-classic are marked in
     # tolerance-policy.json: GTK truncates the fill and the thumb length where Windows rounds them.
@@ -1008,6 +1009,7 @@ def navigation_gallery(request, installed, visual_output):
 @pytest.mark.parametrize("control", [*gallery.VIEWS["controls"], "whole-window"])
 def test_widget_gallery_navigation(navigation_gallery, control, renderer, visual_output):
     # TODO: winxp marked in tolerance-policy.json: antialiased corners, smooth thumb and arrow faces.
+    # TODO: win7 marked in tolerance-policy.json: letters only, ClearType against the toolkit's own text rendering.
     theme, scale, native_frames, frames = navigation_gallery
     # TODO: GTK progress/vertical of win98, win2k and winxp-classic is marked in tolerance-policy.json: the fill
     # ends mid-chunk where Windows draws the whole chunk it has started.
@@ -1166,8 +1168,8 @@ def svg_themes(qt_app, tmp_path_factory):
     ],
 )
 def test_caption_matches_windows_pixels(theme, renderer, state, index, svg_themes, live_kwin, live_gtk, visual_output):
-    # TODO: the 28 win7 cases are marked in tolerance-policy.json: unknown glass behind the cell, the aliased bitmap
-    # cross, bitmap corner pixels and band-shaded faces.
+    # TODO: the win7 marks in tolerance-policy.json predate the original button bitmaps, so most no longer apply: what
+    # is left is the glass behind the cell.
     # TODO: winxp marked in tolerance-policy.json: smooth button faces and glyph edges against the bitmap's
     # dither.
     _folder, metadata = THEMES[theme]
@@ -1431,6 +1433,7 @@ def run_dialog_images(theme, qt_app, svg_themes, request, monkeypatch):
 def test_run_dialog(theme, run_dialog_images, visual_output):
     # TODO: winxp-classic marked in tolerance-policy.json: 16-bit title dither and the Run icon art.
     # TODO: winxp marked too: Run icon art, the banded combo arrow bitmap and button corner pixels.
+    # TODO: win7 marked in tolerance-policy.json: ClearType text only.
     exact(*run_dialog_images, visual_output / theme / "run" / "qt", scale=THEMES[theme][1].get("run_scale", 1))
 
 
@@ -1682,6 +1685,7 @@ def run_history_popup(tmp_path_factory):
 @pytest.mark.parametrize("state", ("open", "down"))
 def test_run_history_popup(theme, state, run_history_popup, visual_output):
     # TODO: winxp marked in tolerance-policy.json: disabled arrow corners against XP's bitmap.
+    # TODO: win7 marked in tolerance-policy.json: ClearType text only.
     expected, actual = run_history_popup(theme, state)
     exact(expected, actual, visual_output / theme / "run/qt" / f"history-{state}")
 
@@ -3041,10 +3045,11 @@ def test_display_properties_tabs(theme, page, tmp_path, visual_output):
 
 
 def test_win7_taskbar_properties(tmp_path, visual_output):
-    # TODO: marked in tolerance-policy.json: ClearType text, Kvantum control art, one-level frame rounding.
+    # TODO: marked in tolerance-policy.json: ClearType text only.
     folder, _ = THEMES["win7"]
     with Image.open(REFERENCES / "win7-sp1-aero-taskbar-properties.png") as native:
-        expected = native.convert("RGB")
+        # The capture's last row is the window frame below the client.
+        expected = native.convert("RGB").crop((0, 0, 398, 423))
     output = tmp_path / "taskbar-properties.png"
     render_properties(folder, "taskbar-properties", output, expected.size, scale=1)
     with Image.open(output) as frame:
@@ -3327,7 +3332,7 @@ def shutdown_button_state_images(theme, tmp_path, name="button-states"):
     "theme", [theme for theme in SHUTDOWN_BUTTON_THEMES if "shutdown_button_crops" in THEME_METADATA[theme]]
 )
 def test_shutdown_button_states(theme, tmp_path, visual_output):
-    # TODO: win7 marked in tolerance-policy.json: ClearType captions and bitmap corner pixels.
+    # TODO: win7 marked in tolerance-policy.json: ClearType captions only.
     # TODO: winxp marked in tolerance-policy.json: smooth button faces against 16-colour-step bitmaps.
     expected, actual = shutdown_button_state_images(theme, tmp_path)
     exact(expected, actual, visual_output / theme / "shutdown" / "qt" / "button-states")

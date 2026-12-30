@@ -131,6 +131,11 @@ def bands(colours, direction):
     return f"linear-gradient(to {direction}, {', '.join(stops)})"
 
 
+def strip(colours, _direction="bottom"):
+    """The colours as a picture one pixel wide, for a box as tall as it: GTK 4 shows each of its rows exactly."""
+    return picture([[colour] for colour in colours])
+
+
 def lines(colours):
     """Where each run of one colour starts, its length and its colour, leaving out what cannot be seen.
 
@@ -144,7 +149,7 @@ def lines(colours):
         start += length
 
 
-def nine(rows, margins):
+def nine(rows, margins, middle_rows=bands):
     """The layers of a bitmap stretched over the whole box."""
     left, right, top, bottom = margins
     width, height = len(rows[0]), len(rows)
@@ -177,14 +182,22 @@ def nine(rows, margins):
         for column, run in groupby(column[top : height - bottom] for column in columns[side : side + length]):
             count = len(tuple(run))
             if any(alpha for *_, alpha in column):
-                add(bands(column, "bottom"), fixed(at, count, left, width), stretch)
+                add(middle_rows(column, "bottom"), fixed(at, count, left, width), stretch)
             at += count
-    add(bands(columns[left][top : height - bottom], "bottom"), between, stretch)
+    add(middle_rows(columns[left][top : height - bottom], "bottom"), between, stretch)
     return layers
 
 
-def box(name, state):
-    return layers_css(nine(frame(name, state), PARTS[name].margins))
+def box(name, state, height=None):
+    return at_height(name, frame(name, state), height)
+
+
+def at_height(name, rows, height):
+    """The box for GTK 4, which blends bands that break between two pixels: at this height it is exact."""
+    margins = PARTS[name].margins
+    if not height:
+        return layers_css(nine(rows, margins))
+    return layers_css(nine(stretched(rows, margins, len(rows[0]), height), margins, strip))
 
 
 def whole(name, state, position):
@@ -210,8 +223,8 @@ def pulsing_button(step):
     ]
 
 
-def pulsing_box(step):
-    return layers_css(nine(pulsing_button(step), PARTS["button"].margins))
+def pulsing_box(step, height=None):
+    return at_height("button", pulsing_button(step), height)
 
 
 def field(state, fill):

@@ -1,6 +1,20 @@
 """Classic tree expander artwork and GTK 4 tree-view geometry."""
 
 
+def paint_aero_expander(context, x, y, expanded):
+    """The theme's own plus or minus box, a CSS pixel for each of its pixels."""
+    import io
+    from base64 import b64decode
+
+    import aero_originals
+    import cairo
+
+    bitmap, _, _ = aero_originals.whole("tree-expander", int(expanded), "0 0")
+    contents = b64decode(bitmap.partition("base64,")[2].partition('"')[0])
+    context.set_source_surface(cairo.ImageSurface.create_from_png(io.BytesIO(contents)), x, y)
+    context.paint()
+
+
 def classic_gtk3_tree(tree, text_column, *, xp_origin=False, aero=False, luna=False):
     """Use a native GTK 3 tree with Classic branch guides and caption selection. XP Classic at 96 DPI starts the
     tree three pixels further in, and a root's connector is the single pixel before its expander box. Luna and Aero
@@ -65,7 +79,9 @@ def classic_gtk3_tree(tree, text_column, *, xp_origin=False, aero=False, luna=Fa
                     cr.rectangle(column, y, 1, 1)
             cr.fill()
 
-            if model.iter_has_child(node):
+            if model.iter_has_child(node) and aero and widget.get_scale_factor() == 1:
+                paint_aero_expander(cr, x - 4, y - 4, widget.row_expanded(self.path))
+            elif model.iter_has_child(node):
                 if luna:
                     cr.set_source_rgb(0.471, 0.596, 0.710)
                 if aero:

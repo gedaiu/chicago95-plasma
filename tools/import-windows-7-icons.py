@@ -1,19 +1,22 @@
 #!/usr/bin/env python3
 """Import artwork that Windows 7 draws from bitmaps at 100% scale.
 
-Usage: import-windows-7-icons.py category|taskbar|indicators|controls|captions|orb FOLDER OUTPUT [OUTPUT ...]
+Usage: import-windows-7-icons.py category|taskbar|run|indicators|controls|captions|orb FOLDER OUTPUT [OUTPUT ...]
 
 FOLDER holds the files each kind reads:
   category    imageres.dll: the Control Panel category icons
   taskbar     imageres.dll, wmploc.DLL and iexplore.exe: the 32-pixel program icons
+  run         shell32.dll: the 32-pixel icon of the Run dialog
   indicators  aero.msstyles: every state of the 13-pixel check box and radio button
   controls    aero.msstyles: buttons, fields, lists, sliders, scroll bars, progress bars and tree expanders
-  captions    aero.msstyles: the window buttons in every state, and the light around the one under the pointer
+  captions    aero.msstyles: the window buttons in every state, the light around the one under the pointer, and the
+              corners of the window frame
   orb         explorer.exe: the Start orb at rest, under the pointer and held
 
 Explorer multiplies an icon by its alpha, divides it out and multiplies again, rounding down each time. The small
 frames are stored with the colours for which Qt's single, rounded multiplication draws the same levels. The 256-pixel
-frame is only ever scaled, so it stays as it is in the file. Needs wrestool from icoutils.
+frame is only ever scaled, so it stays as it is in the file. The Run dialog multiplies its icon only once.
+Needs wrestool from icoutils.
 """
 
 import io
@@ -46,6 +49,7 @@ TASKBAR_ICONS = {
     "web-browser": ("iexplore.exe", 32528),
     "windows-media-player": ("wmploc.DLL", 102),
 }
+RUN_GROUP = 160
 INDICATOR_STATES = ("normal", "hover", "pressed", "disabled")
 INDICATORS = {"check": (508, ("off", "on", "mixed")), "radio": (517, ("off", "on"))}
 INDICATOR_SIDE = 13
@@ -102,10 +106,34 @@ CAPTION_BUTTONS = {
 }
 SYMBOL_ROWS = 14
 CAPTION_MARGIN_ROWS = (7, 9)
-# A glow's box in the atlas and its margins (left, right, top, bottom); it reaches ten pixels past the button.
-CAPTION_GLOWS = {"caption": ((83, 440, 132, 480), (9, 9, 8, 7)), "close": ((261, 0, 327, 40), (9, 8, 8, 7))}
+# A glow's box in the atlas and its margins (left, right, top, bottom), each with the ring. It starts ten pixels to the
+# left of the button and nine above it.
+CAPTION_GLOWS = {"caption": ((83, 440, 132, 480), (10, 10, 9, 8)), "close": ((261, 0, 327, 40), (10, 9, 9, 8))}
 CAPTION_GLOW_EXTRA = {"caption": 20, "close": 19}
-CAPTION_GLOW_ROWS = 38
+CAPTION_GLOW_ROWS = 37
+
+
+class FrameCorners(NamedTuple):
+    """TOPFRAME or BOTTOMFRAME in DWMWindow's atlas: the rows of its two states, the ones Windows keeps for an
+    eight-pixel corner, and the ones where the client's lines join."""
+
+    left: int
+    top: int
+    rows: int
+    outline_rows: list[int]
+    joint_rows: list[int]
+
+
+FRAME_COLUMNS = 21
+FRAME_KEPT_COLUMNS = [1, 2, 3, 4, 5, 6, 8, 9]
+TOP_CORNERS = FrameCorners(36, 216, 27, [1, 2, 3, 4, 5, 6, 7, 8], [24, 25])
+BOTTOM_CORNERS = FrameCorners(15, 720, 11, [1, 2, 4, 5, 6, 7, 8, 9], [1, 2])
+FRAME_CORNERS = {
+    "topleft": TOP_CORNERS,
+    "topright": TOP_CORNERS,
+    "bottomleft": BOTTOM_CORNERS,
+    "bottomright": BOTTOM_CORNERS,
+}
 ORB_BITMAP = 6801
 SIZE_SUFFIXES = {16: "-16px", 24: "-24px", 32: "-32px", 48: "", 256: "-256px"}
 PNG_SIGNATURE = b"\x89PNG"
@@ -115,6 +143,12 @@ def windows_premultiplied(colour, alpha):
     divisor = np.maximum(alpha, 1)
     multiplied = ((colour + (colour >> 7)) * alpha) >> 8
     return (multiplied * 255 // divisor) * alpha // 255
+
+
+def premultiplied_once(pixels):
+    level = pixels.copy()
+    level[..., :3] = pixels[..., :3] * pixels[..., 3:] // 255
+    return level
 
 
 def stored_colour(colour, alpha):
@@ -184,6 +218,11 @@ def import_category_icons(folder, output):
 def import_taskbar_icons(folder, output):
     for name, (library, group) in TASKBAR_ICONS.items():
         save_icon(for_qt(icon_frames(folder / library, group)[32]), output / f"{name}.png")
+
+
+def import_run_icon(folder, output):
+    levels = premultiplied_once(icon_frames(folder / "shell32.dll", RUN_GROUP)[32])
+    save_icon(from_premultiplied(levels), output / "run-32px.png")
 
 
 def resource(library, kind, name):
@@ -264,6 +303,22 @@ def caption_glow(atlas, name, face_width):
     return columns.transpose(1, 0, 2)
 
 
+def import_frame_corners(atlas, output):
+    for corner, part in FRAME_CORNERS.items():
+        for index, state in enumerate(CAPTION_STATES):
+            top = part.top + index * part.rows
+            picture = atlas[top : top + part.rows, part.left : part.left + FRAME_COLUMNS]
+            columns = FRAME_KEPT_COLUMNS
+            if corner.endswith("right"):
+                columns = [FRAME_COLUMNS - 1 - column for column in reversed(columns)]
+            outline = picture[part.outline_rows][:, columns].copy()
+            joint_columns = slice(-2, None) if corner.endswith("left") else slice(None, 2)
+            save_icon(picture[part.joint_rows][:, columns][:, joint_columns], output / f"joint-{corner}-{state}.png")
+            if part.joint_rows[0] in part.outline_rows:
+                outline[: len(part.joint_rows), joint_columns] = 0
+            save_icon(outline, output / f"frame-{corner}-{state}.png")
+
+
 def import_captions(folder, output):
     image = Image.open(io.BytesIO(resource(folder / "aero.msstyles", "STREAM", DWM_ATLAS)))
     atlas = np.asarray(image.convert("RGBA")).astype(float)
@@ -273,6 +328,7 @@ def import_captions(folder, output):
                 save_icon(straight(caption_face(atlas, button, window, state)), output / f"{kind}-{name}.png")
         glow = caption_glow(atlas, button.glow, button.width - 2 * RING)
         save_icon(straight(glow), output / f"{kind}-glow.png")
+    import_frame_corners(atlas, output)
 
 
 def import_orb(folder, output):
@@ -285,6 +341,7 @@ def import_orb(folder, output):
 IMPORTERS = {
     "category": import_category_icons,
     "taskbar": import_taskbar_icons,
+    "run": import_run_icon,
     "indicators": import_indicators,
     "controls": import_controls,
     "captions": import_captions,

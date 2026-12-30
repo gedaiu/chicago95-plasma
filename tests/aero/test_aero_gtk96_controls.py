@@ -144,10 +144,8 @@ def test_vertical_fill_covers_the_bottom_edge_of_its_trough(gtk3, tmp_path):
     assert sheet["progressbar.vertical > trough > progress"]["margin"] == "0 0 -1px"
 
 
-@TOOLKITS
-def test_menu_bar_glaze_breaks_after_seven_rows(gtk3, tmp_path):
-    glaze = rules(aero_gtk96.aero_gtk96_controls_css(tmp_path, gtk3=gtk3))["menubar"]["background-image"]
-    assert "#e5eaf5 7px, #d4dbed 7px" in glaze
+def test_menu_bar_glaze_breaks_after_seven_rows():
+    assert "#e5eaf5 7px, #d4dbed 7px" in aero_gtk96.MENU_GLAZE
 
 
 @TOOLKITS
@@ -290,7 +288,7 @@ def test_scroll_thumb_edge_is_979797_down_both_sides(level):
 
 def test_header_after_the_last_column_opens_with_a_divider():
     with aero_gtk4.on_grid(aero_gtk4.STANDARD):
-        assert aero_gtk96.header_filler()[0] == (aero_gtk96.HEADER_DIVIDER, "0 0", "1px 22px")
+        assert aero_gtk96.header_filler()[0] == (aero_gtk96.FILLER_DIVIDER, "0 0", "1px 22px")
 
 
 def test_gtk4_header_band_stays_inside_the_white_padding(tmp_path):

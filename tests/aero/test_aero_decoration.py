@@ -33,7 +33,7 @@ def test_committed_theme_equals_generator_output(tmp_path):
     generator.write_theme(tmp_path)
 
     assert {path.name: path.read_bytes() for path in tmp_path.iterdir()} == {
-        path.name: path.read_bytes() for path in THEME.iterdir()
+        path.name: path.read_bytes() for path in THEME.iterdir() if path.is_file()
     }
 
 

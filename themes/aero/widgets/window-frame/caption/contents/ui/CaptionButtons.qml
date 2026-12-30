@@ -10,10 +10,12 @@ Item {
     implicitWidth: row.implicitWidth
     implicitHeight: row.implicitHeight
 
-    // The halo can extend into a neighbouring button. Keep it behind every
-    // face so hovering does not paint over the divider between them.
+    // The halo can extend into a neighbouring button. Windows paints its own
+    // halo over that button. Keep the drawn one behind every face so hovering
+    // does not paint over the divider between them.
     Item {
         id: halos
+        z: group.outputScale === 1 ? 1 : 0
         anchors.fill: parent
     }
 

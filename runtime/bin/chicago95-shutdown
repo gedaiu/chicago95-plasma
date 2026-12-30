@@ -17,7 +17,7 @@ from pathlib import Path
 
 import chicago95ui  # noqa: E401,E702
 import dbus
-from chicago95aerobutton import AeroDialogButton, aero_button_artwork
+from chicago95aerobutton import AeroDialogButton, AeroStandardButton, aero_button_artwork
 from gtk_inputs import classic_radio_svg
 from PySide6.QtCore import (
     QByteArray,
@@ -1659,6 +1659,15 @@ class AeroShutdownComboFace(QWidget):
     ART_WIDTH, END = 73, 4
 
     def paint_face(self, painter, face):
+        if self.devicePixelRatioF() == 1:
+            from aero_gtk96 import PRESSED, RESTING
+            from aero_qt96 import combo_box, paint_box
+
+            state = {"normal": RESTING, "hover": ":hover", "pressed": PRESSED}[face]
+            # The combo box under this face paints the same clear corners.
+            painter.fillRect(self.rect(), QColor("#f0f0f0"))
+            paint_box(painter, self.rect(), combo_box(state, 0))
+            return
         width, height = self.width(), self.height()
         stretch = (width - 2 * self.END) / (self.ART_WIDTH - 2 * self.END)
         slices = (
@@ -1688,9 +1697,10 @@ class AeroShutdownComboFace(QWidget):
         text = painter.fontMetrics().elidedText(option.currentText, Qt.ElideRight, label.width())
         painter.drawText(label, Qt.AlignLeading | Qt.AlignVCenter, text)
 
-        arrow = QRect(self.width() - 12, (self.height() - 4 + 1) // 2, 7, 4)
-        arrow = QStyle.visualRect(option.direction, self.rect(), arrow)
-        self.artwork.render(painter, "choice-arrow", QRectF(arrow))
+        if self.devicePixelRatioF() != 1:
+            arrow = QRect(self.width() - 12, (self.height() - 4 + 1) // 2, 7, 4)
+            arrow = QStyle.visualRect(option.direction, self.rect(), arrow)
+            self.artwork.render(painter, "choice-arrow", QRectF(arrow))
         if self.combo.hasFocus():
             painter.setCompositionMode(QPainter.CompositionMode_Difference)
             pen = QPen(Qt.white, 0)
@@ -1701,15 +1711,30 @@ class AeroShutdownComboFace(QWidget):
             painter.drawRect(label.adjusted(0, 0, -1, -1))
 
 
-class AeroShutdownConfirmButton(AeroDialogButton):
+class AeroShutdownButton(AeroStandardButton):
+    """The theme's bitmaps at 96 DPI; elsewhere the drawing, which leaves out their clear outer pixel."""
+
+    FOCUS_INSET = 3
+
+    def drawing_rect(self):
+        return QRectF(self.rect()).adjusted(1, 1, -1, -1)
+
+    def render_face(self, painter, name, rect):
+        super().render_face(painter, name, rect if self.devicePixelRatioF() == 1 else self.drawing_rect())
+
+    def paint_caption(self, painter, option):
+        AeroDialogButton.paint_caption(self, painter, option)
+
+
+class AeroShutdownConfirmButton(AeroShutdownButton):
     def __init__(self, artwork, parent):
         super().__init__("OK", artwork, parent)
 
     def paint_caption(self, painter, option):
-        if self.isDefault() and not self.hasFocus() and not self.isDown():
+        if self.devicePixelRatioF() != 1 and self.isDefault() and not self.hasFocus() and not self.isDown():
             painter.save()
             painter.setOpacity(self.pulse.currentValue() * (1 - self.glow))
-            self.artwork.render(painter, "chooser-default-glow", QRectF(self.rect()))
+            self.artwork.render(painter, "chooser-default-glow", self.drawing_rect())
             painter.restore()
         super().paint_caption(painter, option)
 
@@ -1908,14 +1933,14 @@ class AeroSessionDialog(QDialog):
         self.combo.currentIndexChanged.connect(select_action)
         select_action()
         confirm = AeroShutdownConfirmButton(artwork, self)
-        confirm.setGeometry(210, 187, 73, 21)
+        confirm.setGeometry(209, 186, 75, 23)
         confirm.clicked.connect(self.accept)
         confirm.setDefault(True)
-        cancel = AeroDialogButton("Cancel", artwork, self)
-        cancel.setGeometry(291, 187, 73, 21)
+        cancel = AeroShutdownButton("Cancel", artwork, self)
+        cancel.setGeometry(290, 186, 75, 23)
         cancel.clicked.connect(self.reject)
-        help_button = AeroDialogButton("&Help", artwork, self)
-        help_button.setGeometry(372, 187, 73, 21)
+        help_button = AeroShutdownButton("&Help", artwork, self)
+        help_button.setGeometry(371, 186, 75, 23)
         help_button.clicked.connect(lambda: QMessageBox.information(self, self.windowTitle(), self.description.text()))
         self.buttons = {"confirm": confirm, "cancel": cancel, "help": help_button}
         self.combo.setFocus()

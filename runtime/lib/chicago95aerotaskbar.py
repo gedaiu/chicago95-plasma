@@ -17,6 +17,7 @@ from PySide6.QtWidgets import (
     QStyledItemDelegate,
     QStyleOptionButton,
     QStyleOptionComboBox,
+    QStyleOptionFrame,
     QStyleOptionGroupBox,
     QTabBar,
 )
@@ -109,12 +110,17 @@ class TaskbarGroupBox(QGroupBox):
         painter = QPainter(self)
         option = QStyleOptionGroupBox()
         self.initStyleOption(option)
-        option.subControls = QStyle.SC_GroupBoxFrame
         option.rect.adjust(0, 1, 0, 0)
+        # The whole group box would cut its own gap, measured in the font of the widget.
+        frame = QStyleOptionFrame()
+        frame.initFrom(self)
+        frame.rect = self.style().subControlRect(QStyle.CC_GroupBox, option, QStyle.SC_GroupBoxFrame, self)
+        frame.features = option.features
+        frame.lineWidth, frame.midLineWidth = option.lineWidth, option.midLineWidth
         caption = TaskbarCaption(self.title())
         title = QRect(7, 0, caption.positions[-1] + 4, 14)
         painter.setClipRegion(QRegion(self.rect()) - QRegion(title))
-        self.style().drawComplexControl(QStyle.CC_GroupBox, option, painter, self)
+        self.style().drawPrimitive(QStyle.PE_FrameGroupBox, frame, painter, self)
         painter.setClipping(False)
         painter.setPen(self.palette().windowText().color())
         caption.draw(painter, 9, 12)

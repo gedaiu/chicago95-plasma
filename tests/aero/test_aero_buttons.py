@@ -757,7 +757,7 @@ def test_gtk3_restored_caption_at_96_dpi_starts_faces_on_row_1_and_ends_close_tw
 def test_gtk_frame_at_96_dpi_lights_both_corners_and_30_5_percent_of_its_sides(gtk_caption, tmp_path, gtk4, state):
     css = gtk_caption.caption_css(tmp_path, gtk4)
     lights = ", ".join(
-        f'url("{(tmp_path if gtk4 else tmp_path.parent) / name}-{state}.svg")'
+        gtk_caption.scaled_graphic(tmp_path if gtk4 else tmp_path.parent, f"{name}-{state}")
         for name in ("glow-left", "glow-right", "reflection", "reflection")
     )
     assert lights in css

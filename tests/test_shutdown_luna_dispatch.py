@@ -230,8 +230,9 @@ def test_aero_shutdown_selector_face_has_the_21_rows_of_an_idle_dialog_button(sh
     image = dialog.grab().toImage()
     combo, cancel = dialog.findChild(QComboBox), dialog.buttons["cancel"]
 
-    def rows(widget, x):
-        return [image.pixelColor(widget.x() + x, widget.y() + y).name() for y in range(21)]
+    def rows(widget, x, top=0):
+        return [image.pixelColor(widget.x() + x, widget.y() + top + y).name() for y in range(21)]
 
+    # The button's bitmap has a clear outer pixel.
     # Clear of both captions and of the selector's focus dots, which stop 20 pixels before its right edge.
-    assert rows(combo, combo.width() - 18) == rows(cancel, 6)
+    assert rows(combo, combo.width() - 18) == rows(cancel, 7, top=1)

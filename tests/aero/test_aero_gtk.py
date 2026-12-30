@@ -1,5 +1,6 @@
 """Exercise Setup's GTK migration and the resulting client-side caption in both toolkits."""
 
+import base64
 import json
 import re
 import shutil
@@ -597,12 +598,10 @@ def caption_stylesheets_96(tmp_path_factory):
 @pytest.mark.parametrize("version", ["3.0", "4.0"])
 @pytest.mark.parametrize(("kind", "width"), [("minimize", 29), ("maximize", 27), ("restore", 27)])
 @pytest.mark.parametrize("state", ["active", "hover"])
-def test_gtk_caption_face_at_96_dpi_renders_the_aurorae_state(
-    qt_app, caption_stylesheets_96, version, kind, width, state
+def test_gtk_caption_face_at_96_dpi_is_the_original_and_its_double_density_face_is_drawn(
+    caption_stylesheets_96, version, kind, width, state
 ):
     from urllib.parse import unquote, urlsplit
-
-    from test_aero_imported_art import render
 
     window = "window.maximized " if kind == "restore" else ""
     button = "maximize" if kind == "restore" else kind
@@ -611,10 +610,12 @@ def test_gtk_caption_face_at_96_dpi_renders_the_aurorae_state(
     selector = f"{window}headerbar {node}.{button}{pseudo}"
     rules = re.findall(r"([^{}]+)\{([^{}]*)\}", caption_stylesheets_96[version])
     body = next(body for selectors, body in rules if selector in (s.strip() for s in selectors.split(",")))
-    asset = re.search(r'background-image: -gtk-scaled\(url\("([^"]+)"\)', body).group(1)
-    actual = render(Path(unquote(urlsplit(asset).path)).read_bytes(), (width, 20))
-    sheet = (REPO / f"aero/aurorae/theme/{kind}.svg").read_bytes()
-    np.testing.assert_array_equal(actual, render(sheet, (width, 20), f"{state}-center"))
+    assets = re.search(r'background-image: -gtk-scaled\(url\("([^"]+)"\), url\("([^"]+)"\)\)', body).groups()
+    face, double_density = (Path(unquote(urlsplit(asset).path)).read_text() for asset in assets)
+    original = (REPO / f"aero/aurorae/theme/originals/{kind}-{state}.png").read_bytes()
+    assert f'<svg xmlns="http://www.w3.org/2000/svg" width="{width}" height="20"' in face
+    assert base64.b64encode(original).decode() in face
+    assert "<image" not in double_density
 
 
 @pytest.mark.parametrize("version", ["3.0", "4.0"])

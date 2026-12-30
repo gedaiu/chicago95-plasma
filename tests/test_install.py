@@ -3679,8 +3679,9 @@ def test_changing_wobble_on_aero_switches_backdrop_provider(tmp_path, wobble, na
     )
     assert plugin("aeroglassblur", native) in log
     assert plugin("blur", builtin) in log
-    frame = "decoration-native.svg" if native == "true" else "decoration.svg"
-    assert f"aero/aurorae/theme/{frame} ->" in log
+    frame = "decoration-native" if native == "true" else "decoration"
+    assert f"aero/aurorae/theme/{frame}.svg ->" in log
+    assert f"aero/aurorae/theme/{frame}-100.svg ->" in log
 
 
 def test_aero_restores_the_tinted_frame_when_kwin_cannot_load_native_blur(tmp_path, monkeypatch):
@@ -3690,13 +3691,15 @@ def test_aero_restores_the_tinted_frame_when_kwin_cannot_load_native_blur(tmp_pa
         kreadconfig6='case "$*" in *"--key theme") echo org.chicago95.aero ;; esac',
         gdbus='case "$*" in *"isEffectLoaded aeroglassblur" | *"loadEffect aeroglassblur") echo "(false,)" ;; esac',
     )
-    frame = tmp_path / ".local/share/aurorae/themes/Chicago95Aero/decoration.svg"
-    frame.parent.mkdir(parents=True)
-    shutil.copy(REPO / "aero/aurorae/theme/decoration-native.svg", frame)
+    theme = tmp_path / ".local/share/aurorae/themes/Chicago95Aero"
+    theme.mkdir(parents=True)
+    for scale in ("", "-100"):
+        shutil.copy(REPO / f"aero/aurorae/theme/decoration-native{scale}.svg", theme / f"decoration{scale}.svg")
 
     chicago95appliers.refresh_glass_effect(Setup({"NATIVE_GLASS": "true"}, repo=REPO, home=tmp_path, environment={}))
 
-    assert frame.read_bytes() == (REPO / "aero/aurorae/theme/decoration.svg").read_bytes()
+    for frame in ("decoration.svg", "decoration-100.svg"):
+        assert (theme / frame).read_bytes() == (REPO / f"aero/aurorae/theme/{frame}").read_bytes()
 
 
 @pytest.mark.parametrize("available", [True, False])

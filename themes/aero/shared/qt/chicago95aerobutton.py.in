@@ -91,6 +91,7 @@ class DefaultPulse(QVariantAnimation):
 class AeroDialogButton(QPushButton):
     # Milliseconds, from the Windows 7 Basic guest's Cancel-button capture.
     HOVER_DELAY, FADE_IN, FADE_OUT = 120, 400, 1500
+    FOCUS_INSET = 2
 
     def __init__(self, label, artwork, parent, *, default_face="default", normal_face="normal"):
         super().__init__(label, parent)
@@ -191,14 +192,15 @@ class AeroDialogButton(QPushButton):
                 painter.setOpacity(1)
         if self.hasFocus() or self.isDown():
             painter.save()
-            painter.setCompositionMode(QPainter.CompositionMode_Difference)
-            pen = QPen(QColor(Qt.white), 1)
+            painter.setCompositionMode(QPainter.RasterOp_SourceXorDestination)
+            pen = QPen(QColor("#f0f0f0"), 1)
             pen.setCosmetic(True)
             pen.setCapStyle(Qt.FlatCap)
             pen.setDashPattern([1, 1])
             painter.setPen(pen)
             painter.setBrush(Qt.NoBrush)
-            painter.drawRect(self.rect().adjusted(2, 2, -3, -3))
+            inset = self.FOCUS_INSET
+            painter.drawRect(self.rect().adjusted(inset, inset, -inset - 1, -inset - 1))
             painter.restore()
         option = QStyleOptionButton()
         self.initStyleOption(option)

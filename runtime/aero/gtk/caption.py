@@ -2,6 +2,7 @@
 
 import math
 import os
+import re
 import sys
 from pathlib import Path
 
@@ -12,6 +13,7 @@ from gtk_header import restored_csd, rule  # noqa: E402
 from make_aero_aurorae import (  # noqa: E402
     AURORAE_STATES,
     BUTTON_FACES,
+    CORNER,
     GLOW_PADDING,
     RESTORED,
     button_state,
@@ -21,13 +23,20 @@ from make_aero_aurorae import (  # noqa: E402
     frame_layers,
     large_caption_glyph,
     light_svgs,
+    original_corner,
+    original_image,
     palette,
+    piece_boxes,
+    ring,
     rounded_path,
+    stepped_path,
     stops,
 )
 
 FACE_HEIGHT = palette.BUTTON_HEIGHT
 CAPTION_HEIGHT = 28
+# How far the glow of Windows 7's own buttons reaches past their left and top.
+ORIGINAL_GLOW_REACH = (10, 9)
 NATIVE_CAPTION_DPI = 144
 # Logical rows a restored GTK 3 header's content fills. At 144 DPI its own bottom rule takes one more of the 44
 # device pixels.
@@ -88,17 +97,55 @@ def border_sample_width(dpi):
     return 11 if dpi == NATIVE_CAPTION_DPI else palette.BORDER
 
 
-def whole_frame_svg(state):
+def original_frame(state, layers):
+    """The frame at 100%: the glass in DWM's steps, its corner bitmaps, and the straight lines between them."""
+    width, height = RESTORED.width, RESTORED.height
+    between = (
+        (CORNER, 0, width - CORNER, CORNER),
+        (0, CORNER, width, height - CORNER),
+        (CORNER, height - CORNER, width - CORNER, height),
+    )
+    tint, outer, highlight, *client = layers
+    whole = (0, 0, width, height)
+    return "".join(
+        [
+            ring(*tint, whole, stepped_path),
+            *(ring(*line, box) for line in (outer, highlight) for box in between),
+            *(ring(*line, whole) for line in client),
+            *(
+                original_corner(name, box, state, joint=False)
+                for name, box in piece_boxes(0)
+                if name in ("topleft", "topright", "bottomleft", "bottomright")
+            ),
+        ]
+    )
+
+
+def whole_frame_svg(state, *, originals=False):
     """The 96-DPI frame around a stretchable client, caption rows included."""
     # GTK 4 blends the slices' edge pixels into the stretched lines: a light joint would run along the client.
     layers = frame_layers(0, state, palette.FRAME_GLASS[state], RESTORED._replace(client_dark_mitred=False))
-    paths = "".join(
-        f'<path d="{rounded_path(*outer)}{rounded_path(*inner)}" fill="{colour}" '
-        f'fill-opacity="{alpha / 255:.4f}" fill-rule="evenodd"/>'
-        for colour, alpha, outer, inner in layers
+    paths = (
+        original_frame(state, layers)
+        if originals
+        else "".join(
+            f'<path d="{rounded_path(*outer)}{rounded_path(*inner)}" fill="{colour}" '
+            f'fill-opacity="{alpha / 255:.4f}" fill-rule="evenodd"/>'
+            for colour, alpha, outer, inner in layers
+        )
     )
     return (
         f'<svg xmlns="http://www.w3.org/2000/svg" width="{RESTORED.width}" height="{RESTORED.height}">{paths}</svg>\n'
+    )
+
+
+def double_density(svg):
+    """The same drawing for -gtk-scaled's second place, which GTK shows at half its size."""
+    width, height = (int(re.search(rf'{side}="(\d+)"', svg).group(1)) for side in ("width", "height"))
+    return svg.replace(
+        f'width="{width}" height="{height}"',
+        f'width="{2 * width}" height="{2 * height}" viewBox="0 0 {width} {height}"',
+        1,
     )
 
 
@@ -122,6 +169,10 @@ def frame_slice_svg(state, dpi):
         for outer, inner, colour, alpha in rings
     )
     return f'<svg xmlns="http://www.w3.org/2000/svg" width="{size}" height="{size}">{paths}</svg>\n'
+
+
+def frame_picture(assets, name, dpi):
+    return scaled_graphic(assets, name) if dpi == 96 else f'url("{assets / f"{name}.svg"}")'
 
 
 def frame_css(directory, gtk4, dpi):
@@ -148,9 +199,9 @@ def frame_css(directory, gtk4, dpi):
         border_color="transparent",
         border_width=f"0 {right:.6g}px {width:.6g}px {width:.6g}px",
         background_clip="padding-box" if gtk4 or dpi != 96 else "border-box",
-        border_image=f'url("{assets / "frame-active.svg"}") {slices} stretch',
+        border_image=f"{frame_picture(assets, 'frame-active', dpi)} {slices} stretch",
         **extents,
-    ) + rule(f"{frame}:backdrop", border_image_source=f'url("{assets / "frame-inactive.svg"}")')
+    ) + rule(f"{frame}:backdrop", border_image_source=frame_picture(assets, "frame-inactive", dpi))
 
 
 def lit_frame_css(directory, frame, gtk4):
@@ -172,7 +223,7 @@ def lit_frame_css(directory, frame, gtk4):
     painted = [client] if gtk4 else []
 
     def images(state):
-        lights = [f'url("{assets / f"{name}-{state}.svg"}")' for name, _, _ in layers]
+        lights = [scaled_graphic(assets, f"{name}-{state}") for name, _, _ in layers]
         return ", ".join([image for image, _, _ in painted] + lights)
 
     return rule(
@@ -373,6 +424,24 @@ def inactive_group_face(kind, width):
     return f'<defs>{glyph_definitions}</defs><g transform="scale({1 / scale:.8f})">{"".join(lines)}</g>{glyph}'
 
 
+def original_face(kind, state):
+    face = original_image(f"{kind}-{state}")
+    if AURORAE_STATES[state][1] != "hot":
+        return face
+    return face + original_image(f"{kind}-glow", *(-reach for reach in ORIGINAL_GLOW_REACH))
+
+
+def original_halo(kind, width):
+    """The glow above and below the button; the hot face holds the rows between."""
+
+    def strip(top, glow_top):
+        image = original_image(f"{kind}-glow", -ORIGINAL_GLOW_REACH[0], glow_top - top)
+        return f'<svg x="0" y="{top}" width="{width}" height="{GLOW_PADDING}" overflow="hidden">{image}</svg>'
+
+    glow_top = GLOW_PADDING - ORIGINAL_GLOW_REACH[1]
+    return strip(0, glow_top) + strip(GLOW_PADDING + FACE_HEIGHT, glow_top)
+
+
 def uses_native_face(gtk4, dpi, kind, state):
     return dpi == NATIVE_CAPTION_DPI and (
         gtk4 or kind in ("minimize", "maximize") or (kind, state) == ("close", "deactivated")
@@ -387,9 +456,10 @@ def write_caption_faces(directory, gtk4=False, dpi=96):
         if dpi == 96:
             defs, halo = exterior_glow(kind, width)
             depth = FACE_HEIGHT + 2 * GLOW_PADDING
-            (directory / f"{kind}-glow.svg").write_text(
-                f'<svg xmlns="http://www.w3.org/2000/svg" width="{width}" height="{depth}" '
-                f'viewBox="{GLOW_PADDING} 0 {width} {depth}"><defs>{defs}</defs>{halo}</svg>'
+            canvas = f'<svg xmlns="http://www.w3.org/2000/svg" width="{width}" height="{depth}"'
+            (directory / f"{kind}-glow.svg").write_text(f"{canvas}>{original_halo(kind, width)}</svg>")
+            (directory / f"{kind}-glow@2x.svg").write_text(
+                f'{canvas} viewBox="{GLOW_PADDING} 0 {width} {depth}"><defs>{defs}</defs>{halo}</svg>'
             )
         # The 144-DPI glyphs and outlines already describe the device grid.
         # GTK 4 can load them at the output size and paint them at the same size.
@@ -404,7 +474,9 @@ def write_caption_faces(directory, gtk4=False, dpi=96):
                 not native and (gtk4 or kind in ("minimize", "restore"))
             )
             pixel_density = 2 if double_grid else None
-            if not native:
+            if dpi == 96:
+                write_face(directory, kind, state, width, original_face(kind, state))
+            elif not native:
                 defs, shapes = button_state(kind, window, look, "face", cell_width=width)
                 write_face(directory, kind, state, width, f"<defs>{defs}</defs>{shapes}")
             large_defs, large_shapes = button_state(
@@ -435,21 +507,25 @@ def write_caption_faces(directory, gtk4=False, dpi=96):
             )
 
 
+def scaled_graphic(directory, name):
+    low, high = ((directory / f"{name}{suffix}.svg").as_uri() for suffix in ("", "@2x"))
+    return f'-gtk-scaled(url("{low}"), url("{high}"))'
+
+
 def caption_background(directory, kind, state, width, gtk4, dpi):
-    face = (directory / f"{kind}-{state}.svg").as_uri()
-    graphic = f'url("{face}")'
-    if not uses_native_face(gtk4, dpi, kind, state):
-        hidpi = (directory / f"{kind}-{state}@2x.svg").as_uri()
-        graphic = f'-gtk-scaled({graphic}, url("{hidpi}"))'
+    name = f"{kind}-{state}"
+    if uses_native_face(gtk4, dpi, kind, state):
+        graphic = f'url("{(directory / f"{name}.svg").as_uri()}")'
+    else:
+        graphic = scaled_graphic(directory, name)
     size = f"{width}px {FACE_HEIGHT}px"
     if dpi != 96:
         return graphic, size, ""
     if AURORAE_STATES[state][1] != "hot":
         return graphic, size, "box-shadow: none; "
     glow = palette.CLOSE_GLOW if kind == "close" else palette.CAPTION_GLOW
-    halo = (directory / f"{kind}-glow.svg").as_uri()
     return (
-        f'{graphic}, url("{halo}")',
+        f"{graphic}, {scaled_graphic(directory, f'{kind}-glow')}",
         f"{size}, {width}px {FACE_HEIGHT + 2 * GLOW_PADDING}px",
         f"box-shadow: 0 1px 4px {glow['colour']}; ",
     )
@@ -709,10 +785,16 @@ if __name__ == "__main__":
         write_caption_faces(directory, gtk4=True, dpi=dpi)
         write_caption_faces(directory / "gtk3", dpi=dpi)
         for state in ("active", "inactive"):
-            (directory / f"frame-{state}.svg").write_text(frame_slice_svg(state, dpi))
+            if dpi == 96:
+                (directory / f"frame-{state}.svg").write_text(whole_frame_svg(state, originals=True))
+                (directory / f"frame-{state}@2x.svg").write_text(double_density(whole_frame_svg(state)))
+            else:
+                (directory / f"frame-{state}.svg").write_text(frame_slice_svg(state, dpi))
         if dpi == 96:
-            for name, drawing in light_svgs().items():
+            for name, drawing in light_svgs(stepped_path).items():
                 (directory / f"{name}.svg").write_text(drawing)
+            for name, drawing in light_svgs().items():
+                (directory / f"{name}@2x.svg").write_text(double_density(drawing))
         if dpi == NATIVE_CAPTION_DPI:
             write_device_frame(directory)
     else:

@@ -24,7 +24,7 @@ def test_refuses_to_import_an_unknown_kind_named_wallpaper(tmp_path):
     command = [sys.executable, ROOT / "tools/import-windows-7-icons.py", "wallpaper", tmp_path, tmp_path / "output"]
     finished = subprocess.run(command, check=False, capture_output=True, text=True)
     assert finished.returncode == 1
-    assert "category|taskbar|indicators|controls|orb" in finished.stderr
+    assert "category|taskbar|run|indicators|controls|captions|orb" in finished.stderr
     assert not (tmp_path / "output").exists()
 
 
@@ -42,6 +42,12 @@ def test_refuses_a_file_that_holds_no_icon_group_195(tmp_path):
 )
 def test_windows_multiplies_a_colour_by_its_alpha_with_three_roundings_down(colour, alpha, drawn):
     assert importer().windows_premultiplied(np.array([colour]), np.array([alpha])).tolist() == [drawn]
+
+
+@pytest.mark.parametrize(("colour", "alpha", "level"), ((229, 10, 8), (148, 19, 11), (182, 251, 179), (200, 0, 0)))
+def test_run_dialog_multiplies_a_colour_by_its_alpha_with_one_rounding_down(colour, alpha, level):
+    pixels = np.array([[[colour, colour, colour, alpha]]])
+    assert importer().premultiplied_once(pixels).tolist() == [[[level, level, level, alpha]]]
 
 
 @pytest.mark.skipif(shutil.which("wrestool") is None, reason="needs wrestool from icoutils")

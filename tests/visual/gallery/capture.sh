@@ -118,7 +118,7 @@ PYALIGN
             python3 "$WORK/eis_pointer.py" "move:$point"
         fi
         sleep .8
-        if [[ "$renderer" == gtk* && "$GALLERY_LOOK" == luna ]]; then
+        if [[ "$renderer" == gtk* && "$GALLERY_LOOK" =~ ^(aero|luna)$ ]]; then
             # Menu allocation and focus can finish after the startup report.
             request="gallery-$renderer-record"
             touch "$request"

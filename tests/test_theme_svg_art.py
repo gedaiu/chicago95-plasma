@@ -11,12 +11,14 @@ from PySide6.QtGui import QImage, QPainter
 from PySide6.QtSvg import QSvgRenderer
 
 ROOT = Path(__file__).resolve().parents[1] / "runtime"
+# The frames for 100% scale only, which hold Windows 7's own corner bitmaps.
+BITMAP_FRAMES = {ROOT / f"aero/aurorae/theme/{name}-100.svg" for name in ("decoration", "decoration-native")}
 ASSETS = sorted(
     path.relative_to(ROOT)
     for directory in ROOT.iterdir()
     if directory.is_dir() and not directory.name.startswith(".") and directory.name != "build"
     for path in directory.rglob("*.svg")
-    if not path.is_symlink()
+    if not path.is_symlink() and path not in BITMAP_FRAMES
 )
 
 

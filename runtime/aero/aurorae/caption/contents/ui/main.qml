@@ -11,6 +11,8 @@ SystemAurorae {
     readonly property real outputScale: decoration.client.scale || 1
     readonly property var auroraeTheme: {
         const theme = Theme.metrics(decorationSettings.borderSize, decoration.readConfig("ButtonSize", 1), outputScale);
+        if (outputScale === 1)
+            theme.decorationPath = theme.decorationPath.replace(/\.svg$/, "-100.svg");
         if (theme.aeroFrameAt144Dpi)
             theme.titleEdgeRight = Theme.aeroTitleEdgeRightAt144Dpi(width, decoration.client.width);
         return theme;

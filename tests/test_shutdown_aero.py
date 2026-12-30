@@ -1,5 +1,7 @@
 import numpy as np
 import pytest
+from conftest import REPO
+from PIL import Image
 from PySide6.QtCore import QRectF, Qt
 from PySide6.QtGui import QFont, QImage, QPainter
 from PySide6.QtTest import QTest
@@ -59,7 +61,7 @@ def test_default_ok_reflection_blends_between_the_two_native_aero_faces(chooser,
     button = chooser.buttons["confirm"]
     button.pulse.pause()
     button.pulse.setCurrentTime(elapsed)
-    assert button.grab().toImage().pixelColor(10, 3).name() == native
+    assert button.grab().toImage().pixelColor(11, 4).name() == native
 
 
 def test_windows_wordmark_has_a_registered_mark_and_a_two_pixel_crossbar_on_the_7(chooser):
@@ -118,3 +120,50 @@ def test_the_computers_screen_is_split_into_a_vivid_left_and_a_pale_right_half(c
 
 def test_chooser_asks_for_the_windows_7_tahoma_first(chooser):
     assert chooser.font().families()[:2] == ["Chicago95 Windows 7 Tahoma", "Tahoma"]
+
+
+def native_chooser():
+    with Image.open(REPO.parent / "tests/references/themes/win7/shutdown.png") as capture:
+        return np.asarray(capture.convert("RGB")).astype(int)
+
+
+@pytest.mark.parametrize(
+    ("box", "letters"),
+    (((209, 186, 75, 23), (20, 55)), ((290, 186, 75, 23), (18, 57)), ((371, 186, 75, 23), (20, 55))),
+    ids=("ok", "cancel", "help"),
+)
+def test_chooser_buttons_are_the_theme_bitmaps_75_by_23_at_100_percent(chooser, qt_app, box, letters):
+    x, y, width, height = box
+    chooser.show()
+    qt_app.processEvents()
+    chooser.buttons["confirm"].pulse.hold(753)
+    image = chooser.grab().toImage().convertToFormat(QImage.Format_RGB32)
+    drawn = np.frombuffer(image.bits(), np.uint8).reshape(image.height(), image.width(), 4)[..., 2::-1].astype(int)
+    difference = np.abs(drawn - native_chooser())[y : y + height, x : x + width].max(2)
+    difference[:, slice(*letters)] = 0
+    assert difference.max() == 0
+
+
+def test_chooser_selector_is_the_theme_bitmap_at_100_percent(chooser, qt_app):
+    from PySide6.QtGui import QCursor
+
+    chooser.move(0, 0)
+    QCursor.setPos(chooser.width() + 50, 0)
+    chooser.show()
+    qt_app.processEvents()
+    image = chooser.grab().toImage().convertToFormat(QImage.Format_RGB32)
+    drawn = np.frombuffer(image.bits(), np.uint8).reshape(image.height(), image.width(), 4)[..., 2::-1].astype(int)
+    difference = np.abs(drawn - native_chooser())[105:126, 66:383].max(2)
+    difference[3:-3, 3:60] = 0
+    assert difference.max() == 0
+
+
+def test_focus_line_of_a_pressed_button_is_its_face_exclusive_or_f0f0f0(chooser, qt_app):
+    chooser.show()
+    button = chooser.buttons["cancel"]
+    button.setDown(True)
+    qt_app.processEvents()
+    image = button.grab().toImage()
+    # The guest's pressed Cancel button: the face is e5f4fc at the top of the line and 6db6dd at its foot.
+    colours = {image.pixelColor(x, y).name() for x in range(20, 24) for y in (3, 19)}
+    assert colours == {"#e5f4fc", "#15040c", "#6db6dd", "#9d462d"}

@@ -7,6 +7,9 @@ Item {
     required property string artwork
     property real outputScale: Window.window?.devicePixelRatio ?? Screen.devicePixelRatio
     readonly property string scaledArtwork: outputScale >= 1.5 ? artwork.replace(/\.svg$/, "-large.svg") : artwork
+    // Windows 7's own bitmaps, which only fit whole device pixels at 100%.
+    readonly property string originals: outputScale === 1 && /\/(minimize|maximize|restore|close)\.svg$/.test(artwork) ? "file://" + artwork.replace(/([a-z]+)\.svg$/, "originals/$1-") : ""
+    readonly property string restingState: (!enabled ? "deactivated" + suffix : held ? "pressed" + suffix : activeWindow ? "active" : "inactive")
     required property bool activeWindow
     required property bool hovered
     required property bool held
@@ -16,6 +19,8 @@ Item {
     readonly property bool hot: enabled && hovered && !held
     readonly property string suffix: activeWindow ? "" : "-inactive"
     property real highlight: hot ? 1 : 0
+    // Compensate for the translucent hot face composited over the resting one.
+    readonly property real restingOpacity: (1 - highlight) / (1 - 0.85 * highlight)
     Behavior on highlight {
         id: fade
         enabled: face.enabled && !face.held
@@ -27,16 +32,22 @@ Item {
     // per pixel outside the bottom edge. Paint the rings outside the face.
     Item {
         parent: face.haloLayer ?? face
+        z: face.originals ? 1 : 0
         x: face.haloPosition.x
         y: face.haloPosition.y
         width: face.width
         height: face.height
         opacity: face.highlight
         visible: opacity > 0
+        Image {
+            x: -10
+            y: -9
+            source: face.originals && face.originals + "glow.png"
+        }
         KSvg.SvgItem {
             anchors.fill: parent
             anchors.margins: -12 * face.height / 20
-            visible: face.scaledArtwork === face.artwork
+            visible: !face.originals && face.scaledArtwork === face.artwork
             imagePath: face.artwork
             elementId: "hover-glow"
         }
@@ -64,15 +75,23 @@ Item {
         scale: 1 / rasterScale
         transformOrigin: Item.TopLeft
         smooth: false
+        visible: !face.originals
         imagePath: face.scaledArtwork
     }
     FaceLayer {
-        elementId: (!face.enabled ? "deactivated" + face.suffix : face.held ? "pressed" + face.suffix : face.activeWindow ? "active" : "inactive") + "-center"
-        // Compensate for the translucent hot face composited over this layer.
-        opacity: (1 - face.highlight) / (1 - 0.85 * face.highlight)
+        elementId: face.restingState + "-center"
+        opacity: face.restingOpacity
     }
     FaceLayer {
         elementId: "hover" + face.suffix + "-center"
+        opacity: face.highlight
+    }
+    Image {
+        source: face.originals && face.originals + face.restingState + ".png"
+        opacity: face.restingOpacity
+    }
+    Image {
+        source: face.originals && face.originals + "hover" + face.suffix + ".png"
         opacity: face.highlight
     }
 }

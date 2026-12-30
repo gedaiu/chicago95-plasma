@@ -617,7 +617,7 @@ def gtk_gallery(version):
         return False
 
     GLib.timeout_add(300, record_client)
-    if os.environ.get("GALLERY_LOOK") == "luna" or modern:
+    if os.environ.get("GALLERY_LOOK") in ("aero", "luna") or modern:
         GLib.timeout_add(50, record_requested_client)
     if scale != 1:
         GLib.timeout_add(50, align_requested_client)

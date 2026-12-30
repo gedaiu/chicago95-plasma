@@ -4,6 +4,7 @@ import os
 import shutil
 import subprocess
 import sys
+from math import ceil
 
 import chicago95aerotaskbar
 import numpy as np
@@ -67,9 +68,9 @@ def test_control_panel_and_taskbar_against_windows_7(tmp_path, scale):
         assert heading_origin(reduced.crop(region)) == pytest.approx(heading_origin(glass_home.crop(region)), abs=6)
 
     device_sheet = render("taskbar", ["--page", "taskbar"])
-    assert device_sheet.size == (round(398 * scale), round(424 * scale))
-    sheet = device_sheet.resize((398, 424), Image.Resampling.LANCZOS)
-    native_sheet = screenshot("win7-sp1-aero-taskbar-properties").convert("RGB")
+    assert device_sheet.size == (ceil(398 * scale), ceil(423 * scale))
+    sheet = device_sheet.resize((398, 423), Image.Resampling.LANCZOS)
+    native_sheet = screenshot("win7-sp1-aero-taskbar-properties").convert("RGB").crop((0, 0, 398, 423))
     # Compare both bands and locate the long top outlines of all three action buttons.
     for top in (0, 392):
         band = (0, top, 398, top + 32)
@@ -90,7 +91,7 @@ def test_control_panel_and_taskbar_against_windows_7(tmp_path, scale):
 
     # A disabled outline is one device pixel wide, so it is located before the sheet is scaled down.
     ours = action_centres(device_sheet.crop((0, round(392 * scale), device_sheet.width, device_sheet.height)), scale)
-    assert ours == pytest.approx(action_centres(native_sheet.crop((0, 392, 398, 424))), abs=3)
+    assert ours == pytest.approx(action_centres(native_sheet.crop((0, 392, 398, 423))), abs=3)
 
 
 def test_aero_search_navigation_and_taskbar_sheet(qt_app, tmp_path, monkeypatch):
@@ -607,7 +608,7 @@ def taskbar_capture(tmp_path_factory):
             "taskbar-properties",
             str(output),
             "398",
-            "424",
+            "423",
             "1",
         ],
         check=True,
@@ -624,6 +625,23 @@ def test_taskbar_page_at_96_dpi_has_the_sp1_group_outlines_and_combo_corners(tas
         np.array([image.convert("RGB").getpixel(p) for p in points], int) for image in (taskbar_capture, native)
     )
     assert np.abs(drawn - expected).max() <= 1
+
+
+@pytest.mark.parametrize(
+    ("row", "break_columns"),
+    ((46, (28, 129)), (201, (28, 110)), (263, (28, 185))),
+    ids=("Taskbar appearance", "Notification area", "Preview desktop with Aero Peek"),
+)
+def test_group_outline_resumes_after_its_title_at_the_sp1_column(taskbar_capture, row, break_columns):
+    native = screenshot("win7-sp1-aero-taskbar-properties").convert("RGB")
+    outline = native.getpixel((break_columns[1] + 1, row))
+    for image in (native, taskbar_capture):
+        line = [x for x in range(23, 376) if image.getpixel((x, row)) == outline]
+        assert next((a + 1, b - 1) for a, b in zip(line, line[1:], strict=False) if b - a > 10) == break_columns
+
+
+def test_taskbar_sheet_is_the_sp1_client_398_by_423(taskbar_sheet):
+    assert taskbar_sheet.window().size().toTuple() == (398, 423)
 
 
 def best_column_shift(drawn, native, box):

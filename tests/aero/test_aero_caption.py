@@ -55,15 +55,18 @@ def test_caption_hover_lights_the_glass_below_the_live_close_button(desktops, tm
             and any(term in line for term in ("Error", "Unable to assign", "Binding loop", "not a type"))
         ]
         assert not errors, errors
-    # Locate the darker pixel of each divider. A neighbouring halo may tint
-    # the glass behind a seam, while the seam itself still limits that tint.
+    # Locate the darker pixel of each divider. The drawn halo tints the glass
+    # behind a seam, which limits that tint. Windows' own glow, used at 100%,
+    # covers the divider: over 60 levels in motion/caption-minimize.png.
     y = round(159 * scale)
     for x, other_hover in ((477, hot), (504, neighbour)):
         columns = range(round(x * scale) - 2, round(x * scale) + 3)
         seam = min(columns, key=lambda column: sum(normal.getpixel((column, y))))
         rest = np.asarray(normal.getpixel((seam, y)), dtype=int)
         nearest = np.asarray(other_hover.getpixel((seam, y)), dtype=int)
-        assert np.max(np.abs(rest - nearest)) < 20, (scale, x, rest, nearest)
+        tint = np.max(np.abs(rest - nearest))
+        covered = scale == 1 and other_hover is neighbour
+        assert (tint > 60) if covered else (tint < 20), (scale, x, rest, nearest)
     for hovered, face in ((neighbour, (479, 153, 502, 168)), (hot, (507, 153, 547, 168))):
         box = tuple(round(v * scale) for v in face)
         delta = np.asarray(hovered.crop(box), dtype=int) - np.asarray(normal.crop(box), dtype=int)

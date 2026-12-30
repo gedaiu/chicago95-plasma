@@ -11,6 +11,8 @@
   "widgets/titlebar/alldesktops/alldesktops.svg": "aero/aurorae/theme/alldesktops.svg",
   "widgets/titlebar/close/close-large.svg": "aero/aurorae/theme/close-large.svg",
   "widgets/titlebar/close/close.svg": "aero/aurorae/theme/close.svg",
+  "widgets/window-frame/theme/decoration-100.svg": "aero/aurorae/theme/decoration-100.svg",
+  "widgets/window-frame/theme/decoration-native-100.svg": "aero/aurorae/theme/decoration-native-100.svg",
   "widgets/window-frame/theme/decoration-native.svg": "aero/aurorae/theme/decoration-native.svg",
   "widgets/window-frame/theme/decoration.svg": "aero/aurorae/theme/decoration.svg",
   "widgets/titlebar/help/help.svg": "aero/aurorae/theme/help.svg",

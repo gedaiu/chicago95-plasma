@@ -2,6 +2,7 @@
 guests' own Run dialogs; Setup installs it with the originals' keys.
 """
 
+import numpy as np
 import pytest
 from conftest import REPO
 from reference import qimage_to_pil, screenshot
@@ -256,3 +257,39 @@ def test_windows_98_run_help_button_is_the_guests_21_by_19_face_two_pixels_left_
     button = (411, 5, 434, 24)
 
     assert ours.crop(button).tobytes() == native.crop(button).tobytes()
+
+
+@pytest.fixture(scope="module")
+def aero_run_difference(qt_app):
+    """Channel differences between our Run dialog with "regedit" typed and the Windows 7 guest's, per pixel."""
+    import chicago95ui
+    from conftest import load_script
+    from showcase import installed_look
+
+    flash_time = qt_app.cursorFlashTime()
+    qt_app.setCursorFlashTime(0)
+    with installed_look(qt_app, "[StartMenu]\nstyle=aero\n[Look]\nwidgetStyle=aero\n", ""):
+        chicago95ui.apply_style(qt_app)
+        settings = {"style": "aero", "widgetStyle": "aero", "osName": "Windows"}
+        dialog = load_script("chicago95-run").RunDialog(settings, [], [], history=[])
+        dialog.show()
+        dialog.activateWindow()
+        dialog.field.lineEdit().setText("regedit")
+        dialog.field.lineEdit().setFocus()
+        qt_app.processEvents()
+        image = qimage_to_pil(dialog.grab().toImage())
+        dialog.close()
+    chicago95ui.apply_style(qt_app)
+    qt_app.setCursorFlashTime(flash_time)
+    pairs = (np.asarray(source.convert("RGB")).astype(int) for source in (image, screenshot("themes/win7/run")))
+    ours, native = pairs
+    return np.abs(ours - native).max(2)
+
+
+@pytest.mark.parametrize(
+    ("columns", "rows"),
+    (((12, 44), (21, 53)), ((63, 383), (69, 72)), ((63, 383), (89, 92))),
+    ids=("icon", "field-top-and-caret-top", "field-bottom"),
+)
+def test_aero_run_has_0_wrong_pixels_outside_its_lettering_at_96_dpi(aero_run_difference, columns, rows):
+    assert aero_run_difference[slice(*rows), slice(*columns)].max() == 0

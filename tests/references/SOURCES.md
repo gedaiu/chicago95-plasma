@@ -154,13 +154,14 @@ The Control Panel category icons (`runtime/data/control-panel/native/win7/`) are
 196 and 197 of that file, imported by `tools/import-windows-7-icons.py`. The 72-pixel frames are not in the file.
 The 32-pixel taskbar icons (`themes/aero/icons/taskbar/32/`) come from the same guest through the same tool: icon groups
 27 (Control Panel) and 1023 (Explorer) of `imageres.dll`, 102 of `wmploc.DLL` and 32528 of `iexplore.exe`.
+The Run dialog's 32-pixel icon (`runtime/data/run/native/aero/run-32px.png`) is group 160 of its `shell32.dll`.
 The Start orb at 100% (`themes/aero/widgets/start-button/windows7-orb.png`) is bitmap 6801 of the guest's `explorer.exe`. The
 check boxes and radio buttons at 100% (`themes/aero/widgets/controls/indicators/`) are images 508 and 517 of its
 `aero.msstyles`. The same tool imports both. Other scales use the drawings.
 Buttons, text fields, drop-down lists, sliders, scroll bars, progress bars and tree expanders at 100%
 (`themes/aero/widgets/controls/originals/`) come from the same `aero.msstyles`; `CONTROL_IMAGES` in the tool lists each
-image's number. The window buttons at 100% (`themes/aero/widgets/titlebar/originals/`) are cells of that file's
-`STREAM` 971, put together by `tools/import-windows-7-icons.py captions`. Spin boxes, tabs, headers and group boxes are drawings at every scale.
+image's number. The window buttons at 100% (`themes/aero/widgets/titlebar/originals/`) and the corners of
+the window frame are cells of that file's `STREAM` 971, put together by `tools/import-windows-7-icons.py captions`. Spin boxes, tabs, headers and group boxes are drawings at every scale.
 The same guest at 800×600 produced `themes/win7/sign-in/rejected-800x600.png`
 after one incorrect password submission. The comparison masks the software cursor.
 Return dismisses the confirmation and restores the credential form.
@@ -359,7 +360,7 @@ are lossless and retain the guest pixel grid.
 | --- | --- |
 | `win7-sp1-aero-category.png`, `win7-sp1-aero-device-manager.png`, `win7-sp1-aero-start.png` | Full desktop with the named window or menu open |
 | `win7-sp1-aero-category-detail.png` | The Appearance and Personalization category body at (9, 65), 781 × 483. The pointer was moved outside the window. |
-| `win7-sp1-aero-taskbar-properties.png` | 398 × 424 Taskbar and Start Menu Properties client |
+| `win7-sp1-aero-taskbar-properties.png` | 398 × 423 Taskbar and Start Menu Properties client, and one row of the frame below it |
 | `themes/win7/lock-screen/1024x768.png`, `themes/win7/lock-screen/800x600.png` | Locked session with its credential field, at 1024 × 768 and 800 × 600 |
 | `themes/win7/sign-in/password-{typed,selected,cleared}.png` | Windows 7 Professional SP1 x86 QEMU guest with the standard VGA adapter at 800 × 600 and 96 DPI. Unscaled crops at (280, 402) measuring 271 × 43. The sequence types four sample characters, selects them with Ctrl+A, and clears them with Backspace. |
 | `win7-sp1-aero-calendar.png` | Calendar client at (672, 465), 336 × 247 |

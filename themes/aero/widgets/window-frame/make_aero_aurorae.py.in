@@ -8,6 +8,7 @@ the lines DWM's atlas draws (aero/palette.py). The caption buttons are vector fa
 (aero/aurorae/stops.py, written by tests/aero/fit_aero_stops.py).
 """
 
+import base64
 import importlib.util
 import math
 import re
@@ -27,6 +28,19 @@ def load(name, path):
 
 
 stops = load("aero_aurorae_stops", HERE / "stops.py")
+
+
+# Windows 7's own bitmaps for 100% scale (tools/import-windows-7-icons.py captions).
+ORIGINALS = HERE / "theme/originals"
+
+
+def original_image(name, x=0, y=0):
+    picture = (ORIGINALS / f"{name}.png").read_bytes()
+    width, height = (int.from_bytes(picture[at : at + 4]) for at in (16, 20))
+    return (
+        f'<image x="{x}" y="{y}" width="{width}" height="{height}" '
+        f'href="data:image/png;base64,{base64.b64encode(picture).decode()}"/>'
+    )
 
 
 def number(value):
@@ -351,7 +365,28 @@ def rounded_path(box, radii, mitred=False):
     )
 
 
-def clipped(shape, piece):
+# DWM's glass ends at whole pixels in a rounded corner: how far in each row starts, from the corner on.
+CORNER_STEPS = (5, 3, 2, 1, 1, 1)
+
+
+def stepped_path(box, radii, _mitred=False):
+    """A box whose rounded corners are DWM's steps of whole pixels."""
+    left, top, right, bottom = box
+    top_left, top_right, bottom_right, bottom_left = radii
+
+    def side(x, inwards, upper, lower):
+        """One side from the top down."""
+        rows = [(top + row, x + inwards * step) for row, step in enumerate(CORNER_STEPS)] if upper else []
+        foot = [(bottom - 1 - row, x + inwards * step) for row, step in enumerate(CORNER_STEPS)] if lower else []
+        steps = [*rows, (top + len(rows), x), *reversed(foot)]
+        ends = [*(row for row, _ in steps[1:]), bottom]
+        return [(at, y) for (start, at), end in zip(steps, ends, strict=True) for y in (start, end)]
+
+    outline = [*side(right, -1, top_right, bottom_right), *reversed(side(left, 1, top_left, bottom_left))]
+    return "M" + "L".join(f"{x},{y}" for x, y in outline) + "z"
+
+
+def clipped(shape, piece, outline=rounded_path):
     """The part of a rounded box inside a piece: their overlap, keeping a corner's rounding where the piece holds it."""
     box, radii, *mitred = shape
     left, top = max(box[0], piece[0]), max(box[1], piece[1])
@@ -361,7 +396,7 @@ def clipped(shape, piece):
     corners = ((left, top), (right, top), (right, bottom), (left, bottom))
     own = ((box[0], box[1]), (box[2], box[1]), (box[2], box[3]), (box[0], box[3]))
     kept = tuple(radius if corner == mine else 0 for corner, mine, radius in zip(corners, own, radii, strict=True))
-    return rounded_path((left, top, right, bottom), kept, *mitred)
+    return outline((left, top, right, bottom), kept, *mitred)
 
 
 def inset(x0, distance, geometry=RESTORED):
@@ -394,23 +429,58 @@ def frame_layers(x0, state, glass, geometry=RESTORED):
     ]
 
 
-def ring(fill, alpha, outer, inner, piece):
-    path = clipped(outer, piece) + clipped(inner, piece)
+def ring(fill, alpha, outer, inner, piece, outline=rounded_path):
     if not clipped(outer, piece):
         return ""
-    return f'<path d="{path}" fill="{fill}" fill-opacity="{number(round(alpha / 255, 3))}" fill-rule="evenodd"/>'
+    path = clipped(outer, piece, outline) + clipped(inner, piece)
+    return f'<path d="{path}" fill="{fill}" fill-opacity="{number(round(alpha / 255, 4))}" fill-rule="evenodd"/>'
 
 
-def frame_piece(element_id, box, layers):
+CORNER = 8
+
+
+def original_corner(name, box, state, *, joint):
+    """A corner's bitmap, with its own piece of the lines where the client's sides join."""
     left, top, right, bottom = box
-    shapes = "".join(ring(*layer, box) for layer in layers)
+    upper, near_left = name.startswith("top"), name.endswith("left")
+    markup = original_image(
+        f"frame-{name}-{state}", left if near_left else right - CORNER, top if upper else bottom - CORNER
+    )
+    if not joint:
+        return markup
+    return markup + original_image(
+        f"joint-{name}-{state}", right - 2 if near_left else left, bottom - 2 if upper else top
+    )
+
+
+def original_corner_piece(name, box, x0, state, glass):
+    """A corner at 100%: the glass in DWM's steps, the bitmap, and the lines down to the client."""
+    left, top, right, bottom = box
+    tint, *lines = frame_layers(x0, state, glass) if glass[1] else (None, *frame_layers(x0, state, glass))
+    straight = (left, top + CORNER, right, bottom)
+    return (
+        (ring(*tint, box, stepped_path) if tint else "")
+        + ("".join(ring(*line, straight) for line in lines[:2]) if name.startswith("top") else "")
+        + original_corner(name, box, state, joint=True)
+    )
+
+
+def piece_group(element_id, box, shapes):
+    left, top, right, bottom = box
     bounds = f'<rect x="{left}" y="{top}" width="{right - left}" height="{bottom - top}" fill="none"/>'
     return f'<g id="{element_id}">{bounds}{shapes}</g>'
 
 
-def frame(prefix, x0, state, *, glass=None, geometry=RESTORED):
-    layers = frame_layers(x0, state, palette.FRAME_GLASS[state] if glass is None else glass, geometry)
-    pieces = [frame_piece(f"{prefix}{name}", box, layers) for name, box in piece_boxes(x0, geometry)]
+def frame(prefix, x0, state, *, glass=None, geometry=RESTORED, originals=False):
+    glass = palette.FRAME_GLASS[state] if glass is None else glass
+    layers = frame_layers(x0, state, glass, geometry)
+
+    def shapes(name, box):
+        if originals and name.endswith(("left", "right")) and name not in ("left", "right"):
+            return original_corner_piece(name, box, x0, state, glass)
+        return "".join(ring(*layer, box) for layer in layers)
+
+    pieces = [piece_group(f"{prefix}{name}", box, shapes(name, box)) for name, box in piece_boxes(x0, geometry)]
     return "\n".join(
         [*pieces, f'<rect id="{prefix}hint-stretch-borders" x="{x0}" y="0" width="1" height="1" fill="none"/>']
     )
@@ -423,11 +493,11 @@ def maximized(prefix, x0, state):
     dark, dark_alpha = palette.FRAME_LINES["client_dark"][state]
     band = (
         f'<rect x="{x0}" y="0" width="{FRAME_W}" height="{MAX_ROWS}" fill="{glass}" '
-        f'fill-opacity="{number(round(glass_alpha / 255, 3))}"/>'
+        f'fill-opacity="{number(round(glass_alpha / 255, 4))}"/>'
         f'<rect x="{x0}" y="{MAX_ROWS - 2}" width="{FRAME_W}" height="1" fill="{light}" '
-        f'fill-opacity="{number(round(light_alpha / 255, 3))}"/>'
+        f'fill-opacity="{number(round(light_alpha / 255, 4))}"/>'
         f'<rect x="{x0}" y="{MAX_ROWS - 1}" width="{FRAME_W}" height="1" fill="{dark}" '
-        f'fill-opacity="{number(round(dark_alpha / 255, 3))}"/>'
+        f'fill-opacity="{number(round(dark_alpha / 255, 4))}"/>'
     )
     return "\n".join(f'<g id="{prefix}{name}">{band}</g>' for name in PIECES)
 
@@ -464,7 +534,7 @@ def light_stops(color, stops, extent=1):
     )
 
 
-def corner_glow(side, state, x0=0, *, native_glass=False):
+def corner_glow(side, state, x0=0, *, native_glass=False, outline_path=rounded_path):
     """The light of an upper corner, clear of the frame's outer line and rounded with it: the caption's rows, then
     the side border below them, where the same light reaches further down."""
     size, name, left = palette.CORNER_GLOW_SIZE, f"glow-{side}-{state}", side == "left"
@@ -484,7 +554,7 @@ def corner_glow(side, state, x0=0, *, native_glass=False):
         drawn.append(
             f'<linearGradient id="{name}-{part}" gradientUnits="userSpaceOnUse" x1="{near}" y1="0" x2="{number(far)}" '
             f'y2="{number(lean * reach)}">{light_stops(light.color, stops, extent)}</linearGradient>'
-            f'<path d="{clipped(outline, box)}" fill="url(#{name}-{part})"/>'
+            f'<path d="{clipped(outline, box, outline_path)}" fill="url(#{name}-{part})"/>'
         )
     return f'<g id="{name}"><rect x="{x0}" y="0" width="{size}" height="{size}" fill="none"/>{"".join(drawn)}</g>'
 
@@ -499,15 +569,17 @@ def side_reflection(state, x0=0, *, native_glass=False):
     )
 
 
-def frame_lights(x0, *, native_glass):
+def frame_lights(x0, *, native_glass, outline_path=rounded_path):
     step = palette.CORNER_GLOW_SIZE + GAP
-    drawings = [partial(corner_glow, side, state) for state in ("active", "inactive") for side in ("left", "right")] + [
-        partial(side_reflection, state) for state in ("active", "inactive")
-    ]
+    drawings = [
+        partial(corner_glow, side, state, outline_path=outline_path)
+        for state in ("active", "inactive")
+        for side in ("left", "right")
+    ] + [partial(side_reflection, state) for state in ("active", "inactive")]
     return "\n".join(draw(x0 + index * step, native_glass=native_glass) for index, draw in enumerate(drawings))
 
 
-def light_svgs():
+def light_svgs(outline_path=rounded_path):
     """Each light as a drawing of its own, by name."""
     size = palette.CORNER_GLOW_SIZE
 
@@ -518,8 +590,8 @@ def light_svgs():
         f"{name}-{state}": drawing(width, markup)
         for state in ("active", "inactive")
         for name, width, markup in (
-            ("glow-left", size, corner_glow("left", state)),
-            ("glow-right", size, corner_glow("right", state)),
+            ("glow-left", size, corner_glow("left", state, outline_path=outline_path)),
+            ("glow-right", size, corner_glow("right", state, outline_path=outline_path)),
             ("reflection", SIDE - 2, side_reflection(state)),
         )
     }
@@ -535,15 +607,15 @@ def mask(x0):
     )
 
 
-def decoration_svg(*, native_glass=False):
+def decoration_svg(*, native_glass=False, originals=False):
     step, step_144 = FRAME_W + GAP, RESTORED_144.width + GAP
     left_144 = 5 * step
     # The glass effect tints what lies behind the frame itself.
     glass = ("none", 0) if native_glass else None
     body = "\n".join(
         [
-            frame("decoration-", 0, "active", glass=glass),
-            frame("decoration-inactive-", step, "inactive", glass=glass),
+            frame("decoration-", 0, "active", glass=glass, originals=originals),
+            frame("decoration-inactive-", step, "inactive", glass=glass, originals=originals),
             maximized("decoration-maximized-", 2 * step, "active"),
             maximized("decoration-maximized-inactive-", 3 * step, "inactive"),
             mask(4 * step),
@@ -555,7 +627,11 @@ def decoration_svg(*, native_glass=False):
                 glass=glass,
                 geometry=RESTORED_144,
             ),
-            frame_lights(left_144 + 2 * step_144, native_glass=native_glass),
+            frame_lights(
+                left_144 + 2 * step_144,
+                native_glass=native_glass,
+                outline_path=stepped_path if originals else rounded_path,
+            ),
         ]
     )
     width = left_144 + 2 * step_144 + 6 * (palette.CORNER_GLOW_SIZE + GAP)
@@ -1853,6 +1929,8 @@ def write_theme(out):
     out.mkdir(parents=True, exist_ok=True)
     (out / "decoration.svg").write_text(decoration_svg())
     (out / "decoration-native.svg").write_text(decoration_svg(native_glass=True))
+    (out / "decoration-100.svg").write_text(decoration_svg(originals=True))
+    (out / "decoration-native-100.svg").write_text(decoration_svg(native_glass=True, originals=True))
     for kind in BUTTON_FACES:
         (out / f"{kind}.svg").write_text(button_svg(kind))
         (out / f"{kind}-large.svg").write_text(button_svg(kind, large=True))

@@ -5034,7 +5034,7 @@ class PropertiesPage(QWidget):
         layout.addLayout(buttons)
         if aero_taskbar:
             # The guest's page ends two columns and seven rows before its buttons' last column and first row.
-            layout.setContentsMargins(6, 7, 6, 8)
+            layout.setContentsMargins(6, 7, 6, 7)
             layout.setSpacing(6)
             buttons.setSpacing(6)
             page_column.setContentsMargins(0, 0, 0 if native_taskbar else 1, 0)
@@ -5107,6 +5107,7 @@ class PropertiesPage(QWidget):
 
 SHEET_SIZE = QSize(398, 424)  # Display Properties inside its 3px frame and title bar (the tech2u pictures: 404 by 448)
 LUNA_DISPLAY_SIZE = QSize(422, 414)
+AERO_TASKBAR_SIZE = QSize(398, 423)
 QWIDGETSIZE_MAX = 16777215  # Qt's own macro, which PySide6 does not export
 DIALOG_PAGE_INSET = 2  # the page's own controls start two columns inside the tab control's frame
 CLASSIC_DISPLAY_LOOKS = ("1995", "1998", "2000", "2001")
@@ -5181,7 +5182,7 @@ class PropertySheetWindow(QDialog):
                 )
             page.tabs.setTabText(0, "Taskbar")
             page.tabs.setTabText(2, "Toolbars")
-            self.resize(SHEET_SIZE)
+            self.resize(AERO_TASKBAR_SIZE)
         else:
             self.setFixedSize(SHEET_SIZE)
         if page.settings_tabs and isinstance(page.settings_tabs[0], AeroTaskbarTab):

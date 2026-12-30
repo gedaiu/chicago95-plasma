@@ -39,6 +39,7 @@ from PySide6.QtGui import (
     QPen,
     QPixmap,
     QPolygonF,
+    QRegion,
     QTextLayout,
 )
 from PySide6.QtWidgets import (
@@ -417,6 +418,14 @@ class RunHistoryField(QComboBox):
 class AeroRunHistoryField(RunHistoryField):
     """Draw the edit border on the device grid."""
 
+    def resizeEvent(self, event):  # noqa: N802
+        super().resizeEvent(event)
+        if self.devicePixelRatioF() == 1:
+            # Windows' caret and selection are 15 rows, one fewer than Qt's line of 9-point Segoe UI.
+            edit = self.lineEdit()
+            first_row = 3 - edit.y()
+            edit.setMask(QRegion(edit.rect().adjusted(0, first_row, 0, 0)))
+
     def paintEvent(self, event):
         super().paintEvent(event)
         painter = QPainter(self)
@@ -439,6 +448,7 @@ class AeroRunHistoryField(RunHistoryField):
     def paint_standard_field(self, painter):
         from aero_qt96 import edit_box, paint_box
 
+        painter.fillRect(self.rect(), QColor("#f0f0f0"))
         paint_box(painter, self.rect(), edit_box(":focus-within", "#ffffff"))
         painter.setPen(Qt.NoPen)
         painter.setBrush(QColor("#000000"))

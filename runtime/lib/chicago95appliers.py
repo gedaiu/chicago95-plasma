@@ -1762,12 +1762,13 @@ def current_aero_decoration(setup):
 
 def frame_glass(setup):
     """The Aero frame drawn for KWin's glass (NATIVE_GLASS=true) or for its plain blur."""
-    svg = "decoration-native.svg" if setup.choices["NATIVE_GLASS"] == "true" else "decoration.svg"
-    source = setup.repo / f"aero/aurorae/theme/{svg}"
-    frame = home_path(setup, ".local/share/aurorae/themes/Chicago95Aero/decoration.svg")
-    if not same_file(source, frame):
-        setup.put_file(source, frame)
-        setup.flag("AERO_FRAME_CHANGED")
+    native = "-native" if setup.choices["NATIVE_GLASS"] == "true" else ""
+    for scale in ("", "-100"):
+        source = setup.repo / f"aero/aurorae/theme/decoration{native}{scale}.svg"
+        frame = home_path(setup, f".local/share/aurorae/themes/Chicago95Aero/decoration{scale}.svg")
+        if not same_file(source, frame):
+            setup.put_file(source, frame)
+            setup.flag("AERO_FRAME_CHANGED")
 
 
 def effects_call(setup, method, effect):
