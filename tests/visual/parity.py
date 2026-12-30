@@ -2074,6 +2074,7 @@ def test_desktop_surface(theme, state, desktop_scenes, visual_output):
     # TODO: win7 context-menu marked too: ClearType text, Gadgets/Personalize icon art; live captures drift a level.
     # TODO: winxp-classic idle and context-menu marked too: 24 icon and 8 shadow pixels one level off in 8-bit blending.
     # TODO: winxp marked in tolerance-policy.json: wallpaper resampling; context-menu shadow within two levels.
+    # TODO: win7 populated-taskbar marked too: one or two levels of glass, the Start orb's soft rim.
     folder, metadata = THEMES[theme]
     spec = metadata["desktop_samples"]
     mask = None
@@ -3029,6 +3030,8 @@ def render_properties(folder, component, output, size, *, scale=None):
 @reference_parameters("theme", feature_themes("properties_scale"))
 @pytest.mark.parametrize("component", ["control-panel", "display-properties"])
 def test_properties(theme, component, tmp_path, visual_output):
+    # TODO: win7 control-panel and display-properties marked in tolerance-policy.json: lettering, glass streaks, the
+    # monitor's number circle and seam.
     # TODO: winxp-classic display-properties marked in tolerance-policy.json: smooth art, not the bitmap dither.
     # TODO: win2k and winxp-classic control-panel marked too: a heading pixel, the vector flag, one-level rounding.
     # TODO: winxp marked in tolerance-policy.json: smooth monitor art, button corners and the vector flag.
@@ -5396,6 +5399,7 @@ def test_win7_welcome_word_has_the_guests_ink_columns_and_soft_shadow(qt_app, tm
 )
 def test_loading_screen_after_log_on(theme, stage, qt_app, tmp_path, visual_output, monkeypatch):
     """The screen KSplash shows between log on and the desktop, at the start-up stage the guest's frame is from."""
+    # TODO: win7 marked in tolerance-policy.json: lettering, resampled wallpaper.
     # TODO: winxp marked in tolerance-policy.json: Arial Bold Italic is not installed, so the word is slanted
     # Arial.
     expected, actual = loading_screen_pair(theme, stage, qt_app, tmp_path, monkeypatch)

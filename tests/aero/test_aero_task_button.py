@@ -35,7 +35,10 @@ def button_view(qt_app, tmp_path):
 
 
 def named(button, name):
-    return next(child for child in button.childItems() if child.objectName() == name)
+    from PySide6.QtQuick import QQuickItem
+
+    # PySide 6.11 aborts on childItems() here once the greeter's power menu has been open in the same process.
+    return button.findChild(QQuickItem, name)
 
 
 def shown_faces(view):

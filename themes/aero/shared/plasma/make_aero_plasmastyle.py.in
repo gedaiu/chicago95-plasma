@@ -312,7 +312,8 @@ def start_shade_svg():
     return (
         f'<svg xmlns="http://www.w3.org/2000/svg" width="{width}" height="{height}"><defs>'
         f'<linearGradient id="fade" x1="0" y1="0" x2="{width}" y2="0" gradientUnits="userSpaceOnUse">{knots}'
-        f'</linearGradient></defs><rect id="shade" x="0" y="0" width="{width}" height="{height}" fill="url(#fade)"/></svg>\n'
+        f'</linearGradient></defs><rect id="shade" x="0" y="0" width="{width}" height="{height}" fill="url(#fade)"/>'
+        "</svg>\n"
     )
 
 

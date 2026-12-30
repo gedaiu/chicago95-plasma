@@ -1106,3 +1106,25 @@ def test_windows_key_picture_at_96_dpi_is_within_1_level_of_the_guests(display_p
             np.asarray(page.convert("RGB").crop((306, 288, 322, 304)), int) for page in (display_page_at_96_dpi, native)
         )
     assert np.abs(ours - theirs).max() <= 1
+
+
+@pytest.mark.parametrize(
+    ("x", "y"),
+    ((70, 4), (70, 25), (533, 4), (533, 25), (540, 4), (540, 25)),
+    ids=(
+        "address top left",
+        "address bottom left",
+        "address top right",
+        "address bottom right",
+        "search top left",
+        "search bottom left",
+    ),
+)
+def test_navigation_box_corner_is_as_soft_as_the_guests_at_96_dpi(home_at_96_dpi, native_home, x, y):
+    # The see-through glass around the boxes is fitted within 24 levels.
+    corner = (slice(y, y + 3), slice(x, x + 3))
+    assert np.abs(home_at_96_dpi[corner] - native_home[corner]).max() <= 24
+
+
+def test_navigation_boxes_end_in_the_guests_grey_line_at_96_dpi(home_at_96_dpi, native_home):
+    assert [np.abs(home_at_96_dpi[26, x] - native_home[26, x]).max() <= 8 for x in (150, 300, 600)] == [True] * 3

@@ -2038,6 +2038,42 @@ class AeroDownArrow(QToolButton):
         centred(len(ARROW_ROWS), 1, rim)
 
 
+class AeroBoxRim(QWidget):
+    """The guest's edge of the address and search boxes at 96 DPI, over the frame that holds one: soft corners, sides
+    that lighten downwards and a grey foot."""
+
+    CORNERS = (("#7a93a9", "#576773", "#596976"), ("#87a5bd", "#7d99b0", "#72899e"))
+
+    def __init__(self, frame, inner=None):
+        super().__init__(frame)
+        self.inner = inner
+        self.setAttribute(Qt.WA_TransparentForMouseEvents)
+        frame.installEventFilter(self)
+
+    def eventFilter(self, frame, event):
+        if event.type() in (QEvent.Resize, QEvent.Show):
+            self.setGeometry(frame.rect())
+            self.raise_()
+        return False
+
+    def paintEvent(self, _event):
+        painter = QPainter(self)
+        right, foot = self.width() - 2, self.height() - 2
+        sides = QLinearGradient(0, 2, 0, foot)
+        sides.setColorAt(0, QColor("#48525b"))
+        sides.setColorAt(1, QColor("#6b7d8d"))
+        for column in (1, right):
+            painter.fillRect(column, 2, 1, foot - 2, sides)
+        painter.fillRect(2, foot, right - 2, 1, QColor("#7c95a9"))
+        for (corner, along, beside), row, inwards in zip(self.CORNERS, (1, foot), (1, -1), strict=True):
+            for column, across in ((1, 1), (right, -1)):
+                painter.fillRect(column, row, 1, 1, QColor(corner))
+                painter.fillRect(column + across, row, 1, 1, QColor(along))
+                painter.fillRect(column, row + inwards, 1, 1, QColor(beside))
+                if self.inner:
+                    painter.fillRect(column + across, row + inwards, 1, 1, QColor(self.inner))
+
+
 class AddressBar(QWidget):
     """Explorer's Address box as breadcrumbs: each part of the path is a button that goes there."""
 
@@ -2101,7 +2137,12 @@ class AddressBar(QWidget):
             layout.setContentsMargins(1, 1, 1, 1)
             self.setAttribute(Qt.WA_StyledBackground, True)
             self.setObjectName("aeroAddressFrame")
-            self.setStyleSheet("QWidget#aeroAddressFrame { background: rgba(255, 255, 255, 95); }")
+            self.setStyleSheet(
+                "QWidget#aeroAddressFrame { background: rgba(255, 255, 255, 95);"
+                f" border-radius: {2 if self.standard else 0}px; }}"
+            )
+            if self.standard:
+                self.rim = AeroBoxRim(self, inner="#bacbd9")
             self.box.setObjectName("aeroBreadcrumb")
             edges = "#59656f; border-top-color: #394651" if self.standard else "#435564"
             face = (
@@ -9238,10 +9279,11 @@ class ControlPanel(QMainWindow):
         frame = QWidget()
         frame.setObjectName("aeroSearchFrame")
         frame.setAttribute(Qt.WA_StyledBackground, True)
-        frame.setStyleSheet("QWidget#aeroSearchFrame { background: rgba(255, 255, 255, 95); }")
+        frame.setStyleSheet("QWidget#aeroSearchFrame { background: rgba(255, 255, 255, 95); border-radius: 2px; }")
         inside = QHBoxLayout(frame)
         inside.setContentsMargins(1, 1, 1, 1)
         inside.addWidget(search)
+        AeroBoxRim(frame)
         frame.setFixedSize(244, 24)
         return frame
 
