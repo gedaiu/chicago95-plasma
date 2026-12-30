@@ -302,19 +302,17 @@ def orb_svg():
 
 def start_shade_svg():
     """The bar's darkening behind the orb (palette.START_SHADE), from the screen's edge."""
-    shade = palette.START_SHADE
-    width, height = shade["reach"], palette.TASKBAR_HEIGHT - palette.START_SHADE_TOP
     number = faces.number
-    opacity = number(round(shade["opacity"] / 255, 3))
+    width, height = palette.START_SHADE[-1][0], palette.TASKBAR_HEIGHT - palette.START_SHADE_TOP
+    knots = "".join(
+        f'<stop offset="{number(round(column / width, 4))}" stop-color="#000000" '
+        f'stop-opacity="{number(round(opacity / 255, 3))}"/>'
+        for column, opacity in palette.START_SHADE
+    )
     return (
         f'<svg xmlns="http://www.w3.org/2000/svg" width="{width}" height="{height}"><defs>'
-        f'<radialGradient id="shade" cx="0" cy="{height}" r="{shade["reach"]}" gradientUnits="userSpaceOnUse" '
-        f'gradientTransform="translate(0 {height}) scale(1 {number(round(1 / shade["height_scale"], 4))}) '
-        f'translate(0 {-height})">'
-        f'<stop offset="0" stop-color="#000000" stop-opacity="{opacity}"/>'
-        f'<stop offset="{number(round(shade["flat"] / shade["reach"], 4))}" stop-color="#000000" '
-        f'stop-opacity="{opacity}"/><stop offset="1" stop-color="#000000" stop-opacity="0"/></radialGradient></defs>'
-        f'<rect id="shade" x="0" y="0" width="{width}" height="{height}" fill="url(#shade)"/></svg>\n'
+        f'<linearGradient id="fade" x1="0" y1="0" x2="{width}" y2="0" gradientUnits="userSpaceOnUse">{knots}'
+        f'</linearGradient></defs><rect id="shade" x="0" y="0" width="{width}" height="{height}" fill="url(#fade)"/></svg>\n'
     )
 
 

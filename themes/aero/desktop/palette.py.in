@@ -207,11 +207,10 @@ TASKBAR_HEIGHT = 40
 TASKBAR_EDGE = (("#000000", 153), ("#FFFFFF", 102))
 TASKBAR_GLASS = ["#4582B4"] * 38
 
-# Windows 7 darkens the bar behind the orb: black over the glass at opacity, below the bar's top line and highlight
-# (rows START_SHADE_TOP..39), within an ellipse anchored at the bar's bottom-left corner whose height is height_scale
-# of its width: flat out to flat pixels, fading out by reach, sooner in the upper rows than at the foot. Fitted to
-# win7screenres.png outside the orb and the first pinned icon, within four levels, the same in every reference.
-START_SHADE = {"opacity": 64, "flat": 56, "reach": 94, "height_scale": 0.55}
+# Windows 7 darkens the bar behind the orb: black over the glass from the screen's left edge, below the bar's top line
+# and highlight (rows START_SHADE_TOP..39), every column one opacity: (column, opacity of 255). Measured on the
+# reference taskbar/populated.png outside the orb and the first pinned icon.
+START_SHADE = ((0, 60), (54, 59), (60, 53), (66, 45), (72, 35), (78, 23.5), (84, 12), (90, 4), (96, 0))
 START_SHADE_TOP = 2
 
 # TaskBar::Rebar GRIPPER (aero.msstyles IMAGE_1054, 12 by 12, sizing margins 2, 2, 4, 4): a 2 by 2 dot every 3 columns

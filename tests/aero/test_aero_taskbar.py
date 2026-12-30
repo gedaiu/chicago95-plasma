@@ -101,6 +101,16 @@ def test_start_orb_paints_nothing_outside_its_rim(qt_app):
     assert max(outside) == 0
 
 
+@pytest.mark.parametrize(
+    ("column", "opacity"), ((0, 60), (30, 60), (50, 59), (60, 53), (70, 38), (80, 20), (90, 4)), ids=str
+)
+def test_bar_behind_the_orb_darkens_by_the_guests_opacity_in_every_row(qt_app, column, opacity):
+    # Measured on taskbar/populated.png between the orb and the first pinned icon: a column is one shade throughout.
+    shade = rendered(generator.start_shade_svg(), (96, 38))
+    alphas = [shade.getpixel((column, row))[3] for row in range(38)]
+    assert (max(alphas) - min(alphas), abs(alphas[0] - opacity) <= 2) == (0, True)
+
+
 GROUP_SPRITES = {"group-2": ("TASKITEMGROUP", 1), "group-3": ("TASKITEMGROUP", 2)}
 GROUP_SPRITES |= {f"group-selected-{n}": ("TASKITEMGROUPSELECTED", state) for n, state in (("2", 1), ("3", 2))}
 

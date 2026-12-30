@@ -14,11 +14,14 @@ The kinds, and the files each reads from FOLDER:
   task-button aero.msstyles: the superbar's button in its ten states
   orb         explorer.exe: the Start orb at rest, under the pointer and held
   navigation  ExplorerFrame.dll: Back and Forward in every state, and the four states of the recess behind them
+  details     imageres.dll, ExplorerFrame.dll and Display.dll: Control Panel's 16-pixel administrator shield, address,
+              refresh, search and Windows key pictures
   monitor     Display.dll: the selected monitor of Screen Resolution, its start menu and its window
 
 Explorer multiplies an icon by its alpha, divides it out and multiplies again, rounding down each time. The small
 frames are stored with the colours for which Qt's single, rounded multiplication draws the same levels. The 256-pixel
-frame is only ever scaled, so it stays as it is in the file. The Run dialog multiplies its icon only once.
+frame is only ever scaled, so it stays as it is in the file. The Run dialog and Control Panel's details multiply only
+once.
 Needs wrestool from icoutils.
 """
 
@@ -141,6 +144,9 @@ FRAME_CORNERS = {
 ORB_BITMAP = 6801
 NAVIGATION_BITMAPS = {"well": 280, "normal": 577, "hover": 578, "disabled": 579, "pressed": 581}
 MONITOR_BITMAPS = {"start-menu": 119, "window": 121}
+DETAIL_ICONS = {"shield": ("imageres.dll", 78), "address": ("imageres.dll", 27), "windows-key": ("Display.dll", 2)}
+DETAIL_BITMAPS = {"refresh": (288, 2), "search": (34560, 0)}  # the bitmap and which of its square frames
+DETAIL_SIDE = 16
 # Where each part of the selected monitor stands in one picture: the desktop, the edges, then the corners over them.
 MONITOR_SIZE = (106, 83)
 MONITOR_PARTS = {
@@ -372,6 +378,17 @@ def import_navigation(folder, output):
         save_icon(bitmap_pixels(folder / "ExplorerFrame.dll", bitmap), output / f"navigation-{name}.png")
 
 
+def import_details(folder, output):
+    pictures = {
+        name: icon_frames(folder / library, group)[DETAIL_SIDE] for name, (library, group) in DETAIL_ICONS.items()
+    }
+    for name, (bitmap, frame) in DETAIL_BITMAPS.items():
+        strip = bitmap_pixels(folder / "ExplorerFrame.dll", bitmap)
+        pictures[name] = strip[:, frame * DETAIL_SIDE : (frame + 1) * DETAIL_SIDE]
+    for name, pixels in pictures.items():
+        save_icon(from_premultiplied(premultiplied_once(pixels)), output / f"{name}.png")
+
+
 def import_monitor(folder, output):
     library = folder / "Display.dll"
     monitor = Image.new("RGBA", MONITOR_SIZE)
@@ -393,6 +410,7 @@ IMPORTERS = {
     "task-button": import_task_button,
     "orb": import_orb,
     "navigation": import_navigation,
+    "details": import_details,
     "monitor": import_monitor,
 }
 

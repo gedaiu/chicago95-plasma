@@ -4894,13 +4894,27 @@ def install_aero_session_art(data_home, monkeypatch):
     session = data_home / "chicago95/session"
     session.mkdir(parents=True)
     shutil.copyfile(AERO_LOGIN_ART / "AeroBackground4x3.jpg", session / "background-4x3.jpg")
-    with Image.open(THEMES["win7"][0] / "session/busy-ring.png") as ring:
+    strip = THEMES["win7"][0] / "session/busy-ring.png"
+    shutil.copyfile(strip, session / "spinner.png")
+    with Image.open(strip) as ring:
         (session / "spinner.svg").write_bytes(bitmap_svg(ring.convert("RGBA")))
     monkeypatch.setenv("XDG_DATA_HOME", str(data_home))
 
 
-def test_shutdown_win7_plymouth_status(qt_app, tmp_path, visual_output, monkeypatch):
-    # TODO: marked in tolerance-policy.json: drawn wordmark and flag, lettering, resampled wallpaper.
+@contextmanager
+def smoothed_lettering(app):
+    """The application font as the Aero desktop sets it; the shared test application is a classic, unsmoothed one."""
+    from PySide6.QtGui import QFont
+
+    classic = app.font()
+    app.setFont(QFont("Segoe UI", 9))
+    try:
+        yield
+    finally:
+        app.setFont(classic)
+
+
+def win7_shutdown_pair(qt_app, tmp_path, monkeypatch):
     from test_post_xp_boot import SPLASH
 
     folder, _ = THEMES["win7"]
@@ -4919,14 +4933,28 @@ def test_shutdown_win7_plymouth_status(qt_app, tmp_path, visual_output, monkeypa
             }
         )
     )
-    load_script("chicago95-post-xp-boot").build(
-        source,
-        output,
-        (800, 600),
-        REPO / "setup/post_xp_boot.script.in",
-    )
+    with smoothed_lettering(qt_app):
+        load_script("chicago95-post-xp-boot").build(
+            source,
+            output,
+            (800, 600),
+            REPO / "setup/post_xp_boot.script.in",
+        )
     with Image.open(folder / "shutdown/status-800x600.png") as native, Image.open(output / "shutdown.png") as frame:
-        expected, actual = native.convert("RGB"), frame.convert("RGB")
+        return native.convert("RGB"), frame.convert("RGB")
+
+
+def test_win7_shutting_down_starts_and_ends_on_the_guests_ink_columns(qt_app, tmp_path, monkeypatch):
+    ours, native = (
+        np.where((np.asarray(image.crop((320, 236, 520, 266))).min(axis=2) > 200).any(axis=0))[0] + 320
+        for image in reversed(win7_shutdown_pair(qt_app, tmp_path, monkeypatch))
+    )
+    assert (ours[0], ours[-1]) == pytest.approx((native[0], native[-1]), abs=1)
+
+
+def test_shutdown_win7_plymouth_status(qt_app, tmp_path, visual_output, monkeypatch):
+    # TODO: marked in tolerance-policy.json: lettering, resampled wallpaper.
+    expected, actual = win7_shutdown_pair(qt_app, tmp_path, monkeypatch)
     # The single native frame captures an arbitrary point in the spinner cycle.
     mask = np.ones((expected.height, expected.width), dtype=bool)
     mask[237:263, 288:326] = False
@@ -5309,19 +5337,6 @@ def held_busy_ring(view, frame):
     QTest.qWait(50)
 
 
-@contextmanager
-def smoothed_lettering(app):
-    """The application font as the Aero desktop sets it; the shared test application is a classic, unsmoothed one."""
-    from PySide6.QtGui import QFont
-
-    classic = app.font()
-    app.setFont(QFont("Segoe UI", 9))
-    try:
-        yield
-    finally:
-        app.setFont(classic)
-
-
 def loading_screen_pair(theme, stage, qt_app, tmp_path, monkeypatch):
     from test_loading_screen_reference import splash_view
 
@@ -5337,6 +5352,41 @@ def loading_screen_pair(theme, stage, qt_app, tmp_path, monkeypatch):
         if "ring_frame" in stage:
             held_busy_ring(view, stage["ring_frame"])
         return expected, qimage_to_pil(view.grabWindow()).convert("RGB")
+
+
+def win7_welcome_pair(qt_app, tmp_path, monkeypatch, **options):
+    stage = next(stage for theme, stage in LOADING_SCREENS if theme == "win7")
+    stage = {**stage, "loading": {**stage["loading"], **options}}
+    return loading_screen_pair("win7", stage, qt_app, tmp_path, monkeypatch)
+
+
+@collect_when("win7" in THEMES)
+def test_win7_welcome_letters_a_brand_named_contoso_itself(qt_app, tmp_path, monkeypatch):
+    expected, actual = win7_welcome_pair(qt_app, tmp_path, monkeypatch, brandText="Contoso")
+    mark = (225, 527, 575, 577)
+    difference = np.abs(np.asarray(expected.crop(mark), int) - np.asarray(actual.crop(mark), int)).max(axis=2)
+    assert ((difference > 60).sum() > 500, (np.asarray(actual.crop(mark)).min(axis=2) > 200).sum() > 500) == (
+        True,
+        True,
+    )
+
+
+@collect_when("win7" in THEMES)
+@pytest.mark.parametrize("box", ((333, 240, 353, 260), (225, 527, 575, 577)), ids=("busy-ring", "wordmark"))
+def test_win7_welcome_picture_is_the_guests_own_in_its_place(qt_app, tmp_path, monkeypatch, box):
+    expected, actual = (np.asarray(image.crop(box), int) for image in win7_welcome_pair(qt_app, tmp_path, monkeypatch))
+    # The resampled wallpaper shows through.
+    assert np.abs(expected - actual).max() <= 10
+
+
+@collect_when("win7" in THEMES)
+def test_win7_welcome_word_has_the_guests_ink_columns_and_soft_shadow(qt_app, tmp_path, monkeypatch):
+    pair = [np.asarray(image, int) for image in win7_welcome_pair(qt_app, tmp_path, monkeypatch)]
+    columns = [np.where((image[236:266, 356:475].min(axis=2) > 200).any(axis=0))[0] + 356 for image in pair]
+    ours, native = columns[1], columns[0]
+    assert (ours[0], ours[-1]) == pytest.approx((native[0], native[-1]), abs=1)
+    below = [image[260:264, 360:462].mean() for image in pair]
+    assert below[1] == pytest.approx(below[0], abs=2)
 
 
 @pytest.mark.parametrize(

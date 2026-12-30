@@ -65,6 +65,13 @@ def test_refuses_a_theme_that_holds_no_button_image_516(tmp_path):
 
 
 @pytest.mark.skipif(shutil.which("wrestool") is None, reason="needs wrestool from icoutils")
+def test_refuses_a_library_that_holds_no_administrator_shield_78(tmp_path):
+    (tmp_path / "imageres.dll").write_bytes(b"MZ")
+    with pytest.raises(SystemExit, match="holds no icon group 78"):
+        importer().IMPORTERS["details"](tmp_path, tmp_path)
+
+
+@pytest.mark.skipif(shutil.which("wrestool") is None, reason="needs wrestool from icoutils")
 def test_refuses_a_theme_that_holds_no_taskbar_button_image_1014(tmp_path):
     (tmp_path / "aero.msstyles").write_bytes(b"MZ")
     with pytest.raises(SystemExit, match="holds no IMAGE resource 1014"):

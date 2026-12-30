@@ -1085,3 +1085,24 @@ def test_rule_above_the_display_links_spans_the_guests_columns_115_to_679(displa
         np.where(np.asarray(page, dtype=int)[279].mean(axis=1) < 230)[0] for page in (display_page_at_96_dpi, native)
     ]
     assert [(line.min(), line.max()) for line in lines] == [(115, 679), (115, 679)]
+
+
+@pytest.mark.parametrize(
+    ("picture", "x", "y"),
+    (("shield", 451, 127), ("shield", 451, 145), ("search", 763, 8), ("address", 74, 7), ("refresh", 514, 9)),
+    ids=("first shield", "second shield", "search", "address", "refresh"),
+)
+def test_small_picture_at_96_dpi_is_the_guests_own_where_it_hides_the_glass(home_at_96_dpi, native_home, picture, x, y):
+    with Image.open(REPO / f"data/control-panel/native/win7/{picture}.png") as image:
+        solid = np.asarray(image.convert("RGBA").getchannel("A")) >= 250
+    box = (slice(y, y + 16), slice(x, x + 16))
+    difference = np.abs(home_at_96_dpi[box] - native_home[box]).max(axis=2)
+    assert (solid.sum() > 20, difference[solid].max() <= 1) == (True, True)
+
+
+def test_windows_key_picture_at_96_dpi_is_within_1_level_of_the_guests(display_page_at_96_dpi):
+    with Image.open(WIN7_REFERENCES / "display-properties.png") as native:
+        ours, theirs = (
+            np.asarray(page.convert("RGB").crop((306, 288, 322, 304)), int) for page in (display_page_at_96_dpi, native)
+        )
+    assert np.abs(ours - theirs).max() <= 1

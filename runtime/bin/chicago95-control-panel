@@ -2066,6 +2066,8 @@ class AddressBar(QWidget):
         box_layout.setContentsMargins(0, 0, 0, 0)
         box_layout.setSpacing(0)
         self.icon = QLabel()
+        if self.standard:
+            icon = QIcon(aero_original("address"))
         icon = icon if icon is not None else themed_icon(("preferences-system",))
         self.icon.setFixedSize(16, 16)
         self.icon.setPixmap(
@@ -2133,7 +2135,7 @@ class AddressBar(QWidget):
             refresh.setAccessibleName("Refresh")
             refresh.setToolTip("Refresh (F5)")
             refresh.setIcon(
-                QIcon(str(control_panel_asset("aero-refresh-96.svg" if self.standard else "aero-refresh.svg")))
+                QIcon(aero_original("refresh") if self.standard else str(control_panel_asset("aero-refresh.svg")))
             )
             refresh.setIconSize(QSize(16, 16))
             refresh.setFixedSize(24 if self.standard else 22, height - 4)
@@ -4439,6 +4441,15 @@ class AeroNavigationButton(QToolButton):
             painter.drawEllipse(self.rect().adjusted(1, 1, -2, -2))
 
 
+class AeroSearchField(QLineEdit):
+    """Qt keeps its trailing pictures three pixels further from the edge than the guest's search glass."""
+
+    def resizeEvent(self, event):
+        super().resizeEvent(event)
+        for button in self.findChildren(QToolButton):
+            button.move(button.x() + 3, button.y())
+
+
 class AeroCategoryHeading(QPushButton):
     def __init__(self, title, *, native_advances=False):
         super().__init__(title)
@@ -4472,6 +4483,9 @@ class AeroAdministratorLink(QPushButton):
     def paintEvent(self, event):
         super().paintEvent(event)
         painter = QPainter(self)
+        if self.devicePixelRatioF() == 1:
+            painter.drawPixmap(self.SHIELD.topLeft(), aero_original("shield"))
+            return
         control_panel_picture("aero-administrator-shield.svg").render(painter, QRectF(self.SHIELD))
 
 
@@ -8343,12 +8357,17 @@ class ScreenResolutionPage(QWidget):
         return button
 
     def projector_row(self, link):
-        before_text, before_key, after_key = (2, 5, 5) if self.standard else (3, 3, 5)
+        before_text, before_key, after_key = (2, 4, 4) if self.standard else (3, 3, 5)
         row = QHBoxLayout()
         row.setSpacing(0)
         row.addWidget(link)
-        key = QSvgWidget(str(control_panel_asset("aero-windows-key.svg")))
-        key.setFixedSize(14, 14)
+        if self.standard:
+            key = QLabel()
+            key.setPixmap(aero_original("windows-key"))
+            key.setFixedSize(16, 16)
+        else:
+            key = QSvgWidget(str(control_panel_asset("aero-windows-key.svg")))
+            key.setFixedSize(14, 14)
         key.setAccessibleName("Windows logo")
         row.addSpacing(before_text)
         row.addWidget(QLabel("(or press the"))
@@ -9128,7 +9147,7 @@ class ControlPanel(QMainWindow):
         self.address_bar.refresh_requested.connect(refresh.trigger)
         self.addAction(refresh)
         row.addWidget(self.address_bar, 7)
-        search = QLineEdit()
+        search = AeroSearchField() if standard else QLineEdit()
         search.setClearButtonEnabled(True)
         search.setAccessibleName("Search Control Panel")
         search.setPlaceholderText("Search Control Panel")
@@ -9138,7 +9157,7 @@ class ControlPanel(QMainWindow):
             "QLineEdit { background: white; color: #172632; border: 1px solid #435564;"
             " border-bottom-color: #799db9; padding: 0 3px; placeholder-text-color: #646464; }"
         )
-        magnifier = QIcon(str(control_panel_asset("aero-search.svg"))) if standard else QIcon.fromTheme("system-search")
+        magnifier = QIcon(aero_original("search")) if standard else QIcon.fromTheme("system-search")
         search.addAction(magnifier, QLineEdit.TrailingPosition).triggered.connect(
             lambda: search.setFocus(Qt.MouseFocusReason)
         )

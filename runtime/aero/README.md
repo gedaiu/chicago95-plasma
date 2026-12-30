@@ -80,8 +80,8 @@ generator by `tests/aero/test_aero_taskbar.py`):
   29 degrees, drawn as one gradient across them (`aero/reflection.py`, by `tests/aero/fit_aero_reflection.py`) and
   stretched over the screen at 75%, as DWM does: the orb's part draws them under everything on the bar, then the
   bar's edge lines over them (`widgets/baredge.svg`).
-- **The darkening behind the orb** (`widgets/startshade.svg`) is an ellipse anchored at the bar's bottom-left corner,
-  fitted to the references (`palette.START_SHADE`), fading out under the first pinned program.
+- **The darkening behind the orb** (`widgets/startshade.svg`) is black, the same in every row, flat behind the orb
+  and fading out under the first pinned program, as measured on the reference (`palette.START_SHADE`).
 - **The task buttons** (`widgets/tasks.svg`) are TaskBand2's TASKITEM states the superbar draws: running, focused and
   attention, with their pointer states. Each is a vector face (a base per row, a white gloss bounded by a curve and
   fading from an elliptical highlight, and exact edge lines) fitted by drawing it (`fit_aero_stops.py`), every
