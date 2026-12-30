@@ -4325,6 +4325,50 @@ def aero_band(content=None, content_height=MENU_BAR_HEIGHT, grip=True, trailing=
     return band
 
 
+def aero_original(name):
+    return QPixmap(str(control_panel_asset(f"native/win7/{name}.png")))
+
+
+class AeroHistoryButton(AeroDownArrow):
+    """The arrow beside Forward. At 96 DPI AeroNavigationWell paints it as part of the recess."""
+
+    def paintEvent(self, event):
+        if self.devicePixelRatioF() != 1:
+            super().paintEvent(event)
+
+
+class AeroNavigationWell(QWidget):
+    """The recess behind Back and Forward at 96 DPI, with the history arrow in its state."""
+
+    SIZE = QSize(70, 29)
+
+    def __init__(self, history, buttons, parent):
+        super().__init__(parent)
+        self.history, self.buttons = history, buttons
+        self.picture = aero_original("navigation-well")
+        self.setAttribute(Qt.WA_TransparentForMouseEvents)
+        self.setFixedSize(self.SIZE)
+        history.installEventFilter(self)
+        for button in buttons:
+            button.defaultAction().changed.connect(self.update)
+
+    def eventFilter(self, watched, event):
+        if event.type() == QEvent.Paint:
+            self.update()
+        return super().eventFilter(watched, event)
+
+    def state(self):
+        if not any(button.isEnabled() for button in self.buttons):
+            return 0
+        if self.history.isDown():
+            return 3
+        return 2 if self.history.underMouse() else 1
+
+    def paintEvent(self, event):
+        width, height = self.SIZE.toTuple()
+        QPainter(self).drawPixmap(0, 0, self.picture, self.state() * width, 0, width, height)
+
+
 class AeroNavigationButton(QToolButton):
     def __init__(self, forward=False):
         super().__init__()
@@ -4338,6 +4382,20 @@ class AeroNavigationButton(QToolButton):
     def update_glow(self, _value):
         self.update()
 
+    def paint_original(self):
+        painter = QPainter(self)
+        side = self.width()
+        for state, opacity in self.original_faces():
+            painter.setOpacity(opacity)
+            painter.drawPixmap(0, 0, aero_original(f"navigation-{state}"), self.forward * side, 0, side, side)
+
+    def original_faces(self):
+        if not self.isEnabled():
+            return (("disabled", 1),)
+        if self.isDown():
+            return (("pressed", 1),)
+        return (("normal", 1), ("hover", self.glow.currentValue()))
+
     def enterEvent(self, event):
         super().enterEvent(event)
         self.glow.setDirection(QVariantAnimation.Forward)
@@ -4349,6 +4407,9 @@ class AeroNavigationButton(QToolButton):
         self.glow.start()
 
     def paintEvent(self, event):
+        if self.devicePixelRatioF() == 1:
+            self.paint_original()
+            return
         if not self.isEnabled():
             painter = QPainter(self)
             if self.forward:
@@ -4357,9 +4418,6 @@ class AeroNavigationButton(QToolButton):
             size = self.iconSize()
             bounds = QRectF(0, 0, size.width(), size.height())
             bounds.moveCenter(QRectF(self.rect()).center())
-            if self.devicePixelRatioF() == 1:
-                control_panel_picture("aero-navigation-disabled-96.svg").render(painter, QRectF(self.rect()))
-                return
             control_panel_picture("aero-navigation-disabled.svg").render(painter, bounds)
             return
         super().paintEvent(event)
@@ -8035,6 +8093,83 @@ class ResolutionPicker(QComboBox):
             self.slider.setValue(self.count() - 1 - self.currentIndex())
 
 
+class AeroMonitor(QWidget):
+    """The selected monitor of Screen Resolution at 96 DPI, put together from Windows' own parts."""
+
+    EDGE = 5
+    SOURCE_CORNER = 12
+    WINDOW_INSET = 52
+    CIRCLE_ACROSS = 50 / 76
+    RING_WIDTH = 5
+    DIGIT_SIZE = 35 / 76
+    # Windows takes the later of two equally near columns, Qt the earlier one.
+    LATER_COLUMN = 0.01
+
+    def __init__(self):
+        super().__init__()
+        self.frame, self.start_menu, self.window_picture = (
+            aero_original(name) for name in ("monitor", "monitor-start-menu", "monitor-window")
+        )
+
+    def paintEvent(self, event):
+        painter = QPainter(self)
+        inside = self.rect().adjusted(self.EDGE, self.EDGE, -self.EDGE, -self.EDGE)
+        self.paint_frame(painter, inside)
+        painter.setClipRect(inside)
+        painter.drawPixmap(inside.left(), inside.bottom() + 1 - self.start_menu.height(), self.start_menu)
+        painter.drawPixmap(inside.right() + 1 - self.WINDOW_INSET, inside.top(), self.window_picture)
+        painter.setClipping(False)
+        self.paint_number(painter)
+        self.paint_focus(painter)
+
+    def paint_frame(self, painter, inside):
+        edge, corner = self.EDGE, self.SOURCE_CORNER
+        source = self.frame.rect()
+        right, bottom = source.width() - edge, source.height() - edge
+        across, down = source.width() - 2 * corner, source.height() - 2 * corner
+        far_x, far_y = inside.right() + 1, inside.bottom() + 1
+        columns = ((0, edge), (inside.left(), inside.width()), (far_x, edge))
+        rows = ((0, edge), (inside.top(), inside.height()), (far_y, edge))
+        desktop = QRectF(source.adjusted(edge, edge, -edge, -edge)).translated(self.LATER_COLUMN, 0)
+        painter.drawPixmap(QRectF(inside), self.frame, desktop)
+        for row, y in ((0, 0), (2, bottom)):
+            for (x, width), left, taken in zip(columns, (0, corner, right), (edge, across, edge), strict=True):
+                painter.drawPixmap(QRect(x, rows[row][0], width, edge), self.frame, QRect(left, y, taken, edge))
+        for x, left in ((0, 0), (far_x, right)):
+            painter.drawPixmap(
+                QRect(x, inside.top(), edge, inside.height()), self.frame, QRect(left, corner, edge, down)
+            )
+
+    def paint_number(self, painter):
+        painter.setRenderHint(QPainter.Antialiasing)
+        side = self.height() * self.CIRCLE_ACROSS
+        circle = QRectF((self.width() + 1 - side) / 2, (self.height() + 1 - side) / 2, side, side)
+        painter.setPen(Qt.NoPen)
+        painter.setBrush(QColor(0, 0, 127, 128))
+        painter.drawEllipse(circle)
+        painter.setPen(QPen(QColor(255, 255, 255, 200), self.RING_WIDTH))
+        painter.setBrush(Qt.NoBrush)
+        painter.drawEllipse(circle)
+        font = QFont("Arial")
+        font.setBold(True)
+        font.setPixelSize(round(self.height() * self.DIGIT_SIZE))
+        painter.setFont(font)
+        painter.setPen(Qt.white)
+        painter.drawText(circle.translated(0, 1), Qt.AlignCenter, "1")
+
+    def paint_focus(self, painter):
+        """Windows inverts every other pixel of a two-pixel line."""
+        dots = QImage(2, 2, QImage.Format_ARGB32_Premultiplied)
+        dots.fill(Qt.transparent)
+        for at in range(2):
+            dots.setPixelColor(at, at, Qt.white)
+        painter.setRenderHint(QPainter.Antialiasing, False)
+        painter.setCompositionMode(QPainter.CompositionMode_Difference)
+        painter.setBrush(Qt.NoBrush)
+        painter.setPen(QPen(QBrush(dots), 2, Qt.SolidLine, Qt.SquareCap, Qt.MiterJoin))
+        painter.drawRect(self.rect().adjusted(1, 1, -1, -1))
+
+
 class ScreenResolutionPage(QWidget):
     finished = Signal()
 
@@ -8091,7 +8226,9 @@ class ScreenResolutionPage(QWidget):
         preview_row = QHBoxLayout(preview)
         preview_row.setContentsMargins(2 if standard else 4, 0, 10 if standard else 12, 0)
         preview_row.setSpacing(12)
-        self.monitor = QSvgWidget(str(control_panel_asset("aero-resolution-monitor.svg")))
+        self.monitor = (
+            AeroMonitor() if standard else QSvgWidget(str(control_panel_asset("aero-resolution-monitor.svg")))
+        )
         self.monitor.setFixedSize(128, 96)
         self.monitor.setAccessibleName("Display 1")
         preview_row.addStretch(1)
@@ -8954,12 +9091,7 @@ class ControlPanel(QMainWindow):
         self.addAction(self.up_action)
         if standard:
             self.toolbar.setFixedHeight(34)
-            plate = QLabel(self.toolbar)
-            plate.setPixmap(QPixmap(str(control_panel_asset("aero-navigation-plate-96.svg"))))
-            plate.setAttribute(Qt.WA_TransparentForMouseEvents)
-            plate.setGeometry(0, 0, 58, 34)
-            plate.lower()
-        history = AeroDownArrow("#a9c5db", "#5f8bb2")
+        history = AeroHistoryButton("#a9c5db", "#5f8bb2")
         history.setArrowType(Qt.DownArrow)
         history.setAccessibleName("Navigation history")
         history.setAutoRaise(True)
@@ -8970,6 +9102,10 @@ class ControlPanel(QMainWindow):
         menu.aboutToShow.connect(lambda: self.fill_navigation_history(menu))
         history.setMenu(menu)
         row.addWidget(history)
+        if standard:
+            well = AeroNavigationWell(history, tuple(self.toolbar_buttons.values()), self.toolbar)
+            well.move(1, 2)
+            well.lower()
         pages = [HOME_PAGE, *(HOME_PAGE + (name,) for name in AERO_CATEGORIES)]
         pages.extend(HOME_PAGE + (applet.name,) for applet in APPLETS if not applet.external_tool)
         pages.append(SCREEN_RESOLUTION_PAGE)

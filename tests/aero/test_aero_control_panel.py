@@ -996,6 +996,18 @@ def test_address_text_is_smoothed_in_grey_without_colour_fringes(home_at_96_dpi)
     assert ink.size and (ink.max(axis=1) - ink.min(axis=1)).max() <= 40
 
 
+@pytest.mark.parametrize("column", (2, 30), ids=("back", "forward"))
+def test_resting_navigation_button_at_96_dpi_is_within_10_levels_of_windows_where_it_hides_the_glass(
+    home_at_96_dpi, native_home, column
+):
+    with Image.open(REPO / "data/control-panel/native/win7/navigation-disabled.png") as faces:
+        left = 27 * (column == 30)
+        hides_glass = np.asarray(faces.convert("RGBA").getchannel("A"))[:, left : left + 27] >= 180
+    box = (slice(2, 29), slice(column, column + 27))
+    difference = np.abs(home_at_96_dpi[box] - native_home[box]).max(axis=2)
+    assert (hides_glass.sum() > 60, difference[hides_glass].max() <= 10) == (True, True)
+
+
 @pytest.mark.parametrize("ring", (15, 43), ids=("back", "forward"))
 def test_resting_navigation_ring_closes_on_the_guests_row_28_at_96_dpi(home_at_96_dpi, native_home, ring):
     ours, native = (image[20:32, ring].mean(axis=1) for image in (home_at_96_dpi, native_home))

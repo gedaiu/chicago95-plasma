@@ -1,9 +1,9 @@
 #!/usr/bin/env python3
 """Import artwork that Windows 7 draws from bitmaps at 100% scale.
 
-Usage: import-windows-7-icons.py category|taskbar|run|indicators|controls|captions|orb FOLDER OUTPUT [OUTPUT ...]
+Usage: import-windows-7-icons.py KIND FOLDER OUTPUT [OUTPUT ...]
 
-FOLDER holds the files each kind reads:
+The kinds, and the files each reads from FOLDER:
   category    imageres.dll: the Control Panel category icons
   taskbar     imageres.dll, wmploc.DLL and iexplore.exe: the 32-pixel program icons
   run         shell32.dll: the 32-pixel icon of the Run dialog
@@ -12,6 +12,8 @@ FOLDER holds the files each kind reads:
   captions    aero.msstyles: the window buttons in every state, the light around the one under the pointer, and the
               corners of the window frame
   orb         explorer.exe: the Start orb at rest, under the pointer and held
+  navigation  ExplorerFrame.dll: Back and Forward in every state, and the four states of the recess behind them
+  monitor     Display.dll: the selected monitor of Screen Resolution, its start menu and its window
 
 Explorer multiplies an icon by its alpha, divides it out and multiplies again, rounding down each time. The small
 frames are stored with the colours for which Qt's single, rounded multiplication draws the same levels. The 256-pixel
@@ -135,6 +137,21 @@ FRAME_CORNERS = {
     "bottomright": BOTTOM_CORNERS,
 }
 ORB_BITMAP = 6801
+NAVIGATION_BITMAPS = {"well": 280, "normal": 577, "hover": 578, "disabled": 579, "pressed": 581}
+MONITOR_BITMAPS = {"start-menu": 119, "window": 121}
+# Where each part of the selected monitor stands in one picture: the desktop, the edges, then the corners over them.
+MONITOR_SIZE = (106, 83)
+MONITOR_PARTS = {
+    116: (5, 5),
+    103: (12, 0),
+    107: (0, 12),
+    109: (101, 12),
+    113: (12, 78),
+    101: (0, 0),
+    105: (94, 0),
+    111: (0, 71),
+    115: (94, 71),
+}
 SIZE_SUFFIXES = {16: "-16px", 24: "-24px", 32: "-32px", 48: "", 256: "-256px"}
 PNG_SIGNATURE = b"\x89PNG"
 
@@ -331,11 +348,31 @@ def import_captions(folder, output):
     import_frame_corners(atlas, output)
 
 
-def import_orb(folder, output):
-    bitmap = resource(folder / "explorer.exe", "2", ORB_BITMAP)
+def bitmap_pixels(library, name):
+    bitmap = resource(library, "2", name)
     header, width, height = struct.unpack_from("<Iii", bitmap)
     rows = np.frombuffer(bitmap, np.uint8, width * height * 4, header).reshape(height, width, 4)
-    save_icon(from_premultiplied(rows[::-1, :, [2, 1, 0, 3]].astype(int)), output / "windows7-orb.png")
+    return rows[::-1, :, [2, 1, 0, 3]].astype(int)
+
+
+def import_orb(folder, output):
+    save_icon(from_premultiplied(bitmap_pixels(folder / "explorer.exe", ORB_BITMAP)), output / "windows7-orb.png")
+
+
+def import_navigation(folder, output):
+    for name, bitmap in NAVIGATION_BITMAPS.items():
+        save_icon(bitmap_pixels(folder / "ExplorerFrame.dll", bitmap), output / f"navigation-{name}.png")
+
+
+def import_monitor(folder, output):
+    library = folder / "Display.dll"
+    monitor = Image.new("RGBA", MONITOR_SIZE)
+    for name, place in MONITOR_PARTS.items():
+        part = Image.fromarray(bitmap_pixels(library, name).astype(np.uint8), "RGBA")
+        monitor.paste(part, place, part.getchannel("A").point(lambda alpha: 255 if alpha else 0))
+    monitor.save(output / "monitor.png", optimize=True)
+    for name, bitmap in MONITOR_BITMAPS.items():
+        save_icon(bitmap_pixels(library, bitmap), output / f"monitor-{name}.png")
 
 
 IMPORTERS = {
@@ -346,6 +383,8 @@ IMPORTERS = {
     "controls": import_controls,
     "captions": import_captions,
     "orb": import_orb,
+    "navigation": import_navigation,
+    "monitor": import_monitor,
 }
 
 
