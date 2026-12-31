@@ -5,9 +5,9 @@ list is
 the piecewise-linear fit (dynamic programming, fewest stops that keep each channel within the stated tolerance of every
 measured row) of a profile averaged over text-free columns, so compression noise and dithering are smoothed out.
 
-  TASKBAR      XP SP3 VM at 96 DPI (tests/references/themes/winxp/taskbar-band.png), 8 unoccupied columns,
-               tolerance 1. The tray box is fitted separately from the text-free columns 2988..2998 of
-               xptaskbar-1x.png.
+  TASKBAR      every row of the XP SP3 VM at 96 DPI (tests/references/themes/winxp/taskbar-band.png), 8 unoccupied
+               columns: the 28 rows of luna.msstyles' TASKBARBACKGROUND, two of them repeated. The tray box is fitted
+               separately from the text-free columns 2988..2998 of xptaskbar-1x.png.
   TASK_NORMAL  xprunning.png, the "Control Panel" button x 106..265, rows 3..27 (the pill's rows 0..24); body profile
                averaged over x 236..257, tolerance 5; ring colours: left column x=106, right column x=265 (rows 8..21),
                top and bottom rows over x 236..257
@@ -34,11 +34,26 @@ TASKBAR = [
     (3, "#307BE5"),
     (4, "#286ADD"),
     (5, "#245DD7"),
-    (6.7, "#2257D5"),
-    (9.3, "#2257D6"),
-    (11.75, "#225AD9"),
-    (20.2, "#2660DD"),
-    (24.7, "#2664E1"),
+    (6, "#2359D6"),
+    (7, "#2257D5"),
+    (8, "#2257D5"),
+    (9, "#2257D6"),
+    (10, "#2157D7"),
+    (11, "#2259D7"),
+    (12, "#225AD9"),
+    (13, "#235BD9"),
+    (14, "#235CDB"),
+    (15, "#245DDB"),
+    (16, "#245EDC"),
+    (17, "#245DDB"),
+    (18, "#245EDC"),
+    (19, "#255FDC"),
+    (20, "#2660DD"),
+    (21, "#2661DD"),
+    (22, "#2662DF"),
+    (23, "#2662DF"),
+    (24, "#2663E0"),
+    (25, "#2663E0"),
     (26, "#2561DE"),
     (27, "#235BD9"),
     (28, "#1E50C4"),

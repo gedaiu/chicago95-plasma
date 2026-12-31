@@ -231,7 +231,7 @@ def image_list_blend(value, alpha, backdrop):
     """A pixel of a 32-bit icon as XP's image lists put it on the screen: the backdrop comes out one level high."""
     if not alpha:
         return backdrop
-    return (value * alpha + 128 >> 8) + rounded_share(backdrop, 255 - alpha) + 1
+    return min((value * alpha + 128 >> 8) + rounded_share(backdrop, 255 - alpha) + 1, 255)
 
 
 def page_blend(value, alpha, backdrop):
@@ -249,8 +249,12 @@ def xp_dialog_icon(path, backdrop):
     return QPixmap.fromImage(blended(stretched, backdrop, page_blend))
 
 
+DISABLED_STRENGTH = 150
+
+
 def disabled_blend(value, alpha, backdrop):
-    return rounded_share(value, alpha) + rounded_share(backdrop, 255 - alpha)
+    """A level of disabled_levels on the screen."""
+    return rounded_share(value, DISABLED_STRENGTH) + rounded_share(backdrop, 255 - alpha)
 
 
 def blended(image, backdrop, blend):
@@ -322,17 +326,33 @@ def xp_disabled(icon):
         for x in range(image.width()):
             red, green, blue, alpha = image.pixelColor(x, y).getRgb()
             grey = int(0.0722 * red + 0.7152 * green + 0.2126 * blue + 0.5)
-            image.setPixelColor(x, y, QColor(grey, grey, grey, rounded_share(alpha, 150)))
+            image.setPixelColor(x, y, QColor(grey, grey, grey, rounded_share(alpha, DISABLED_STRENGTH)))
     return image
 
 
-def xp_toolbar_icon(artwork, name):
+def disabled_levels(icon):
+    """The same in the guest's own rounding, for disabled_blend: the grey of the levels its image lists put on black."""
+    image = icon.convertToFormat(QImage.Format_ARGB32)
+    for y in range(image.height()):
+        for x in range(image.width()):
+            *colour, alpha = image.pixelColor(x, y).getRgb()
+            red, green, blue = (image_list_blend(value, alpha, 0) for value in colour)
+            grey = 19 * red + 183 * green + 54 * blue >> 8
+            image.setPixelColor(x, y, QColor(grey, grey, grey, rounded_share(alpha, DISABLED_STRENGTH)))
+    return image
+
+
+def xp_toolbar_pictures(artwork, name):
     """One of Explorer's XP toolbar pictures with its hot copy and its grey one."""
     folder, stem = "native/winxp-classic/toolbar", name.lower()
-    resting = QImage(str(artwork(f"{folder}/{stem}.png")))
-    icon = QIcon(QPixmap.fromImage(resting))
-    icon.addPixmap(QPixmap(str(artwork(f"{folder}/{stem}-hot.png"))), QIcon.Active)
-    icon.addPixmap(QPixmap.fromImage(xp_disabled(resting)), QIcon.Disabled)
+    resting, hot = (QImage(str(artwork(f"{folder}/{stem}{suffix}.png"))) for suffix in ("", "-hot"))
+    return {QIcon.Normal: resting, QIcon.Active: hot, QIcon.Disabled: xp_disabled(resting)}
+
+
+def xp_toolbar_icon(pictures):
+    icon = QIcon()
+    for mode, picture in pictures.items():
+        icon.addPixmap(QPixmap.fromImage(picture), mode)
     return icon
 
 
@@ -439,7 +459,7 @@ class ExplorerToolbar(QWidget):
         if name in self.spec.soft_black_icons:
             icons = [soft_black(icon) for icon in icons]
         if self.spec.look == "2001":
-            icons.append(QPixmap.fromImage(blended(xp_disabled(QImage(str(paths[0]))), face, disabled_blend)))
+            icons.append(QPixmap.fromImage(blended(disabled_levels(QImage(str(paths[0]))), face, disabled_blend)))
         else:
             icons.append(disabled_silhouette(icons[0]))
         slot = self.spec.slots[name]

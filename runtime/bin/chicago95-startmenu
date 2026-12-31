@@ -1155,6 +1155,18 @@ def launch_luna_item(item):
     launch(["gio", "launch", item["path"]] if isinstance(item, dict) else item)
 
 
+def image_list_pictures(paths, *, footer):
+    """The icon's bitmaps by size, with the colours Windows' image lists blend."""
+    pictures = {}
+    for path in paths:
+        picture = QImage(str(path))
+        if footer:
+            picture = picture.convertToFormat(QImage.Format_RGBA8888_Premultiplied)
+            picture.reinterpretAsFormat(QImage.Format_RGBA8888)
+        pictures[picture.size().toTuple()] = picture
+    return pictures
+
+
 def luna_image_list_icon(icon, *, footer):
     converted = QIcon()
     # XP composites the footer's already premultiplied colours a second time.
@@ -1174,11 +1186,17 @@ def luna_image_list_icon(icon, *, footer):
 
 
 def luna_icon(item):
+    from chicago95lunamenu import ImageListIcon
+
     name = item["icon"] if isinstance(item, dict) else item
+    if name.startswith("/") and name.endswith(".png") and os.path.exists(name):
+        return ImageListIcon(themed_icon(name), image_list_pictures([name], footer=False))
     native_item = LUNA_NATIVE_ITEMS.get(name)
     native = native_menu_icon(*native_item) if native_item else QIcon()
     if not native.isNull():
-        return luna_image_list_icon(native, footer=name in ("system-log-out", "system-shutdown"))
+        footer = name in ("system-log-out", "system-shutdown")
+        paths = chicago95ui.bitmap_paths(native_menu_asset(*native_item))
+        return ImageListIcon(luna_image_list_icon(native, footer=footer), image_list_pictures(paths, footer=footer))
     original = original_xp_icon(name)
     return original if original is not None else themed_icon(name)
 

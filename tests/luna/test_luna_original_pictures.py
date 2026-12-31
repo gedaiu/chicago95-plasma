@@ -125,7 +125,7 @@ def test_shut_down_button_is_the_guests_own_in_each_state(qt_app, command, colum
 
 
 def test_disabled_stand_by_is_the_tenth_picture_of_the_strip(qt_app):
-    strip = luna_dialogs.power_strip()
+    strip = luna_dialogs.power_strip(luna_dialogs.TURN_OFF_STRIP)
     disabled = luna_dialogs.power_frame("stand_by", False, False, False)
 
     assert disabled == strip.copy(0, 9 * 32, 32, 32)

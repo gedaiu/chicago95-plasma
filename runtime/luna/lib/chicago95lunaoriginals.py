@@ -5,11 +5,13 @@ between two columns the later one.
 """
 
 from functools import cache
+from itertools import groupby
 from pathlib import Path
 from typing import NamedTuple
 
 from aero_gtk4 import layers_css
 from aero_originals import NOTHING, bands, nine, picture, read_strip, strip
+from PySide6.QtCore import QRect
 from PySide6.QtGui import QImage
 
 WINDOW = (236, 233, 216)
@@ -66,6 +68,18 @@ PARTS = {
     "frame-left": Part(2, (2, 2, 0, 0)),
     "frame-right": Part(2, (2, 2, 0, 0)),
     "frame-bottom": Part(2, (5, 5, 2, 2)),
+    "start-user": Part(1, (59, 60, 62, 0)),
+    "start-programs": Part(1, (2, 153, 3, 0)),
+    "start-places": Part(1, (172, 7, 3, 1)),
+    "start-more": Part(1, (3, 0, 0, 1)),
+    "start-log-off": Part(1, (49, 47, 0, 38)),
+    "start-programs-line": Part(),
+    "start-places-line": Part(),
+    "tool-band": Part(1, (0, 0, 0, 4)),
+    "task-header-primary": Part(),
+    "task-header-secondary": Part(),
+    "task-arrow-primary": Part(4),
+    "task-arrow-secondary": Part(4),
 }
 BUTTON_FRAMES = {"normal": 0, "hover": 1, "pressed": 2, "disabled": 3, "default": 4}
 STATE_FRAMES = {"normal": 0, "hover": 1, "pressed": 2, "disabled": 3}
@@ -107,33 +121,66 @@ def sized(name, state, width, height):
 
 
 @cache
-def blended_like_windows(pixel):
+def blended_like_windows(pixel, surface=WINDOW):
     """The premultiplied pixel. Qt rounds what shows through it a level down at times: it holds that level itself, for
-    the window colour these controls stand on."""
+    the colour the part stands on."""
     *colour, alpha = pixel
     levels = []
-    for channel, under in zip(colour, WINDOW, strict=True):
+    for channel, under in zip(colour, surface, strict=True):
         through = under * (255 - alpha)
         rounded_by_qt = (through + (through >> 8) + 128) >> 8
         levels.append(round(channel * alpha / 255) + (round(through / 255) - rounded_by_qt if alpha else 0))
     return bytes((*levels, alpha))
 
 
-@cache
-def image(name, state, width, height):
-    pixels = b"".join(blended_like_windows(pixel) for row in sized(name, state, width, height) for pixel in row)
+def premultiplied_image(rows, surface=WINDOW):
+    width, height = len(rows[0]), len(rows)
+    pixels = b"".join(blended_like_windows(pixel, surface) for row in rows for pixel in row)
     return QImage(pixels, width, height, 4 * width, QImage.Format_RGBA8888_Premultiplied).convertToFormat(
         QImage.Format_ARGB32_Premultiplied
     )
+
+
+@cache
+def image(name, state, width, height, surface=WINDOW):
+    return premultiplied_image(sized(name, state, width, height), surface)
+
+
+def pixel_over(pixel, under):
+    *colour, alpha = pixel
+    levels = (round(c * alpha / 255) + round(u * (255 - alpha) / 255) for c, u in zip(colour, under[:3], strict=True))
+    return (*levels, 255) if alpha else under
+
+
+@cache
+def task_header(kind, arrow, width, height, arrow_left, arrow_top):
+    """A task pane's header with its arrow on it."""
+    rows = [list(row) for row in sized(f"task-header-{kind}", 0, width, height)]
+    for top, arrow_row in enumerate(frame(f"task-arrow-{kind}", arrow), arrow_top):
+        for left, pixel in enumerate(arrow_row, arrow_left):
+            rows[top][left] = pixel_over(pixel, rows[top][left])
+    return premultiplied_image(rows)
 
 
 def applies(painter):
     return painter.device().devicePixelRatioF() == 1
 
 
-def paint(painter, rect, name, state=0):
+def paint(painter, rect, name, state=0, surface=WINDOW):
     if rect.width() > 0 and rect.height() > 0:
-        painter.drawImage(rect.topLeft(), image(name, state, rect.width(), rect.height()))
+        painter.drawImage(rect.topLeft(), image(name, state, rect.width(), rect.height(), surface))
+
+
+def paint_across(painter, width, height, name):
+    """A band as wide as its window. Its columns are repeated here: a picture kept for every width a window is dragged
+    through would fill the memory."""
+    native = len(frame(name, 0)[0])
+    band = image(name, 0, native, height)
+    left = 0
+    for column, repeated in groupby(lines_shown(native, 0, 0, width, tiled=False, tie=1)):
+        columns = len(list(repeated))
+        painter.drawImage(QRect(left, 0, columns, height), band, QRect(column, 0, 1, height))
+        left += columns
 
 
 def paint_whole(painter, place, name, state=0):

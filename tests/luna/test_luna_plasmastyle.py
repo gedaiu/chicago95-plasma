@@ -394,7 +394,7 @@ SIZE_BUDGETS = {
     "widgets/viewitem.svg": (70, 5200, 0),
     "widgets/background.svg": (46, 3400, 0),
     "dialogs/background.svg": (42, 3100, 0),
-    "widgets/panel-background.svg": (12, 1800, 1),  # fifteen stops fit the native blue ramp and bevel
+    "widgets/panel-background.svg": (12, 2450, 1),  # one stop for each of the native band's thirty rows
     "widgets/scrollbar.svg": (101, 16850, 28),
     "widgets/slider.svg": (33, 3100, 2),
     "widgets/tabbar.svg": (34, 4150, 2),

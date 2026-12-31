@@ -467,11 +467,12 @@ Item {
         id: bottomContent
         visible: !root.shuttingDown && !root.loggingOn
         readonly property bool hasPowerActions: powerChoices.names.length > 0
+        readonly property bool nativePicture: root.displayScale === 1
         y: root.bottomBandTop
 
         Rectangle {
             id: powerIcon
-            visible: bottomContent.hasPowerActions && !root.locked
+            visible: bottomContent.hasPowerActions && !root.locked && !bottomContent.nativePicture
             x: 25 * root.unit
             y: 23 * root.unit
             width: 22 * root.unit
@@ -524,7 +525,14 @@ Item {
             }
         }
         Image {
-            visible: bottomContent.hasPowerActions && root.locked
+            visible: bottomContent.hasPowerActions && bottomContent.nativePicture
+            x: 25
+            y: 22
+            smooth: false
+            source: "../images/windows-xp-welcome-turn-off.png"
+        }
+        Image {
+            visible: bottomContent.hasPowerActions && root.locked && !bottomContent.nativePicture
             x: 25 * root.unit
             y: 22 * root.unit
             width: 27 * root.unit

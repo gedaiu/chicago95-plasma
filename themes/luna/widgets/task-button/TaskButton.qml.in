@@ -23,17 +23,36 @@ Item {
     readonly property real iconLeft: grid120 ? 11 * pixel : 11
     readonly property real iconTop: grid120 ? 5 * pixel : 5
 
+    // At 100% XP's own button, as high as the taskbar.
+    readonly property bool nativePictures: pixelScale === 1
+    readonly property string pictureState: (pressed ? "active" : "") + (pressed && hovered ? "-" : "")
+        + (hovered ? "hover" : "") || "normal"
+
     HoverHandler {
         id: pointer
     }
 
-    KSvg.FrameSvgItem {
-        id: pill
-        imagePath: "widgets/tasks"
-        prefix: task.pressed ? "focus" : task.hovered ? "hover" : "normal"
+    BorderImage {
+        visible: task.nativePictures
+        width: task.width
+        height: 30
+        border.left: 17
+        border.right: 5
+        smooth: false
+        source: "originals/windows-xp-task-button-" + task.pictureState + ".png"
+    }
+    Item {
         y: task.buttonTop
         width: task.width
         height: task.buttonHeight
+
+        KSvg.FrameSvgItem {
+            id: pill
+            anchors.fill: parent
+            visible: !task.nativePictures
+            imagePath: "widgets/tasks"
+            prefix: task.pressed ? "focus" : task.hovered ? "hover" : "normal"
+        }
 
         PixelAlignedIcon {
             desiredX: task.iconLeft

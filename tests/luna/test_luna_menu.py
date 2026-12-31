@@ -415,9 +415,12 @@ def test_footer_side_shading_profile_matches_the_reference_within_12(grab, refer
     assert tolerated(horizontal_profile(reference, columns, rows), horizontal_profile(grab[0], columns, rows))
 
 
-def test_top_corner_edge_is_anti_aliased(grab):
-    alphas = [grab[1].pixelColor(x, 1).alpha() for x in range(5)]
-    assert alphas[0] == 0 and any(0 < alpha < 255 for alpha in alphas) and alphas[4] == 255
+@pytest.mark.parametrize("original", [True, False], ids=["100%", "any other scale"])
+def test_top_corner_edge_is_anti_aliased_at_any_scale_but_100_percent(menu, monkeypatch, original):
+    monkeypatch.setattr(lunamenu.originals, "applies", lambda _painter: original)
+    picture = menu.grab().toImage()
+    alphas = [picture.pixelColor(x, 1).alpha() for x in range(5)]
+    assert (alphas[0], any(0 < alpha < 255 for alpha in alphas), alphas[4]) == (0, not original, 255)
 
 
 def test_top_corners_cut_the_reference_stair_of_3_2_1_1_pixels_within_one_pixel_per_row(grab):

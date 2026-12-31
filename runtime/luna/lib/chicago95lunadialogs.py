@@ -68,7 +68,14 @@ TITLE_ORIGIN = (13, 28)
 FLAG_ORIGIN = (270, 7)
 # At 100% the guest's bitmaps: the flag with its trademark on the band's blue, and the buttons at rest, held and lit.
 NATIVE_FLAG_ORIGIN = QPoint(265, 2)
-POWER_FRAMES = {"turn_off": 0, "stand_by": 3, "restart": 6}
+TURN_OFF_STRIP, LOG_OFF_STRIP = "xp-turn-off-buttons.bmp", "xp-log-off-buttons.bmp"
+POWER_FRAMES = {
+    "turn_off": (TURN_OFF_STRIP, 0),
+    "stand_by": (TURN_OFF_STRIP, 3),
+    "restart": (TURN_OFF_STRIP, 6),
+    "switch_user": (LOG_OFF_STRIP, 0),
+    "log_off": (LOG_OFF_STRIP, 3),
+}
 DISABLED_STAND_BY_FRAME = 9
 ICON_SIZE = 32
 ICON_TOP = 81
@@ -179,8 +186,17 @@ def paint_bands(painter):
     painter.fillRect(QRect(1, MIDDLE_ROWS[0], width - 2, MIDDLE_ROWS[1] - MIDDLE_ROWS[0] + 1), middle)
 
 
+@lru_cache(maxsize=1)
+def original_panel():
+    return QImage(str(Path(__file__).with_name("images") / "windows-xp-shut-down-panel.png"))
+
+
 def paint_power_bands(painter, size, large, panel):
     scale = painter.deviceTransform().m11()
+    if scale == 1 and not large:
+        painter.fillRect(QRect(0, 0, *DIALOG_SIZE), QColor(BORDER))
+        painter.drawImage(QPoint(1, 1), original_panel(), QRect(0, 0, DIALOG_SIZE[0] - 2, DIALOG_SIZE[1] - 2))
+        return
     width, height = (int(length * scale + 0.5) for length in size.toTuple())
     native_scale = 1.25 if large else 1
     unit = scale / native_scale
@@ -511,19 +527,20 @@ def paint_icon(painter, spec, pressed=False, hot=False, enabled=True, *, large=F
     painter.restore()
 
 
-@lru_cache(maxsize=1)
-def power_strip():
-    strip = QImage(str(Path(__file__).with_name("images") / "xp-turn-off-buttons.bmp"))
+@lru_cache(maxsize=2)
+def power_strip(name):
+    strip = QImage(str(Path(__file__).with_name("images") / name))
     strip.setAlphaChannel(strip.createMaskFromColor(QColor(Qt.magenta).rgb(), Qt.MaskOutColor))
     return strip
 
 
 def power_frame(command, pressed, hot, enabled):
-    """The button's picture in XP's strip, which has a disabled one for Stand By alone."""
+    """The button's picture in its strip of XP's, which has a disabled one for Stand By alone."""
     if not enabled and command != "stand_by":
         return None
-    frame = POWER_FRAMES[command] + (1 if pressed else 2 if hot else 0) if enabled else DISABLED_STAND_BY_FRAME
-    return power_strip().copy(0, frame * ICON_SIZE, ICON_SIZE, ICON_SIZE)
+    strip, first = POWER_FRAMES[command]
+    frame = first + (1 if pressed else 2 if hot else 0) if enabled else DISABLED_STAND_BY_FRAME
+    return power_strip(strip).copy(0, frame * ICON_SIZE, ICON_SIZE, ICON_SIZE)
 
 
 def paint_original_power_button(painter, spec, pressed, hot, enabled):

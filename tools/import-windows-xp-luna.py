@@ -12,6 +12,8 @@ The kinds:
             and the title of a maximized window in three, 26 rows high
   controls  every state of the buttons, check boxes, fields, scroll bars, progress bars, track bars, tabs, status
             bar and window frame, one strip each as in the theme, its rows unfiltered for aero_originals
+  panels    the Start menu's panels and lines, and the band behind a folder window's menu and tools, unfiltered too
+  task-buttons  the taskbar's window buttons, each as high as the 30-row taskbar shows it
   start     the face of the Start button at rest, under the pointer and held, as the 30-row taskbar shows it
 
 For the pictures below FOLDER holds files of WINDOWS and WINDOWS/system32 instead (7z e reads them from the guest's
@@ -22,6 +24,11 @@ disk), and wrestool from icoutils unpacks them:
   monitor         themeui.dll: the monitor of Display Properties
   wallpaper-icons shell32.dll and shimgvw.dll: the 16-pixel icons of its list of wallpapers
   recycle-bin     shell32.dll: the 32-pixel full bin of its Themes page
+  shut-down-panel msgina.dll: the blue face of Turn off computer
+  welcome         logonui.exe: the Turn Off picture of the Welcome screen
+  task-headers    shellstyle.dll of Resources/Themes/Luna/Shell/NormalColor: the headers of a folder's task pane and
+                  their arrows (open, open under the pointer, folded, folded under the pointer), unfiltered too
+  watermark       shellstyle.dll: the picture behind Control Panel's categories
 
 Magenta is transparent, red in the status bar, and the corner's own colour in a track bar's thumb. Windows multiplies a
 colour by its alpha rounding down, then rounds the blend: a picture holds the colours for which a single, rounded
@@ -43,6 +50,20 @@ BITMAP_RESOURCE = 2
 START_STATES = ("normal", "hover", "pressed")
 START_ROWS, START_ROW_LEFT_OUT = 30, 16
 FLAG_SIDE = 22
+PANELS = {
+    "start-user": "STARTUSERPANEL",
+    "start-programs": "STARTPANELMFUBACKGROUND",
+    "start-places": "STARTPANELPLACESBACKGROUND",
+    "start-more": "STARTPANELMOREPROGBACKGROUND",
+    "start-log-off": "STARTPANELLOGOFFBACKGROUND",
+    "start-programs-line": "STARTPROGRAMSSEPARATOR",
+    "start-places-line": "STARTPLACESSEPARATOR",
+    "tool-band": "TOOLBARBACKGROUND",
+}
+TASK_BUTTON_STATES = {"normal": 0, "hover": 1, "active": 4, "active-hover": 5}
+TASK_BUTTON_FRAMES, TASK_BUTTON_TOP, TASK_BUTTON_BOTTOM = 6, 15, 8
+TASK_HEADERS = {"primary": (110, 104), "secondary": (112, 100)}
+TASK_ARROW_STATES = 4
 WALLPAPER_ICONS = {"none": ("shell32.dll", 200), "bitmap": ("shimgvw.dll", 2), "picture": ("shimgvw.dll", 4)}
 FULL_RECYCLE_BIN = 33
 
@@ -238,6 +259,18 @@ def import_controls(folder, output):
         save_unfiltered(bitmap(folder, source), output / f"{name}.png")
 
 
+def import_panels(folder, output):
+    for name, source in PANELS.items():
+        save_unfiltered(bitmap(folder, source), output / f"{name}.png")
+
+
+def import_task_buttons(folder, output):
+    frames = np.split(bitmap(folder, "TASKBANDBUTTON"), TASK_BUTTON_FRAMES)
+    rows = stretched(len(frames[0]), TASK_BUTTON_TOP, TASK_BUTTON_BOTTOM, START_ROWS)
+    for state, number in TASK_BUTTON_STATES.items():
+        save(frames[number][rows], output / f"windows-xp-task-button-{state}.png")
+
+
 def start_rows():
     """Windows makes the bitmap one row shorter than it is and shows what fits on the taskbar."""
     return np.delete(np.arange(START_ROWS + 1), START_ROW_LEFT_OUT)
@@ -265,6 +298,11 @@ def resource(folder, file_name, number):
         return rows[::-1][..., [2, 1, 0, 3]].astype(int)
     with Image.open(io.BytesIO(data)) as image:
         return np.asarray(image.convert("RGBA")).astype(int)
+
+
+def keyed(picture):
+    picture[(picture[..., :3] == MAGENTA).all(axis=2)] = 0
+    return picture
 
 
 def as_blended(picture, solid_lift=1):
@@ -316,15 +354,34 @@ def import_shut_down_flag(folder, output):
 
 
 def import_monitor(folder, output):
-    monitor = resource(folder, "themeui.dll", 126)
-    monitor[(monitor[..., :3] == MAGENTA).all(axis=2)] = 0
-    save(monitor, output / "monitor.png")
+    save(keyed(resource(folder, "themeui.dll", 126)), output / "monitor.png")
+
+
+def import_shut_down_panel(folder, output):
+    save(resource(folder, "msgina.dll", 20142), output / "windows-xp-shut-down-panel.png")
+
+
+def import_welcome(folder, output):
+    save(keyed(resource(folder, "logonui.exe", 107)), output / "windows-xp-welcome-turn-off.png")
+
+
+def import_task_headers(folder, output):
+    for name, (header, first_arrow) in TASK_HEADERS.items():
+        arrows = [resource(folder, "shellstyle.dll", first_arrow + state) for state in range(TASK_ARROW_STATES)]
+        save_unfiltered(keyed(resource(folder, "shellstyle.dll", header)), output / f"task-header-{name}.png")
+        save_unfiltered(as_composed(np.concatenate(arrows)), output / f"task-arrow-{name}.png")
+
+
+def import_watermark(folder, output):
+    save(resource(folder, "shellstyle.dll", 26), output / "category-watermark.png")
 
 
 IMPORTERS = {
     "captions": import_captions,
     "frames": import_frames,
     "controls": import_controls,
+    "panels": import_panels,
+    "task-buttons": import_task_buttons,
     "start": import_start,
     "start-flag": import_start_flag,
     "explorer-flag": import_explorer_flag,
@@ -332,6 +389,10 @@ IMPORTERS = {
     "monitor": import_monitor,
     "wallpaper-icons": import_wallpaper_icons,
     "recycle-bin": import_recycle_bin,
+    "shut-down-panel": import_shut_down_panel,
+    "welcome": import_welcome,
+    "task-headers": import_task_headers,
+    "watermark": import_watermark,
 }
 
 

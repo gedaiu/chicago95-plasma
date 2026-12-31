@@ -68,10 +68,13 @@ import json
 import math
 import os
 import weakref
-from dataclasses import dataclass
+from dataclasses import dataclass, field
+from functools import lru_cache
 from pathlib import Path
 
+import chicago95lunaoriginals as originals
 import chicago95ui
+from chicago95explorer import blended, image_list_blend
 from PySide6.QtCore import QPoint, QPointF, QRect, QRectF, QSize, Qt, QTimer
 from PySide6.QtGui import (
     QColor,
@@ -351,6 +354,19 @@ RIGHT_SEPARATOR_STOPS = (
     ],
 )
 
+# XP's own panels and lines at 100%, on the box above; the first one starts a row over it.
+ORIGINAL_PANELS = {
+    "start-user": QRect(0, -1, WIDTH, 64),
+    "start-programs": QRect(0, 63, 190, 344),
+    "start-places": QRect(190, 63, 190, 374),
+    "start-more": QRect(0, 407, 190, 30),
+    "start-log-off": QRect(0, 437, WIDTH, 40),
+}
+ORIGINAL_LINES = (
+    ("start-programs-line", QRect(12, 0, 172, 2), LEFT_SEPARATOR_ROWS, (255, 255, 255)),
+    ("start-places-line", QRect(219, 0, 134, 2), RIGHT_SEPARATOR_ROWS, (211, 229, 250)),
+)
+
 AVATAR_FRAME = QRect(7, 6, 52, 52)
 AVATAR_PICTURE = QRect(9, 8, 48, 48)
 AVATAR_SHADOW_CORE = AVATAR_FRAME.adjusted(6, 6, 1, 1)
@@ -425,6 +441,14 @@ RIGHT_LOOK = RowLook(QSize(24, 24), QPoint(6, 3), 34, 19, 19, RIGHT_TEXT, wrappe
 FOOTER_LOOK = RowLook(QSize(24, 24), QPoint(0, 0), 28, 16, 16, WHITE, highlights=False)
 
 
+class ImageListIcon(QIcon):
+    """An icon with its pictures by size, as Windows' image lists draw them: a QPixmap would round their soft colours."""
+
+    def __init__(self, icon, pictures):
+        super().__init__(icon)
+        self.pictures = pictures
+
+
 @dataclass
 class Row:
     rect: QRect
@@ -435,6 +459,7 @@ class Row:
     action: object
     submenu: object
     look: RowLook
+    original_icons: dict = field(default_factory=dict)
 
 
 def ui_font(bold=False):
@@ -707,12 +732,27 @@ def paint_footer(painter):
     )
 
 
+def paint_panels(painter):
+    if not originals.applies(painter):
+        paint_header(painter)
+        paint_body(painter)
+        paint_footer(painter)
+        return
+    for name, rect in ORIGINAL_PANELS.items():
+        originals.paint(painter, rect, name)
+
+
 def paint_stops_row(painter, row, stops):
     first, last = stops[0][0], stops[-1][0]
     painter.fillRect(first, row, last - first + 1, 1, stops_gradient(first, last, stops))
 
 
 def paint_separators(painter):
+    if originals.applies(painter):
+        for name, line, rows, surface in ORIGINAL_LINES:
+            for row in rows:
+                originals.paint(painter, line.translated(0, row), name, surface=surface)
+        return
     glint, glint_colour = LEFT_SEPARATOR_GLINT
     for row in LEFT_SEPARATOR_ROWS:
         paint_stops_row(painter, row, LEFT_SEPARATOR_STOPS)
@@ -846,6 +886,30 @@ def highlight_rect(row):
     return row.rect
 
 
+@lru_cache(maxsize=1)
+def original_backdrop():
+    backdrop = QImage(WIDTH, HEIGHT, QImage.Format_RGB32)
+    painter = QPainter(backdrop)
+    paint_panels(painter)
+    painter.end()
+    return backdrop
+
+
+def original_icon(row, place, selected):
+    if selected not in row.original_icons:
+        backdrop = HOVER_FILL if selected else original_backdrop().copy(place)
+        picture = row.icon.pictures[place.size().toTuple()]
+        row.original_icons[selected] = blended(picture, backdrop, image_list_blend)
+    return row.original_icons[selected]
+
+
+def paint_icon(painter, row, place, selected):
+    if originals.applies(painter) and place.size().toTuple() in getattr(row.icon, "pictures", {}):
+        painter.drawImage(place.topLeft(), original_icon(row, place, selected))
+    else:
+        row.icon.paint(painter, place)
+
+
 def paint_row(painter, row, hovered, access_keys=False):
     look = row.look
     selected = hovered and look.highlights
@@ -855,7 +919,7 @@ def paint_row(painter, row, hovered, access_keys=False):
     icon_rect = QRect(row.rect.topLeft() + look.icon_offset, look.icon_size)
     if look is ALL_PROGRAMS_LOOK:
         icon_rect.moveLeft(programs_popup_x(row) - icon_rect.width())
-    row.icon.paint(painter, icon_rect)
+    paint_icon(painter, row, icon_rect, selected)
     font = ui_font(row.bold)
     painter.setFont(font)
     text_x = row.rect.left() + look.text_x
@@ -1031,18 +1095,17 @@ class LunaMenu(QWidget):
 
     def paintEvent(self, _event):
         painter = QPainter(self)
-        paint_header(painter)
-        paint_body(painter)
-        paint_footer(painter)
+        paint_panels(painter)
         paint_separators(painter)
         paint_avatar(painter, self.user_picture)
         paint_user_name(painter, self.user_name)
         for row in self.rows:
             paint_row(painter, row, row is (self.submenu_row or self.hovered), bool(self.property("lunaShowMnemonics")))
+        if originals.applies(painter):
+            return
         painter.setRenderHint(QPainter.Antialiasing)
         painter.setCompositionMode(QPainter.CompositionMode_Clear)
         painter.fillPath(corner_cutouts(), Qt.transparent)
-        painter.end()
 
     def update_hover(self, position):
         hovered = self.row_at(position)

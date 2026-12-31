@@ -402,10 +402,15 @@ def paint_stretched_picture(painter, target, picture):
     painter.drawPixmap(target, picture)
 
 
+def bitmap_paths(path):
+    """A PNG and its sized variants."""
+    return (path, *sorted(path.parent.glob(f"{path.stem}-*px.png")))
+
+
 def bitmap_icon(path, *, rgb555=False):
     """Load a PNG and its sized variants, with the original ImageList colour depth when requested."""
     icon = QIcon()
-    for variant in (path, *sorted(path.parent.glob(f"{path.stem}-*px.png"))):
+    for variant in bitmap_paths(path):
         if not rgb555:
             icon.addFile(str(variant))
             continue

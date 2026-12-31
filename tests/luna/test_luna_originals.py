@@ -74,7 +74,9 @@ def test_hover_corner_keeps_the_resting_corner_under_it():
 
 @requires_sprites
 @pytest.mark.parametrize(
-    ("kind", "folder"), [("captions", ORIGINALS), ("frames", ORIGINALS), ("controls", CONTROL_ORIGINALS)]
+    ("kind", "folder"),
+    [("captions", ORIGINALS), ("frames", ORIGINALS), ("controls", CONTROL_ORIGINALS), ("panels", CONTROL_ORIGINALS)]
+    + [("task-buttons", ROOT / "themes/luna/widgets/task-button/originals")],
 )
 def test_committed_pictures_equal_a_fresh_import(kind, folder, tmp_path):
     importer().IMPORTERS[kind](sprite_dir() / "images", tmp_path)

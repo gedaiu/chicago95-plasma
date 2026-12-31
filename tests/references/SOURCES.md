@@ -218,8 +218,9 @@ loading bar. Progress and custom labels remain live.
 Luna shutdown/logoff button state strips in `luna/lib/images/xp-turn-off-buttons.bmp`
 and `xp-log-off-buttons.bmp` are unchanged copies of `src/res/to_buttons.bmp` and
 `src/res/su_buttons.bmp` from [ClassicShutdown](https://github.com/aubymori/ClassicShutdown/tree/dfd9ae79d16fb8f2684e83e4f99e5effe5305562)
-(GPL-3.0; commit `dfd9ae79d16fb8f2684e83e4f99e5effe5305562`). At 100% scale the Turn Off dialog draws the first strip itself; at other scales, and in the
-Log Off dialog, the icons are antialiased vectors and continuous gradients at the display resolution.
+(GPL-3.0; commit `dfd9ae79d16fb8f2684e83e4f99e5effe5305562`). At 100% scale the Turn Off and Log Off
+dialogs draw the strips themselves; at other scales the icons are antialiased vectors and continuous gradients at the
+display resolution.
 Its `src/FriendlyDialog.cpp` documents the normal/pressed/hot frame mapping,
 with keyboard focus using the hot frame and disabled Stand By using frame 9.
 
@@ -234,10 +235,17 @@ More of Luna's pictures at 100% scale come from the same importer, out of the XP
 |---|---|
 | Start button | `BLUE_STARTBUTTON_BMP.png` of `luna.msstyles`; its 33 rows lose row 16 and the last two |
 | Start button's flag | `explorer.exe` bitmap 143 |
-| Control Panel's corner flag | `shell32.dll` bitmap 240, first 22×22 |
+| Taskbar's window buttons | `BLUE_TASKBANDBUTTON_BMP.png`; its 28 rows stretched to the taskbar's 30 |
+| Start menu's panels and lines | `BLUE_STARTUSERPANEL`, `BLUE_STARTPANEL…BACKGROUND` and `BLUE_START…SEPARATOR` |
+| Band behind Control Panel's menu and tools | `BLUE_TOOLBARBACKGROUND_BMP.png` |
+| Task pane's headers and arrows | `shellstyle.dll` (`Resources/Themes/Luna/Shell/NormalColor`) bitmaps 110, 112 and 100 to 107 |
+| Picture behind Control Panel's categories | `shellstyle.dll` bitmap 26 |
+| Control Panel's corner flag, in XP Classic too | `shell32.dll` bitmap 240, first 22×22 |
+| Turn Off dialog's blue face | `msgina.dll` bitmap 20142 |
+| Welcome screen's Turn Off picture | `logonui.exe` bitmap 107 |
 | Turn Off dialog's flag | `msgina.dll` bitmap 20143 |
 | Shut-down buttons | `msgina.dll` bitmap 20150, the strip already kept as `xp-turn-off-buttons.bmp` |
-| Display Properties' monitor | `themeui.dll` bitmap 126 |
+| Display Properties' monitor, in XP Classic too | `themeui.dll` bitmap 126 |
 
 The Desktop page's list icons (`shell32.dll` group 200, `shimgvw.dll` groups 2 and 4) and the Themes page's Recycle Bin
 (`shell32.dll` group 33) are shared with XP Classic and drawn at every scale.

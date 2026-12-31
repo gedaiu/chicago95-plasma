@@ -1,7 +1,11 @@
 """Luna's Control Panel page at 96 DPI: XP's task pane and category view in blue over the shared Explorer page.
 
-Measured in tests/references/themes/winxp/control-panel.png and control-panel/category.png."""
+Measured in tests/references/themes/winxp/control-panel.png and control-panel/category.png; at 100% scale the headers,
+their arrows and the picture behind the categories are XP's own."""
 
+from pathlib import Path
+
+import chicago95lunaoriginals as originals
 import chicago95ui
 from chicago95explorer import (
     XpCategory,
@@ -49,6 +53,22 @@ class LunaTaskGroup(XpTaskGroup):
     FIRST_LINK, TITLE_BASELINE = 33, 18
     PRIMARY_TITLE_LEFT = 33
 
+    def __init__(self, title, links, picture=None):
+        super().__init__(title, links, picture)
+        self.hot = False
+        self.setMouseTracking(True)
+
+    def light_arrow(self, hot):
+        if hot != self.hot:
+            self.hot = hot
+            self.update()
+
+    def mouseMoveEvent(self, event):
+        self.light_arrow(event.position().y() < self.header_top + self.header_height)
+
+    def leaveEvent(self, _event):
+        self.light_arrow(False)
+
     def body_colour(self):
         return PRIMARY_BODY if self.picture else SECONDARY_BODY
 
@@ -74,8 +94,23 @@ class LunaTaskGroup(XpTaskGroup):
             painter.drawEllipse(centre, 8, 8)
         painter.restore()
 
-    def paintEvent(self, _event):
-        painter = QPainter(self)
+    def paint_original_header(self, painter):
+        kind, arrow_left = ("primary", 162) if self.picture else ("secondary", 161)
+        arrow = (0 if self.opened else 2) + self.hot
+        header = originals.task_header(kind, arrow, self.width(), self.header_height, arrow_left, 2)
+        painter.drawImage(0, self.header_top, header)
+
+    def original_picture(self):
+        """The picture in the guest's rounding over the pane's fade and the header."""
+        backdrop = QImage(self.picture.size(), QImage.Format_RGB32)
+        painter = QPainter(backdrop)
+        pane = self.parentWidget()
+        painter.drawImage(QRect(0, -self.y(), backdrop.width(), pane.height()), faded_strip(PANE_BLUES, pane.height()))
+        self.paint_original_header(painter)
+        painter.end()
+        return blended(self.picture, backdrop, page_blend)
+
+    def paint_drawn_header(self, painter):
         top, width, primary = self.header_top, self.width(), self.picture is not None
         bottom = top + self.header_height
         stops = PRIMARY_HEADER if primary else SECONDARY_HEADER
@@ -83,19 +118,28 @@ class LunaTaskGroup(XpTaskGroup):
         painter.setBrush(linear(QPointF(0, 0), QPointF(width, 0), stops))
         outline = ((2, top), (width - 2, top), (width, top + 2), (width, bottom), (0, bottom), (0, top + 2))
         painter.drawPolygon(QPolygon([QPoint(x, y) for x, y in outline]))
-        if self.opened:
-            painter.fillRect(0, bottom, width, self.height() - bottom, Qt.white)
-            painter.fillRect(1, bottom, width - 2, self.height() - bottom - 1, self.body_colour())
         chevron = 171 if primary else 170
         self.paint_disc(painter, QPointF(chevron + (1 if primary else 0.75), top + 11.5))
         painter.setPen(QColor(Qt.white) if primary else QColor("#0036A2"))
         self.paint_chevrons(painter, chevron, top + 7)
+
+    def paintEvent(self, _event):
+        painter = QPainter(self)
+        top, width, primary = self.header_top, self.width(), self.picture is not None
+        bottom = top + self.header_height
+        if originals.applies(painter):
+            self.paint_original_header(painter)
+        else:
+            self.paint_drawn_header(painter)
+        if self.opened:
+            painter.fillRect(0, bottom, width, self.height() - bottom, Qt.white)
+            painter.fillRect(1, bottom, width - 2, self.height() - bottom - 1, self.body_colour())
         ink = self.colours()[1]
         painter.setPen(ink)
         font = chicago95ui.classic_ui_font("2001", bold=True)
         paint_text(painter, self.title, font, self.PRIMARY_TITLE_LEFT if primary else 13, top + self.TITLE_BASELINE)
         if primary:
-            painter.drawImage(0, 0, self.picture)
+            painter.drawImage(0, 0, self.original_picture() if originals.applies(painter) else self.picture)
         if self.hasFocus():
             chicago95ui.paint_focus_dots(painter, QRect(3, top + 3, width - 6, self.header_height - 6), ink)
 
@@ -134,6 +178,7 @@ class LunaCategoryPage(XpCategoryPage):
 
     def __init__(self, categories, watermark):
         self.watermark = QSvgRenderer(str(watermark))
+        self.original_watermark = QImage(str(Path(watermark).with_name("native") / "winxp/category-watermark.png"))
         super().__init__(categories)
 
     def category_picture(self, path):
@@ -146,10 +191,15 @@ class LunaCategoryPage(XpCategoryPage):
         super().place_categories()
         backdrop = QImage(self.page.size(), QImage.Format_RGB32)
         backdrop.fill(CATEGORY_PAGE)
-        width, height = WATERMARK_SIZE
+        original = self.page.devicePixelRatioF() == 1
+        width, height = self.original_watermark.size().toTuple() if original else WATERMARK_SIZE
+        place = QRectF(backdrop.width() - width, backdrop.height() - 1 - height, width, height)
         painter = QPainter(backdrop)
-        painter.setRenderHint(QPainter.Antialiasing)
-        self.watermark.render(painter, QRectF(backdrop.width() - width, backdrop.height() - 1 - height, width, height))
+        if original:
+            painter.drawImage(place.topLeft(), self.original_watermark)
+        else:
+            painter.setRenderHint(QPainter.Antialiasing)
+            self.watermark.render(painter, place)
         painter.fillRect(0, backdrop.height() - 1, backdrop.width(), 1, Qt.white)
         painter.end()
         self.page.setProperty("backdrop", backdrop)

@@ -32,7 +32,7 @@ def planned_copies(home):
     log = next(home.glob("chicago95-setup-*.log")).read_text()
     wanted = (f"{home}/.local/lib/chicago95", f"{home}/.local/bin")
     return [
-        match.groups()
+        (match.group(1), match.group(2).removesuffix(".new"))  # Setup swaps a copied tree in under its own name.
         for line in log.splitlines()
         if (match := COPY_LINE.search(line.strip())) and match.group(2).startswith(wanted)
     ]

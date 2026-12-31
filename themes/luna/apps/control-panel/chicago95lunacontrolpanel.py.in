@@ -18,6 +18,7 @@ from pathlib import Path
 import chicago95lunaoriginals as originals
 import chicago95lunaplates
 import chicago95ui
+from chicago95explorer import blended, disabled_blend, disabled_levels, image_list_blend
 from chicago95luna import (
     FIELD_BORDER,
     LunaStyle,
@@ -141,7 +142,7 @@ def across(width, colours):
     return gradient
 
 
-def paint_luna_explorer_bands(painter, width, rows):
+def paint_drawn_bands(painter, width, rows):
     """The header's faces on the device grid: lighter at the left, and darker down the toolbar and address bands."""
     menu_top, menu_height = rows.menu
     rebar_top = rows.toolbar[0]
@@ -172,24 +173,31 @@ def paint_luna_explorer_bands(painter, width, rows):
         colour.setAlphaF(opacity)
         shadow.setColorAt(position, colour)
     painter.fillRect(0, rows.height - REBAR_SHADOW_ROWS, width, REBAR_SHADOW_ROWS, shadow)
+
+
+def paint_luna_explorer_bands(painter, width, rows):
+    menu_top, menu_height = rows.menu
+    if rows == LUNA_EXPLORER_ROWS_96 and painter.deviceTransform().m11() == 1:
+        originals.paint_across(painter, width, rows.height, "tool-band")
+    else:
+        paint_drawn_bands(painter, width, rows)
     for top, height in (rows.menu, rows.toolbar):
         painter.fillRect(0, top + height, width, 1, QColor(BAND_SEPARATOR))
         painter.fillRect(0, top + height + 1, width, 1, Qt.white)
     logo_left = width - LOGO_BOX_DEVICE_WIDTH - 1
     painter.fillRect(logo_left, menu_top, 1, menu_height, QColor(BAND_SEPARATOR))
     logo_box = QRect(logo_left + 1, menu_top, LOGO_BOX_DEVICE_WIDTH, menu_height)
-    if rows == LUNA_EXPLORER_ROWS_96 and painter.deviceTransform().m11() == 1:
-        painter.fillRect(logo_box, QColor(LOGO_BOX_FACE))
-        flag = QImage(str(NATIVE_FLAG))
-        painter.drawImage(logo_box.left() + (logo_box.width() - flag.width() + 1) // 2, logo_box.top(), flag)
-    else:
-        paint_logo_box(painter, logo_box, 20 if rows == LUNA_EXPLORER_ROWS_96 else None)
+    paint_logo_box(painter, logo_box, 20 if rows == LUNA_EXPLORER_ROWS_96 else None)
     painter.fillRect(logo_left + 1, menu_top + menu_height, 1, 1, Qt.white)
 
 
 def paint_logo_box(painter, box, flag_width=None):
-    """The flag on white: 19 device rows tall, a row below the box's top, centred across it."""
+    """The flag on white: Explorer's own at 100%, else 19 device rows tall, a row below the box's top, centred."""
     painter.fillRect(box, QColor(LOGO_BOX_FACE))
+    if flag_width is not None and painter.deviceTransform().m11() == 1:
+        original = QImage(str(NATIVE_FLAG))
+        painter.drawImage(box.left() + (box.width() - original.width() + 1) // 2, box.top(), original)
+        return
     flag = QSvgRenderer(str(first_existing(FLAG_CANDIDATES)))
     size = flag.defaultSize()
     width = flag_width or LOGO_FLAG_ROWS * size.width() / size.height()
@@ -201,6 +209,19 @@ def paint_logo_box(painter, box, flag_width=None):
     painter.setRenderHint(QPainter.Antialiasing)
     flag.render(painter, QRectF(left, box.top() + 1, width, LOGO_FLAG_ROWS))
     painter.restore()
+
+
+def on_native_band(widget, place, picture, blend):
+    """A picture in the guest's rounding over the header's own band at 100%, at a place in the widget."""
+    header = widget.parentWidget()
+    while not isinstance(header, XpExplorerHeader):
+        header = header.parentWidget()
+    backdrop = QImage(picture.size(), QImage.Format_RGB32)
+    painter = QPainter(backdrop)
+    painter.translate(-widget.mapTo(header, place))
+    paint_luna_explorer_bands(painter, header.width(), LUNA_EXPLORER_ROWS_96)
+    painter.end()
+    return blended(picture, backdrop, blend)
 
 
 def device_columns(widget):
@@ -386,6 +407,23 @@ class XpToolbarButton(QToolButton):
         self.look = look
         self.setAutoRaise(True)
         self.setAttribute(Qt.WA_Hover)
+        self.pictures = {}
+
+    def show_pictures(self, pictures):
+        """The icon's own pictures by mode: a QPixmap would round their soft colours."""
+        self.pictures = pictures
+
+    def paint_icon(self, painter, place, mode):
+        """At a place in the toolbar."""
+        picture = self.pictures.get(mode)
+        if picture is None or mode == QIcon.Active or self.devicePixelRatioF() != 1:
+            side = TOOL_ICON_DEVICE_SIZE
+            painter.drawPixmap(place, self.icon().pixmap(QSize(side, side), 1.0, mode))
+            return
+        blend = image_list_blend
+        if mode == QIcon.Disabled:
+            picture, blend = disabled_levels(self.pictures[QIcon.Normal]), disabled_blend
+        painter.drawImage(place, on_native_band(self.parentWidget(), place, picture, blend))
 
     def paintEvent(self, _event):
         painter = QPainter(self)
@@ -401,7 +439,7 @@ class XpToolbarButton(QToolButton):
         side = TOOL_ICON_DEVICE_SIZE
         hot = enabled and self.underMouse()
         mode = QIcon.Active if hot else QIcon.Normal if enabled else QIcon.Disabled
-        painter.drawPixmap(icon_left, look.ICON_TOP, self.icon().pixmap(QSize(side, side), 1.0, mode))
+        self.paint_icon(painter, QPoint(icon_left, look.ICON_TOP), mode)
         ink = self.palette().buttonText().color() if enabled else QColor(look.DISABLED_INK)
         if self.toolButtonStyle() == Qt.ToolButtonTextBesideIcon:
             painter.setFont(explorer_font(self))
@@ -583,6 +621,23 @@ class XpAddressBand(QWidget):
         painter.setPen(self.palette().buttonText().color())
         painter.drawText(self.column(look.GO_LABEL_LEFT), GO_LABEL_BASELINE, "Go")
         painter.restore()
+
+
+class BandPicture(QWidget):
+    """A picture standing on the header's band, clear to the mouse."""
+
+    def __init__(self, picture):
+        super().__init__()
+        self.picture = picture
+        self.setFixedSize(picture.size())
+        self.setAttribute(Qt.WA_TransparentForMouseEvents)
+
+    def paintEvent(self, _event):
+        painter = QPainter(self)
+        if self.devicePixelRatioF() == 1:
+            painter.drawImage(0, 0, on_native_band(self, QPoint(0, 0), self.picture, image_list_blend))
+        else:
+            painter.drawImage(0, 0, self.picture)
 
 
 class LunaToolbarButton(QToolButton):

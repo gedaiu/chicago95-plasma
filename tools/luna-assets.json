@@ -68,6 +68,7 @@
   "screens/login/account-pictures": "luna/images/account-pictures",
   "screens/shared/artwork": "luna/images",
   "screens/shutdown/artwork": "luna/lib/images",
+  "widgets/task-button/originals": "luna/plasmoids/org.chicago95.tasks/contents/ui/luna/originals",
   "widgets/start-button/images": "luna/plasmoids/org.chicago95.start/contents/images",
   "desktop/fonts": "luna/fontconfig",
   "icons/desktop/2001": "data/desktop-icons/native/2001",
