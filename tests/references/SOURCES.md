@@ -218,8 +218,8 @@ loading bar. Progress and custom labels remain live.
 Luna shutdown/logoff button state strips in `luna/lib/images/xp-turn-off-buttons.bmp`
 and `xp-log-off-buttons.bmp` are unchanged copies of `src/res/to_buttons.bmp` and
 `src/res/su_buttons.bmp` from [ClassicShutdown](https://github.com/aubymori/ClassicShutdown/tree/dfd9ae79d16fb8f2684e83e4f99e5effe5305562)
-(GPL-3.0; commit `dfd9ae79d16fb8f2684e83e4f99e5effe5305562`). The strips are retained as references; the dialogs now draw antialiased vector icons
-and continuous gradients at the display resolution instead of scaling these bitmaps.
+(GPL-3.0; commit `dfd9ae79d16fb8f2684e83e4f99e5effe5305562`). At 100% scale the Turn Off dialog draws the first strip itself; at other scales, and in the
+Log Off dialog, the icons are antialiased vectors and continuous gradients at the display resolution.
 Its `src/FriendlyDialog.cpp` documents the normal/pressed/hot frame mapping,
 with keyboard focus using the hot frame and disabled Stand By using frame 9.
 
@@ -227,6 +227,20 @@ Luna's title bar buttons, window frame and controls at 100% scale are drawn from
 extracted by [QuickXP](https://github.com/freitagdavid/QuickXP) (`themes/luna`). `tools/import-windows-xp-luna.py`
 writes them to `themes/luna/widgets/titlebar/originals` (`captions` and `frames`) and
 `themes/luna/widgets/controls/originals` (`controls`). Every other scale keeps the drawn shapes.
+
+More of Luna's pictures at 100% scale come from the same importer, out of the XP SP3 guest's own files:
+
+| Picture | Source |
+|---|---|
+| Start button | `BLUE_STARTBUTTON_BMP.png` of `luna.msstyles`; its 33 rows lose row 16 and the last two |
+| Start button's flag | `explorer.exe` bitmap 143 |
+| Control Panel's corner flag | `shell32.dll` bitmap 240, first 22×22 |
+| Turn Off dialog's flag | `msgina.dll` bitmap 20143 |
+| Shut-down buttons | `msgina.dll` bitmap 20150, the strip already kept as `xp-turn-off-buttons.bmp` |
+| Display Properties' monitor | `themeui.dll` bitmap 126 |
+
+The Desktop page's list icons (`shell32.dll` group 200, `shimgvw.dll` groups 2 and 4) and the Themes page's Recycle Bin
+(`shell32.dll` group 33) are shared with XP Classic and drawn at every scale.
 
 ### Boot and shut-down sequences
 

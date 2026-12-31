@@ -1953,7 +1953,7 @@ def test_look_1995_with_taskbar_style_luna_selects_the_luna_plasma_theme_and_the
 
 
 def test_luna_generator_setup_installs_writes_the_same_decoration_as_the_shipped_one(tmp_path):
-    run_bash_with_steps(tmp_path, "install_luna_theme_files")
+    run_bash_with_steps(tmp_path, "SETUP_LOG=/dev/null; ui_progress() { :; }; install_luna_theme_files")
     installed = tmp_path / ".local/share/chicago95/luna-generators/luna/aurorae/make_luna_aurorae.py"
     written = tmp_path / "written"
     command = [sys.executable, str(installed), "--out", str(written)]

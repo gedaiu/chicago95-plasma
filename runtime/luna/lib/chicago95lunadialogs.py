@@ -10,7 +10,8 @@ x then y of the first pixel):
   middle band       y=46..155, elliptical glow over a blue gradient
   separator         y=156, #0F40A4
   bottom band       y=157..198, #003399
-  icon buttons      32x32 antialiased vector artwork with continuous gradients and distinct states
+  icon buttons      XP's own pictures at 100%, otherwise 32x32 antialiased vector artwork with continuous gradients
+                    and distinct states
   labels            white bold Tahoma 11px, baseline 130, centred under each icon
   Cancel            60x20 at (243,168), continuous gradient and rounded border
 
@@ -27,12 +28,13 @@ snap to display pixels, measured from the 314×200 and 418×246 SP3 guest captur
 """
 
 from functools import lru_cache
+from itertools import product
 from pathlib import Path
 from xml.etree import ElementTree
 
 from chicago95luna import LunaStyle, luna_font, luna_palette, paint_push_button
 from chicago95lunapower import power_button_svg
-from PySide6.QtCore import QPointF, QRect, QRectF, QSizeF, Qt
+from PySide6.QtCore import QPoint, QPointF, QRect, QRectF, QSizeF, Qt
 from PySide6.QtGui import (
     QColor,
     QFont,
@@ -64,6 +66,10 @@ TITLE_FAMILIES = ["Trebuchet MS", "Fira Sans", "Noto Sans"]
 TITLE_PIXEL_SIZE = 16
 TITLE_ORIGIN = (13, 28)
 FLAG_ORIGIN = (270, 7)
+# At 100% the guest's bitmaps: the flag with its trademark on the band's blue, and the buttons at rest, held and lit.
+NATIVE_FLAG_ORIGIN = QPoint(265, 2)
+POWER_FRAMES = {"turn_off": 0, "stand_by": 3, "restart": 6}
+DISABLED_STAND_BY_FRAME = 9
 ICON_SIZE = 32
 ICON_TOP = 81
 LABEL_BASELINE = 130
@@ -505,6 +511,29 @@ def paint_icon(painter, spec, pressed=False, hot=False, enabled=True, *, large=F
     painter.restore()
 
 
+@lru_cache(maxsize=1)
+def power_strip():
+    strip = QImage(str(Path(__file__).with_name("images") / "xp-turn-off-buttons.bmp"))
+    strip.setAlphaChannel(strip.createMaskFromColor(QColor(Qt.magenta).rgb(), Qt.MaskOutColor))
+    return strip
+
+
+def power_frame(command, pressed, hot, enabled):
+    """The button's picture in XP's strip, which has a disabled one for Stand By alone."""
+    if not enabled and command != "stand_by":
+        return None
+    frame = POWER_FRAMES[command] + (1 if pressed else 2 if hot else 0) if enabled else DISABLED_STAND_BY_FRAME
+    return power_strip().copy(0, frame * ICON_SIZE, ICON_SIZE, ICON_SIZE)
+
+
+def paint_original_power_button(painter, spec, pressed, hot, enabled):
+    """Windows stretches the picture a pixel each way, repeating its middle line."""
+    picture, middle = power_frame(spec.command, pressed, hot, enabled), ICON_SIZE // 2
+    halves = ((0, 0, middle + 1), (middle + 1, middle, middle))
+    for (left, source_left, width), (top, source_top, height) in product(halves, repeat=2):
+        painter.drawImage(QPoint(left, top), picture, QRect(source_left, source_top, width, height))
+
+
 def power_font():
     font = luna_font()
     font.setFamilies(["Tahoma", "Liberation Sans", "Noto Sans"])
@@ -559,8 +588,12 @@ class IconButton(QAbstractButton):
 
     def paintEvent(self, event):
         painter = QPainter(self)
-        painter.scale(self.width() / ICON_SIZE, self.height() / ICON_SIZE)
         hot = self.hasFocus() or (self.underMouse() and self.spec.command != "stand_by")
+        native = painter.deviceTransform().m11() == 1 and self.spec.command in POWER_FRAMES
+        if native and power_frame(self.spec.command, self.isDown(), hot, self.isEnabled()):
+            paint_original_power_button(painter, self.spec, self.isDown(), hot, self.isEnabled())
+            return
+        painter.scale(self.width() / ICON_SIZE, self.height() / ICON_SIZE)
         paint_icon(painter, self.spec, self.isDown(), hot, self.isEnabled(), large=self.devicePixelRatioF() >= 1.125)
 
 
@@ -644,6 +677,23 @@ class LunaDialog(QDialog):
         if self.buttons[shortcut].isEnabled():
             self.run(shortcut)
 
+    def paint_logo(self, painter):
+        slot = LARGE_POWER_FLAG if self.large_power else QRectF(*FLAG_ORIGIN, 38, 32)
+        if not (self.IS_POWER_CHOOSER and not self.large_power and self.xp_flag):
+            paint_flag(painter, self.flag, slot)
+            return
+        if painter.deviceTransform().m11() == 1:
+            flag = QImage(str(Path(__file__).with_name("images") / "windows-xp-shut-down-flag.png"))
+            painter.drawImage(NATIVE_FLAG_ORIGIN, flag)
+            return
+        trademark = QFont("Tahoma")
+        trademark.setPixelSize(8)
+        trademark.setStyleStrategy(QFont.NoAntialias)
+        painter.setFont(trademark)
+        painter.setPen(QColor("#6386ff"))
+        painter.drawText(QPointF(300, 42), "™")
+        paint_flag(painter, self.flag, QRectF(270, 7, 35, 31))
+
     def paintEvent(self, event):
         painter = QPainter(self)
         if self.power_panel is not None:
@@ -651,16 +701,7 @@ class LunaDialog(QDialog):
         else:
             paint_bands(painter)
         paint_title(painter, self.title, self.large_power, self.IS_POWER_CHOOSER)
-        slot = LARGE_POWER_FLAG if self.large_power else QRectF(*FLAG_ORIGIN, 38, 32)
-        if self.IS_POWER_CHOOSER and not self.large_power and self.xp_flag:
-            slot = QRectF(270, 7, 35, 31)
-            trademark = QFont("Tahoma")
-            trademark.setPixelSize(8)
-            trademark.setStyleStrategy(QFont.NoAntialias)
-            painter.setFont(trademark)
-            painter.setPen(QColor("#6386ff"))
-            painter.drawText(QPointF(300, 42), "™")
-        paint_flag(painter, self.flag, slot)
+        self.paint_logo(painter)
         show_mnemonic = self.luna_style.styleHint(QStyle.SH_UnderlineShortcut, widget=self)
         for spec in self.SPECS:
             button = self.buttons[spec.command]

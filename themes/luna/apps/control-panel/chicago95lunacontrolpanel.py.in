@@ -51,6 +51,8 @@ from PySide6.QtWidgets import (
 HERE = Path(__file__).resolve()
 PALETTE_CANDIDATES = (HERE.with_name("chicago95lunapalette.py"), HERE.parents[1] / "palette.py")
 FLAG_CANDIDATES = (HERE.parent / "images" / "windows-xp-flag.svg", HERE.parents[1] / "images" / "windows-xp-flag.svg")
+# Explorer's own flag at 100% scale, white around it like the box.
+NATIVE_FLAG = HERE.parent / "images" / "windows-xp-explorer-flag.png"
 BUTTON_THEMES = (
     HERE.parent / "images",
     HERE.parents[1] / "aurorae" / "theme",
@@ -175,8 +177,13 @@ def paint_luna_explorer_bands(painter, width, rows):
         painter.fillRect(0, top + height + 1, width, 1, Qt.white)
     logo_left = width - LOGO_BOX_DEVICE_WIDTH - 1
     painter.fillRect(logo_left, menu_top, 1, menu_height, QColor(BAND_SEPARATOR))
-    flag_width = 20 if rows == LUNA_EXPLORER_ROWS_96 else None
-    paint_logo_box(painter, QRect(logo_left + 1, menu_top, LOGO_BOX_DEVICE_WIDTH, menu_height), flag_width)
+    logo_box = QRect(logo_left + 1, menu_top, LOGO_BOX_DEVICE_WIDTH, menu_height)
+    if rows == LUNA_EXPLORER_ROWS_96 and painter.deviceTransform().m11() == 1:
+        painter.fillRect(logo_box, QColor(LOGO_BOX_FACE))
+        flag = QImage(str(NATIVE_FLAG))
+        painter.drawImage(logo_box.left() + (logo_box.width() - flag.width() + 1) // 2, logo_box.top(), flag)
+    else:
+        paint_logo_box(painter, logo_box, 20 if rows == LUNA_EXPLORER_ROWS_96 else None)
     painter.fillRect(logo_left + 1, menu_top + menu_height, 1, 1, Qt.white)
 
 
@@ -819,7 +826,7 @@ class LunaSheetSample(QWidget):
             screen = screen.adjusted(1, 1, -1, -1)
         painter.fillRect(screen, QColor(self.desktop))
         if self.wallpaper is not None:
-            painter.drawPixmap(screen, self.wallpaper, self.wallpaper.rect())
+            chicago95ui.paint_stretched_picture(painter, screen, self.wallpaper)
         _frame, inactive, active, message, _button = self.layout_96
         if not inactive.isEmpty():
             self.window(painter, inactive, "Inactive Window", "decoration-inactive-", 3)
@@ -829,7 +836,7 @@ class LunaSheetSample(QWidget):
             self.window(painter, message, "Message Box", "decoration-", 1)
             self.message_button(painter)
         if self.icon is not None:
-            painter.drawPixmap(301, 184, self.icon)
+            painter.drawPixmap(300, 184, self.icon)
 
     def window(self, painter, rect, caption, prefix, button_count):
         message = button_count == 1

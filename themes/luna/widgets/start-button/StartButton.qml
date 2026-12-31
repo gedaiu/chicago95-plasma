@@ -16,6 +16,9 @@ Item {
     // The guest uses a narrower pill at 120 DPI, with tighter spacing after the label.
     readonly property real pixelScale: Window.window?.devicePixelRatio ?? Screen.devicePixelRatio
     readonly property bool at120Dpi: pixelScale === 1.25
+    // At 100% the guest's own bitmaps are the button; other scales take the drawings.
+    readonly property bool nativePictures: pixelScale === 1
+    readonly property string pointerState: held ? "pressed" : hovered ? "hover" : "normal"
     readonly property int inkRightMargin: at120Dpi ? 18 : 26
     readonly property int pillWidth: Math.max(at120Dpi ? 91 : 98, Math.round(inkLeft + letteringWidth + inkRightMargin))
     readonly property int pillHeight: 30
@@ -41,16 +44,38 @@ Item {
         id: pointer
     }
 
+    BorderImage {
+        visible: button.nativePictures
+        // The bitmap's round end reaches a column past the button.
+        width: button.width + 1
+        height: button.height
+        source: `../../images/windows-xp-start-${button.pointerState}.png`
+        border {
+            left: 6
+            right: 13
+        }
+        smooth: false
+    }
+
     KSvg.FrameSvgItem {
+        visible: !button.nativePictures
         anchors.fill: parent
         imagePath: "widgets/startbutton"
-        prefix: button.held ? "pressed" : button.hovered ? "hover" : "normal"
+        prefix: button.pointerState
+    }
+
+    Image {
+        visible: button.nativePictures && !button.customLogo
+        x: 10
+        y: 5
+        source: "../../images/windows-xp-start-flag.png"
+        smooth: false
     }
 
     // The original's flag casts a soft dark green shadow below and to the right (xprunning.png, rows 20..24),
     // baked from the flag's own outline by luna/images/render_logo.py.
     Item {
-        visible: !button.customLogo
+        visible: !button.customLogo && !button.nativePictures
         width: button.width
         height: button.flagTop + button.flagInk.height + 1
         clip: true
@@ -66,6 +91,7 @@ Item {
     }
 
     Image {
+        visible: button.customLogo || !button.nativePictures
         x: button.flagLeft
         y: button.flagTop
         width: button.flagInk.width

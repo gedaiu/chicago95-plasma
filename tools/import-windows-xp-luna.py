@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Import the bitmaps Windows XP's Luna draws window frames and controls from at 100% scale.
+"""Import the bitmaps Windows XP's Luna draws its window frames, controls and own pictures from at 100% scale.
 
 Usage: import-windows-xp-luna.py KIND FOLDER OUTPUT
 
@@ -12,19 +12,39 @@ The kinds:
             and the title of a maximized window in three, 26 rows high
   controls  every state of the buttons, check boxes, fields, scroll bars, progress bars, track bars, tabs, status
             bar and window frame, one strip each as in the theme, its rows unfiltered for aero_originals
+  start     the face of the Start button at rest, under the pointer and held, as the 30-row taskbar shows it
+
+For the pictures below FOLDER holds files of WINDOWS and WINDOWS/system32 instead (7z e reads them from the guest's
+disk), and wrestool from icoutils unpacks them:
+  start-flag      explorer.exe: the flag on the Start button
+  explorer-flag   shell32.dll: the flag in the corner of a folder window
+  shut-down-flag  msgina.dll: the flag with its trademark on Turn off computer
+  monitor         themeui.dll: the monitor of Display Properties
+  wallpaper-icons shell32.dll and shimgvw.dll: the 16-pixel icons of its list of wallpapers
+  recycle-bin     shell32.dll: the 32-pixel full bin of its Themes page
 
 Magenta is transparent, red in the status bar, and the corner's own colour in a track bar's thumb. Windows multiplies a
 colour by its alpha rounding down, then rounds the blend: a picture holds the colours for which a single, rounded
 multiplication draws the same levels.
 """
 
+import importlib.util
+import io
 import struct
+import subprocess
 import sys
 import zlib
 from pathlib import Path
 
 import numpy as np
 from PIL import Image
+
+BITMAP_RESOURCE = 2
+START_STATES = ("normal", "hover", "pressed")
+START_ROWS, START_ROW_LEFT_OUT = 30, 16
+FLAG_SIDE = 22
+WALLPAPER_ICONS = {"none": ("shell32.dll", 200), "bitmap": ("shimgvw.dll", 2), "picture": ("shimgvw.dll", 4)}
+FULL_RECYCLE_BIN = 33
 
 MAGENTA, RED = (255, 0, 255), (255, 0, 0)
 STATES = (
@@ -218,7 +238,101 @@ def import_controls(folder, output):
         save_unfiltered(bitmap(folder, source), output / f"{name}.png")
 
 
-IMPORTERS = {"captions": import_captions, "frames": import_frames, "controls": import_controls}
+def start_rows():
+    """Windows makes the bitmap one row shorter than it is and shows what fits on the taskbar."""
+    return np.delete(np.arange(START_ROWS + 1), START_ROW_LEFT_OUT)
+
+
+def import_start(folder, output):
+    strips = np.split(bitmap(folder, "STARTBUTTON"), len(START_STATES))
+    for state, strip in zip(START_STATES, strips, strict=True):
+        save(strip[start_rows()], output / f"windows-xp-start-{state}.png")
+
+
+def resource(folder, file_name, number):
+    """A bitmap resource as rows of straight RGBA; only one of 32 bits has an alpha of its own."""
+    path = folder / file_name
+    if not path.is_file():
+        raise SystemExit(f"{folder} holds no {file_name}")
+    command = ["wrestool", "-x", f"--type={BITMAP_RESOURCE}", f"--name={number}", str(path)]
+    data = subprocess.run(command, check=False, capture_output=True).stdout
+    if not data:
+        raise SystemExit(f"{path} holds no bitmap {number}")
+    start = struct.unpack_from("<I", data, 10)[0]
+    width, height, _, depth = struct.unpack_from("<iiHH", data, 18)
+    if depth == 32:
+        rows = np.frombuffer(data, np.uint8, width * height * 4, start).reshape(height, width, 4)
+        return rows[::-1][..., [2, 1, 0, 3]].astype(int)
+    with Image.open(io.BytesIO(data)) as image:
+        return np.asarray(image.convert("RGBA")).astype(int)
+
+
+def as_blended(picture, solid_lift=1):
+    """The levels Windows adds to what is under a soft picture: rounded in 256ths, and one higher wherever it has any
+    ink (not in the bright solid levels of the picture viewer's icons). A level above its alpha cannot be stored, so
+    the alpha follows it."""
+    alpha = picture[..., 3:]
+    lift = np.where((alpha == 255) & (picture[..., :3] > 129), solid_lift, 1)
+    drawn = np.where(alpha, (picture[..., :3] * alpha + 128 >> 8) + lift, 0)
+    return np.concatenate([drawn, np.maximum(alpha, drawn.max(axis=2, keepdims=True))], axis=2)
+
+
+def as_composed(picture):
+    """The levels AlphaBlend adds: rounded down."""
+    alpha = picture[..., 3:]
+    return np.concatenate([picture[..., :3] * alpha // 255, alpha], axis=2)
+
+
+def icon(folder, file_name, group, side):
+    path = folder / file_name
+    if not path.is_file():
+        raise SystemExit(f"{folder} holds no {file_name}")
+    spec = importlib.util.spec_from_file_location("icon_reader", Path(__file__).with_name("import-windows-7-icons.py"))
+    reader = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(reader)
+    return np.asarray(reader.icon_frames(path, group)[side], dtype=int)
+
+
+def import_wallpaper_icons(folder, output):
+    for name, (file_name, group) in WALLPAPER_ICONS.items():
+        solid_lift = 0 if file_name == "shimgvw.dll" else 1
+        save(as_blended(icon(folder, file_name, group, 16), solid_lift), output / f"wallpaper-{name}-16px.png")
+
+
+def import_recycle_bin(folder, output):
+    save(as_composed(icon(folder, "shell32.dll", FULL_RECYCLE_BIN, 32)), output / "winxp-recycle-bin.png")
+
+
+def import_start_flag(folder, output):
+    save(as_blended(resource(folder, "explorer.exe", 143)), output / "windows-xp-start-flag.png")
+
+
+def import_explorer_flag(folder, output):
+    save(resource(folder, "shell32.dll", 240)[:FLAG_SIDE], output / "windows-xp-explorer-flag.png")
+
+
+def import_shut_down_flag(folder, output):
+    save(resource(folder, "msgina.dll", 20143), output / "windows-xp-shut-down-flag.png")
+
+
+def import_monitor(folder, output):
+    monitor = resource(folder, "themeui.dll", 126)
+    monitor[(monitor[..., :3] == MAGENTA).all(axis=2)] = 0
+    save(monitor, output / "monitor.png")
+
+
+IMPORTERS = {
+    "captions": import_captions,
+    "frames": import_frames,
+    "controls": import_controls,
+    "start": import_start,
+    "start-flag": import_start_flag,
+    "explorer-flag": import_explorer_flag,
+    "shut-down-flag": import_shut_down_flag,
+    "monitor": import_monitor,
+    "wallpaper-icons": import_wallpaper_icons,
+    "recycle-bin": import_recycle_bin,
+}
 
 
 if __name__ == "__main__":

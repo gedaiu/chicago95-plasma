@@ -1914,7 +1914,7 @@ def start_button_states(installed):
 @reference_parameters("theme", START_BUTTON_THEMES)
 @pytest.mark.parametrize("state", START_BUTTON_STATES)
 def test_start_button_states(theme, state, start_button_states, visual_output):
-    # TODO: winxp marked in tolerance-policy.json: the start lettering's font and the vector flag's colours.
+    # TODO: winxp marked in tolerance-policy.json: the start lettering's font and, held, the open menu's shadow.
     folder, _metadata = THEMES[theme]
     with Image.open(folder / "taskbar" / "start-button" / f"{state}.png") as reference:
         expected = reference.convert("RGB")
@@ -2106,6 +2106,7 @@ def test_desktop_surface(theme, state, desktop_scenes, visual_output):
     # TODO: win7 context-menu marked too: ClearType text, Gadgets/Personalize icon art; live captures drift a level.
     # TODO: winxp-classic idle and context-menu marked too: 24 icon and 8 shadow pixels one level off in 8-bit blending.
     # TODO: winxp marked in tolerance-policy.json: wallpaper resampling; context-menu shadow within two levels.
+    # TODO: winxp populated-taskbar marked too: the start lettering's font, the drawn task button's edges.
     # TODO: win7 populated-taskbar marked too: one or two levels of glass, the Start orb's soft rim.
     folder, metadata = THEMES[theme]
     spec = metadata["desktop_samples"]
@@ -3066,7 +3067,7 @@ def test_properties(theme, component, tmp_path, visual_output):
     # monitor's number circle and seam.
     # TODO: winxp-classic display-properties marked in tolerance-policy.json: smooth art, not the bitmap dither.
     # TODO: win2k and winxp-classic control-panel marked too: a heading pixel, the vector flag, one-level rounding.
-    # TODO: winxp marked in tolerance-policy.json: smooth monitor art, one-level rounding behind captions.
+    # TODO: winxp marked in tolerance-policy.json: one-level rounding behind captions.
     folder, metadata = THEMES[theme]
     with Image.open(folder / f"{component}.png") as frame:
         expected = frame.convert("RGB")
@@ -3087,9 +3088,9 @@ def test_properties(theme, component, tmp_path, visual_output):
     ],
 )
 def test_display_properties_tabs(theme, page, tmp_path, visual_output):
-    # TODO: winxp-classic desktop, screen-saver and themes marked in tolerance-policy.json: smooth monitor art, the
-    # drifting saver logo and an icon shadow one level off.
-    # TODO: winxp marked in tolerance-policy.json: smooth monitor art, resampled pictures and the samples' lettering.
+    # TODO: winxp-classic desktop and screen-saver marked in tolerance-policy.json: smooth monitor art, the
+    # drifting saver logo and list icon pixels one level off.
+    # TODO: winxp marked in tolerance-policy.json: the samples' lettering and pixels one level off.
     expected, actual = display_page_images(theme, page, tmp_path)
     exact(
         expected,
@@ -3194,7 +3195,7 @@ def test_win95_control_panel_keyboard_case_and_keys_match_native(control_panel_i
 )
 def test_control_panel_end(theme, tmp_path, visual_output):
     # TODO: winxp-classic marked in tolerance-policy.json: the vector flag and one-level rounding.
-    # TODO: winxp marked in tolerance-policy.json: the vector flag and one-level band rounding.
+    # TODO: winxp marked in tolerance-policy.json: the drawn header bands, arrow discs and task headers.
     folder, metadata = THEMES[theme]
     with Image.open(folder / "control-panel" / "end.png") as frame:
         expected = frame.convert("RGB")
@@ -3227,8 +3228,7 @@ XP_CATEGORY_THEMES = feature_themes(
 @reference_parameters("xp_category_render", XP_CATEGORY_THEMES, indirect=True)
 def test_control_panel_category(xp_category_render, visual_output):
     # TODO: winxp-classic marked in tolerance-policy.json: the vector flag, rounding and the heading's free font.
-    # TODO: winxp marked in tolerance-policy.json: heading font, watermark and flag edges, one-level band
-    # rounding.
+    # TODO: winxp marked in tolerance-policy.json: heading font, watermark, header bands and arrow discs.
     theme, expected, actual = xp_category_render
     exact(expected, actual, visual_output / theme / "control-panel" / "qt" / "category")
 
@@ -3347,7 +3347,7 @@ SHUTDOWN_CASES = shutdown_cases(THEME_METADATA)
 @reference_parameters(("theme", "source"), SHUTDOWN_CASES)
 def test_shutdown_chooser(theme, source, tmp_path, visual_output):
     # TODO: win7 marked in tolerance-policy.json: ClearType text, wordmark lettering, icon art, button corners.
-    # TODO: winxp 96dpi marked in tolerance-policy.json: 16-bit gradient flips, aliased title, icon art, mnemonics.
+    # TODO: winxp 96dpi marked in tolerance-policy.json: 16-bit gradient flips and the title's free font.
     expected, actual = shutdown_chooser_images(theme, tmp_path, source, 1)
     mask = None
     cursor = THEMES[theme][1].get("shutdown_cursor") if source == "shutdown.png" else None
@@ -3388,7 +3388,7 @@ def shutdown_button_state_images(theme, tmp_path, name="button-states"):
 )
 def test_shutdown_button_states(theme, tmp_path, visual_output):
     # TODO: win7 marked in tolerance-policy.json: ClearType captions only.
-    # TODO: winxp marked in tolerance-policy.json: smooth button faces against 16-colour-step bitmaps.
+    # TODO: winxp marked in tolerance-policy.json: soft button corners up to two levels off.
     expected, actual = shutdown_button_state_images(theme, tmp_path)
     exact(expected, actual, visual_output / theme / "shutdown" / "qt" / "button-states")
 
@@ -3408,7 +3408,7 @@ def test_winxp_shutdown_cancel_states(tmp_path, visual_output):
 @collect_when("winxp" in SHUTDOWN_BUTTON_THEMES)
 @pytest.mark.parametrize("name", ["stand-by", "turn-off", "restart", "cancel"])
 def test_winxp_shutdown_keyboard_focus(name, tmp_path, visual_output):
-    # TODO: winxp marked in tolerance-policy.json: smooth button faces against dithered bitmaps.
+    # TODO: winxp marked in tolerance-policy.json: soft button corners up to two levels off.
     component = f"keyboard-focus-{name}"
     expected, actual = shutdown_button_state_images("winxp", tmp_path, component)
     exact(expected, actual, visual_output / "winxp/shutdown/qt" / component)

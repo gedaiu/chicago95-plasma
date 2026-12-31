@@ -85,6 +85,10 @@ from PySide6.QtGui import (
     QTextLayout,
     QTextOption,
     QTransform,
+    qAlpha,
+    qBlue,
+    qGreen,
+    qRed,
 )
 from PySide6.QtQuickWidgets import QQuickWidget
 from PySide6.QtSvg import QSvgRenderer
@@ -6543,15 +6547,19 @@ def cover_rect(picture, screen):
 
 
 LUNA_MONITOR, LUNA_MONITOR_SCREEN = (177, 159), (11, 15, 163, 127)
+# XP's own bitmap, and where the drawing for the other scales stands on it.
+ORIGINAL_MONITOR, LUNA_MONITOR_PLACE = (185, 163), (5, 2)
 
 
 class MonitorPreview(QWidget):
     """The monitor drawn at the top of the Screen Saver tab: its screen shows the chosen screensaver's picture,
     or the desktop colour."""
 
-    def __init__(self, desktop_colour, *, luna=False, side=1):
+    def __init__(self, desktop_colour, *, luna=False, side=1, original=False):
         super().__init__()
         self.side = side
+        self.original = QPixmap(str(control_panel_asset("native/winxp/monitor.png"))) if original else None
+        luna = luna or original
         self.desktop_colour = QColor(desktop_colour)
         self.luna = luna
         self.miniature = QPixmap()
@@ -6560,7 +6568,10 @@ class MonitorPreview(QWidget):
         self.case_shadow = None
         self.picture = QPixmap()
         self.pattern, self.wallpaper, self.fill = None, QPixmap(), "center"
-        self.setFixedSize(*(int(edge * side / 1.25) for edge in LUNA_MONITOR) if luna else (184, 169))
+        if original:
+            self.setFixedSize(*ORIGINAL_MONITOR)
+        else:
+            self.setFixedSize(*(int(edge * side / 1.25) for edge in LUNA_MONITOR) if luna else (184, 169))
 
     def show_desktop(self, colour, pattern, wallpaper, fill):
         """The desktop as the Background tab sets it: its colour, an 8 by 8 pattern over it, or a wallpaper."""
@@ -6586,7 +6597,7 @@ class MonitorPreview(QWidget):
 
     def paint_wallpaper(self, painter, screen):
         if self.fill == "stretch":
-            painter.drawPixmap(screen, self.wallpaper)
+            chicago95ui.paint_stretched_picture(painter, screen, self.wallpaper)
             return
         if self.fill == "cover":
             painter.drawPixmap(cover_rect(self.wallpaper.size(), screen), self.wallpaper)
@@ -6607,7 +6618,7 @@ class MonitorPreview(QWidget):
         self.update()
 
     def screen_rect(self):
-        if self.luna:
+        if self.luna and not self.original:
             left, top, right, bottom = (round(edge * self.side / 1.25) for edge in LUNA_MONITOR_SCREEN)
             return QRect(left, top, right - left, bottom - top)
         return QRect(16, 17, *MONITOR_SCREEN)
@@ -6620,7 +6631,12 @@ class MonitorPreview(QWidget):
             self.case_shadow = shadow
         if not self.luna:
             painter.fillRect(self.rect(), self.palette().window())
-        self.case.render(painter)
+        if self.original is None:
+            self.case.render(painter)
+        elif painter.deviceTransform().m11() == 1:
+            painter.drawPixmap(0, 0, self.original)
+        else:
+            self.case.render(painter, QRectF(*LUNA_MONITOR_PLACE, *LUNA_MONITOR))
         painter.fillRect(self.screen_rect(), self.desktop_colour)
         self.paint_desktop(painter)
         if not self.picture.isNull():
@@ -6631,12 +6647,15 @@ class MonitorPreview(QWidget):
 
 def place_monitor(tab, top, *, xp=False):
     """The preview monitor: XP's bitmap is as many device pixels at every DPI, so it is larger at 100%."""
-    if not xp:
+    original = xp and tab.dialog_scale == 1 and chicago95ui.luna_widgets()
+    if original:
+        tab.monitor = MonitorPreview(desktop_colour(tab.saved), original=True)
+    elif not xp:
         tab.monitor = MonitorPreview(desktop_colour(tab.saved))
     else:
         tab.monitor = MonitorPreview(desktop_colour(tab.saved), luna=True, side=1.25 / min(tab.dialog_scale, 1.25))
     column = dialog_rect((63, top, 125, 107), tab.dialog_scale)
-    across, down = (0, 0) if tab.dialog_scale == 1.25 else (1, 7) if xp else (0, 2)
+    across, down = (0, 0) if tab.dialog_scale == 1.25 else (0, 5) if original else (1, 7) if xp else (0, 2)
     tab.monitor.setParent(tab)
     tab.monitor.move(column.center().x() - (tab.monitor.width() - 1) // 2 + across, column.top() + down)
 
@@ -7466,6 +7485,9 @@ class EffectsDialog(QDialog):
             self.effects.load(before)
 
 
+THEME_SAMPLE_BIN = (300, 184)
+
+
 class ThemeSample(QWidget):
     """themeui.dll's Theme Preview: one sample window and the Recycle Bin on the desktop colour."""
 
@@ -7489,7 +7511,7 @@ class ThemeSample(QWidget):
             self.look if self.look in CLASSIC_DISPLAY_LOOKS else "2001",
         )
         sample.paint_classic_preview(painter, XP_THEME_SAMPLE)
-        painter.drawPixmap(301, 184, self.bin)
+        painter.drawPixmap(*THEME_SAMPLE_BIN, self.bin)
 
 
 class LunaThemeSample(ThemeSample):
@@ -7721,7 +7743,7 @@ def wallpaper_icon(settings, path):
     kind = "none" if not path else "picture" if path.lower().endswith((".jpg", ".jpeg")) else "bitmap"
     folder = {"1998": "win98", "2000": "win2k", "2001": "winxp"}[look]
     icon = QIcon(str(control_panel_asset(f"native/{folder}/wallpaper-{kind}-16px.png")))
-    if kind == "none":
+    if kind == "none" and look != "2001":
         icon.addFile(str(control_panel_asset(f"native/{folder}/wallpaper-none-selected-16px.png")), mode=QIcon.Selected)
     return icon
 
@@ -7736,12 +7758,29 @@ def selection_veil(picture, highlight):
     return veil
 
 
+def selected_icon(picture, highlight, base):
+    """XP averages a selected icon with the highlight where it is more than half solid; its soft shadow stays grey."""
+    image = picture.toImage().convertToFormat(QImage.Format_ARGB32_Premultiplied)
+    tinted = image.convertToFormat(QImage.Format_RGB32)
+    for y in range(image.height()):
+        for x in range(image.width()):
+            pixel = image.pixel(x, y)
+            alpha = qAlpha(pixel)
+            levels = (qRed(pixel), qGreen(pixel), qBlue(pixel))
+            if alpha > 128:
+                pairs = [sum(pair) for pair in zip(levels, highlight.getRgb()[:3], strict=True)]
+                levels = [(pair + (pair >= 255)) // 2 for pair in pairs]  # XP rounds the brighter half up
+            behind = [under * (255 - alpha) // 255 for under in base.getRgb()[:3]]
+            tinted.setPixelColor(x, y, QColor(*(min(sum(both), 255) for both in zip(levels, behind, strict=True))))
+    return QPixmap.fromImage(tinted)
+
+
 class WallpaperDelegate(QStyledItemDelegate):
     """A small-icon list view's row: the icon stays clear of the selection, which only spans the name."""
 
-    def __init__(self, view, name_left):
+    def __init__(self, view, name_left, *, soft_icons=False):
         super().__init__(view)
-        self.name_left = name_left
+        self.name_left, self.soft_icons = name_left, soft_icons
 
     def sizeHint(self, _option, _index):  # noqa: N802
         return QSize(0, 17)
@@ -7751,10 +7790,14 @@ class WallpaperDelegate(QStyledItemDelegate):
         rect, selected = option.rect, bool(option.state & QStyle.State_Selected)
         if icon is not None:
             cell = QRect(rect.left() + self.name_left - 16, rect.top(), 16, 16)
-            blended = selected and bool(index.data(Qt.UserRole))
-            icon.paint(painter, cell, mode=QIcon.Selected if selected and not blended else QIcon.Normal)
-            if blended:
-                painter.drawPixmap(cell, selection_veil(icon.pixmap(16, 16), option.palette.highlight().color()))
+            picture, highlight = icon.pixmap(16, 16), option.palette.highlight().color()
+            if selected and self.soft_icons:
+                painter.drawPixmap(cell, selected_icon(picture, highlight, option.palette.base().color()))
+            else:
+                blended = selected and bool(index.data(Qt.UserRole))
+                icon.paint(painter, cell, mode=QIcon.Selected if selected and not blended else QIcon.Normal)
+                if blended:
+                    painter.drawPixmap(cell, selection_veil(picture, highlight))
         metrics = QFontMetrics(option.font)
         words = QRect(rect.left() + self.name_left, rect.top(), metrics.horizontalAdvance(name) + 8, 17)
         if selected:
@@ -7781,7 +7824,8 @@ def place_classic_background(tab, patterns):
         place_windows_95_background(tab, patterns)
         return
     tab.entry_focus = tab.wallpapers
-    tab.wallpapers.setItemDelegate(WallpaperDelegate(tab.wallpapers, 20 if look == "2001" else 18))
+    xp = look == "2001"
+    tab.wallpapers.setItemDelegate(WallpaperDelegate(tab.wallpapers, 20 if xp else 18, soft_icons=xp))
     if look == "1998":
         tab.place_group("Wallpaper", 7, 118, 238, 93)
         tab.place_caption("&Select an HTML Document or a picture:", 13, 132, 162, 10, buddy=tab.wallpapers)

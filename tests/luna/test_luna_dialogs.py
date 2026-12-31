@@ -509,16 +509,13 @@ def test_restart_and_log_off_gain_white_mnemonic_ink_after_alt(request, dialog_n
 
 
 @pytest.mark.parametrize("centre", [71, 157, 242], ids=["stand-by", "turn-off", "restart"])
-def test_power_button_has_white_rim_on_all_four_sides_at_96_dpi(qt_app, centre):
-    points = [(centre, 81), (centre, 113), (centre - 16, 97), (centre + 16, 97)]
-    image = drawn(qt_app, "turn off")
-    assert [image.getpixel(point) for point in points] == [(255, 255, 255)] * 4
-
-
-@pytest.mark.parametrize("centre, row", [(71, 87), (157, 96), (242, 87)], ids=["stand-by", "turn-off", "restart"])
-def test_power_symbol_has_three_bright_columns_across_its_stem(qt_app, centre, row):
-    image = drawn(qt_app, "turn off")
-    assert all(min(image.getpixel((x, row))) >= 240 for x in range(centre - 1, centre + 2))
+def test_power_button_matches_the_capture_within_a_display_level_when_stand_by_has_the_focus(turn_off, centre):
+    turn_off.activateWindow()
+    QTest.qWaitForWindowActive(turn_off)
+    box = (centre - 16, 81, centre + 17, 114)
+    image = rgb565(qimage_to_pil(luna_dialogs.grab_image(turn_off))).crop(box)
+    native = rgb565(reference("themes/winxp/shutdown-96dpi.png")).crop(box)
+    assert np.abs(np.asarray(image, dtype=int) - np.asarray(native, dtype=int)).max() <= 8
 
 
 def test_turn_off_title_uses_greyscale_font_smoothing_on_the_blue_band(qt_app):

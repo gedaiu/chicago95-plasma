@@ -17,7 +17,7 @@ from PySide6.QtGui import QColor, QImage, QLinearGradient, QPainter, QPen, QPoly
 from PySide6.QtSvg import QSvgRenderer
 
 LINK = QColor("#215DC6")
-PANE_STOPS = ("#7BA2E7", "#6375D6")
+PANE_BLUES, DIVIDER_BLUES = ("#7BA2E7", "#6375D6"), ("#94BBFF", "#6375D6")
 PRIMARY_HEADER = ((0, "#0049B5"), (0.32, "#0C4FBD"), (0.6, "#1A56C5"), (1, "#295ECF"))
 SECONDARY_HEADER = ((0, "#FFFFFF"), (0.47, "#FFFFFF"), (1, "#C6D3F7"))
 PRIMARY_BODY, SECONDARY_BODY = QColor("#EFF3FF"), QColor("#D6DFF7")
@@ -30,6 +30,16 @@ def linear(start, end, stops):
     for position, colour in stops:
         gradient.setColorAt(position, QColor(colour))
     return gradient
+
+
+def faded_strip(blues, height):
+    """A column of XP's downward fade, whose levels it rounds down."""
+    strip = QImage(1, height, QImage.Format_RGB32)
+    first, last = (QColor(blue).getRgb()[:3] for blue in blues)
+    for row in range(height):
+        levels = (a + (b - a) * row // max(height - 1, 1) for a, b in zip(first, last, strict=True))
+        strip.setPixelColor(0, row, QColor(*levels))
+    return strip
 
 
 class LunaTaskGroup(XpTaskGroup):
@@ -92,7 +102,6 @@ class LunaTaskGroup(XpTaskGroup):
 
 class LunaTaskPane(XpClassicTaskPane):
     FIRST_GROUP_TOP, GROUP_LEFT, GROUP_WIDTH = 12, 13, 185
-    CATEGORY_DIVIDER = QColor("#7E9BEC")
     beside_categories = False
     GROUP = LunaTaskGroup
 
@@ -102,11 +111,12 @@ class LunaTaskPane(XpClassicTaskPane):
     def paintEvent(self, _event):
         painter = QPainter(self)
         painter.fillRect(self.rect(), Qt.white)
-        page = QRect(1, 0, self.width() - 2, self.height() - 1)
-        stops = tuple(enumerate(PANE_STOPS))
-        painter.fillRect(page, linear(QPointF(0, 0), QPointF(0, page.height()), stops))
+        page = QRect(1, 0, self.width() - 2, self.height())
+        rows = max(round(self.height() * self.devicePixelRatioF()), 1)
+        painter.drawImage(page, faded_strip(PANE_BLUES, rows))
         if self.beside_categories:
-            painter.fillRect(self.width() - 1, 0, 1, page.height(), self.CATEGORY_DIVIDER)
+            painter.drawImage(QRect(self.width() - 1, 0, 1, self.height()), faded_strip(DIVIDER_BLUES, rows))
+        painter.fillRect(0, self.height() - 1, self.width(), 1, Qt.white)
 
 
 class LunaCategory(XpCategory):

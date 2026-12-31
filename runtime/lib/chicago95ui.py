@@ -380,6 +380,28 @@ def crisp_icon(icon):
 RGB555_LEVELS = bytes((value & 248) | (value >> 5) for value in range(256))
 
 
+def squeezed_picture(picture, width, height):
+    """The picture at another size as GDI squeezes it: each line is the source's under its centre, the later of two
+    equally near."""
+    source = picture.toImage().convertToFormat(QImage.Format_RGB32)
+    narrow = QImage(width, source.height(), QImage.Format_RGB32)
+    with QPainter(narrow) as painter:
+        for x in range(width):
+            painter.drawImage(x, 0, source, (2 * x + 1) * source.width() // (2 * width), 0, 1, -1)
+    squeezed = QImage(width, height, QImage.Format_RGB32)
+    with QPainter(squeezed) as painter:
+        for y in range(height):
+            painter.drawImage(0, y, narrow, 0, (2 * y + 1) * source.height() // (2 * height), -1, 1)
+    return QPixmap.fromImage(squeezed)
+
+
+def paint_stretched_picture(painter, target, picture):
+    """A picture over the whole target, with Windows' own choice of lines at 100% scale."""
+    if painter.deviceTransform().m11() == 1:
+        picture = squeezed_picture(picture, target.width(), target.height())
+    painter.drawPixmap(target, picture)
+
+
 def bitmap_icon(path, *, rgb555=False):
     """Load a PNG and its sized variants, with the original ImageList colour depth when requested."""
     icon = QIcon()

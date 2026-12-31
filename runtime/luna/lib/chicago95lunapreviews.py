@@ -116,7 +116,7 @@ def copy_panel_parts(luna_root, folder):
         )
     shutil.copy(plasmoids / "family.js", folder / "tasks/contents/ui/luna/family.js")
     shutil.copy(shared_task_icon(luna_root), folder / "tasks/contents/ui/PixelAlignedIcon.qml")
-    (folder / "start/contents/images").mkdir(parents=True)
+    shutil.copytree(plasmoids / "org.chicago95.start/contents/images", folder / "start/contents/images")
     shutil.copy(luna_root / "images/windows-xp-flag.svg", folder / "start/contents/images")
     shutil.copytree(luna_root / "plasma-style/theme", folder / "themes/Chicago95Luna")
 
