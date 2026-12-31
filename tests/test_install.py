@@ -2403,20 +2403,21 @@ def test_luna_decoration_writes_the_vertical_title_gradient_into_the_gtk_css(tmp
     )
     for version in ("3.0", "4.0"):
         css = (tmp_path / f".config/gtk-{version}/gtk.css").read_text()
-        assert f'url("{restore.as_uri()}")' in css
+        shown = restore if dpi == 120 else restore.with_suffix(".png")
+        assert f'url("{shown.as_uri()}")' in css
         size = {"4.0": "21.6px", "3.0": "23px"}[version] if dpi == 120 else "21px"
         assert f"background-size: {size} {size};" in css
         snapped_position = "background-position: calc(50% - 0.2px) calc(50% - 0.2px);"
         assert (snapped_position in css) == (dpi == 120 and version == "4.0")
         assert ("transform: translateY(0.2px);" in css) == (dpi == 120 and version == "4.0")
         doubled = restore.with_name("restore-active@2.svg")
-        assert (doubled.as_uri() in css) == (dpi == 120 and version == "3.0")
+        assert (doubled.as_uri() in css) == (dpi == 96 or version == "3.0")
     if dpi == 120:
         assert 'width="46" height="46" viewBox="0 0 28.75 28.75"' in doubled.read_text()
         close = (assets / caption_folder / "close-deactivated@2.svg").read_text()
         assert 'width="46" height="46" viewBox="0 0 28.75 28.75"' in close
     else:
-        assert not doubled.exists()
+        assert 'width="42" height="42" viewBox="0 0 21 21"' in doubled.read_text()
 
 
 def test_classic_decoration_keeps_the_horizontal_title_gradient_in_the_gtk_css(tmp_path):

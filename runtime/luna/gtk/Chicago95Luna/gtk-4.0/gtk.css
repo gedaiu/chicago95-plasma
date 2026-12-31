@@ -1484,49 +1484,49 @@ headerbar button.titlebutton.minimize image, headerbar windowcontrols button.min
 }
 
 headerbar button.titlebutton.minimize, headerbar windowcontrols button.minimize {
-  background-image: url("../caption/minimize-active.svg");
+  background-image: -gtk-scaled(url("../caption/minimize-active.png"), url("../caption/minimize-active@2.svg"));
   background-color: transparent;
   box-shadow: none;
 }
 
 headerbar button.titlebutton.minimize:backdrop, headerbar windowcontrols button.minimize:backdrop {
-  background-image: url("../caption/minimize-inactive.svg");
+  background-image: -gtk-scaled(url("../caption/minimize-inactive.png"), url("../caption/minimize-inactive@2.svg"));
   background-color: transparent;
   box-shadow: none;
 }
 
 headerbar button.titlebutton.minimize:hover, headerbar windowcontrols button.minimize:hover {
-  background-image: url("../caption/minimize-hover.svg");
+  background-image: -gtk-scaled(url("../caption/minimize-hover.png"), url("../caption/minimize-hover@2.svg"));
   background-color: transparent;
   box-shadow: none;
 }
 
 headerbar button.titlebutton.minimize:active, headerbar windowcontrols button.minimize:active {
-  background-image: url("../caption/minimize-pressed.svg");
+  background-image: -gtk-scaled(url("../caption/minimize-pressed.png"), url("../caption/minimize-pressed@2.svg"));
   background-color: transparent;
   box-shadow: none;
 }
 
 headerbar button.titlebutton.minimize:disabled, headerbar windowcontrols button.minimize:disabled {
-  background-image: url("../caption/minimize-deactivated.svg");
+  background-image: -gtk-scaled(url("../caption/minimize-deactivated.png"), url("../caption/minimize-deactivated@2.svg"));
   background-color: transparent;
   box-shadow: none;
 }
 
 headerbar button.titlebutton.minimize:backdrop:hover, headerbar windowcontrols button.minimize:backdrop:hover {
-  background-image: url("../caption/minimize-hover.svg");
+  background-image: -gtk-scaled(url("../caption/minimize-hover-inactive.png"), url("../caption/minimize-hover@2.svg"));
   background-color: transparent;
   box-shadow: none;
 }
 
 headerbar button.titlebutton.minimize:backdrop:active, headerbar windowcontrols button.minimize:backdrop:active {
-  background-image: url("../caption/minimize-pressed.svg");
+  background-image: -gtk-scaled(url("../caption/minimize-pressed-inactive.png"), url("../caption/minimize-pressed@2.svg"));
   background-color: transparent;
   box-shadow: none;
 }
 
 headerbar button.titlebutton.minimize:backdrop:disabled, headerbar windowcontrols button.minimize:backdrop:disabled {
-  background-image: url("../caption/minimize-deactivated-inactive.svg");
+  background-image: -gtk-scaled(url("../caption/minimize-deactivated-inactive.png"), url("../caption/minimize-deactivated-inactive@2.svg"));
   background-color: transparent;
   box-shadow: none;
 }
@@ -1554,49 +1554,49 @@ headerbar button.titlebutton.maximize image, headerbar windowcontrols button.max
 }
 
 headerbar button.titlebutton.maximize, headerbar windowcontrols button.maximize {
-  background-image: url("../caption/maximize-active.svg");
+  background-image: -gtk-scaled(url("../caption/maximize-active.png"), url("../caption/maximize-active@2.svg"));
   background-color: transparent;
   box-shadow: none;
 }
 
 headerbar button.titlebutton.maximize:backdrop, headerbar windowcontrols button.maximize:backdrop {
-  background-image: url("../caption/maximize-inactive.svg");
+  background-image: -gtk-scaled(url("../caption/maximize-inactive.png"), url("../caption/maximize-inactive@2.svg"));
   background-color: transparent;
   box-shadow: none;
 }
 
 headerbar button.titlebutton.maximize:hover, headerbar windowcontrols button.maximize:hover {
-  background-image: url("../caption/maximize-hover.svg");
+  background-image: -gtk-scaled(url("../caption/maximize-hover.png"), url("../caption/maximize-hover@2.svg"));
   background-color: transparent;
   box-shadow: none;
 }
 
 headerbar button.titlebutton.maximize:active, headerbar windowcontrols button.maximize:active {
-  background-image: url("../caption/maximize-pressed.svg");
+  background-image: -gtk-scaled(url("../caption/maximize-pressed.png"), url("../caption/maximize-pressed@2.svg"));
   background-color: transparent;
   box-shadow: none;
 }
 
 headerbar button.titlebutton.maximize:disabled, headerbar windowcontrols button.maximize:disabled {
-  background-image: url("../caption/maximize-deactivated.svg");
+  background-image: -gtk-scaled(url("../caption/maximize-deactivated.png"), url("../caption/maximize-deactivated@2.svg"));
   background-color: transparent;
   box-shadow: none;
 }
 
 headerbar button.titlebutton.maximize:backdrop:hover, headerbar windowcontrols button.maximize:backdrop:hover {
-  background-image: url("../caption/maximize-hover.svg");
+  background-image: -gtk-scaled(url("../caption/maximize-hover-inactive.png"), url("../caption/maximize-hover@2.svg"));
   background-color: transparent;
   box-shadow: none;
 }
 
 headerbar button.titlebutton.maximize:backdrop:active, headerbar windowcontrols button.maximize:backdrop:active {
-  background-image: url("../caption/maximize-pressed.svg");
+  background-image: -gtk-scaled(url("../caption/maximize-pressed-inactive.png"), url("../caption/maximize-pressed@2.svg"));
   background-color: transparent;
   box-shadow: none;
 }
 
 headerbar button.titlebutton.maximize:backdrop:disabled, headerbar windowcontrols button.maximize:backdrop:disabled {
-  background-image: url("../caption/maximize-deactivated-inactive.svg");
+  background-image: -gtk-scaled(url("../caption/maximize-deactivated-inactive.png"), url("../caption/maximize-deactivated-inactive@2.svg"));
   background-color: transparent;
   box-shadow: none;
 }
@@ -1624,49 +1624,49 @@ headerbar button.titlebutton.close image, headerbar windowcontrols button.close 
 }
 
 headerbar button.titlebutton.close, headerbar windowcontrols button.close {
-  background-image: url("../caption/close-active.svg");
+  background-image: -gtk-scaled(url("../caption/close-active.png"), url("../caption/close-active@2.svg"));
   background-color: transparent;
   box-shadow: none;
 }
 
 headerbar button.titlebutton.close:backdrop, headerbar windowcontrols button.close:backdrop {
-  background-image: url("../caption/close-inactive.svg");
+  background-image: -gtk-scaled(url("../caption/close-inactive.png"), url("../caption/close-inactive@2.svg"));
   background-color: transparent;
   box-shadow: none;
 }
 
 headerbar button.titlebutton.close:hover, headerbar windowcontrols button.close:hover {
-  background-image: url("../caption/close-hover.svg");
+  background-image: -gtk-scaled(url("../caption/close-hover.png"), url("../caption/close-hover@2.svg"));
   background-color: transparent;
   box-shadow: none;
 }
 
 headerbar button.titlebutton.close:active, headerbar windowcontrols button.close:active {
-  background-image: url("../caption/close-pressed.svg");
+  background-image: -gtk-scaled(url("../caption/close-pressed.png"), url("../caption/close-pressed@2.svg"));
   background-color: transparent;
   box-shadow: none;
 }
 
 headerbar button.titlebutton.close:disabled, headerbar windowcontrols button.close:disabled {
-  background-image: url("../caption/close-deactivated.svg");
+  background-image: -gtk-scaled(url("../caption/close-deactivated.png"), url("../caption/close-deactivated@2.svg"));
   background-color: transparent;
   box-shadow: none;
 }
 
 headerbar button.titlebutton.close:backdrop:hover, headerbar windowcontrols button.close:backdrop:hover {
-  background-image: url("../caption/close-hover.svg");
+  background-image: -gtk-scaled(url("../caption/close-hover-inactive.png"), url("../caption/close-hover@2.svg"));
   background-color: transparent;
   box-shadow: none;
 }
 
 headerbar button.titlebutton.close:backdrop:active, headerbar windowcontrols button.close:backdrop:active {
-  background-image: url("../caption/close-pressed.svg");
+  background-image: -gtk-scaled(url("../caption/close-pressed-inactive.png"), url("../caption/close-pressed@2.svg"));
   background-color: transparent;
   box-shadow: none;
 }
 
 headerbar button.titlebutton.close:backdrop:disabled, headerbar windowcontrols button.close:backdrop:disabled {
-  background-image: url("../caption/close-deactivated.svg");
+  background-image: -gtk-scaled(url("../caption/close-deactivated-inactive.png"), url("../caption/close-deactivated@2.svg"));
   background-color: transparent;
   box-shadow: none;
 }
@@ -1694,49 +1694,49 @@ window.maximized headerbar button.titlebutton.maximize image, window.maximized h
 }
 
 window.maximized headerbar button.titlebutton.maximize, window.maximized headerbar windowcontrols button.maximize {
-  background-image: url("../caption/restore-active.svg");
+  background-image: -gtk-scaled(url("../caption/restore-active.png"), url("../caption/restore-active@2.svg"));
   background-color: transparent;
   box-shadow: none;
 }
 
 window.maximized headerbar button.titlebutton.maximize:backdrop, window.maximized headerbar windowcontrols button.maximize:backdrop {
-  background-image: url("../caption/restore-inactive.svg");
+  background-image: -gtk-scaled(url("../caption/restore-inactive.png"), url("../caption/restore-inactive@2.svg"));
   background-color: transparent;
   box-shadow: none;
 }
 
 window.maximized headerbar button.titlebutton.maximize:hover, window.maximized headerbar windowcontrols button.maximize:hover {
-  background-image: url("../caption/restore-hover.svg");
+  background-image: -gtk-scaled(url("../caption/restore-hover.png"), url("../caption/restore-hover@2.svg"));
   background-color: transparent;
   box-shadow: none;
 }
 
 window.maximized headerbar button.titlebutton.maximize:active, window.maximized headerbar windowcontrols button.maximize:active {
-  background-image: url("../caption/restore-pressed.svg");
+  background-image: -gtk-scaled(url("../caption/restore-pressed.png"), url("../caption/restore-pressed@2.svg"));
   background-color: transparent;
   box-shadow: none;
 }
 
 window.maximized headerbar button.titlebutton.maximize:disabled, window.maximized headerbar windowcontrols button.maximize:disabled {
-  background-image: url("../caption/restore-deactivated.svg");
+  background-image: -gtk-scaled(url("../caption/restore-deactivated.png"), url("../caption/restore-deactivated@2.svg"));
   background-color: transparent;
   box-shadow: none;
 }
 
 window.maximized headerbar button.titlebutton.maximize:backdrop:hover, window.maximized headerbar windowcontrols button.maximize:backdrop:hover {
-  background-image: url("../caption/restore-hover.svg");
+  background-image: -gtk-scaled(url("../caption/restore-hover-inactive.png"), url("../caption/restore-hover@2.svg"));
   background-color: transparent;
   box-shadow: none;
 }
 
 window.maximized headerbar button.titlebutton.maximize:backdrop:active, window.maximized headerbar windowcontrols button.maximize:backdrop:active {
-  background-image: url("../caption/restore-pressed.svg");
+  background-image: -gtk-scaled(url("../caption/restore-pressed-inactive.png"), url("../caption/restore-pressed@2.svg"));
   background-color: transparent;
   box-shadow: none;
 }
 
 window.maximized headerbar button.titlebutton.maximize:backdrop:disabled, window.maximized headerbar windowcontrols button.maximize:backdrop:disabled {
-  background-image: url("../caption/restore-deactivated-inactive.svg");
+  background-image: -gtk-scaled(url("../caption/restore-deactivated-inactive.png"), url("../caption/restore-deactivated-inactive@2.svg"));
   background-color: transparent;
   box-shadow: none;
 }

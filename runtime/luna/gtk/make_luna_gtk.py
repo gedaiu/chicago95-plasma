@@ -13,8 +13,10 @@ MS bold caption with its dark shadow.
 import argparse
 import base64
 import importlib.util
+import itertools
 import math
 import os
+import shutil
 import sys
 from pathlib import Path
 
@@ -800,6 +802,10 @@ def caption_filename(kind, index):
     return f"{kind}-{aurorae.STATE_NAMES[aurorae.caption_art_index(kind, index)]}.svg"
 
 
+def original_filename(kind, index):
+    return f"{kind}-{aurorae.STATE_NAMES[index]}.png"
+
+
 def caption_url(asset):
     return 'url("' + (asset.as_uri() if asset.is_absolute() else asset.as_posix()) + '")'
 
@@ -880,8 +886,10 @@ def caption_controls(assets, *, gtk3=False, dpi=96):
         for state, index in CAPTION_STATES:
             asset = assets / caption_filename(kind, index)
             image = caption_url(asset)
-            if gtk3 and high_dpi:
-                doubled = caption_url(asset.with_name(asset.stem + "@2.svg"))
+            doubled = caption_url(asset.with_name(asset.stem + "@2.svg"))
+            if not high_dpi:
+                image = caption_url(assets / original_filename(kind, index))
+            if gtk3 or not high_dpi:
                 image = f"-gtk-scaled({image}, {doubled})"
             rules.append(
                 block(
@@ -2309,6 +2317,10 @@ def device_button_rules(assets, marks):
 def write_theme(out):
     captions = out / "caption"
     write_caption_faces(captions, False)
+    write_caption_faces(captions, False, density=2)
+    for kind, (_, index) in itertools.product(CAPTION_KINDS, CAPTION_STATES):
+        name = original_filename(kind, index)
+        shutil.copyfile(aurorae.ORIGINALS / name, captions / name)
     write_caption_faces(captions / "large", True)
     combo_assets = out / "combo"
     combo_assets.mkdir(parents=True, exist_ok=True)

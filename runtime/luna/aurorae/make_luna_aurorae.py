@@ -22,6 +22,7 @@ import argparse
 import itertools
 import math
 import sys
+from base64 import b64encode
 from pathlib import Path
 
 HERE = Path(__file__).resolve().parent
@@ -49,8 +50,8 @@ from palette import PALETTE, install_artwork  # noqa: E402
 BORDER, TITLE_H, TOP_H = 4, 26, 30
 BORDER_120 = 4 / 1.25
 CORNER_STAIR = [(0, 5), (1, 5), (1, 3), (2, 3), (2, 2), (3, 2), (3, 1), (5, 1), (5, 0)]
-CORNER_W, EDGE_LEN, EDGE_LEN_BOTTOM = 28, 16, 4
-FRAME_W, FRAME_H = 2 * CORNER_W + 16, TOP_H + EDGE_LEN + EDGE_LEN_BOTTOM
+CORNER_W, RIGHT_W, MIDDLE_W, EDGE_LEN, EDGE_LEN_BOTTOM = 28, 35, 48, 31, 4
+FRAME_W, FRAME_H = CORNER_W + MIDDLE_W + RIGHT_W, TOP_H + EDGE_LEN + EDGE_LEN_BOTTOM
 MAX_EDGE, MAX_CENTER = 4, 16
 MAX_W = 2 * MAX_EDGE + MAX_CENTER
 MAX_ROWS = 26
@@ -59,6 +60,7 @@ BUTTON = 21
 BUTTON_CELL = BUTTON + 3
 # KWin centres the 16px menu icon in the button height: an even height sets it on whole pixels, as Windows does.
 BUTTON_LEAD = 1
+ORIGINALS = HERE / "originals"
 INACTIVE_BORDER_BLEND = 0.5
 WHITE = "#FFFFFF"
 DIGITS = 2
@@ -135,7 +137,7 @@ def stair_path(corner_x, right):
     """The window region's top corner piece as a polygon: the stair of CORNER_STAIR at the outer edge."""
 
     def mirrored(x):
-        return corner_x + CORNER_W - x if right else corner_x + x
+        return corner_x + RIGHT_W - x if right else corner_x + x
 
     far_x = corner_x if right else corner_x + CORNER_W
     points = [(mirrored(0), TOP_H), *((mirrored(x), y) for x, y in CORNER_STAIR), (far_x, 0), (far_x, TOP_H)]
@@ -155,13 +157,13 @@ def corner_rim(corner_x, right, colour):
     """The dark line that follows the window region's outer edge around the corner."""
     outer = [(row, x) for row, x in enumerate((5, 3, 2, 1, 1, 0))]
     runs = [(row, x, 8 if row == 0 else max(x + 1, outer[row - 1][1])) for row, x in outer]
-    places = ((row, corner_x + CORNER_W - end if right else corner_x + start, end - start) for row, start, end in runs)
+    places = ((row, corner_x + RIGHT_W - end if right else corner_x + start, end - start) for row, start, end in runs)
     path = "".join(f"M{x},{row}h{width}v1h{-width}z" for row, x, width in places)
     return f'<path d="{path}" fill="{colour}"/>'
 
 
-def side_overlay_gradient(overlay_id, overlay, direction):
-    fractions = [(distance / CORNER_W, colour, opacity) for distance, colour, opacity in overlay]
+def side_overlay_gradient(overlay_id, overlay, direction, width):
+    fractions = [(distance / width, colour, opacity) for distance, colour, opacity in overlay]
     return box_gradient(overlay_id, fractions, direction, DIGITS)
 
 
@@ -170,8 +172,8 @@ def frame_definitions(prefix, style, title, title_rows):
     return "".join(
         [
             box_gradient(gradient_id(prefix, "t"), row_stops(title_rows, title), "down", DIGITS),
-            side_overlay_gradient(gradient_id(prefix, "ol"), style.side_overlay["left"], "right"),
-            side_overlay_gradient(gradient_id(prefix, "or"), style.side_overlay["right"], "left"),
+            side_overlay_gradient(gradient_id(prefix, "ol"), style.side_overlay["left"], "right", CORNER_W),
+            side_overlay_gradient(gradient_id(prefix, "or"), style.side_overlay["right"], "left", RIGHT_W),
             box_gradient(
                 gradient_id(prefix, "bl"), row_stops(BORDER, list(enumerate(style.border_left))), digits=BORDER_DIGITS
             ),
@@ -181,9 +183,14 @@ def frame_definitions(prefix, style, title, title_rows):
     )
 
 
+def corner_columns(x0, right):
+    """Where a side's pieces start, and how wide they are."""
+    return (x0 + FRAME_W - RIGHT_W, RIGHT_W) if right else (x0, CORNER_W)
+
+
 def corner_piece(prefix, x0, right, rim):
     side = "right" if right else "left"
-    corner_x = x0 + FRAME_W - CORNER_W if right else x0
+    corner_x, _ = corner_columns(x0, right)
     elements = [
         stair_fill(corner_x, right, url(gradient_id(prefix, "t"))),
         stair_fill(corner_x, right, url(gradient_id(prefix, "o" + side[0]))),
@@ -194,20 +201,20 @@ def corner_piece(prefix, x0, right, rim):
 
 def side_piece(prefix, x0, right, edge):
     side = "right" if right else "left"
-    corner_x = x0 + FRAME_W - CORNER_W if right else x0
-    border_x = corner_x + CORNER_W - edge if right else corner_x
+    corner_x, width = corner_columns(x0, right)
+    border_x = corner_x + width - edge if right else corner_x
     border = box_path(border_x, TOP_H, edge, EDGE_LEN, url(gradient_id(prefix, "b" + side[0])))
-    return piece(f"{prefix}{side}", [border], bounds=(corner_x, TOP_H, CORNER_W, EDGE_LEN))
+    return piece(f"{prefix}{side}", [border], bounds=(corner_x, TOP_H, width, EDGE_LEN))
 
 
 def bottom_corner_piece(prefix, x0, right, edge):
     side = "right" if right else "left"
-    corner_x = x0 + FRAME_W - CORNER_W if right else x0
+    corner_x, width = corner_columns(x0, right)
     bottom_y = TOP_H + EDGE_LEN
-    outer, inner = (corner_x + CORNER_W, corner_x + CORNER_W - edge) if right else (corner_x, corner_x + edge)
+    outer, inner = (corner_x + width, corner_x + width - edge) if right else (corner_x, corner_x + edge)
     mitre_path = f"M{outer},{bottom_y} H{number(inner)} L{outer},{number(bottom_y + edge)} Z"
     elements = [
-        box_path(corner_x, bottom_y, CORNER_W, edge, url(gradient_id(prefix, "bb"))),
+        box_path(corner_x, bottom_y, width, edge, url(gradient_id(prefix, "bb"))),
         f'<path d="{mitre_path}" fill="{url(gradient_id(prefix, "b" + side[0]))}"/>',
     ]
     return piece(f"{prefix}bottom{side}", elements)
@@ -215,8 +222,8 @@ def bottom_corner_piece(prefix, x0, right, edge):
 
 def frame_pieces(prefix, x0, edge, rims):
     middle, bottom_y = x0 + CORNER_W, TOP_H + EDGE_LEN
-    top = box_path(middle, 0, 16, TOP_H, url(gradient_id(prefix, "t")))
-    bottom = box_path(middle, bottom_y, 16, edge, url(gradient_id(prefix, "bb")))
+    top = box_path(middle, 0, MIDDLE_W, TOP_H, url(gradient_id(prefix, "t")))
+    bottom = box_path(middle, bottom_y, MIDDLE_W, edge, url(gradient_id(prefix, "bb")))
     return "\n".join(
         [
             corner_piece(prefix, x0, False, rims[0]),
@@ -227,7 +234,7 @@ def frame_pieces(prefix, x0, edge, rims):
             bottom_corner_piece(prefix, x0, False, edge),
             piece(f"{prefix}bottom", [bottom]),
             bottom_corner_piece(prefix, x0, True, edge),
-            piece(f"{prefix}center", [], bounds=(middle, TOP_H, 16, EDGE_LEN)),
+            piece(f"{prefix}center", [], bounds=(middle, TOP_H, MIDDLE_W, EDGE_LEN)),
             stretch_hint(prefix, x0),
         ]
     )
@@ -254,23 +261,42 @@ def maximized_pieces(prefix, x0):
 
 def mask_pieces(x0, edge):
     """The window's shape: opaque black where the frame is drawn, the same stairs at the top corners."""
-    middle, right_x, bottom_y = x0 + CORNER_W, x0 + FRAME_W - CORNER_W, TOP_H + EDGE_LEN
+    middle, right_x, bottom_y = x0 + CORNER_W, x0 + FRAME_W - RIGHT_W, TOP_H + EDGE_LEN
     areas = {
         "mask-topleft": Box(x0, 0, CORNER_W, TOP_H),
-        "mask-top": Box(middle, 0, 16, TOP_H),
-        "mask-topright": Box(right_x, 0, CORNER_W, TOP_H),
+        "mask-top": Box(middle, 0, MIDDLE_W, TOP_H),
+        "mask-topright": Box(right_x, 0, RIGHT_W, TOP_H),
         "mask-left": Box(x0, TOP_H, CORNER_W, EDGE_LEN),
-        "mask-right": Box(right_x, TOP_H, CORNER_W, EDGE_LEN),
+        "mask-right": Box(right_x, TOP_H, RIGHT_W, EDGE_LEN),
         "mask-bottomleft": Box(x0, bottom_y, CORNER_W, edge),
-        "mask-bottom": Box(middle, bottom_y, 16, edge),
-        "mask-bottomright": Box(right_x, bottom_y, CORNER_W, edge),
-        "mask-center": Box(middle, TOP_H, 16, EDGE_LEN),
+        "mask-bottom": Box(middle, bottom_y, MIDDLE_W, edge),
+        "mask-bottomright": Box(right_x, bottom_y, RIGHT_W, edge),
+        "mask-center": Box(middle, TOP_H, MIDDLE_W, EDGE_LEN),
     }
     stairs = {"mask-topleft": (areas["mask-topleft"].x, False), "mask-topright": (areas["mask-topright"].x, True)}
     return "\n".join(
         piece(name, [stair_fill(*stairs[name], None) if name in stairs else box_path(*area)])
         for name, area in areas.items()
     )
+
+
+def frame_originals(step):
+    """Windows' own frame for 100%, each piece named after its size so that KSvg takes it for no larger one."""
+    for index, (state, prefix) in enumerate((("active", "decoration-"), ("inactive", "decoration-inactive-"))):
+        columns = (("left", 0, CORNER_W, 0), ("", CORNER_W, MIDDLE_W, 0))
+        columns += (("right", CORNER_W + MIDDLE_W, RIGHT_W, RIGHT_W - BORDER),)
+        rows = (("top", 0, TOP_H), ("", TOP_H, EDGE_LEN), ("bottom", TOP_H + EDGE_LEN, BORDER))
+        for (side, x, width, border_x), (edge, y, height) in itertools.product(columns, rows):
+            piece = edge + side
+            if not piece:
+                continue
+            size = (width, height) if edge else (BORDER, height)
+            place = f"translate({index * step + x},{FRAME_H + GAP + y})"
+            image = picture(f"frame-{state}-{piece}", size, x=0 if edge else border_x)
+            yield (
+                f'<g id="{width}-{height}-{prefix}{piece}" transform="{place}">'
+                f'<rect width="{width}" height="{height}" fill="none"/>{image}</g>'
+            )
 
 
 def decoration_svg(at_120_dpi=False):
@@ -298,9 +324,11 @@ def decoration_svg(at_120_dpi=False):
             maximized_pieces("decoration-maximized-", max_x),
             maximized_pieces("decoration-maximized-inactive-", max_x + max_step),
             mask_pieces(max_x + 2 * max_step, edge),
+            *(() if at_120_dpi else frame_originals(step)),
         ]
     )
-    return linked_svg(max_x + 2 * max_step + FRAME_W, FRAME_H, body)
+    height = FRAME_H if at_120_dpi else 2 * FRAME_H + GAP
+    return linked_svg(max_x + 2 * max_step + FRAME_W, height, body)
 
 
 def close_glyph(ink):
@@ -418,6 +446,7 @@ LARGE_CAPTION = 27
 LARGE_CAPTION_DPI = 120
 LARGE_CAPTION_SCALE = LARGE_CAPTION / BUTTON
 CAPTION_SLICE_MARGIN = 5
+ORIGINAL_KINDS = ("minimize", "maximize", "close", "restore", "help")
 DPI_CAPTION_KINDS = ("minimize", "maximize", "close", "restore")
 LARGE_CLOSE_INK = {2: "#DF9A87", 3: "#9598CC"}
 
@@ -515,7 +544,7 @@ def caption_face_svg(kind, index, large=False, *, intrinsic_size=None, padding=0
     return linked_svg(BUTTON, BUTTON, f"<defs>{definitions}</defs>\n{body}", intrinsic_size=intrinsic_size)
 
 
-def button_svg(kind, large=False, *, device_canvas=False, lead=0):
+def button_svg(kind, large=False, *, device_canvas=False, lead=0, originals=()):
     color = "red" if kind == "close" else "blue"
     large = large or device_canvas
     geometry, tiles = large_face_tiles() if large else (face_inset(), ())
@@ -554,8 +583,26 @@ def button_svg(kind, large=False, *, device_canvas=False, lead=0):
             clear = f'<rect width="{size}" height="{size + lead}" fill="none"/>'
             body = f'{clear}<g transform="translate(0,{lead})">{body}</g>'
         groups.append(f'<g id="{element_id}"{placement}>{body}</g>')
-    body = "\n".join([f"<defs>{''.join(definitions)}</defs>", *groups])
-    return linked_svg(len(STATE_NAMES) * cell, size + lead, body)
+    body = "\n".join([f"<defs>{''.join(definitions)}</defs>", *groups, *originals])
+    height = 2 * (size + lead) + 3 if originals else size + lead
+    return linked_svg(len(STATE_NAMES) * cell, height, body)
+
+
+def picture(name, size=(BUTTON, BUTTON), *, x=0, y=0):
+    """Windows' own bitmap as part of a drawing."""
+    data = b64encode((ORIGINALS / f"{name}.png").read_bytes()).decode()
+    width, height = size
+    return f'<image x="{x}" y="{y}" width="{width}" height="{height}" xlink:href="data:image/png;base64,{data}"/>'
+
+
+def button_originals(kind):
+    """The bitmaps for 100%: KSvg takes an element named after a size only for as many device pixels or fewer."""
+    height = BUTTON + BUTTON_LEAD
+    return [
+        f'<g id="{BUTTON}-{height}-{state}-center" transform="translate({index * BUTTON_CELL},{height + 3})">'
+        f'<rect width="{BUTTON}" height="{height}" fill="none"/>{picture(f"{kind}-{state}", y=BUTTON_LEAD)}</g>'
+        for index, state in enumerate(STATE_NAMES)
+    ]
 
 
 RC = """[General]
@@ -622,7 +669,8 @@ def write_theme(out, dpi=96):
     (out / "decoration-120.svg").write_text(decoration_svg(at_120_dpi=True))
     for kind in (*DPI_CAPTION_KINDS, "help", "alldesktops", "keepabove", "keepbelow", "shade"):
         large = kind in DPI_CAPTION_KINDS and dpi >= LARGE_CAPTION_DPI
-        (out / f"{kind}.svg").write_text(button_svg(kind, large, lead=lead))
+        originals = button_originals(kind) if lead and kind in ORIGINAL_KINDS else ()
+        (out / f"{kind}.svg").write_text(button_svg(kind, large, lead=lead, originals=originals))
         if kind in DPI_CAPTION_KINDS:
             (out / f"{kind}-120.svg").write_text(button_svg(kind, device_canvas=True))
     layout = {

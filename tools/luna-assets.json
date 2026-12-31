@@ -1,4 +1,5 @@
 {
+  "widgets/titlebar/originals": "luna/aurorae/originals",
   "screens/login/ActiveSessions.qml": "luna/sddm/ActiveSessions.qml",
   "screens/lock/LunaLockScreen.qml": "luna/lockscreen/LunaLockScreen.qml",
   "screens/splash/LunaFlow.qml": "luna/splash/LunaFlow.qml",
