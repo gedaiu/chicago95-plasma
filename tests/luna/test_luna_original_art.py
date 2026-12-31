@@ -16,6 +16,7 @@ from PySide6.QtGui import QImage, QPixmap
 from PySide6.QtTest import QTest
 from PySide6.QtWidgets import QWidget
 from reference import qimage_to_pil, rgb565
+from test_devmgr import INVENTORY
 
 from .test_luna_original_pictures import levels, painted, reference
 from .test_luna_originals import importer
@@ -191,7 +192,7 @@ def test_start_menu_icons_are_the_guests_own_on_its_own_panels(qt_app, luna_look
     image = levels(qimage_to_pil(menu.grab().toImage()))
     native = levels(reference("start-menu.png"))
     boxes = [(10, 74, 32), (10, 114, 32)]
-    boxes += [(198, row.rect.top() + 3, 24) for row in menu.rows if row.rect.left() == 192 and "Help" not in row.text]
+    boxes += [(198, row.rect.top() + 3, 24) for row in menu.rows if row.rect.left() == 192]
     boxes += [(row.rect.left(), 444, 24) for row in menu.rows if row.text == "Log Off"]
     differing = {
         box: int((image[top : top + side, left : left + side] != native[top : top + side, left : left + side]).sum())
@@ -199,7 +200,68 @@ def test_start_menu_icons_are_the_guests_own_on_its_own_panels(qt_app, luna_look
         for left, top, side in [box]
     }
 
-    assert differing == dict.fromkeys(boxes, 0) and len(boxes) == 13
+    assert differing == dict.fromkeys(boxes, 0) and len(boxes) == 14
+
+
+def user_menu(picture=None):
+    icon = load_script("chicago95-startmenu").luna_icon
+    return luna_menu.LunaMenu([], [], None, icon, None, None, user_name="", user_picture=picture)
+
+
+def grabbed_menu(menu):
+    return levels(qimage_to_pil(menu.grab().toImage()))
+
+
+def test_user_picture_stands_in_the_guests_own_frame(qt_app, luna_look):
+    image, native = grabbed_menu(user_menu()), levels(reference("start-menu.png"))
+    differs = (image != native).any(axis=2)[6:62, :63]
+    differs[8 - 6 : 56 - 6, 9:57] = False
+
+    assert differs.sum() == 0
+
+
+def test_all_programs_arrow_is_the_guests_own(qt_app, luna_look):
+    arrow = np.s_[407:431, 129:145]
+
+    assert (grabbed_menu(user_menu())[arrow] == levels(reference("start-menu.png"))[arrow]).all()
+
+
+def test_lit_all_programs_row_shows_the_lit_arrow(qt_app, luna_look):
+    row = next(row for row in user_menu().rows if row.text == "All Programs")
+    image = levels(painted(lambda painter: luna_menu.paint_row(painter, row, hovered=True), 380, 477))
+    hot = np.array(originals.frame("start-more-arrow", 1))
+    solid = hot[..., 3] == 255
+
+    assert solid.sum() > 100
+    assert (image[407:431, 129:145][solid] == hot[..., :3][solid]).all()
+
+
+@pytest.mark.parametrize("ratio", [1.25, 2])
+def test_user_frame_and_arrow_keep_their_drawings_at_any_other_scale(qt_app, luna_look, monkeypatch, ratio):
+    row = next(row for row in user_menu().rows if row.text == "All Programs")
+    monkeypatch.setattr(originals, "frame", lambda *_arguments: pytest.fail("an original was painted"))
+    picture = QPixmap(48, 48)
+
+    def draw(painter):
+        luna_menu.paint_avatar(painter, picture)
+        luna_menu.paint_row(painter, row, hovered=False)
+
+    painted(draw, 380, 477, ratio)
+
+
+def test_device_manager_band_and_its_disabled_arrows_are_the_guests_own(qt_app, luna_look):
+    devmgr = load_script("chicago95-devmgr")
+    window = devmgr.DeviceManagerWindow(load=lambda: devmgr.snapshot_from(INVENTORY))
+    window.resize(632, 417)
+    image = levels(qimage_to_pil(window.grab().toImage()))[:46]
+    window.close()
+    native = levels(reference("device-manager.png"))[:46]
+
+    differs = (image != native).any(axis=2)
+    assert {"clear band": differs[:, 200:632].sum(), "disabled arrows": differs[25:46, :49].sum()} == {
+        "clear band": 0,
+        "disabled arrows": 0,
+    }
 
 
 def explorer_header():

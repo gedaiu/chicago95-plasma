@@ -86,7 +86,11 @@ def render(manifest, output):
         from chicago95lunamenu import LunaMenu, highlight_rect
 
         menu = LunaMenu(
-            [{"name": "Calculator", "categories": [], "path": "/test/calculator.desktop"}],
+            # Eighteen programs make the popup as high as the guest's.
+            [
+                {"name": f"Program {number}", "categories": [], "path": f"/test/{number}.desktop"}
+                for number in range(18)
+            ],
             [],
             lambda _: None,
             lambda _: QIcon(),

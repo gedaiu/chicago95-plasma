@@ -59,8 +59,10 @@ from PySide6.QtWidgets import (
     QStyle,
     QStyleOptionButton,
     QStyleOptionTab,
+    QStyleOptionTabWidgetFrame,
     QStyleOptionViewItem,
     QTabBar,
+    QTabWidget,
     QTreeView,
 )
 
@@ -180,7 +182,16 @@ GROUP_FRAME = "#D0D0BF"
 GROUP_TITLE = "#0046D5"
 GROUP_RADIUS = 4
 GROUP_RADIUS_120 = 3
+# The blue bevel of the Start panel's cascading menus. Its sides lighten halfway down, between its first rows and last.
+POPUP_FIRST_ROWS = 3
+POPUP_OUTER_EDGE = ((0.03, "#3884e2"), (0.42, "#4088e4"))
+POPUP_INNER_EDGE = ((0.03, "#83b0ec"), (0.42, "#84b2ed"), (0.47, "#88b5ed"))
+POPUP_RIGHT_EDGE = ((0.42, "#347ee2"), (0.47, "#4086e4"))
+POPUP_RAMP = ("#2c7ae0", "#2d7ce2", "#307fe5", "#3382e8")
+POPUP_BEVEL = "#55a1ff"
 GROUP_TITLE_LEFT = 9
+GROUP_TITLE_ROOM = (-2, 0, 2, 2)
+GROUP_TEXTURE_SHIFT = QPoint(3, 0)  # XP starts the page's texture anew behind the title of a group
 GROUP_TITLE_LEFT_120 = 7
 GROUP_CHECK_GAP = 4
 
@@ -526,10 +537,11 @@ def button_120_renderer(width, height, state):
     return QSvgRenderer(button_120_svg(width, height, state, device_bevel=True).encode())
 
 
-def paint_push_button(painter, option):
+def paint_push_button(painter, option, widget=None):
     state = button_state(option)
     if originals.applies(painter):
-        originals.paint(painter, option.rect, "button", originals.BUTTON_FRAMES[state])
+        surface = originals.WINDOW if widget is None else page_colour(widget)
+        originals.paint(painter, option.rect, "button", originals.BUTTON_FRAMES[state], surface)
         return
     if 1.23 <= painter.device().devicePixelRatioF() <= 1.27:
         from chicago95ui import begin_device_pixel_paint
@@ -778,25 +790,23 @@ def paint_start_menu_popup(painter, rect):
     """The Start panel's cascading menus have a blue bevel around a white face."""
     rect = QRectF(rect)
     pixel = 1 / painter.device().devicePixelRatioF()
-    left_bevel = 4.8
+    left_bevel = 6 if pixel == 1 else 4.8
     painter.fillRect(rect, Qt.white)
     x, y, height = rect.x(), rect.y(), rect.height()
-    edge = QLinearGradient(x, rect.bottom() - 12, x, rect.bottom() - 9)
-    edge.setColorAt(0, QColor("#3984e7"))
-    edge.setColorAt(1, QColor("#428ae7"))
-    painter.fillRect(QRectF(x, y, pixel, height), edge)
-    edge.setColorAt(0, QColor("#84b2ef"))
-    edge.setColorAt(1, QColor("#8cb6ef"))
-    painter.fillRect(QRectF(x + pixel, y, pixel, height), edge)
-    ramp = QLinearGradient(x + 2 * pixel, y, x + left_bevel, y)
-    ramp.setColorAt(0, QColor("#2879e7"))
-    ramp.setColorAt(0.65, QColor("#317fe7"))
-    ramp.setColorAt(1, QColor("#3282ef"))
+
+    def paint_edge(left, stops):
+        edge = QLinearGradient(x, y + POPUP_FIRST_ROWS * pixel, x, rect.bottom() - pixel)
+        edge.setStops([(place, QColor(colour)) for place, colour in stops])
+        painter.fillRect(QRectF(left, y, pixel, height), edge)
+
+    paint_edge(x, POPUP_OUTER_EDGE)
+    paint_edge(x + pixel, POPUP_INNER_EDGE)
+    paint_edge(rect.right() - pixel, POPUP_RIGHT_EDGE)
+    ramp = QLinearGradient(x + 2.5 * pixel, y, x + left_bevel - pixel / 2, y)
+    ramp.setStops([(step / (len(POPUP_RAMP) - 1), QColor(colour)) for step, colour in enumerate(POPUP_RAMP)])
     painter.fillRect(QRectF(x + 2 * pixel, y, left_bevel - 2 * pixel, height), ramp)
-    painter.fillRect(QRectF(rect.right() - pixel, y, pixel, height), QColor("#3171de"))
-    bevel = QColor("#52a2ff")
-    painter.fillRect(QRectF(x, y, rect.width(), pixel), bevel)
-    painter.fillRect(QRectF(x, rect.bottom() - pixel, rect.width(), pixel), bevel)
+    painter.fillRect(QRectF(x, y, rect.width(), pixel), QColor(POPUP_BEVEL))
+    painter.fillRect(QRectF(x, rect.bottom() - pixel, rect.width(), pixel), QColor(POPUP_BEVEL))
 
 
 def paint_menu_separator(painter, option):
@@ -1201,18 +1211,45 @@ def paint_tab_page_shadow(painter, rect):
 
 def paint_original_tab_page(painter, rect, *, dialog_texture):
     originals.paint(painter, rect, "tab-page")
-    if not dialog_texture:
-        return
+    if dialog_texture:
+        body = dialog_page_body(rect)
+        paint_page_texture(painter, body, body.topLeft())
+
+
+def dialog_page_body(pane):
+    """The page of a dialog starts four pixels inside the tab control."""
     _, right, top, bottom = originals.PARTS["tab-page"].margins
-    # The page of a dialog starts four pixels inside the tab control.
-    body = rect.adjusted(right, top, -right, -bottom)
+    return pane.adjusted(right, top, -right, -bottom)
+
+
+def paint_page_texture(painter, rect, origin):
     rows = originals.frame("tab-body", 0)
-    texture = originals.image("tab-body", 0, len(rows[0]), len(rows))
-    brush = QBrush(texture)
+    texture = QRect(rect.left(), origin.y(), rect.width(), len(rows))
     painter.save()
-    painter.setBrushOrigin(body.topLeft())
-    painter.fillRect(QRect(body.left(), body.top(), body.width(), min(body.height(), len(rows))), brush)
+    painter.setBrushOrigin(origin)
+    painter.fillRect(rect & texture, QBrush(originals.image("tab-body", 0, len(rows[0]), len(rows))))
     painter.restore()
+
+
+def page_colour(widget):
+    """The texture behind the middle of a widget, or the colour of a window without one."""
+    origin = dialog_page_origin(widget)
+    rows = originals.frame("tab-body", 0)
+    row = -1 if origin is None else widget.rect().center().y() - origin.y()
+    return tuple(rows[row][0][:3]) if 0 <= row < len(rows) else originals.WINDOW
+
+
+def dialog_page_origin(widget):
+    """Where the texture of the dialog page under a widget starts, in the widget's own coordinates."""
+    tabs = widget
+    while tabs is not None and not isinstance(tabs, QTabWidget):
+        tabs = tabs.parentWidget()
+    if tabs is None or not isinstance(tabs.window(), QDialog):
+        return None
+    option = QStyleOptionTabWidgetFrame()
+    tabs.initStyleOption(option)
+    pane = tabs.style().subElementRect(QStyle.SE_TabWidgetTabPane, option, tabs)
+    return widget.mapFrom(tabs, dialog_page_body(pane).topLeft())
 
 
 def paint_tab_page(painter, option, *, dialog_texture=False):
@@ -1509,7 +1546,7 @@ def paint_header_empty_area(painter, option):
 
 
 def group_label_rect_clip(frame_rect, label_rect):
-    return QRegion(frame_rect.adjusted(-1, -1, 1, 1)).subtracted(QRegion(label_rect.adjusted(-2, 0, 2, 0)))
+    return QRegion(frame_rect.adjusted(-1, -1, 1, 1)).subtracted(QRegion(label_rect.adjusted(*GROUP_TITLE_ROOM)))
 
 
 PIXEL_METRICS = {
@@ -1594,11 +1631,11 @@ class LunaStyle(QProxyStyle):
         super().__init__("Fusion")
         self.dialog_connections = WeakKeyDictionary()
         self.primitive_painters = {
-            QStyle.PE_PanelButtonCommand: paint_push_button,
             QStyle.PE_FrameLineEdit: lambda painter, option: paint_field_frame(painter, option.rect),
             QStyle.PE_PanelLineEdit: paint_line_edit_panel,
             QStyle.PE_IndicatorCheckBox: paint_check_box,
             QStyle.PE_IndicatorRadioButton: paint_radio_button,
+            QStyle.PE_PanelButtonCommand: paint_push_button,
             QStyle.PE_PanelMenu: paint_menu_panel,
             QStyle.PE_FrameMenu: paint_menu_frame,
             QStyle.PE_FrameGroupBox: lambda painter, option: paint_group_frame(painter, option.rect),
@@ -1687,6 +1724,8 @@ class LunaStyle(QProxyStyle):
         if element == QStyle.PE_FrameTabWidget and widget is not None:
             return paint_tab_page(painter, option, dialog_texture=isinstance(widget.window(), QDialog))
         painter_for = self.primitive_painters.get(element)
+        if painter_for is paint_push_button:
+            return paint_push_button(painter, option, widget)
         if painter_for is None:
             return super().drawPrimitive(element, option, painter, widget)
         painter_for(painter, option)
@@ -1808,6 +1847,8 @@ class LunaStyle(QProxyStyle):
         }
         handler = handlers.get(element)
         painter_for = self.control_painters.get(element)
+        if painter_for is paint_push_button:
+            return paint_push_button(painter, option, widget)
         if element == QStyle.CE_PushButton:
             super().drawControl(element, option, painter, widget)
             if option.state & QStyle.State_HasFocus and scale == 1:
@@ -1914,6 +1955,9 @@ class LunaStyle(QProxyStyle):
         painter.setClipRegion(group_label_rect_clip(frame, label))
         paint_group_frame(painter, frame)
         painter.setClipping(False)
+        page = dialog_page_origin(widget) if originals.applies(painter) and widget is not None else None
+        if page is not None and option.text:
+            paint_page_texture(painter, label.adjusted(*GROUP_TITLE_ROOM), page + GROUP_TEXTURE_SHIFT)
         paint_group_label(painter, option, label, mnemonic_flags)
         painter.restore()
         if option.subControls & QStyle.SC_GroupBoxCheckBox:

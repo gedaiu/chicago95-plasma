@@ -1525,6 +1525,20 @@ def luna_message_font():
     return font
 
 
+def status_bitmap(name, side):
+    """The icon theme's own file: a QIcon loses the exact colours of its faint pixels."""
+    folders = (Path(path) / QIcon.themeName() / f"{side}x{side}/status" for path in QIcon.themeSearchPaths())
+    return next((folder / f"{name}.png" for folder in folders if (folder / f"{name}.png").is_file()), None)
+
+
+def warning_picture(surface):
+    path = status_bitmap("dialog-warning", 32)
+    if path is None:
+        return None
+    levels = chicago95explorer.blended(QImage(str(path)), surface, chicago95explorer.page_blend)
+    return QPixmap.fromImage(levels)
+
+
 @functools.cache
 def xp_message_button_style():
     """desk.cpl's message boxes come without a manifest: XP Classic's button under Luna."""
@@ -1542,9 +1556,12 @@ def show_message(parent, title, text):
     font = luna_message_font() if at_96_dpi else parent.font()
     box.setFont(font)
     box.findChild(QDialogButtonBox).setCenterButtons(True)
-    warning = box.style().standardIcon(QStyle.SP_MessageBoxWarning)
-    icon_side = 32 if at_96_dpi else 24
-    box.setIconPixmap(warning.pixmap(QSize(icon_side, icon_side), box.devicePixelRatioF()))
+    picture = warning_picture(box.palette().window().color()) if at_96_dpi else None
+    if picture is None:
+        icon_side = 32 if at_96_dpi else 24
+        warning = box.style().standardIcon(QStyle.SP_MessageBoxWarning)
+        picture = warning.pixmap(QSize(icon_side, icon_side), box.devicePixelRatioF())
+    box.setIconPixmap(picture)
     label = box.findChild(QLabel, "qt_msgbox_label")
     if label is not None:
         label.setMinimumHeight(31)

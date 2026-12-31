@@ -369,6 +369,7 @@ ORIGINAL_LINES = (
 
 AVATAR_FRAME = QRect(7, 6, 52, 52)
 AVATAR_PICTURE = QRect(9, 8, 48, 48)
+ORIGINAL_USER_FRAME = QRect(1, 0, 62, 62)  # with its shadow and the clear room at its left and top
 AVATAR_SHADOW_CORE = AVATAR_FRAME.adjusted(6, 6, 1, 1)
 AVATAR_SHADOW_LAYERS = (18, 24, 14, 8)  # black alphas, the core then each ring a pixel wider: 23%, 17%, 8.5%, 3%
 USER_NAME_X = 67
@@ -778,7 +779,16 @@ def paint_avatar_shadow(painter):
     painter.restore()
 
 
+@lru_cache(maxsize=1)
+def original_user_frame():
+    return originals.image_over(original_backdrop().copy(ORIGINAL_USER_FRAME), "user-frame")
+
+
 def paint_avatar(painter, picture):
+    if originals.applies(painter):
+        painter.drawImage(ORIGINAL_USER_FRAME.topLeft(), original_user_frame())
+        painter.drawPixmap(AVATAR_PICTURE, picture)
+        return
     painter.setRenderHint(QPainter.Antialiasing)
     paint_avatar_shadow(painter)
     painter.setPen(QPen(QColor("#CCD6EB"), 2))
@@ -904,7 +914,10 @@ def original_icon(row, place, selected):
 
 
 def paint_icon(painter, row, place, selected):
-    if originals.applies(painter) and place.size().toTuple() in getattr(row.icon, "pictures", {}):
+    if originals.applies(painter) and row.look is ALL_PROGRAMS_LOOK:
+        surface = (HOVER_FILL if selected else WHITE).getRgb()[:3]
+        originals.paint(painter, place, "start-more-arrow", int(selected), surface)
+    elif originals.applies(painter) and place.size().toTuple() in getattr(row.icon, "pictures", {}):
         painter.drawImage(place.topLeft(), original_icon(row, place, selected))
     else:
         row.icon.paint(painter, place)

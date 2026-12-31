@@ -237,7 +237,10 @@ More of Luna's pictures at 100% scale come from the same importer, out of the XP
 | Start button's flag | `explorer.exe` bitmap 143 |
 | Taskbar's window buttons | `BLUE_TASKBANDBUTTON_BMP.png`; its 28 rows stretched to the taskbar's 30 |
 | Start menu's panels and lines | `BLUE_STARTUSERPANEL`, `BLUE_STARTPANEL…BACKGROUND` and `BLUE_START…SEPARATOR` |
-| Band behind Control Panel's menu and tools | `BLUE_TOOLBARBACKGROUND_BMP.png` |
+| Frame around the Start menu's user picture | `BLUE_USERTILEBACKGROUND_BMP.png`; its 55 pixels stretched to 62 |
+| Start menu's green arrow, at rest and lit | `BLUE_STARTPANELMOREPROGARROW_BMP.png` and `BLUE_STARTPANELMOREPROGARROWHOT_BMP.png` |
+| Start menu's Help icon | `shell32.dll` icon 24, in its four sizes |
+| Band behind Control Panel's and Device Manager's menu and tools | `BLUE_TOOLBARBACKGROUND_BMP.png` |
 | Task pane's headers and arrows | `shellstyle.dll` (`Resources/Themes/Luna/Shell/NormalColor`) bitmaps 110, 112 and 100 to 107 |
 | Picture behind Control Panel's categories | `shellstyle.dll` bitmap 26 |
 | Control Panel's corner flag, in XP Classic too | `shell32.dll` bitmap 240, first 22×22 |

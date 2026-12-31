@@ -9,10 +9,23 @@ import gtk_tree
 import numpy as np
 import pytest
 from aero_originals import split as originals_split
+from conftest import REPO
 from PIL import Image
-from PySide6.QtCore import QPoint, QRect, Qt
+from PySide6.QtCore import QPoint, QRect, QSize, Qt
 from PySide6.QtGui import QColor, QFont, QImage, QPainter
-from PySide6.QtWidgets import QScrollBar, QStyle, QStyleOptionButton
+from PySide6.QtWidgets import (
+    QDialog,
+    QGroupBox,
+    QPushButton,
+    QScrollBar,
+    QSlider,
+    QStyle,
+    QStyleOptionButton,
+    QStyleOptionSlider,
+    QTabWidget,
+    QVBoxLayout,
+    QWidget,
+)
 from reference import qimage_to_pil
 
 
@@ -223,3 +236,86 @@ def test_sample_message_box_has_the_three_pixel_borders_the_guest_shows(qt_app):
     ]
 
     assert np.abs(np.array(borders) - np.array(measured)).max() <= 2
+
+
+@pytest.mark.parametrize(("popup", "height"), [("programs", 364), ("recent", 23)])
+def test_start_menu_popup_edge_is_within_two_levels_of_the_guests(qt_app, popup, height):
+    with Image.open(REPO.parent / f"tests/references/themes/winxp/start-menu/{popup}-popup.png") as capture:
+        native = np.asarray(capture.convert("RGB")).astype(int)
+    edge = drawn(lambda painter: luna.paint_start_menu_popup(painter, QRect(0, 0, 120, height)), 120, height)
+
+    assert np.abs(edge[: len(native), :5] - native).max() <= 2
+    assert (edge[10, 5:7] == [(51, 130, 232), (255, 255, 255)]).all()
+
+
+def test_button_on_a_dialogs_page_lets_the_pages_own_colour_through_its_rim(qt_app, luna_look):
+    dialog = QDialog()
+    tabs = QTabWidget(dialog)
+    QVBoxLayout(dialog).addWidget(tabs)
+    page = QWidget()
+    button = QPushButton("", page)
+    button.setAutoDefault(False)
+    button.setGeometry(10, 60, 83, 24)
+    tabs.addTab(page, "Settings")
+    dialog.resize(200, 300)
+    dialog.grab()
+    place = QRect(button.mapTo(dialog, QPoint()), button.size())
+
+    def middle_row():
+        row = np.asarray(qimage_to_pil(dialog.grab().toImage()).convert("RGB")).astype(int)[place.center().y()]
+        return row[place.left() : place.left() + 3]
+
+    shown = middle_row()
+    button.hide()
+    page_levels = middle_row()
+    rim = np.array(originals.sized("button", 0, 83, 24))[place.height() // 2 - 1, :3]
+    expected = np.rint(rim[:, :3] * rim[:, 3:] / 255) + np.rint(page_levels * (255 - rim[:, 3:]) / 255)
+
+    assert (shown == expected).all()
+
+
+def test_track_bars_focus_dots_invert_what_is_under_them(qt_app, luna_look):
+    slider = QSlider(Qt.Horizontal)
+    slider.resize(100, 30)
+    slider.setProperty("showTrackbarFocus", True)
+    option = QStyleOptionSlider()
+    option.initFrom(slider)
+    option.orientation = Qt.Horizontal
+    option.subControls = QStyle.SC_SliderGroove
+    option.state |= QStyle.State_HasFocus
+
+    def paint(painter):
+        painter.fillRect(0, 0, 50, 30, QColor(10, 20, 30))
+        slider.style().drawComplexControl(QStyle.CC_Slider, option, painter, slider)
+
+    top = drawn(paint, 100, 30)[0]
+
+    assert (top[1:48:2] == (245, 235, 225)).all()
+    assert (top[51:99:2] == (0, 0, 0)).all()
+
+
+@pytest.mark.parametrize("window", [QDialog, QWidget])
+def test_only_a_dialogs_group_title_stands_on_the_page_texture_moved_three_pixels(qt_app, luna_look, window):
+    top = window()
+    tabs = QTabWidget(top)
+    QVBoxLayout(top).addWidget(tabs)
+    page = QWidget()
+    group = QGroupBox("Colours", page)
+    group.setGeometry(10, 60, 150, 100)
+    tabs.addTab(page, "Settings")
+    top.resize(200, 300)
+
+    def shown_levels():
+        return np.asarray(qimage_to_pil(top.grab().toImage()).convert("RGB")).astype(int)
+
+    shown = shown_levels()
+    group.hide()
+    page_alone = shown_levels()
+    label = QRect(group.mapTo(top, QPoint(9, 0)), QSize(20, 2))
+    rows, columns = (
+        np.r_[label.top() : label.top() + 2, label.top() + 13 : label.top() + 15],
+        np.arange(label.left(), label.left() + 20),
+    )
+    moved = 3 if window is QDialog else 0
+
+    assert (shown[rows][:, columns] == page_alone[rows][:, columns - moved]).all()

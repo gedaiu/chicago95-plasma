@@ -8,7 +8,7 @@ from functools import cache, lru_cache
 
 import chicago95lunaoriginals as originals
 import chicago95lunatiles as tiles
-from chicago95luna import TAB_PAGE_FILL, paint_chevron, window_cells
+from chicago95luna import paint_chevron, window_cells
 from chicago95lunaslider import (
     GROOVE_END_GLINT,
     GROOVE_ROWS,
@@ -280,6 +280,9 @@ def paint_slider(painter, option, style, widget):
     if option.subControls & QStyle.SC_SliderTickmarks and option.tickPosition != QSlider.NoTicks:
         paint_tick_marks(painter, option, style, widget)
     if focused:
-        from chicago95ui import inverted_colour, paint_focus_dots
+        from chicago95ui import paint_focus_dots
 
-        paint_focus_dots(painter, QRectF(option.rect), inverted_colour(QColor(TAB_PAGE_FILL[1])))
+        painter.save()
+        painter.setCompositionMode(QPainter.CompositionMode_Difference)
+        paint_focus_dots(painter, QRectF(option.rect), Qt.white)
+        painter.restore()

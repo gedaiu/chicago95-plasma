@@ -2575,7 +2575,7 @@ def device_manager_command_band(request, tmp_path_factory):
 
 @reference_parameters("device_manager_command_band", feature_themes("device_manager_scale"), indirect=True)
 def test_device_manager(device_manager_command_band, visual_output):
-    # TODO: win7 and winxp marked in tolerance-policy.json: win7 ClearType text, winxp band values one level off.
+    # TODO: win7 marked in tolerance-policy.json: ClearType text.
     theme, expected, actual = device_manager_command_band
     exact(
         expected,
@@ -2619,7 +2619,6 @@ def test_win9x_device_manager_refresh_caption_matches_native(device_manager_comm
     indirect=True,
 )
 def test_device_manager_blank_band(device_manager_command_band, visual_output):
-    # TODO: winxp marked in tolerance-policy.json: the native band wobbles by one level per pixel.
     theme, expected, actual = device_manager_command_band
     bounds = THEMES[theme][1]["device_manager_blank_band"]
     exact(expected.crop(bounds), actual.crop(bounds), visual_output / theme / "device-manager" / "qt" / "blank-band")
@@ -2637,7 +2636,6 @@ def device_manager_luna_bands(tmp_path_factory):
 @collect_when("winxp" in feature_themes("device_manager_scale"))
 @pytest.mark.parametrize("part", ("menu", "toolbar", "bevels"))
 def test_device_manager_luna_bands(device_manager_luna_bands, part, visual_output):
-    # TODO: menu and toolbar marked in tolerance-policy.json: the native band wobbles by one level per pixel.
     expected, actual = device_manager_luna_bands
     seam = 23
     width, height = expected.size
@@ -2695,7 +2693,7 @@ def test_device_manager_aero_toolbar_interior(device_manager_command_band, visua
     indirect=["device_manager_command_band"],
 )
 def test_device_manager_mmc_command_icon(device_manager_command_band, command, origin, visual_output):
-    # TODO: winxp help and six win7 icons marked in tolerance-policy.json: icon art still differs.
+    # TODO: six win7 icons marked in tolerance-policy.json: icon art still differs.
     theme, expected, actual = device_manager_command_band
     left, top = origin
     box = (left, top, left + 16, top + 16)
@@ -2790,7 +2788,7 @@ def toolbar_pointer_mask(image, cursor):
 )
 def test_device_manager_console_states(device_manager_console_states, visual_output):
     # TODO: win7 marked in tolerance-policy.json: 381 pixels of icon art and text.
-    # TODO: winxp marked in tolerance-policy.json: icon edges and one-level band rounding.
+    # TODO: winxp marked in tolerance-policy.json: the drawn faces of lit, held and checked buttons, the mouse pointer.
     theme, expected, actual, cursor = device_manager_console_states
     mask = toolbar_pointer_mask(expected, cursor)
     exact(expected, actual, visual_output / theme / "device-manager" / "qt" / "console-tree-states", mask)
@@ -3041,7 +3039,7 @@ def start_menu_interactions(tmp_path_factory):
 def test_start_menu_interaction(theme, state, start_menu_interactions, visual_output):
     # TODO: win7 programs-selection marked in tolerance-policy.json: two rows one level off.
     # TODO: win7 programs-popup marked in tolerance-policy.json: scrollbar shading a few levels off.
-    # TODO: winxp marked in tolerance-policy.json: popup shadow and arrow within 17 levels.
+    # TODO: winxp popups marked in tolerance-policy.json: single bevel pixels up to two levels off.
     folder, _metadata = THEMES[theme]
     with (
         Image.open(folder / "start-menu" / f"{state}.png") as native,
@@ -3079,7 +3077,6 @@ def test_properties(theme, component, tmp_path, visual_output):
     # TODO: win7 control-panel and display-properties marked in tolerance-policy.json: lettering, glass streaks, the
     # monitor's number circle and seam.
     # TODO: win2k control-panel marked in tolerance-policy.json: a heading pixel.
-    # TODO: winxp display-properties marked in tolerance-policy.json: one-level rounding behind captions.
     folder, metadata = THEMES[theme]
     with Image.open(folder / f"{component}.png") as frame:
         expected = frame.convert("RGB")

@@ -12,7 +12,8 @@ The kinds:
             and the title of a maximized window in three, 26 rows high
   controls  every state of the buttons, check boxes, fields, scroll bars, progress bars, track bars, tabs, status
             bar and window frame, one strip each as in the theme, its rows unfiltered for aero_originals
-  panels    the Start menu's panels and lines, and the band behind a folder window's menu and tools, unfiltered too
+  panels    the Start menu's panels and lines, the frame around its user picture, its green arrow (at rest and lit),
+            and the band behind a folder window's menu and tools, unfiltered too
   task-buttons  the taskbar's window buttons, each as high as the 30-row taskbar shows it
   start     the face of the Start button at rest, under the pointer and held, as the 30-row taskbar shows it
 
@@ -58,8 +59,10 @@ PANELS = {
     "start-log-off": "STARTPANELLOGOFFBACKGROUND",
     "start-programs-line": "STARTPROGRAMSSEPARATOR",
     "start-places-line": "STARTPLACESSEPARATOR",
+    "user-frame": "USERTILEBACKGROUND",
     "tool-band": "TOOLBARBACKGROUND",
 }
+MORE_ARROWS = ("STARTPANELMOREPROGARROW", "STARTPANELMOREPROGARROWHOT")
 TASK_BUTTON_STATES = {"normal": 0, "hover": 1, "active": 4, "active-hover": 5}
 TASK_BUTTON_FRAMES, TASK_BUTTON_TOP, TASK_BUTTON_BOTTOM = 6, 15, 8
 TASK_HEADERS = {"primary": (110, 104), "secondary": (112, 100)}
@@ -262,6 +265,8 @@ def import_controls(folder, output):
 def import_panels(folder, output):
     for name, source in PANELS.items():
         save_unfiltered(bitmap(folder, source), output / f"{name}.png")
+    arrows = np.concatenate([bitmap(folder, source) for source in MORE_ARROWS])
+    save_unfiltered(arrows, output / "start-more-arrow.png")
 
 
 def import_task_buttons(folder, output):

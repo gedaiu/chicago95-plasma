@@ -1,6 +1,7 @@
 import pytest
 from conftest import load_script
 from PIL import ImageChops
+from PySide6.QtGui import QColor, QImage
 from PySide6.QtWidgets import QProgressBar, QTabWidget
 
 from .luna_tools_support import CLASSIC_BEVEL_COLOURS, grab_picture, hex_rgb, save_preview
@@ -256,3 +257,27 @@ def test_message_box_at_96_dpi_has_a_75x23_ok_button_and_a_32_pixel_warning_sign
     QTimer.singleShot(0, look_at_the_box)
     control_panel.show_message(parent, "Blank Screen Saver", "This screen saver has no options that you can set.")
     assert seen == [(75, 23, 32, "Tahoma")]
+
+
+@pytest.mark.parametrize("folder", ["", "48x48/status"])
+def test_status_bitmap_is_none_when_the_theme_has_no_32_pixel_one(control_panel, tmp_path, monkeypatch, folder):
+    (tmp_path / "Theme" / folder).mkdir(parents=True)
+    monkeypatch.setattr(control_panel.QIcon, "themeSearchPaths", lambda: [str(tmp_path)])
+    monkeypatch.setattr(control_panel.QIcon, "themeName", lambda: "Theme")
+
+    assert control_panel.status_bitmap("dialog-warning", 32) is None
+
+
+def test_message_icon_keeps_the_colours_of_its_file_under_a_low_alpha(control_panel, tmp_path, monkeypatch):
+    folder = tmp_path / "Theme/32x32/status"
+    folder.mkdir(parents=True)
+    faint = QImage(32, 32, QImage.Format_ARGB32)
+    faint.fill(QColor(240, 240, 0, 15))
+    faint.save(str(folder / "dialog-warning.png"))
+    monkeypatch.setattr(control_panel.QIcon, "themeSearchPaths", lambda: [str(tmp_path)])
+    monkeypatch.setattr(control_panel.QIcon, "themeName", lambda: "Theme")
+
+    picture = control_panel.warning_picture(QColor(236, 233, 216)).toImage()
+
+    # 240 * 15 // 255 is 14; Qt would have rounded the colour up to 15 first.
+    assert picture.pixelColor(0, 0).getRgb()[:3] == (14 + 222, 14 + 219, 203)

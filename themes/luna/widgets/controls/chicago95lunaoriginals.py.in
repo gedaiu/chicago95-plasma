@@ -11,8 +11,8 @@ from typing import NamedTuple
 
 from aero_gtk4 import layers_css
 from aero_originals import NOTHING, bands, nine, picture, read_strip, strip
-from PySide6.QtCore import QRect
-from PySide6.QtGui import QImage
+from PySide6.QtCore import QRect, Qt
+from PySide6.QtGui import QColor, QImage
 
 WINDOW = (236, 233, 216)
 FOLDER = Path(__file__).with_name("luna-originals")
@@ -75,6 +75,8 @@ PARTS = {
     "start-log-off": Part(1, (49, 47, 0, 38)),
     "start-programs-line": Part(),
     "start-places-line": Part(),
+    "start-more-arrow": Part(2),
+    "user-frame": Part(1, (6, 8, 6, 8)),
     "tool-band": Part(1, (0, 0, 0, 4)),
     "task-header-primary": Part(),
     "task-header-secondary": Part(),
@@ -160,6 +162,18 @@ def task_header(kind, arrow, width, height, arrow_left, arrow_top):
         for left, pixel in enumerate(arrow_row, arrow_left):
             rows[top][left] = pixel_over(pixel, rows[top][left])
     return premultiplied_image(rows)
+
+
+def image_over(backdrop, name, state=0):
+    """The bitmap at the backdrop's size, mixed with it: for one that stands on a gradient. Its clear pixels stay."""
+    shown = QImage(backdrop.size(), QImage.Format_ARGB32)
+    shown.fill(Qt.transparent)
+    for top, row in enumerate(sized(name, state, backdrop.width(), backdrop.height())):
+        for left, pixel in enumerate(row):
+            if not pixel[3]:
+                continue
+            shown.setPixelColor(left, top, QColor(*pixel_over(pixel, backdrop.pixelColor(left, top).getRgb())))
+    return shown
 
 
 def applies(painter):

@@ -22,7 +22,20 @@ from pathlib import Path
 
 import chicago95ui  # noqa: E702
 from PySide6.QtCore import QEvent, QItemSelectionModel, QPoint, QPointF, QRect, QRectF, QSize, Qt, QThread
-from PySide6.QtGui import QActionGroup, QBrush, QColor, QFont, QFontMetrics, QIcon, QPainter, QPalette, QPen, QPolygon
+from PySide6.QtGui import (
+    QActionGroup,
+    QBrush,
+    QColor,
+    QFont,
+    QFontMetrics,
+    QIcon,
+    QImage,
+    QPainter,
+    QPalette,
+    QPen,
+    QPixmap,
+    QPolygon,
+)
 from PySide6.QtSvg import QSvgRenderer
 from PySide6.QtWidgets import (
     QApplication,
@@ -655,6 +668,25 @@ def paint_classic_command(painter, rect, palette, pixel, down, checked, *, stipp
         painter.restore()
 
 
+def hard_edged_glyph(path):
+    """An embossed glyph as Win32 draws it from a one-bit mask: a pixel is inked where the shape covers half of it."""
+    art = QSvgRenderer(str(path))
+    glyph = QImage(art.defaultSize(), QImage.Format_ARGB32)
+    glyph.fill(Qt.transparent)
+    for part in ("light", "ink"):
+        layer = QImage(glyph.size(), QImage.Format_ARGB32)
+        layer.fill(Qt.transparent)
+        painter = QPainter(layer)
+        art.render(painter, part, art.transformForElement(part).mapRect(art.boundsOnElement(part)))
+        painter.end()
+        for y in range(layer.height()):
+            for x in range(layer.width()):
+                colour = layer.pixelColor(x, y)
+                if colour.alpha() >= 128:
+                    glyph.setPixelColor(x, y, QColor(colour.rgb()))
+    return QPixmap.fromImage(glyph)
+
+
 class XPConsoleBands(QWidget):
     def __init__(self, menus, toolbar, *, luna):
         super().__init__()
@@ -686,9 +718,7 @@ class XPConsoleBands(QWidget):
         height = round(self.height() * scale) / scale
         pixel = 1 / scale
         if self.luna:
-            self.menu_art.render(painter, QRectF(0, 0, width, seam - pixel))
-            painter.fillRect(QRectF(0, seam - pixel, width, pixel), QColor("#d8d2bd"))
-            self.toolbar_art.render(painter, QRectF(0, seam, width, height - seam))
+            self.paint_luna_bands(painter, width, height, seam, pixel)
         else:
             height = seam + min(round(self.toolbar.height() * scale), 24) * pixel
             self.paint_classic_bands(painter, width, height, seam, pixel)
@@ -706,6 +736,17 @@ class XPConsoleBands(QWidget):
                     painter.fillRect(QRectF(left + column * pixel, seam + 3 * pixel, pixel, rows * pixel), brush)
             elif isinstance(button, QToolButton) and button.isEnabled():
                 self.paint_command(painter, button, scale, seam + pixel, height)
+
+    def paint_luna_bands(self, painter, width, height, seam, pixel):
+        import chicago95lunaoriginals as originals
+
+        if originals.applies(painter):
+            originals.paint_across(painter, self.width(), self.height(), "tool-band")
+            painter.fillRect(QRectF(0, seam, width, pixel), Qt.white)
+        else:
+            self.menu_art.render(painter, QRectF(0, 0, width, seam - pixel))
+            self.toolbar_art.render(painter, QRectF(0, seam, width, height - seam))
+        painter.fillRect(QRectF(0, seam - pixel, width, pixel), QColor("#d8d2bd"))
 
     def paint_classic_bands(self, painter, width, height, seam, pixel):
         palette = self.palette()
@@ -1162,6 +1203,9 @@ class DeviceManagerWindow(QWidget):
                     disabled = art / f"{palette}-{Path(asset).stem}-disabled.svg"
                     if disabled.is_file():
                         result.addFile(str(disabled), mode=QIcon.Disabled)
+                    if disabled.is_file() and palette == "luna":
+                        # Qt picks this one at its own size only, and draws the file at any other.
+                        result.addPixmap(hard_edged_glyph(disabled), mode=QIcon.Disabled)
                     return result
             return QIcon.fromTheme(name, self.style().standardIcon(fallback))
 
