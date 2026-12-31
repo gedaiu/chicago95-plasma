@@ -12,6 +12,7 @@ import time
 from pathlib import Path
 
 import gi
+from capture_waits import presentation_is_overdue
 
 VERSION, THEME, OUTPUT = sys.argv[1:4]
 AUDIT = "--consistency" in sys.argv[4:]
@@ -598,15 +599,17 @@ def main():
     position = 0
     window = None
     capture_attempts = 0
-    caption_deadline = 0
+    window_opened = 0
+    screenshots = 0
     cancellation = None
     render_scale = float(os.environ.get("CHICAGO95_RENDER_SCALE", os.environ.get("CHICAGO95_CAPTION_SCALE", "0")))
 
     def show_next():
-        nonlocal position, window, capture_attempts, caption_deadline, cancellation
+        nonlocal position, window, capture_attempts, window_opened, screenshots, cancellation
         cancellation = None
         capture_attempts = 0
-        caption_deadline = time.monotonic() + 15
+        window_opened = time.monotonic()
+        screenshots = 0
         if position == len(catalogue):
             (output / "manifest.json").write_text(json.dumps(manifest))
             if CAPTION_CROPS:
@@ -845,7 +848,7 @@ def main():
         GLib.timeout_add(25, observe)
 
     def capture():
-        nonlocal position, capture_attempts
+        nonlocal position, capture_attempts, screenshots
         group, label, children = catalogue[position]
         if label == "tabfont normal":
             from gi.repository import Pango
@@ -890,7 +893,10 @@ def main():
                 loop.quit()
                 raise
             if not frame_has_caption_marker(path, caption_marker(position)):
-                if time.monotonic() < caption_deadline:
+                screenshots += 1
+                if not presentation_is_overdue(screenshots, time.monotonic() - window_opened):
+                    window.present()
+                    window.queue_draw()
                     return True
                 loop.quit()
                 raise RuntimeError(f"The GTK window did not paint its capture marker for {label}")
@@ -962,7 +968,10 @@ def main():
                     raise
                 marker = caption_marker(position)
                 if not frame_has_caption_marker(screen, marker):
-                    if time.monotonic() < caption_deadline:
+                    screenshots += 1
+                    if not presentation_is_overdue(screenshots, time.monotonic() - window_opened):
+                        window.present()
+                        window.queue_draw()
                         return True
                     loop.quit()
                     raise RuntimeError(

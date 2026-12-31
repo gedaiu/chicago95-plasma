@@ -1,10 +1,11 @@
 import colorsys
+import configparser
 import sys
 from xml.etree import ElementTree
 
 import pytest
 from conftest import REPO
-from PySide6.QtCore import Qt
+from PySide6.QtCore import QRectF, Qt
 from PySide6.QtGui import QImage, QPainter
 from PySide6.QtSvg import QSvgRenderer
 from reference import close, qimage_to_pil
@@ -13,11 +14,13 @@ from . import luna_sprites
 from .luna_model import LunaWindow, build_luna_theme
 
 sys.path.insert(0, str(REPO / "luna"))
+from aurorae.make_luna_aurorae import write_theme  # noqa: E402
 from palette import PALETTE  # noqa: E402
 
 WIDTH, HEIGHT = 300, 200
 TITLE_ROWS = 30
 BUTTON_CELL = 24
+BUTTON_LEAD = 1
 
 
 def rgb(hex_colour):
@@ -147,7 +150,7 @@ def rendered_button_state(theme, kind, index=0):
     renderer.render(painter)
     painter.end()
     cell = BUTTON_CELL * index
-    return qimage_to_pil(image).crop((cell, 0, cell + 21, 21))
+    return qimage_to_pil(image).crop((cell, BUTTON_LEAD, cell + 21, BUTTON_LEAD + 21))
 
 
 def test_restore_glyph_is_two_overlapping_window_outlines_10_pixels_across(theme):
@@ -220,7 +223,7 @@ def test_extra_caption_button_has_every_state_and_white_ink_on_the_blue_face(nam
     image = QImage(21, 21, QImage.Format_ARGB32)
     image.fill(Qt.transparent)
     painter = QPainter(image)
-    renderer.render(painter, "active-center")
+    renderer.render(painter, "active-center", QRectF(0, -BUTTON_LEAD, 21, 21 + BUTTON_LEAD))
     painter.end()
     white = [
         (x, y)
@@ -348,3 +351,43 @@ def test_inactive_window_hot_and_pressed_buttons_equal_the_active_window_ones(th
         )
         == 0.0
     )
+
+
+MENU_ICON, NATIVE_ICON_TOP, NATIVE_BUTTON_TOP = 16, 8, 6
+
+
+@pytest.fixture(scope="module", params=(96, 120))
+def layout_at_dpi(request, tmp_path_factory):
+    out = tmp_path_factory.mktemp(f"luna-{request.param}")
+    write_theme(out, request.param)
+    config = configparser.ConfigParser()
+    config.read(out / "Chicago95Lunarc")
+    return request.param, out, {key: int(value) for key, value in config["Layout"].items()}
+
+
+def test_taller_button_row_is_kept_out_of_the_120_dpi_theme(layout_at_dpi):
+    dpi, _out, layout = layout_at_dpi
+
+    assert (layout["buttonheight"], layout["buttonmargintop"]) == ((22, 1) if dpi == 96 else (21, 2))
+
+
+@pytest.mark.parametrize("maximized", [False, True], ids=["restored", "maximized"])
+def test_96_dpi_menu_icon_is_centred_on_a_whole_pixel_two_rows_below_the_button(theme, maximized):
+    window = LunaWindow(WIDTH, HEIGHT, theme=theme, maximized=maximized)
+    button_top = 0 if maximized else NATIVE_BUTTON_TOP
+
+    assert window.button_rects()["M"].center().y() - MENU_ICON / 2 == button_top + NATIVE_ICON_TOP - NATIVE_BUTTON_TOP
+
+
+@pytest.mark.parametrize("kind", ["minimize", "maximize", "restore", "close", "help"])
+def test_96_dpi_button_art_leaves_its_first_row_clear(theme, kind):
+    renderer = QSvgRenderer(str(theme / f"{kind}.svg"))
+    bounds = renderer.boundsOnElement("active-center")
+    image = QImage(21, 22, QImage.Format_ARGB32)
+    image.fill(Qt.transparent)
+    painter = QPainter(image)
+    renderer.render(painter, "active-center", QRectF(0, 0, 21, 22))
+    painter.end()
+
+    assert (bounds.width(), bounds.height()) == (21, 22)
+    assert [image.pixelColor(10, y).alpha() for y in (0, 1)] == [0, 255]

@@ -57,6 +57,8 @@ MAX_ROWS = 26
 GAP = 8
 BUTTON = 21
 BUTTON_CELL = BUTTON + 3
+# KWin centres the 16px menu icon in the button height: an even height sets it on whole pixels, as Windows does.
+BUTTON_LEAD = 1
 INACTIVE_BORDER_BLEND = 0.5
 WHITE = "#FFFFFF"
 DIGITS = 2
@@ -513,7 +515,7 @@ def caption_face_svg(kind, index, large=False, *, intrinsic_size=None, padding=0
     return linked_svg(BUTTON, BUTTON, f"<defs>{definitions}</defs>\n{body}", intrinsic_size=intrinsic_size)
 
 
-def button_svg(kind, large=False, *, device_canvas=False):
+def button_svg(kind, large=False, *, device_canvas=False, lead=0):
     color = "red" if kind == "close" else "blue"
     large = large or device_canvas
     geometry, tiles = large_face_tiles() if large else (face_inset(), ())
@@ -548,9 +550,12 @@ def button_svg(kind, large=False, *, device_canvas=False):
                 body = f'<g transform="scale({1 / LARGE_CAPTION_SCALE:.8f})">{face}{glyph}</g>'
         else:
             body = face_art(prefix, art) + glyph_markup(kind, art["glyph"])
+        if lead:
+            clear = f'<rect width="{size}" height="{size + lead}" fill="none"/>'
+            body = f'{clear}<g transform="translate(0,{lead})">{body}</g>'
         groups.append(f'<g id="{element_id}"{placement}>{body}</g>')
     body = "\n".join([f"<defs>{''.join(definitions)}</defs>", *groups])
-    return linked_svg(len(STATE_NAMES) * cell, size, body)
+    return linked_svg(len(STATE_NAMES) * cell, size + lead, body)
 
 
 RC = """[General]
@@ -580,12 +585,13 @@ TitleEdgeLeftMaximized=3
 TitleEdgeRightMaximized=3
 TitleBorderLeft={border}
 TitleBorderRight={border}
-ButtonHeight={button}
+ButtonHeight={button_height}
 ButtonWidth={button}
 ButtonWidthMenu=16
 ButtonWidthClose={button}
 ButtonSpacing=2
-ButtonMarginTop=2
+ButtonMarginTop={button_top}
+ButtonMarginTopMaximized={button_top_maximized}
 ExplicitButtonSpacer=4
 BorderLeft={border}
 BorderRight={border}
@@ -611,14 +617,23 @@ METADATA = """{
 
 def write_theme(out, dpi=96):
     out.mkdir(parents=True, exist_ok=True)
+    lead = BUTTON_LEAD if dpi < LARGE_CAPTION_DPI else 0
     (out / "decoration.svg").write_text(decoration_svg())
     (out / "decoration-120.svg").write_text(decoration_svg(at_120_dpi=True))
     for kind in (*DPI_CAPTION_KINDS, "help", "alldesktops", "keepabove", "keepbelow", "shade"):
         large = kind in DPI_CAPTION_KINDS and dpi >= LARGE_CAPTION_DPI
-        (out / f"{kind}.svg").write_text(button_svg(kind, large))
+        (out / f"{kind}.svg").write_text(button_svg(kind, large, lead=lead))
         if kind in DPI_CAPTION_KINDS:
             (out / f"{kind}-120.svg").write_text(button_svg(kind, device_canvas=True))
-    (out / "Chicago95Lunarc").write_text(RC.format(title_h=TITLE_H, border=BORDER, button=BUTTON))
+    layout = {
+        "title_h": TITLE_H,
+        "border": BORDER,
+        "button": BUTTON,
+        "button_height": BUTTON + lead,
+        "button_top": 2 - lead,
+        "button_top_maximized": -lead,
+    }
+    (out / "Chicago95Lunarc").write_text(RC.format(**layout))
     (out / "metadata.json").write_text(METADATA)
     install_artwork(out, "aurorae/theme")
 

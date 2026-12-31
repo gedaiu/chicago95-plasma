@@ -616,7 +616,14 @@ def gtk_gallery(version):
         Path(f"gallery-gtk{version}-selected").touch()
         return False
 
+    def report_hover():
+        if widgets["button/rest"].get_state_flags() & Gtk.StateFlags.PRELIGHT:
+            Path(f"gallery-gtk{version}-hovered").touch()
+        return True
+
     GLib.timeout_add(300, record_client)
+    if not views:
+        GLib.timeout_add(50, report_hover)
     if os.environ.get("GALLERY_LOOK") in ("aero", "luna") or modern:
         GLib.timeout_add(50, record_requested_client)
     if scale != 1:
@@ -824,6 +831,15 @@ def qt_gallery():
             QTimer.singleShot(100, select_text)
 
     QTimer.singleShot(100, select_text)
+
+    def report_hover():
+        if widgets["button/rest"].underMouse():
+            Path("gallery-qt-hovered").touch()
+
+    if not views:
+        hover_watch = QTimer(root)
+        hover_watch.timeout.connect(report_hover)
+        hover_watch.start(50)
 
     QTimer.singleShot(300, record_client)
     app.exec()

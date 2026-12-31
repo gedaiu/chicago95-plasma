@@ -115,7 +115,7 @@ PYALIGN
             done
             test -f "gallery-$renderer-selected"
             point=$(python3 "$GALLERY_SOURCE/registration.py" "$WORK/gallery-$renderer-active.png" "$GALLERY_SCALE")
-            python3 "$WORK/eis_pointer.py" "move:$point"
+            python3 "$GALLERY_SOURCE/../../capture_waits.py" "$WORK/eis_pointer.py" "$point" 790,550 "gallery-$renderer-hovered"
         fi
         sleep .8
         if [[ "$renderer" == gtk* && "$GALLERY_LOOK" =~ ^(aero|luna)$ ]]; then

@@ -513,6 +513,8 @@ def kwin_face(capture, theme, look, scale, state, index):
         return screen.crop((x, max(0, y), right, bottom))
     if look in CLASSIC:
         rect.adjust(2 if index == 2 else 0, 1, 0, -1)
+    if look == "luna":
+        rect.adjust(0, 1, 0, 0)
     return screen.crop(
         tuple(
             max(0, round(edge * scale))
@@ -1058,8 +1060,7 @@ def test_luna_navigation_gallery_keeps_the_native_menu_gap(navigation_gallery, r
 def test_window_frame_matches_windows(widget_gallery, part, state, renderer, visual_output):
     # TODO: win7 marked in tolerance-policy.json: the glass, the title's lettering and halo, and in GTK the pixels where
     # the client's lines join. Rendered with the effect runtime/aero/build-native.sh builds for the running KWin.
-    # TODO: winxp marked in tolerance-policy.json: antialiased frame corners, one-level title bands; KWin sets
-    # the caption icon a row low.
+    # TODO: winxp marked in tolerance-policy.json: antialiased frame corners, one-level title bands.
     theme, scale, native, frames = widget_gallery
     # TODO: title-bar of win2k and winxp-classic kwin and GTK active is marked in tolerance-policy.json:
     # ramp columns one level off GDI's truncated steps.
@@ -1153,7 +1154,7 @@ def caption_pixels(theme, button, state, look, glass, columns=None):
 
     width, height = glass.size
     x = 2 if look in CLASSIC and button == "close" else 0
-    y = int(look in CLASSIC or (look == "aero" and state == "restore"))
+    y = int(look in (*CLASSIC, "luna") or (look == "aero" and state == "restore"))
     size = width + x, height + y + int(look in CLASSIC)
     if columns:
         # A reference that holds part of the cell still compares the artwork at the cell's own size.

@@ -77,6 +77,13 @@ PREVIEW_BUTTON_FILES = (
 )
 
 
+def paint_caption_button(painter, renderer, element, face):
+    """The window decoration's button on a square face; its drawing may hold clear rows above its own."""
+    bounds = renderer.boundsOnElement(element)
+    lead = (bounds.height() - bounds.width()) * face.width() / bounds.width()
+    renderer.render(painter, element, face.adjusted(0, -lead, 0, 0))
+
+
 def first_existing(candidates):
     return next(path for path in candidates if path.is_file())
 
@@ -693,8 +700,9 @@ class LunaAppearancePreview(QWidget):
         top = title.top() + (4 if self.property_sheet else 2)
         for index, renderer in enumerate(self.button_renderers[-count:][::-1]):
             left = title.right() - inset - size * (index + 1) - 2 * index
-            renderer.render(
+            paint_caption_button(
                 painter,
+                renderer,
                 "active-center" if active else "inactive-center",
                 QRectF(left, top, size, size),
             )
@@ -834,7 +842,7 @@ class LunaSheetSample(QWidget):
         for renderer in self.buttons[-button_count:][::-1]:
             left -= SAMPLE_BUTTON
             top = rect.top() + (5 if message else 6)
-            renderer.render(painter, state, QRectF(left, top, SAMPLE_BUTTON, SAMPLE_BUTTON))
+            paint_caption_button(painter, renderer, state, QRectF(left, top, SAMPLE_BUTTON, SAMPLE_BUTTON))
             left -= SAMPLE_BUTTON_GAP
         return QRect(rect.topLeft(), QSize(rect.width(), title))
 

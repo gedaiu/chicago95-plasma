@@ -19,7 +19,7 @@ from reference import differing_pixels
 
 LUNA_THEME = REPO / "luna/aurorae/theme"
 GENERATOR = REPO / "luna/aurorae/make_luna_aurorae.py"
-MAXIMIZED_KEYS = ("TitleEdgeTop", "TitleEdgeLeft", "TitleEdgeRight")
+MAXIMIZED_KEYS = ("ButtonMarginTop", "TitleEdgeTop", "TitleEdgeLeft", "TitleEdgeRight")
 
 
 def title_font():
