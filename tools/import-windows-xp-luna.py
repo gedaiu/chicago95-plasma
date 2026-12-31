@@ -42,6 +42,7 @@ import struct
 import subprocess
 import sys
 import zlib
+from functools import cache
 from pathlib import Path
 
 import numpy as np
@@ -61,6 +62,9 @@ PANELS = {
     "start-places-line": "STARTPLACESSEPARATOR",
     "user-frame": "USERTILEBACKGROUND",
     "tool-band": "TOOLBARBACKGROUND",
+    "tool-button": "TOOLBARBUTTONS",
+    "tool-split-button": "TOOLBARBUTTONSSPLIT",
+    "tool-split-arrow": "TOOLBARBUTTONSSPLITDROPDOWN",
 }
 MORE_ARROWS = ("STARTPANELMOREPROGARROW", "STARTPANELMOREPROGARROWHOT")
 TASK_BUTTON_STATES = {"normal": 0, "hover": 1, "active": 4, "active-hover": 5}
@@ -89,6 +93,10 @@ PAINTED_OVER = {
     "pressed-inactive": ("inactive", "hover-inactive"),
 }
 GLYPH_PLACE = 4
+# Where the buttons stand on a restored window's title.
+BUTTON_ROW, BUTTON_COLUMNS = 6, {"minimize": 407, "maximize": 430, "close": 453}
+# How near half a level the title's share of a soft pixel may come: every renderer rounds it the same way there.
+CLEAR_OF_HALF = 0.3
 CAPTIONS = {
     "minimize": "CAPTIONBUTTON",
     "maximize": "CAPTIONBUTTON",
@@ -196,11 +204,40 @@ def save_unfiltered(pixels, path):
     )
 
 
-def as_shown(state, faces):
-    shown = np.zeros_like(faces[state])
+def as_shown(state, faces, under=None):
+    shown = np.zeros_like(faces[state]) if under is None else under
     for earlier in (*PAINTED_OVER.get(state, ()), state):
         shown = over(shown, faces[earlier])
     return shown
+
+
+def settled(shown, on_screen, title):
+    """The soft pixels Windows blends onto the title in several rounded steps, changed so that one gives the same."""
+    fitted = shown.copy()
+    alphas = np.arange(1, 255)
+    for place in zip(*np.nonzero((shown[..., 3] > 0) & (shown[..., 3] < 255)), strict=True):
+        through = title[place] * (255 - alphas[:, None]) / 255
+        colours = on_screen[place] - np.rint(through).astype(int)
+        clear = np.abs(through - np.rint(through)).max(axis=1) <= CLEAR_OF_HALF
+        usable = clear & (colours >= 0).all(axis=1) & (colours <= alphas[:, None]).all(axis=1)
+        if usable.any():
+            nearest = np.where(usable, np.abs(alphas - shown[place][3]), 255).argmin()
+            fitted[place] = (*colours[nearest], alphas[nearest])
+    return fitted
+
+
+@cache
+def titles(folder):
+    return [whole_title(half, TITLE_ROWS) for half in np.split(bitmap(folder, "FRAMECAPTION"), len(FRAME_STATES))]
+
+
+def on_title(kind, state, faces, title):
+    shown = as_shown(state, faces)
+    if kind not in BUTTON_COLUMNS or state not in PAINTED_OVER:
+        return shown
+    height, width = shown.shape[:2]
+    under = title[BUTTON_ROW:, BUTTON_COLUMNS[kind] :][:height, :width]
+    return settled(shown, as_shown(state, faces, under)[..., :3], under[..., :3])
 
 
 def import_captions(folder, output):
@@ -213,7 +250,8 @@ def import_captions(folder, output):
             place = np.s_[GLYPH_PLACE : GLYPH_PLACE + side, GLYPH_PLACE : GLYPH_PLACE + side]
             shown[place] = over(shown[place], glyphs[index * side : (index + 1) * side])
         for state in STATES:
-            save(as_shown(state, faces), output / f"{kind}-{state}.png")
+            title = titles(folder)["inactive" in state]
+            save(on_title(kind, state, faces, title), output / f"{kind}-{state}.png")
 
 
 def stretched(length, near, far, wanted, *, tie=0):

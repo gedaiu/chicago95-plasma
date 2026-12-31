@@ -762,6 +762,17 @@ class XPConsoleBands(QWidget):
             painter.fillRect(QRectF(x, 0, pixel, height - pixel), brush)
         painter.fillRect(QRectF(width - pixel, 0, pixel, height), palette.light())
 
+    def paint_luna_command(self, painter, rect, state, button):
+        import chicago95lunaoriginals as originals
+
+        if originals.applies(painter):
+            lit = state == "checked" and button.property("consolePointerInside")
+            originals.paint(
+                painter, rect.toRect(), "tool-button", originals.TOOL_FRAMES["checked-hover" if lit else state]
+            )
+        else:
+            self.command_faces[state].render(painter, rect)
+
     def paint_command(self, painter, button, scale, top, bottom):
         down, checked = button.isDown(), button.isChecked()
         if not (down or checked or button.property("consolePointerInside")):
@@ -771,8 +782,8 @@ class XPConsoleBands(QWidget):
         left = (round(button.mapTo(self, QPoint()).x() * scale) + gap) / scale
         width = (int(button.width() * scale + 0.5) + 1 - gap) / scale
         if self.luna:
-            face = self.command_faces["pressed" if down else "checked" if checked else "hover"]
-            face.render(painter, QRectF(left, top, width, bottom - top))
+            state = "pressed" if down else "checked" if checked else "hover"
+            self.paint_luna_command(painter, QRectF(left, top, width, bottom - top), state, button)
         else:
             pixel = 1 / scale
             rect = QRectF(left, top, width, bottom - top - pixel)

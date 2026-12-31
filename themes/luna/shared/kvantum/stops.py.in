@@ -40,9 +40,12 @@ ARROW_PRESSED = "#1C2B4B"
 TREE_BOX_BORDER = "#919B9C"
 TREE_BOX_FILL = "#FFFFFF"
 FOCUS_DOTS = "#000000"
+TOOL_BORDER, TOOL_BORDER_PRESSED, TOOL_BORDER_ON = "#CECEC3", "#9D9D92", "#7A98AF"
 
 GRADIENTS = {
     "button-pressed": [(0, "#D1CCC1"), (1 / 6, "#E5E4DD"), (0.8, "#E0E0D7"), (1, "#F2F1EE")],
+    "tool-hover": [(0, "#FDFDFB"), (0.15, "#F8F8F4"), (0.3, "#F6F6F1"), (0.9, "#F1F1EA"), (1, "#EEEDE5")],
+    "tool-pressed": [(0, "#E7E6E0"), (0.5, "#E2E1D9"), (1, "#E0E0D7")],
     "default-ring": [
         (0, DEFAULT_RING_TOP[0]),
         (0.15, DEFAULT_RING_TOP[1]),
@@ -113,9 +116,24 @@ FRAMES = {
         **BUTTON,
         "states": {
             "normal": {"sides": sides("#ECE9D8"), "fill": "face"},
-            "focused": {"sides": sides(BORDER), "fill": "button-body"},
-            "pressed": {"sides": sides(BORDER), "fill": "button-pressed"},
-            "toggled": {"sides": sides(BORDER), "fill": "button-pressed"},
+            "focused": {
+                "sides": sides(
+                    TOOL_BORDER,
+                    right=[TOOL_BORDER, "#EAE7DF", "#F0EFE7"],
+                    bottom=[TOOL_BORDER, "#D7D2C6", "#E3E0D5"],
+                ),
+                "fill": "tool-hover",
+            },
+            "pressed": {
+                "sides": sides(
+                    TOOL_BORDER_PRESSED,
+                    top=[TOOL_BORDER_PRESSED, "#DCDAD1", "#E3E1DA"],
+                    left=[TOOL_BORDER_PRESSED, "#DFDDD5"],
+                    bottom=[TOOL_BORDER_PRESSED, "#EBEAE5", "#E6E5DE"],
+                ),
+                "fill": "tool-pressed",
+            },
+            "toggled": {"sides": sides(TOOL_BORDER_ON), "fill": "white"},
         },
     },
     "lineedit": {

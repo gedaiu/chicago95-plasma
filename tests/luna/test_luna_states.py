@@ -210,8 +210,8 @@ def test_track_bar_thumb_pressed_is_a_different_face_than_normal(style, palette)
     ("state", "x", "y", "colour"),
     [
         ("normal", 20, 20, "#ECE9D8"),
-        ("hover", 20, 20, "#FFFFFF"),
-        ("hover", 0, 20, "#7A98AF"),
+        ("hover", 20, 20, "#F4F4EE"),
+        ("hover", 0, 20, "#CECEC3"),
         ("pressed", 0, 20, "#9D9D92"),
     ],
 )

@@ -241,6 +241,7 @@ More of Luna's pictures at 100% scale come from the same importer, out of the XP
 | Start menu's green arrow, at rest and lit | `BLUE_STARTPANELMOREPROGARROW_BMP.png` and `BLUE_STARTPANELMOREPROGARROWHOT_BMP.png` |
 | Start menu's Help icon | `shell32.dll` icon 24, in its four sizes |
 | Band behind Control Panel's and Device Manager's menu and tools | `BLUE_TOOLBARBACKGROUND_BMP.png` |
+| Lit, held and switched-on tool buttons in Control Panel and Device Manager | `BLUE_TOOLBARBUTTONS`, and `BLUE_TOOLBARBUTTONSSPLIT` with `BLUE_TOOLBARBUTTONSSPLITDROPDOWN` for a button with its own arrow; `NORMALBLUE.ini` holds their fixed edges |
 | Task pane's headers and arrows | `shellstyle.dll` (`Resources/Themes/Luna/Shell/NormalColor`) bitmaps 110, 112 and 100 to 107 |
 | Picture behind Control Panel's categories | `shellstyle.dll` bitmap 26 |
 | Control Panel's corner flag, in XP Classic too | `shell32.dll` bitmap 240, first 22×22 |
@@ -993,6 +994,7 @@ throwaway overlay of the SP3 guest at 1024×768 in 24-bit colour.
 | `file-manager/navigation.png` | (48, 88), 520×86 |
 | `control-panel.png`, `control-panel/category.png` | (92, 146), 792×566 |
 | `control-panel/end.png` | (26, 59), 792×566. XP shows the item's tooltip as soon as End selects it, so the strip it covers, 314×32 at (286, 468) in the crop, is taken from another frame of the same recording |
+| `control-panel/toolbar-states.png` | Thirteen states, 380×38 each at (26, 83): Up, Search, Folders, Views, Back and Forward under the pointer; Up, Search, Views, Back and Forward held down; the arrows of Back and Forward held down |
 | `control-panel/category-link-hover.png` | Idle, near and left, 42×30 each at (396, 309), clear of the descenders that touch the underline |
 | `display-properties.png`, `display-properties/*.png` | 398×423 sheets; the saver's message box is 312×94 |
 | `shutdown/button-states.png` | Stand By, Turn Off and Restart rows, 35×35 each at (410, 270), (496, 270) and (581, 270). Focus moved by keyboard stands in for the hover, which shows the same pixels wherever the pointer does not cover them |

@@ -12,6 +12,8 @@ the progress bar and the Appearance preview's mock windows.
 
 import importlib.util
 from collections import namedtuple
+from functools import partial
+from itertools import pairwise
 from math import ceil, floor
 from pathlib import Path
 
@@ -211,8 +213,9 @@ def paint_logo_box(painter, box, flag_width=None):
     painter.restore()
 
 
-def on_native_band(widget, place, picture, blend):
-    """A picture in the guest's rounding over the header's own band at 100%, at a place in the widget."""
+def on_native_band(widget, place, picture, blend, paint_face=None):
+    """A picture in the guest's rounding over the header's own band at 100%, at a place in the widget. A lit button's
+    face comes between the two."""
     header = widget.parentWidget()
     while not isinstance(header, XpExplorerHeader):
         header = header.parentWidget()
@@ -220,6 +223,10 @@ def on_native_band(widget, place, picture, blend):
     painter = QPainter(backdrop)
     painter.translate(-widget.mapTo(header, place))
     paint_luna_explorer_bands(painter, header.width(), LUNA_EXPLORER_ROWS_96)
+    if paint_face:
+        painter.resetTransform()
+        painter.translate(-place)
+        paint_face(painter)
     painter.end()
     return blended(picture, backdrop, blend)
 
@@ -359,6 +366,9 @@ class LunaToolbarLook:
     SPLIT_ARROW, DROP_ARROW = (5, 17), (9, 16)
     DISABLED_DROP_SHADOW = None
     DISABLED_INK, DISABLED_ARROW, ARROW_EMBOSSED = "#ACA899", "#CBC9C4", False
+    # A held button moves its icon and label right and down.
+    HELD_INK, HELD_SHIFT = "#FFFFFF", 1
+    FACES = {}
 
     @staticmethod
     def paint_separator(painter, column, rows):
@@ -375,6 +385,15 @@ class LunaToolbarLook96(LunaToolbarLook):
         "Search": (166, 238),
         "Folders": (238, 315),
         "Views": (319, 364),
+    }
+    # The columns of the guest's own faces; a split one's arrow starts at the middle one.
+    FACES = {
+        "Back": (2, 66, 79),
+        "Forward": (79, 117, 130),
+        "Up": (130, 162),
+        "Search": (168, 240),
+        "Folders": (240, 314),
+        "Views": (320, 359),
     }
     SEPARATORS = (164, 316)
     BASELINE = 23
@@ -414,37 +433,48 @@ class XpToolbarButton(QToolButton):
         """The icon's own pictures by mode: a QPixmap would round their soft colours."""
         self.pictures = pictures
 
-    def paint_icon(self, painter, place, mode):
+    def paint_icon(self, painter, place, mode, paint_face):
         """At a place in the toolbar."""
         picture = self.pictures.get(mode)
-        if picture is None or mode == QIcon.Active or self.devicePixelRatioF() != 1:
+        if picture is None or self.devicePixelRatioF() != 1:
             side = TOOL_ICON_DEVICE_SIZE
             painter.drawPixmap(place, self.icon().pixmap(QSize(side, side), 1.0, mode))
             return
         blend = image_list_blend
         if mode == QIcon.Disabled:
             picture, blend = disabled_levels(self.pictures[QIcon.Normal]), disabled_blend
-        painter.drawImage(place, on_native_band(self.parentWidget(), place, picture, blend))
+        painter.drawImage(place, on_native_band(self.parentWidget(), place, picture, blend, paint_face))
 
     def paintEvent(self, _event):
         painter = QPainter(self)
         option = QStyleOptionToolButton()
         self.initStyleOption(option)
         enabled = self.isEnabled()
-        if enabled and (self.underMouse() or self.isDown()):
-            self.style().drawPrimitive(QStyle.PE_PanelButtonTool, option, painter, self)
+        held = option.activeSubControls if option.state & QStyle.State_Sunken else QStyle.SC_None
         look = self.look
+        faces = look.FACES.get(self.text())
+        paint_face = None
+        hot = enabled and (self.underMouse() or bool(held))
+        if hot:
+            if faces and originals.applies(painter):
+                paint_face = partial(self.paint_original_face, columns=faces, held=held)
+            else:
+                self.style().drawPrimitive(QStyle.PE_PanelButtonTool, option, painter, self)
         left, right = look.BUTTONS[self.text()]
         chicago95ui.begin_device_pixel_paint(painter, QRectF(self.parentWidget().rect().translated(-self.pos())))
+        if paint_face:
+            paint_face(painter)
         icon_left = left + look.ICON_INSET
         side = TOOL_ICON_DEVICE_SIZE
-        hot = enabled and self.underMouse()
         mode = QIcon.Active if hot else QIcon.Normal if enabled else QIcon.Disabled
-        self.paint_icon(painter, QPoint(icon_left, look.ICON_TOP), mode)
+        moved = QPoint(look.HELD_SHIFT, look.HELD_SHIFT) if held & QStyle.SC_ToolButton else QPoint()
+        self.paint_icon(painter, QPoint(icon_left, look.ICON_TOP) + moved, mode, paint_face)
         ink = self.palette().buttonText().color() if enabled else QColor(look.DISABLED_INK)
         if self.toolButtonStyle() == Qt.ToolButtonTextBesideIcon:
             painter.setFont(explorer_font(self))
-            self.paint_embossed(painter, enabled, ink, self.paint_label, icon_left + side + TOOL_LABEL_GAP)
+            label_ink = QColor(look.HELD_INK) if held & QStyle.SC_ToolButton else ink
+            label = QPoint(icon_left + side + TOOL_LABEL_GAP, look.BASELINE) + moved
+            self.paint_embossed(painter, enabled, label_ink, self.paint_label, label)
         split = self.popupMode() == QToolButton.MenuButtonPopup
         if split or self.popupMode() == QToolButton.InstantPopup:
             width, top = look.SPLIT_ARROW if split else look.DROP_ARROW
@@ -454,8 +484,18 @@ class XpToolbarButton(QToolButton):
             if not (enabled or split) and look.DISABLED_DROP_SHADOW:
                 self.paint_arrow(painter, QColor(look.DISABLED_DROP_SHADOW), centre + 1, top + 1, width)
                 arrow_ink = QColor(look.DISABLED_INK)
+            if not split:
+                centre, top = centre + moved.x(), top + moved.y()
             self.paint_embossed(painter, flat, arrow_ink, self.paint_arrow, centre, top, width)
         painter.restore()
+
+    def paint_original_face(self, painter, columns, held):
+        """At its columns in the toolbar. Holding the arrow of a split button leaves its other half lit."""
+        hover, pressed = originals.TOOL_FRAMES["hover"], originals.TOOL_FRAMES["pressed"]
+        frames = [pressed if held & QStyle.SC_ToolButton else hover, pressed if held else hover]
+        halves = ("tool-split-button", "tool-split-arrow") if len(columns) == 3 else ("tool-button",)
+        for (left, right), name, frame in zip(pairwise(columns), halves, frames[-len(halves) :], strict=True):
+            originals.paint(painter, QRect(left, 0, right - left, self.look.ROWS), name, frame)
 
     @staticmethod
     def paint_embossed(painter, flat, ink, paint, *where):
@@ -466,9 +506,9 @@ class XpToolbarButton(QToolButton):
             painter.restore()
         paint(painter, ink, *where)
 
-    def paint_label(self, painter, colour, left):
+    def paint_label(self, painter, colour, place):
         painter.setPen(colour)
-        painter.drawText(left, self.look.BASELINE, self.text())
+        painter.drawText(place, self.text())
 
     @staticmethod
     def paint_arrow(painter, colour, centre, top, width):
@@ -492,7 +532,8 @@ class XpToolbar(QWidget):
     def resizeEvent(self, _event):
         scale = self.devicePixelRatioF()
         for button in self.buttons:
-            left, right = self.look.BUTTONS[button.text()]
+            columns = self.look.FACES.get(button.text()) or self.look.BUTTONS[button.text()]
+            left, right = columns[0], columns[-1]
             first = floor(left / scale)
             button.setGeometry(first, 0, ceil(right / scale) - first, self.height())
 

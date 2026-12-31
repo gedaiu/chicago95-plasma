@@ -20,6 +20,7 @@ ROOT = REPO.parent
 IMPORTER = ROOT / "tools/import-windows-xp-luna.py"
 ORIGINALS = REPO / "luna/aurorae/originals"
 CONTROL_ORIGINALS = REPO / "luna/lib/luna-originals"
+PIECES_OF_TITLE = ("topleft", "top", "topright")
 KINDS = ("minimize", "maximize", "restore", "close", "help")
 
 
@@ -70,6 +71,51 @@ def test_hover_corner_keeps_the_resting_corner_under_it():
 
     assert importer().as_shown("active", faces).tolist() == [[[60, 60, 60, 128]]]
     assert importer().as_shown("hover", faces).tolist() == [[[130, 120, 110, 192]]]
+
+
+def test_clear_and_solid_pixels_keep_their_colours_on_any_title():
+    clear, solid = np.array([[[0, 0, 0, 0]]]), np.array([[[9, 9, 9, 255]]])
+
+    for shown in (clear, solid):
+        assert (
+            importer().settled(shown, np.array([[[0, 0, 0]]]), np.array([[[200, 200, 200]]])).tolist() == shown.tolist()
+        )
+
+
+def test_soft_corner_lands_on_the_level_windows_reaches_in_two_blends():
+    first, second = np.array([[[60, 60, 60, 128]]]), np.array([[[100, 90, 80, 128]]])
+    title = np.array([[[0, 85, 229]]])
+    over = importer().over
+    on_screen = over(over(np.append(title, [[[255]]], axis=2), first), second)[..., :3]
+    settled = importer().settled(over(first, second), on_screen, title)
+
+    assert over(np.append(title, [[[255]]], axis=2), settled)[..., :3].tolist() == on_screen.tolist()
+
+
+CAPTURED_STATES = {"active": 0, "hover": 1, "pressed": 2}
+CAPTURED_COLUMNS = {"minimize": 407, "maximize": 430, "close": 453}
+
+
+@pytest.mark.parametrize("state", CAPTURED_STATES)
+@pytest.mark.parametrize("kind", CAPTURED_COLUMNS)
+def test_button_blends_onto_the_title_as_in_the_guests_capture(kind, state):
+    """All but the last corner, where the guest's own title is a level off."""
+    title = np.concatenate(
+        [np.array(Image.open(ORIGINALS / f"frame-active-{piece}.png").convert("RGB")) for piece in PIECES_OF_TITLE],
+        axis=1,
+    )
+    left, top = CAPTURED_COLUMNS[kind], 6
+    button = np.array(Image.open(ORIGINALS / f"{kind}-{state}.png").convert("RGBA")).astype(int)
+    button[..., :3] = np.rint(button[..., :3] * button[..., 3:] / 255)
+    through = title[top : top + 21, left : left + 21] * (255 - button[..., 3:]) / 255
+    shown = button[..., :3] + np.rint(through).astype(int)
+    index, row = list(CAPTURED_COLUMNS).index(kind), CAPTURED_STATES[state]
+    with Image.open(ROOT / "tests/references/themes/winxp/caption-states.png") as sheet:
+        native = np.array(sheet.convert("RGB"))[21 * row : 21 * (row + 1), 1 + 21 * index : 22 + 21 * index].astype(int)
+
+    differs = (shown != native).any(axis=2)
+    differs[20, 20] = False
+    assert differs.sum() == 0
 
 
 @requires_sprites

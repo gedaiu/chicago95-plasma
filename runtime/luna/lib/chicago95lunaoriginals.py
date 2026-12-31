@@ -78,6 +78,9 @@ PARTS = {
     "start-more-arrow": Part(2),
     "user-frame": Part(1, (6, 8, 6, 8)),
     "tool-band": Part(1, (0, 0, 0, 4)),
+    "tool-button": Part(6, (4, 4, 4, 4)),
+    "tool-split-button": Part(6, (4, 2, 4, 4)),
+    "tool-split-arrow": Part(6, (2, 4, 4, 4)),
     "task-header-primary": Part(),
     "task-header-secondary": Part(),
     "task-arrow-primary": Part(4),
@@ -86,6 +89,7 @@ PARTS = {
 BUTTON_FRAMES = {"normal": 0, "hover": 1, "pressed": 2, "disabled": 3, "default": 4}
 STATE_FRAMES = {"normal": 0, "hover": 1, "pressed": 2, "disabled": 3}
 THUMB_FRAMES = {"normal": 0, "hover": 1, "pressed": 2, "focused": 3, "disabled": 4}
+TOOL_FRAMES = {"hover": 1, "pressed": 2, "checked": 4, "checked-hover": 5}
 SELECTIONS = {"off": 0, "on": 4, "mixed": 8}
 SCROLL_ARROWS = {"up": 0, "down": 4, "left": 8, "right": 12}
 SCROLL_ARROW_PLACE = 4

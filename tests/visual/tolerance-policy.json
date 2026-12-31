@@ -65185,7 +65185,7 @@
         "status": "approved",
         "comment": "TODO: corner pixels only: Windows had painted the hovered button before this capture and leaves its soft corners behind."
       },
-      "approved_pixels": "iVBORw0KGgoAAAANSUhEUgAAACoAAAAVCAIAAAC/jet0AAADw0lEQVR42qXWTWhdRRQH8P+Ze1/a2DTFQtomTYgIhW7UhQsXpV3Uoq5MjShFwQpCtCB1WRfdim4UatF2IVUU6kfBSJ+IoiDIk1Jr3YiLItSK5KOk6fvIu+/dOzPn/F3cl+g2781qmHN/c+bzMhh99la1Vm93lJss1Vp99PBvldlbL59ZWlgJm+Vzb/5VOfCrVGv1x6dWm1+cs8aqdTIWOWNg8HAO0QOgKgD6HABUzecx77ZHx6bfuFC7M/X19fzs0aw/fmp+u5BcfedUsmtCktTaTV1r0BfwnmbQSFWAiIGqjJ6+YN6J2Vqj2VysbD906fq2Ydc3f+jDXxwAbdVlaIsMDSFJJa1ImiKtwDm6RJJEXAKXiksgDi4pv3Fppb28sG14ID4xVkkBMFuzdkvSlHmHRZdFQe8ZPENgDDRl8AAZPDQwBqrCOZckAAbkDgCDt3ZDW3XLWiOHnxo7/Z5lGbPMsrZmLWs1bK1uzbt7P/h+x/MnWXSpUZyTtNJLPwAv0wd2MnbbLIqtDx8EsOftixY8o0fwjAWDn7x4BcDIkVloBA3ERhmEl+kL856FZwi3Xz9eBibOXYZGmELj1OfXysZ/ZvbDVGiAgVxP3z93vS6K3IqcMUB1+bVnysa9F34gdfLTqz385D5ogAZQhZT/rUDf3AGwvANfIAREpRmFi6/OlGbyk5/LysLsfucoYgIVRrEoZmVoEO4AIAYWOYJf3xgKufjKExuTWzz2gDiK0Im50jPCtBcegPeOnkVPU5oKTQRwmDj/7Yaf+Ox35/Df8C1Ag1jcOHp9897Roy8YPCySRnL87OVSLs8dKiu7P7omZReIYlGid+uzH4Q7AIyeoWD01EjT8TNf9vCJRwHefukRAHLP6O5LNwUmNGgQ9Yyhl34A7gDQ94bPEMbfnS/x0onHQIIEuHL8wbJx1/yiWHAl3lj8AXjvr8cip88Zis5P3wBYmjsCjSwvrilNV57bByD/7mOYMkYEz7ix9/1zIXnz4Fiy414ZHnFbtkqSQgCawAATBjEvsRD1iB4+p/ex8K2O3ljj0RsGYBCeAgjBW951koiZJKk4gSkE5R11FqBeokf0CJEhxqAhWli/d4PwNOtatnOC9RUEJkMFkhQQ0EQoNKEmUGgQU2qQGBk1BjYDZHwawOLdgbhUa/UDO/++cvJYc2lhqJJSxMTBLHEigFATqpg6mqrBNKF5pe2ZPnT+q6uN+6p/DL118M/++Okf78foi+1qrb7Zl1q7o9VaffTpRuWF7tz7a5vlC3fi3NlmZab1L7HZw4wgwh8+AAAAAElFTkSuQmCC"
+      "approved_pixels": "iVBORw0KGgoAAAANSUhEUgAAACoAAAAVCAIAAAC/jet0AAADwElEQVR42qXWTahVVRQH8P/a59ynpj5JeOp7KkYQOKkGDRqIDkyqUZpRSEEGwSMhbGgDp1GTArPSQVgU2IeQ4YUoCoK4IWY2iQYSmBHvPcWP+/Huxzl77bX+Dc59r6bv3j3a7HV+e+3Pw8bkc9frjWa3b1xhqTeak3t/qx28PntiYe62rpTPvvlXbdevUm80n9h+p/3lKW/d8X6PZcGk1IgQkCIAmgFgLADAzGORikF3cmrHG2cat7fXrxTvHeiNxo+dXy8k77xzLNs0I1nu3bYtthhLxEh3WKIZQCSlGVNkLFn0U2+x1W7P19bvOXdl7ZowMn/4o18CAOs0ZWKVTEwgyyWvSZ4jryEEhkyyTEKGkEvIIAEhq74Jea17Y27tmrH4zFQtB8Deonc7kucs+iwHLEvGSI1UZVK6USNAaoQpk9IMIYQsAzAmDwCo0bst6zS911m39+mp4+97r8dez3td63W80/LFprfvbv3w+w0vHGU5oCUJQfLaMP0YvEqv7Pc46LIsVz+yG8CWt8+6RqYIjUwlNW47exHAun0HYQl0EMtlHF6lLz1GlpGqN18/XAVmTl2AJbjB0vYvLleN/+zfCTehAw5yKf3oPAy7KAsvCyaF2Y3Xnq0at575gbRtn10a4qcegClMQRNS/rcCI/MAwIs+YglVJKM7hfOv7q/Mtk9/ripzB3eGQBEXmDCJJ3GvQuPwAABJWRbQuLQxFHL+lSeXJzd/6EEJFGEQD5VngtswPAYfHj1PkW50E7oIEDBz+ttlP/P57yHgv+G7wlQ8LR+9kfnw6DGW1AhPpJOcPnmhkjdm91SVzR9flqoLJPEkKYal2Y/DAwCmSC2ZIi3RbfrEV0N85DGAN19+FIDcM7n53DWBCx2mYpFJh+nH4AEA43D4VJ1+93yFF448DhIkwFuHH6oaN52fF9dQ4eXFH4MP/3osC8aCWvZ/+gbAwuw+WGJ1cd3oduv5BwAU330CN6YEjUzLez86F5LXdk9lG+6VNevCqtWS5RCALnDAhSoeJZViESkiFowxlbHTt6uLPHDVAYzDcwCq0YtBkEzcJcslCNwgqO5ocIVFSREpQhM1JTVNrkv3bhye9wbe2zjD5i0os4kSWQ4I6CIUutAyGEzFjaaSEpMlZVsh0zsAzN8di0u90dy18e+LRw+1F+YmajlFXALcsyACCC2jiVugmzncMno0+pYde05/fal1X/2Pibd2/zkaP/7j/Zh8qVtvNFf6Uuv2rd5oTj7Tqr04mP1gcaV87naaPdmu7e/8C7HSw4wX8kDvAAAAAElFTkSuQmCC"
     },
     "winxp/caption/kwin/cancelled/close": {
       "size": [
@@ -65461,7 +65461,7 @@
         "status": "approved",
         "comment": "TODO: corner pixels only: Windows had painted the hovered button before this capture and leaves its soft corners behind."
       },
-      "approved_pixels": "iVBORw0KGgoAAAANSUhEUgAAACoAAAAVCAIAAAC/jet0AAADF0lEQVR42qWWO4ukRRSGn1NV385ecAJnNRiQxdBURAzEHyEosoEgQqNg6CUxETMDMVhcL+hvENoBczsXDDXSdYR1du3tmenLV1WnXoOvZxaTXab7RMWB59R5z6Uodt88HE+mpwvXBW08me7evNPdPBx9eXR4r14UH9066l6/Y+PJ9Llnd28flPvHmq+0ypSqXAmBXAC8AayKhvMqs+zLU1dn37//5B93ffxL/vDV65vht35amqSPvuv39yxFZnM9mNMXclFr1IY3JIrLnez0WYuek4XPZrMn+HPyzUvXroSN8YMvXgzA9FQ7HZc6S9G6RIp00UKwaMRADKRgMRCMGCwFukgXOfzn9NqVrfD9vZSAk4WOF6SoRa9lT5/JRblSKqXKG7lKkCvFKS5vhEAMAdgST0CuPJgrBuYrPh/t8Eh7/r25moJZl2zwbIMnoFTmK0IgZx5rtZlhmJ17tsET0BflQjBKfTzvIhhNEusQ2+Bp8K6ygllrAl77dJWz+kqu6p3s6t1KozZ+/+pqEQkwpIdBN8YTsOjVF6UIApBEgKB1bmYy5MgMcAMDhXamfht83ftV5lIiGICGOEOP4qDRBDIADzbUbXhPtsQTUJxcFcM6QQwCJsywIUoDMzUAj7gbomqtfht8GD36QgykKM5zDzKwgDVohoEDVDOgNXOdj97m+LD36gspMuyDa5hMhopZHGpqQkAzXHiz4jrb+83xh+q7iCGgujXUDBkaIEPGMCylUZ1WVf1/6jfD16/eKpOihvQPPrn8yMW16lTH27n6zfEEVGeZiRGhVz5YgDVTM5pRzDLWiyxyZVXNq6rjLp1dvw2egJzzsg/RrDkpmhmOYXigGgXLIjfLTq3ULM/ecsXLWv0WeJov2/7u8dEMZfoupiAzNZmCNXBwi0W4rDRVN68oV1azG9cF/P3vVriNJ9Nnng5vfPzr4d2T1O2YtUBrwixi5jInONYUmrs3GlG13NgrP3z2wl/3wo+/7bz7ctkMv/3zZXbfWY4n04v+1E4XPp5Md98+7UZl9O38ovjhfR99fdK9tfwPm/1TQNR4/MoAAAAASUVORK5CYII="
+      "approved_pixels": "iVBORw0KGgoAAAANSUhEUgAAACoAAAAVCAIAAAC/jet0AAADFklEQVR42qWWO4ukRRSGn1NV385ecAJnNRiQxdBURAzEHyEosoEgQqNg6CUxETMDMVhcL+hvENoBczsXDDXSdYR1HHp7ZvryVdWp1+DrmcVkl+k+UXHgOXXecymK3TcPx5Pp2cJ1SRtPpru373W3D0dfHh0el8vioztH3ev3bDyZPvfs7t2Dcnyi+UqrTKnKlRDIBcAbwKpoOK8yy748dX32/ftP/nHfx7/kD1+9uRl+56elSfrou35/z1JkNteDOX0hF7VGbXhDorjcyU6fteg5XfhsNnuCPyffvHTjWtgYP/jixQBMz7TTcaWzFK1LpEgXLQSLRgzEQAoWA8GIwVKgi3SRw3/OblzbCt/fSwk4XehkQYpa9Fr29JlclCulUqq8kasEuVKc4vJGCMQQgC3xBOTKg7liYL7i89EOj7Tn35urKZh1yQbPNngCSmW+IgRy5rFWmxmG2YVnGzwBfVEuBKPUx/MugtEksQ6xDZ4G7yormLUm4LVPVzmrr+Sq3smu3q00auP3r64XkQBDehh0YzwBi159UYogAEkECFrnZiZDjswANzBQaOfqt8HXvV9lriSCAWiIM/QoDhpNIAPwYEPdhvdkSzwBxclVMawTxCBgwgwbojQwUwPwiLshqtbqt8GH0aMvxECK4iL3IAMLWINmGDhANQNaM9fF6G2OD3uvvpAiwz64hslkqJjFoaYmBDTDhTcrrvO93xx/qL6LGAKqW0PNkKEBMmQMw1Ia1WlV1f+nfjN8/eqtMilqSP/gk6uPXFyrTnW8XajfHE9AdZaZGBF65YMFWDM1oxnFLGO9yCJXVtW8qjru0vn12+AJyDkv+xDNmpOimeEYhgeqUbAscrPs1ErN8uwtV7ys1W+Bp/my7e+eHM1Qpu9iCjJTkylYAwe3WITLSlN184pyZTW7dVPA39OtcBtPps88Hd74+NfD+6ep2zFrgdaEWcTMZU5wrCk0d280omq5tVd++OyFv/4NP/628+7LZTP87s9X2X1nOZ5ML/tTO1v4eDLdffusG5XRt/PL4ofHPvr6tHtr+R+dOlNBCFz0vwAAAABJRU5ErkJggg=="
     },
     "winxp/caption/kwin/cancelled/maximize": {
       "size": [
@@ -65677,7 +65677,7 @@
         "status": "approved",
         "comment": "TODO: corner pixels only: Windows had painted the hovered button before this capture and leaves its soft corners behind."
       },
-      "approved_pixels": "iVBORw0KGgoAAAANSUhEUgAAACoAAAAVCAIAAAC/jet0AAADJklEQVR42qWWva6cNRCGn7G9RIeIU5BAEQlFlDRUCFEgLoIKpUh5FHp+GhA9FQUKiAiuAbRE4gJWtEiUdCAWKSRhs8nZn8/2zEvx7TkEQXN2R5bl5pmZ1zMemeOb8+lscbp2XdCms8Xxzfnkxvzk9v35g35R/OT2/cmNuU1ni1dePv7ibnv4WKuttpXWVTspURuAB8C2aTxvK5uhvfDs8pv3nv/1nk9/qh+8fXU//PMfNibpw6+Ha1esZJYrPVoxNGpTBD3wQKK53KnOULUeeLL25XL5HL/Nvnrj8lHaG7/72esJWJzq0oRnJlayTQolM8mWkmUjJ3KiJMuJZORkJTHJTDLzP08vHx2EX7tSCvBkrcdrStZ60GZgqNSm2mmd1uVB7RLUTnOay4OUyCkBB+IFqJ1HK+XEast6y1A1VGpXrQxdrTN0hehBgIRCyWxSbAx/CF6A1lltSYlaaW23aqN2aqM69byQmIFh2C72gXgBhqbaSEbrdFd3esiDHnLRpRZ23kdjFUMSOxeH4GV0sa1KZhHywEWMu3AICHDo41kUwJDO9e+PF2A9aGgqGUQISSRI2uVmJkOOzEIw5q0UZ+oPwXe131aeKeO1IBBghmF51GgCGRFINt7bOE8OxAvQnNqVEzKTwCBhwgwbvQSYKYgQgbshunbqD8HH1mNo5ETJMjvLPcnAEhYQhoEjzAUQYa7z1tsfH9+9hkbJYPbdJ0f8x179eItMKM7aysOa6+zd74//o36SGVP/HzNkBBbQQt2Jru7/Ur8fvpt620rJenqYPG0uGxsqwGXd6Y7Hufr98QJ0Z1PJGaG33l+DhSmMMJpZxZpoond6N+/qjrt0Fv4QvAC11s2Qslk4JZsZjmF4ohsNq6KGVad3epVXj9rxtlN/AF5Wm7h2/Pj+ElWGSS5JZgqZko3Tyi034bIW6m7eUe1sl9evCvjjr4Nwm84WL72Y3vno5/m9J2VyySwSEcIsY+YyJzkWSuHuQZDV2/Ur7dtPX/v9Qfr+l0vvvtn2w7/88YjjW5vpbHHRn9rp2qezxfGtzeSkndxZXRSfP/STO6vJSfsbppzjNrErxzIAAAAASUVORK5CYII="
+      "approved_pixels": "iVBORw0KGgoAAAANSUhEUgAAACoAAAAVCAIAAAC/jet0AAADJklEQVR42qWWP6udRRDGf7O7J+EavIWJFgEJljZWIhbih7CSFCkvsfdPo9hbWUgUg34G5RjwAxxsBct0ikeIMZyc5J4/7+7OPBbvudeINvecYVm2+c3MszM7LMe35tPZ4nTtuqBNZ4vjW/PJzfnJnYfzR+2i+Mmdh5Obc5vOFq++cvzlvfboiVZbbSutq3ZSojYAD4Bt03jeVjZDe/G55bfvv/DrA5/+XD9859p++Bc/bkzSR98M169aySxXerxiaNSmCHrggURzuVOdoWo98HTty+XyeX6bff3mlaO0N37v8zcSsDjV5QmXJlayTQolM8mWkmUjJ3KiJMuJZORkJTHJTDLzP0+vHB2EX79aCvB0rSdrStZ60GZgqNSm2mmd1uVB7RLUTnOay4OUyCkBB+IFqJ3HK+XEast6y1A1VGpXrQxdrTN0hehBgIRCyWxSbAx/CF6A1lltSYlaaW23aqN2aqM69byQmIFh2C72gXgBhqbaSEbrdFd3esiDHnLRpRZ23kdjFUMSOxeH4GV0sa1KZhHywEWMu3AICHDo41kUwJDO9e+PF2A9aGgqGUQISSRI2uVmJkOOzEIw5q0UZ+oPwXe131YulfFaEAgww7A8ajSBjAgkG+9tnCcH4gVoTu3KCZlJYJAwYYaNXgLMFESIwN0QXTv1h+Bj6zE0cqJkmZ3lnmRgCQsIw8AR5gKIMNd56+2Pj+9eQ6NkMPv+0yP+Y699skUmFGdt5WHNdfbu98f/UT/JjKn/jxkyAgtooe5EV/d/qd8P3029baVkPTtMnjWXjQ0V4LLudMfjXP3+eAG6s6nkjNDbH6zBwhRGGM2sYk000Tu9m3d1x106C38IXoBa62ZI2Sycks0MxzA80Y2GVVHDqtM7vcqrR+1426k/AC+rTVw/fvJwiSrDJJckM4VMycZp5ZabcFkLdTfvqHa2yxvXBPyxOAi36Wzx8kvp3Y9/mT94WiaXzSIRIcwyZi5zkmOhFO4eBFm93bjavvvs9d//Sj/cv/zeW20//Kufjji+vZnOFhf9qZ2ufTpbHN/eTE7ayd3VRfH5Iz+5u5qctL8Bp9njN5ke7M0AAAAASUVORK5CYII="
     },
     "winxp/caption/kwin/cancelled/minimize": {
       "size": [
@@ -65989,7 +65989,7 @@
         "status": "approved",
         "comment": "TODO: corner pixels only: the see-through corners stand on one flat strip of title colour in this test."
       },
-      "approved_pixels": "iVBORw0KGgoAAAANSUhEUgAAACoAAAAVCAIAAAC/jet0AAACrElEQVR42qWWz04TURTGv3OZDjKUtkQ38qdzqxGjYdmVwFv4IL6K79TghiUbF9ppAGMggaKA0uk9n4t7Z9phZaeTNGlu+/vu+X9G8PHssOv6qSSxwX8/D4/u5Oufwek90t3DrUl/m0ksC+ATnlzI4EccHe7kR6m668spFapUBQkSAhD+E04AkqCSFBMd7KVwCdqPR9uTOvhWClI+fR7F1xcSr0IEzlEdqCBAAgwSAVYoQaU651wuK9H2GxhTH999GyWxmVIhIiI0Rqil5aBACIj3QCAUfyiA0TxPnkUA6uOxiQBAFeooBupKG0GWTpBergis15Qi2UvgJqREHdwU6vb3Ona3CfWJdFRH5+CmcFPb3dh//yJEde5ZBjdBQEkqlXf3OUjbbTFYGlyxaQvKu99/g/lAiOpyeLge6oPGbHTro2XTVmEprW3771k29rb7fJbX18Z9r8/MBJGNfvnfPGbTjr8lG96UitU2ro+bUDseDtXCbHTrw2N7HW9qlt1g5nHVgiVwMwtgMRx8SrPsttQPsARYgKcFWBf3uVeWLVFoWtsGABEIer1NEUiQ8NdQWOa+Pm7mZ2HZqjZtez9G2VgACF6/fg6BlFVDVhqvLm4qoaOHWx72KcxGYwBO1drNJ39+GvnF8fL6MJJsNzTMMBuXc7soHFjbAQhqpfqWwGdjx0s016OyQefi6yXYbMaFaMX72nhUmu+X5Onp5XyHkJSiWLLhTbHNfMLny74mHhWrUPw2KhYJKyMFrCSYJOadr49HDzmwEsNNQRXhbI8VKlKOqrn6cgo04ocJIVIfzxGdnK8e7PTuzoeaT4DQngBkthkohOf8IQk04o3uq+NRLOuND3XxL1dJNDhrgeyn75LGYi9rx9/jwbd1vEzo2E/XkgYWwHMc/1wbXHX+AXhnzDCafeq7AAAAAElFTkSuQmCC"
+      "approved_pixels": "iVBORw0KGgoAAAANSUhEUgAAACoAAAAVCAIAAAC/jet0AAACrklEQVR42qWWz04TURTGv3OZDjKUtkQ38qdzKxGjYdmVwFv4IL6K79TghiUbF9ppQGMwQlFA6fSez8W9M+2wstNJmjS3/X33/D8jeHd+1HX9VJLY4L+f+wd3+unP4OwO6e7R1qS/w6QhC+A5Ty9k8C2Ojnby41Td1eWUClWqggQJAQj/CScASVBJiokO91O4BO2H4+2J+7k4vpWClPcfRvHVV4lXIQLnqA5UECABBokAK5SgUp1zLpeVaPsljKmP776KkthMqRARERoj1NJyUCAExHsgEIo/FMBonidPIgD18dhEAKAKdRQDdaWNIEsnSC9XBNZrSpHsJXATUqIObgp1B/sdu9uE+kQ6qqNzcFO4qe1uHLx5FqI69yyDmyCgJJXK27scpO22GCwNrti0BeXt77/BfCBEdTk8XA/1QWM2uvHRsmmrsJTWtv33LBt7230+y+tr477XZ2aCyEa//G8es2nH35INr0vFahvXx02oHQ+HamE2uvHhsb2ONzXLrjHzuGrBEriZBbAYDj6lWXZT6gdYAizA4wKsi/vcK8uWKDStbQOACAS93qYIJEj4aygsc18fN/OzsGxVm7a9H6NsLAAEe3tPIZCyashK49XFTSV09HDLwz6F2WgMwKlau/noz48jvzheXh9Gku2Ghhlm43JuF4UDazsAQa1U3xL4bOx4ieZ6VDboXHy9BJvNuBCteF8bj0rz/ZI8O7uc7xCSUhRLNrwutplP+HzZ18SjYhWK30bFImFlpICVBJPEvPP18eg+B1ZiuCmoIpztsUJFylE1V19OgUZ8PyGM1MeniE4vVg93ercXQ80nQGhPADLbDBTCc/6QBBrxRvfFySiW9cbbuvjHyyQanLdA9tPXi72sTXjyJR58XsfzhI79dC1pYJF3PZx8Xxv86PwDcIPMMFZ0sAYAAAAASUVORK5CYII="
     },
     "winxp/caption/kwin/disabled/close": {
       "size": [
@@ -66304,7 +66304,7 @@
         "status": "approved",
         "comment": "TODO: corner pixels only: the see-through corners stand on one flat strip of title colour in this test."
       },
-      "approved_pixels": "iVBORw0KGgoAAAANSUhEUgAAACoAAAAVCAIAAAC/jet0AAAC30lEQVR42qWWMW8eRRCGn3fubGLLsVwBkSvamCZVKioaDCmQaCEV/AgaWjoqfgASBQUlEkgIWoNEg1y4QaKOAJHIwvm+725nXoo726QAFN8Up9s9PXOzO+/Mrnj30dGd7sG97YPdwFyar582BoyhjA0GfX6yOvtNdN3Rne7Bva2D3e758B/WZ79Hf/dFHx91J6fD0xXD6NacRaYlsgCXwW7N2FW05nFse1vrd17bYZXs7R4fdSen49PV+Nz4uvTxl39+81Pb3yXk9cbrgZZks02ZCc7C6VbOVsPozVCb1Wqbxw+PDw9e3r85/uZhYK821cu91KFOBHSSkEzYMlGWLVsoUAcB5+fDwc4y/Fb0mGFgMxDy0Dw2WiOTTLLIxOVMzDxThS0pQgFaiPegVloNhBhG3n71Wj8ACPTP8Sdfp20poovp6xK8B1VqaAiyXYn2X60sCGL6dyzEe0xLZ4bsLPF/VkiSAQXSQryf9qalZdkGPjuJbGTSyllkuZXSlPnwLRcKA7IFWoj3wNjUUiGu8zTvq6Z3CwoscDHNy5P0luE9RFot1cVMe1rTNOigNKXUBqgIG4i5jpbhPVJaaSZnAKFr1ZYuw534dIQTFEWHtBDvUWRFKyQ8OVBHzBHPbiw0r6MUhEyUAsVCvIcuHa2IuBLnLA5swrIwVypzRFUVXSIiFuI9oUmZaVSXvGzksK+OKOQCSKLAVtGhWIj3SEmMJuxJMB/cv/ivwlUUFFFTupfhPaFCbY7Zn/54+zJvtkmUKKGZTLeU7SJqLnotxHsUrWoslNhEWHNrpOTChZpJK4sqV7mqbEMRsRDvn6zZ39lcrHHRQt18NQFRxmDF1LPSrlIljEluDvYAFuI6+qi9/srmi28fnf+1iehkzyXK3C4KGZXlKhd2OPNgJx++cfjdLy/o9taN8e9/vSXeb3df8nv3Y76OPXNZe/YAm9wazJMLf/Vznf0htvsb4qecPe7+Bt3Cn7c3w4AAAAAAAElFTkSuQmCC"
+      "approved_pixels": "iVBORw0KGgoAAAANSUhEUgAAACoAAAAVCAIAAAC/jet0AAACyElEQVR42qWWMW8eRRCGn3fuYmLLsb4qEKWijWmoUlHREEERiRZSwY+goaWj4gcgUVBQIoGEoLWQaFAKN0jUURSRyMJ8393tzEtxZ5sUgOSb4nS7p2dudued2RUfPDm+07335t7mIDAX5qunjQFjKGODQV+dbE+fiq67Lr47fRb9vdt+cNydPB7/2jJObs1ZZFoiC3AZ7NaMXUVrnqZ2eGP3/lv7bJPDg+vjQ+mzb/74/pd2dEDIu8G7kZZks02ZGc7C6VbOVuPkYaxhu93j+aMHdzevHa3BA3s7VC/3Uoc6EdBJQjJhy0RZtmyhQB0EnJ2Nm/21eI8ZR4aRkMfmqdEamWSSRSYuZ2KWmSpsSREK0Eq8B7XSdiTEOPHwjSv9ACDQP8eff5e2pYgu5q9r8B5UqbEhyHYp2n+1siCI+d+xEu8xLZ0ZsrPE/1khSQYUSCvxft6blpZlG/jyJLKRSStnkeVWSlPmk3ddKAzIFmgl3gNTU0uFuMrTsq+a3y0osMDFPC/P0luH9xBptVQXC+15TfOgg9KcUhugImwgljpah/dIaaWZnQGErlRbugh35tMRTlAUHdJKvEeRFa2Q8OxAHbFEvLix0LKOUhAyUQoUK/EeunS0IuJSnIs4sAnLwlyqzBFVVXSJiFiJ94RmZaZRXfCykcO+PKKQCyCJAltFh2Il3iMlMZmwZ8F8fP/8vwpXUVBEzeleh/eECrUlZn/x862LvNkmUaKEZjLdUraLqKXotRLvUbSqqVBiE2EtrZGSCxdqJq0sqlzlqrINRcRKvH+x42h/ON/hooW65WoCoozBirlnpV2lSpiSHDaHACtxHX/a3n59+PqHJ2d/DhGd7KVEWdpFIaOyXOXCDmdu9vPRO3d//O0V3bpxbfyn32+Kj9q9V/3h/ViuYy9d1l4+wGa3BvPi3N/+WqfPxF5/Tfwxp8+7vwFrrJ68YSzyzAAAAABJRU5ErkJggg=="
     },
     "winxp/caption/kwin/disabled/maximize": {
       "size": [
@@ -66582,54 +66582,6 @@
       },
       "approved_pixels": "iVBORw0KGgoAAAANSUhEUgAAACgAAAASCAYAAAApH5ymAAAA3ElEQVRIS+2WTQrCMBCFJ9cR3Hg7SXWhrYdxUXc9hi4UPU5kAoGSdpLnJIsWfJtCCx8vb34a45xztGAZNvh5PapY7G8D2YOlmry/wRJxRdab4Ga784d/P++TEKRvqR7U8sQEAzA2Kb1nIQZ/5SVLHJtJmcsZZGl42R4cQ4Pmyo4YjE0ivKzBuZNLQvdgrhJB0BQvOkFNz6T+JBreeqdYu7ekBLU8aEhQoUOCChoSRJwOr57+OpA9ld9mxrwqCYby2b2l9tIWX7fGPG+wO3dIUKKaY0N87zXG+GdN3hcj8V+NTJtC4gAAABBkZUJHREZCNTczMzgxQkFBRUMzOdhwrcsAAAAASUVORK5CYII="
     },
-    "winxp/caption/svg/hover/close": {
-      "size": [
-        21,
-        21
-      ],
-      "regions": [],
-      "review": {
-        "status": "approved",
-        "comment": "TODO: corner pixels only, a few levels off where the button lets the title through."
-      },
-      "approved_pixels": "iVBORw0KGgoAAAANSUhEUgAAACoAAAAVCAIAAAC/jet0AAADaUlEQVR42qXWP4gdRRzA8e9vZmffu3dqOIQ0KRRBAhZ2YnFoZa8GOyFNEIkeFglCvCgHOUlIhOTCI1pcFBICgoLR62wtxCJFbMTCwiKHFw7Ue+/2z/y3ePtysbz3hi1mh/3M/vY3s79dzIk/h3d3x3XMh2lVE4ff7Jjlex2vDs+/3THL92R4d3flpZrv7uAcTU3bEAPegRADGXIiRrwHCB7vvLV7i08NPrr41f0ljJ6d/7okVRMHNy9z7BmKgqam2sc7vCd4UiRGYiT4bgpnaZtYVaPRaLvoPfvllhJm5ze3ikFf4RymxBjSNMwMQBQQRABESAldoAuMyUXRPtx5YkEBs/OBKgDahqYilrQtzuIcrsU7vMMHYsA5csJ7QiB4UlJaS6GZtDn4JHxLXVFVNDUvv8q7Z2gbmpq6phozHrE/Yjzis01OvI21pJRFiZ7efg6uALzHWtoGZ3nhRYAP1wlheniCZ3gH4JXXyFFICDLJ6nxcdRvSNtgW79hY7yZdu0qOkCFz4+tu8J03EUEppQSmt5+DK4CccbZbtuC5dK67+uIXKGHjdnf6/lsYTakxGq1EdcPzcAXQtliLd0RPjOTMhbOdubzZdc6dZNBjUNI3lIUUSqvp08/BFUAMXfghkCIpQWb9DI/ap+8x6D/mtdKPVn4uPtl6rstbCF34Ap9cPfAff85ij8U+CyU9jRHRoiVPt97sfFo3nMV5QiAlUjzAw9Wus3KFQcmgR8+IFpGkSNMXb3Y+SX6cVglPCKxd68z182jN5hpAb4GVDcoCI6gsKaoUp8mfnT+W/EmhvnC9w5fOkhMCCm6tdYOnr0EiBUmBGP+X/Jn4tOxM9o53/PITwOppYuzWMiVS4tZ5gN9+JobJN01yOig7s3LJOfPGMk8eob9A2aMwKKHQ9Ev6hl5BqTGQIzlgLW2d9/bb3b0H238//+N9YB5eAN55aVtBckxSeJRCK6LDG3Eao0VlJJEC3tE0qWpCbZ3z09zPzov9JlVHnjajf7IPypRZa5QSQQotpRattFFKMgIpqhSytaFqxqPaLh2t25QS83AZbo1OHX/wx+oHzcO/RBcohVKKrEVpowSMEiVZCTFEIzmnaFtvl44+d+nG7d+PoeTU8e3ZuTnZDH/Yq5rD/ayN6zj8/l/z+mhGXnX8P75WRm1aVRWuAAAAAElFTkSuQmCC"
-    },
-    "winxp/caption/kwin/hover/close": {
-      "size": [
-        21,
-        21
-      ],
-      "regions": [],
-      "review": {
-        "status": "approved",
-        "comment": "TODO: corner pixels only, a few levels off where the button lets the title through."
-      },
-      "approved_pixels": "iVBORw0KGgoAAAANSUhEUgAAACoAAAAVCAIAAAC/jet0AAADaUlEQVR42qXWP4gdRRzA8e9vZmffu3dqOIQ0KRRBAhZ2YnFoZa8GOyFNEIkeFglCvCgHOUlIhOTCI1pcFBICgoLR62wtxCJFbMTCwiKHFw7Ue+/2z/y3ePtysbz3hi1mh/3M/vY3s79dzIk/h3d3x3XMh2lVE4ff7Jjlex2vDs+/3THL92R4d3flpZrv7uAcTU3bEAPegRADGXIiRrwHCB7vvLV7i08NPrr41f0ljJ6d/7okVRMHNy9z7BmKgqam2sc7vCd4UiRGYiT4bgpnaZtYVaPRaLvoPfvllhJm5ze3ikFf4RymxBjSNMwMQBQQRABESAldoAuMyUXRPtx5YkEBs/OBKgDahqYilrQtzuIcrsU7vMMHYsA5csJ7QiB4UlJaS6GZtDn4JHxLXVFVNDUvv8q7Z2gbmpq6phozHrE/Yjzis01OvI21pJRFiZ7efg6uALzHWtoGZ3nhRYAP1wlheniCZ3gH4JXXyFFICDLJ6nxcdRvSNtgW79hY7yZdu0qOkCFz4+tu8J03EUEppQSmt5+DK4CccbZbtuC5dK67+uIXKGHjdnf6/lsYTakxGq1EdcPzcAXQtliLd0RPjOTMhbOdubzZdc6dZNBjUNI3lIUUSqvp08/BFUAMXfghkCIpQWb9DI/ap+8x6D/mtdKPVn4uPtl6rstbCF34Ap9cPfAff85ij8U+CyU9jRHRoiVPt97sfFo3nMV5QiAlUjzAw9Wus3KFQcmgR8+IFpGkSNMXb3Y+SX6cVglPCKxd68z182jN5hpAb4GVDcoCI6gsKaoUp8mfnT+W/EmhvnC9w5fOkhMCCm6tdYOnr0EiBUmBGP+X/Jn4tOxM9o53/PITwOppYuzWMiVS4tZ5gN9+JobJN01yOig7s3LJOfPGMk8eob9A2aMwKKHQ9Ev6hl5BqTGQIzlgLW2d9/bb3b0H238//+N9YB5eAN55aVtBckxSeJRCK6LDG3Eao0VlJJEC3tE0qWpCbZ3z09zPzov9JlVHnjajf7IPypRZa5QSQQotpRattFFKMgIpqhSytaFqxqPaLh2t25QS83AZbo1OHX/wx+oHzcO/RBcohVKKrEVpowSMEiVZCTFEIzmnaFtvl44+d+nG7d+PoeTU8e3ZuTnZDH/Yq5rD/ayN6zj8/l/z+mhGXnX8P75WRm1aVRWuAAAAAElFTkSuQmCC"
-    },
-    "winxp/caption/gtk3/hover/close": {
-      "size": [
-        21,
-        21
-      ],
-      "regions": [],
-      "review": {
-        "status": "approved",
-        "comment": "TODO: corner pixels only, a few levels off where the button lets the title through."
-      },
-      "approved_pixels": "iVBORw0KGgoAAAANSUhEUgAAACoAAAAVCAIAAAC/jet0AAADaUlEQVR42qXWP4gdRRzA8e9vZmffu3dqOIQ0KRRBAhZ2YnFoZa8GOyFNEIkeFglCvCgHOUlIhOTCI1pcFBICgoLR62wtxCJFbMTCwiKHFw7Ue+/2z/y3ePtysbz3hi1mh/3M/vY3s79dzIk/h3d3x3XMh2lVE4ff7Jjlex2vDs+/3THL92R4d3flpZrv7uAcTU3bEAPegRADGXIiRrwHCB7vvLV7i08NPrr41f0ljJ6d/7okVRMHNy9z7BmKgqam2sc7vCd4UiRGYiT4bgpnaZtYVaPRaLvoPfvllhJm5ze3ikFf4RymxBjSNMwMQBQQRABESAldoAuMyUXRPtx5YkEBs/OBKgDahqYilrQtzuIcrsU7vMMHYsA5csJ7QiB4UlJaS6GZtDn4JHxLXVFVNDUvv8q7Z2gbmpq6phozHrE/Yjzis01OvI21pJRFiZ7efg6uALzHWtoGZ3nhRYAP1wlheniCZ3gH4JXXyFFICDLJ6nxcdRvSNtgW79hY7yZdu0qOkCFz4+tu8J03EUEppQSmt5+DK4CccbZbtuC5dK67+uIXKGHjdnf6/lsYTakxGq1EdcPzcAXQtliLd0RPjOTMhbOdubzZdc6dZNBjUNI3lIUUSqvp08/BFUAMXfghkCIpQWb9DI/ap+8x6D/mtdKPVn4uPtl6rstbCF34Ap9cPfAff85ij8U+CyU9jRHRoiVPt97sfFo3nMV5QiAlUjzAw9Wus3KFQcmgR8+IFpGkSNMXb3Y+SX6cVglPCKxd68z182jN5hpAb4GVDcoCI6gsKaoUp8mfnT+W/EmhvnC9w5fOkhMCCm6tdYOnr0EiBUmBGP+X/Jn4tOxM9o53/PITwOppYuzWMiVS4tZ5gN9+JobJN01yOig7s3LJOfPGMk8eob9A2aMwKKHQ9Ev6hl5BqTGQIzlgLW2d9/bb3b0H238//+N9YB5eAN55aVtBckxSeJRCK6LDG3Eao0VlJJEC3tE0qWpCbZ3z09zPzov9JlVHnjajf7IPypRZa5QSQQotpRattFFKMgIpqhSytaFqxqPaLh2t25QS83AZbo1OHX/wx+oHzcO/RBcohVKKrEVpowSMEiVZCTFEIzmnaFtvl44+d+nG7d+PoeTU8e3ZuTnZDH/Yq5rD/ayN6zj8/l/z+mhGXnX8P75WRm1aVRWuAAAAAElFTkSuQmCC"
-    },
-    "winxp/caption/gtk4/hover/close": {
-      "size": [
-        21,
-        21
-      ],
-      "regions": [],
-      "review": {
-        "status": "approved",
-        "comment": "TODO: corner pixels only, a few levels off where the button lets the title through."
-      },
-      "approved_pixels": "iVBORw0KGgoAAAANSUhEUgAAACoAAAAVCAIAAAC/jet0AAADaUlEQVR42qXWP4gdRRzA8e9vZmffu3dqOIQ0KRRBAhZ2YnFoZa8GOyFNEIkeFglCvCgHOUlIhOTCI1pcFBICgoLR62wtxCJFbMTCwiKHFw7Ue+/2z/y3ePtysbz3hi1mh/3M/vY3s79dzIk/h3d3x3XMh2lVE4ff7Jjlex2vDs+/3THL92R4d3flpZrv7uAcTU3bEAPegRADGXIiRrwHCB7vvLV7i08NPrr41f0ljJ6d/7okVRMHNy9z7BmKgqam2sc7vCd4UiRGYiT4bgpnaZtYVaPRaLvoPfvllhJm5ze3ikFf4RymxBjSNMwMQBQQRABESAldoAuMyUXRPtx5YkEBs/OBKgDahqYilrQtzuIcrsU7vMMHYsA5csJ7QiB4UlJaS6GZtDn4JHxLXVFVNDUvv8q7Z2gbmpq6phozHrE/Yjzis01OvI21pJRFiZ7efg6uALzHWtoGZ3nhRYAP1wlheniCZ3gH4JXXyFFICDLJ6nxcdRvSNtgW79hY7yZdu0qOkCFz4+tu8J03EUEppQSmt5+DK4CccbZbtuC5dK67+uIXKGHjdnf6/lsYTakxGq1EdcPzcAXQtliLd0RPjOTMhbOdubzZdc6dZNBjUNI3lIUUSqvp08/BFUAMXfghkCIpQWb9DI/ap+8x6D/mtdKPVn4uPtl6rstbCF34Ap9cPfAff85ij8U+CyU9jRHRoiVPt97sfFo3nMV5QiAlUjzAw9Wus3KFQcmgR8+IFpGkSNMXb3Y+SX6cVglPCKxd68z182jN5hpAb4GVDcoCI6gsKaoUp8mfnT+W/EmhvnC9w5fOkhMCCm6tdYOnr0EiBUmBGP+X/Jn4tOxM9o53/PITwOppYuzWMiVS4tZ5gN9+JobJN01yOig7s3LJOfPGMk8eob9A2aMwKKHQ9Ev6hl5BqTGQIzlgLW2d9/bb3b0H238//+N9YB5eAN55aVtBckxSeJRCK6LDG3Eao0VlJJEC3tE0qWpCbZ3z09zPzov9JlVHnjajf7IPypRZa5QSQQotpRattFFKMgIpqhSytaFqxqPaLh2t25QS83AZbo1OHX/wx+oHzcO/RBcohVKKrEVpowSMEiVZCTFEIzmnaFtvl44+d+nG7d+PoeTU8e3ZuTnZDH/Yq5rD/ayN6zj8/l/z+mhGXnX8P75WRm1aVRWuAAAAAElFTkSuQmCC"
-    },
     "win7/caption/svg/hover/close": {
       "size": [
         49,
@@ -66834,54 +66786,6 @@
       },
       "approved_pixels": "iVBORw0KGgoAAAANSUhEUgAAACgAAAASCAYAAAApH5ymAAAAn0lEQVRIS2P8////f4ZBDBhBDrx+5TxVnLhu/TaG6tpqBmqaN+pASgAoRjBCUEvXiGgzr10+h6IWWxRTat7QdCB6yGADoJAhNgQpMQ9rCFJiIHouxuYRUjw86sDREMQFRjMJAwPugnrQ52JiAbHlILEAm3kjo7EAyzDrVm1jqG6ivLmFbB44BFubW4mNBaygpq4GLF5dWc3Q0tbCQE3zAOnicxeY8AGcAAAAEGRlQkdCRkFGMDM4MDdDOUNCQUVBg19UiAAAAABJRU5ErkJggg=="
     },
-    "winxp/caption/svg/hover/maximize": {
-      "size": [
-        21,
-        21
-      ],
-      "regions": [],
-      "review": {
-        "status": "approved",
-        "comment": "TODO: corner pixels only, a few levels off where the button lets the title through."
-      },
-      "approved_pixels": "iVBORw0KGgoAAAANSUhEUgAAACoAAAAVCAIAAAC/jet0AAAC30lEQVR42qXWO6tdRRTA8f9aM/uce8NNlSaNVjZil0awsLOwFiwEC0EsLG19YJFe4YCQrxAQ4qOyEMEvIAiCnSAJqIncx3nsmVmzlsXZJ2oTzdnDhg0Dv1mz1wM2wxv3V188utr2eJq12fXVvUfD679OfHMkl9W9h6++eOOzbxgbm5FtxTqlIULrAO6Y04wIrDM2Sqk3ln/eeffsux8LMIfLZtc/uqvP3WTIrEcud5RGNarRHXO604zulEYxNiPrrV1cnJ/1X7799JYKx/NPbuVrJ1qM5cAi0zu1QeBBgHZEECCDkRPdGTJDliHFg992Z6cKHM+vaQa2hasdJwPbymiMbbppbdQ+JdODarROa7hHSpqTADN5BnaV9Ug1SuPD13jyeul9CFEh67Qzh2eg9UPLdP5z9WCKK9N7Ds9ANbYVy/T/4wUEdF9VZvIMRDA23PEAePsOpTEapVOcYtRO7Vjww8fEgoBoIFP8OXyq/ViJAWKa1AAUFRRSRgPpaADECd7xhKs+rv3RfKp9aQAqAB44IIiih1PU6Qcfho/aD18/h2egNkpDhaQA3fFAFM2kTFKSIKAO4EtcsCT90ENzeAZKY2yoMqTJI6CQ0YE0oIm03wc/xUOaSD/03hz+d/JzImLKXg9EkARpOiXr5HvGEiXE/F/JP45Pg1fadPf9caEQBIROD4l9uCY0pyEW8njwjuZT+LGR0r5z+fy9Jw6u05xq8c/wR/MMNGOsJCGcV24jAglZwgl9gS2xgVGpwa5jDWt0i9iP+Tyegdbqrogi3mmGiJCQThi+oBcsU5OUoBq1RFu7bayXOoWfwfN65zdP/3i4HvoYyyFlDU0EElkY8CQ+qCXtQnMMrTXauvn5+bPXy3Z0d+ZwWX19+fLz+ubtn+7/vkk5JQlVAg1NmlMnPA0uKcDMXBfu4aU+c328+8EL3/+cEWbx4Z22+upys3u6n7WrbV99eTG8tTuSbyb+Fyo3FTRSRENgAAAAAElFTkSuQmCC"
-    },
-    "winxp/caption/kwin/hover/maximize": {
-      "size": [
-        21,
-        21
-      ],
-      "regions": [],
-      "review": {
-        "status": "approved",
-        "comment": "TODO: corner pixels only, a few levels off where the button lets the title through."
-      },
-      "approved_pixels": "iVBORw0KGgoAAAANSUhEUgAAACoAAAAVCAIAAAC/jet0AAAC30lEQVR42qXWO6tdRRTA8f9aM/uce8NNlSaNVjZil0awsLOwFiwEC0EsLG19YJFe4YCQrxAQ4qOyEMEvIAiCnSAJqIncx3nsmVmzlsXZJ2oTzdnDhg0Dv1mz1wM2wxv3V188utr2eJq12fXVvUfD679OfHMkl9W9h6++eOOzbxgbm5FtxTqlIULrAO6Y04wIrDM2Sqk3ln/eeffsux8LMIfLZtc/uqvP3WTIrEcud5RGNarRHXO604zulEYxNiPrrV1cnJ/1X7799JYKx/NPbuVrJ1qM5cAi0zu1QeBBgHZEECCDkRPdGTJDliHFg992Z6cKHM+vaQa2hasdJwPbymiMbbppbdQ+JdODarROa7hHSpqTADN5BnaV9Ug1SuPD13jyeul9CFEh67Qzh2eg9UPLdP5z9WCKK9N7Ds9ANbYVy/T/4wUEdF9VZvIMRDA23PEAePsOpTEapVOcYtRO7Vjww8fEgoBoIFP8OXyq/ViJAWKa1AAUFRRSRgPpaADECd7xhKs+rv3RfKp9aQAqAB44IIiih1PU6Qcfho/aD18/h2egNkpDhaQA3fFAFM2kTFKSIKAO4EtcsCT90ENzeAZKY2yoMqTJI6CQ0YE0oIm03wc/xUOaSD/03hz+d/JzImLKXg9EkARpOiXr5HvGEiXE/F/JP45Pg1fadPf9caEQBIROD4l9uCY0pyEW8njwjuZT+LGR0r5z+fy9Jw6u05xq8c/wR/MMNGOsJCGcV24jAglZwgl9gS2xgVGpwa5jDWt0i9iP+Tyegdbqrogi3mmGiJCQThi+oBcsU5OUoBq1RFu7bayXOoWfwfN65zdP/3i4HvoYyyFlDU0EElkY8CQ+qCXtQnMMrTXauvn5+bPXy3Z0d+ZwWX19+fLz+ubtn+7/vkk5JQlVAg1NmlMnPA0uKcDMXBfu4aU+c328+8EL3/+cEWbx4Z22+upys3u6n7WrbV99eTG8tTuSbyb+Fyo3FTRSRENgAAAAAElFTkSuQmCC"
-    },
-    "winxp/caption/gtk3/hover/maximize": {
-      "size": [
-        21,
-        21
-      ],
-      "regions": [],
-      "review": {
-        "status": "approved",
-        "comment": "TODO: corner pixels only, a few levels off where the button lets the title through."
-      },
-      "approved_pixels": "iVBORw0KGgoAAAANSUhEUgAAACoAAAAVCAIAAAC/jet0AAAC30lEQVR42qXWO6tdRRTA8f9aM/uce8NNlSaNVjZil0awsLOwFiwEC0EsLG19YJFe4YCQrxAQ4qOyEMEvIAiCnSAJqIncx3nsmVmzlsXZJ2oTzdnDhg0Dv1mz1wM2wxv3V188utr2eJq12fXVvUfD679OfHMkl9W9h6++eOOzbxgbm5FtxTqlIULrAO6Y04wIrDM2Sqk3ln/eeffsux8LMIfLZtc/uqvP3WTIrEcud5RGNarRHXO604zulEYxNiPrrV1cnJ/1X7799JYKx/NPbuVrJ1qM5cAi0zu1QeBBgHZEECCDkRPdGTJDliHFg992Z6cKHM+vaQa2hasdJwPbymiMbbppbdQ+JdODarROa7hHSpqTADN5BnaV9Ug1SuPD13jyeul9CFEh67Qzh2eg9UPLdP5z9WCKK9N7Ds9ANbYVy/T/4wUEdF9VZvIMRDA23PEAePsOpTEapVOcYtRO7Vjww8fEgoBoIFP8OXyq/ViJAWKa1AAUFRRSRgPpaADECd7xhKs+rv3RfKp9aQAqAB44IIiih1PU6Qcfho/aD18/h2egNkpDhaQA3fFAFM2kTFKSIKAO4EtcsCT90ENzeAZKY2yoMqTJI6CQ0YE0oIm03wc/xUOaSD/03hz+d/JzImLKXg9EkARpOiXr5HvGEiXE/F/JP45Pg1fadPf9caEQBIROD4l9uCY0pyEW8njwjuZT+LGR0r5z+fy9Jw6u05xq8c/wR/MMNGOsJCGcV24jAglZwgl9gS2xgVGpwa5jDWt0i9iP+Tyegdbqrogi3mmGiJCQThi+oBcsU5OUoBq1RFu7bayXOoWfwfN65zdP/3i4HvoYyyFlDU0EElkY8CQ+qCXtQnMMrTXauvn5+bPXy3Z0d+ZwWX19+fLz+ubtn+7/vkk5JQlVAg1NmlMnPA0uKcDMXBfu4aU+c328+8EL3/+cEWbx4Z22+upys3u6n7WrbV99eTG8tTuSbyb+Fyo3FTRSRENgAAAAAElFTkSuQmCC"
-    },
-    "winxp/caption/gtk4/hover/maximize": {
-      "size": [
-        21,
-        21
-      ],
-      "regions": [],
-      "review": {
-        "status": "approved",
-        "comment": "TODO: corner pixels only, a few levels off where the button lets the title through."
-      },
-      "approved_pixels": "iVBORw0KGgoAAAANSUhEUgAAACoAAAAVCAIAAAC/jet0AAAC30lEQVR42qXWO6tdRRTA8f9aM/uce8NNlSaNVjZil0awsLOwFiwEC0EsLG19YJFe4YCQrxAQ4qOyEMEvIAiCnSAJqIncx3nsmVmzlsXZJ2oTzdnDhg0Dv1mz1wM2wxv3V188utr2eJq12fXVvUfD679OfHMkl9W9h6++eOOzbxgbm5FtxTqlIULrAO6Y04wIrDM2Sqk3ln/eeffsux8LMIfLZtc/uqvP3WTIrEcud5RGNarRHXO604zulEYxNiPrrV1cnJ/1X7799JYKx/NPbuVrJ1qM5cAi0zu1QeBBgHZEECCDkRPdGTJDliHFg992Z6cKHM+vaQa2hasdJwPbymiMbbppbdQ+JdODarROa7hHSpqTADN5BnaV9Ug1SuPD13jyeul9CFEh67Qzh2eg9UPLdP5z9WCKK9N7Ds9ANbYVy/T/4wUEdF9VZvIMRDA23PEAePsOpTEapVOcYtRO7Vjww8fEgoBoIFP8OXyq/ViJAWKa1AAUFRRSRgPpaADECd7xhKs+rv3RfKp9aQAqAB44IIiih1PU6Qcfho/aD18/h2egNkpDhaQA3fFAFM2kTFKSIKAO4EtcsCT90ENzeAZKY2yoMqTJI6CQ0YE0oIm03wc/xUOaSD/03hz+d/JzImLKXg9EkARpOiXr5HvGEiXE/F/JP45Pg1fadPf9caEQBIROD4l9uCY0pyEW8njwjuZT+LGR0r5z+fy9Jw6u05xq8c/wR/MMNGOsJCGcV24jAglZwgl9gS2xgVGpwa5jDWt0i9iP+Tyegdbqrogi3mmGiJCQThi+oBcsU5OUoBq1RFu7bayXOoWfwfN65zdP/3i4HvoYyyFlDU0EElkY8CQ+qCXtQnMMrTXauvn5+bPXy3Z0d+ZwWX19+fLz+ubtn+7/vkk5JQlVAg1NmlMnPA0uKcDMXBfu4aU+c328+8EL3/+cEWbx4Z22+upys3u6n7WrbV99eTG8tTuSbyb+Fyo3FTRSRENgAAAAAElFTkSuQmCC"
-    },
     "win7/caption/svg/hover/maximize": {
       "size": [
         26,
@@ -67082,9 +66986,9 @@
       "regions": [],
       "review": {
         "status": "approved",
-        "comment": "TODO: corner pixels only, a few levels off where the button lets the title through."
+        "comment": "TODO: one corner pixel, where the guest's own title is one level off."
       },
-      "approved_pixels": "iVBORw0KGgoAAAANSUhEUgAAACoAAAAVCAIAAAC/jet0AAAC70lEQVR42qXWP6seVRDH8e/MOXtvEm6qNGm0shG7NHZ2KXwLAdsUltaSKr3CBcG3EJuEWFmI4EsQLKxsIqiJJDfPnz1nzsxY3H2uiqTIs4eFhYXP/nZn5izLdO/Z+ZMXr3eeb7O2ez9/8mK692zh2yO5nD9+/vGHt776jtnYzuw6w2mGCOYAEYzABpkMZzZa67dO//r607MffmrAGi7bvT94pO/dZqpsZi72NKMP+sCDEXhgAw+a0Qbbmc1uvHr18sx//f7LOyocz7+4U29c0zY4nTipuNMNkkgS1BFBgAqDWvBgqkxVppK//b4/u67A8fyGVmDXeL3n2sSuMw9mW560G92XYkbSB+aYEZGlaC0CrOQV2Hc2M33QjF1jNvadZjRjtuX6ZSXDiYQUFapepq/iFTA/jIzTBzYwZwQWmNMGzbFBBAkCS64s5zW8An2w64yKO+ZY4MFwRuKCsxxD4BIL6GVXWckrkMlsRBCJOX7pE09ciEJCCJEAIiSkgSz5a/jS+7mTEySeS5VQVFAoFU3E0cNIhxOFUL3q/dF86X0zABUSIglAEEUPd9HAE5IMchCz+uHt1/AKdKMZKhQF8CQSUbRSKkUpgoAGEcQghFHEDzO0hldYdogqU0EFvxrQik6UCS0U8EACNyLFRPwwe2v4P8WvhUy++Yz/r7uPqXr4fCaj0FJG/Kf4x/Fl4zVjKrxppUIhBE9MsMCQkXK18Y7mS/xslEK+wUfgQiSReGBBH/nv+KN5BWwwd4qQwd2HiEBBTuEafsI4ZUzMSk+6M4xh+MiMJW4Nr4BZ3zdRJBwbiAgFcXIQJ3hjVHqRlvRBb2mbGNvhrS/xK3jd7OP29T+fbyaf83QqVVMLiWQVJqJITDqKumDBQHtP21i8fPnuzbabI4I1XM6/vfjoff3k4c/P/tiWWoqkKommFq3FyShTSEkYY4SeRGS0/s7N+dHnH/z4SwVW8em+nT+92O7f7mft9c7Pn15M9/uRfHvJ7W+bQpdaRj2kzAAAAABJRU5ErkJggg=="
+      "approved_pixels": "iVBORw0KGgoAAAANSUhEUgAAACoAAAAVCAIAAAC/jet0AAAC5UlEQVR42qXWP4seVRTH8e+5987uRjZVmjRa2YidjZ1dCt9CwDaFpbVY5QUIC4JvITYJsbIQwZcgWFjZrKAmstl9/sy955/FzrMqkiI7l4GBgc/8Zs45dximh+dnz15e7TzfZG33fvbs5fTwfCWXs6cvPv7w3lffMSvbmd3AnK6IoA4QgQVqZGLOrPQ+7h3/9fWnpz/81IE1XLZ7/+JJefc+U2Mzc7mnK8MYhgcWeKCGB13pxnZms7NXry5O/dfvv/ygCGt4e+ukdON44qjhzlBIIkkojggCNDBaxYOpMTWZav72+/70TgHW8AbsOld7TiZ2g9mYdXnSoQxfihnJMNRRJSJrLa0KsJI3YD/YzAyjK7vOrOwHXenKrMv160qGEwkpRWjlOn0Vb4D6YWScYaihjgUaqNON7qgRQYLAkivLeQ1vwDB2A2u4o44GHphjiQvOcpjANRYo111lJW9AJrMSQSTq+LVPPHEhKgkhRAKIkJAKsuSv4Uvv50FOkHguVaJQhAK1URJxymGkw4lKlHLT+1vzpfddAYqQEEkAghTK4S4l8IQkgzRiLn54+zW8AUPpShFqAfAkEimURm3UQhUEShBBGCFYFT/M0BreYNkhpTBViuA3A9ooE3WiVCp4IIErkaIifpi9Nfyf4rdKJt98xv/Xg6e0cvh8JlbpKRb/Kf7t+LLxujJVXreyQCUET1TQQBFLudl4t+ZL/KzUSr7GR+BCJJF4oMGw/Hf8rXkD1JgHVcjgwWNEoCLHcIIfYcfYxFwYyXBMMcUtM5a4NbwBqmPfpSDhqCEiVMRJI47wjjVGlZ4MY/TUTdjWvI8lfgVvm33cv/Pni83kcx5PtZUslUSyCRNRJaZitbiggVHGSN1oXFy8c7fv5ohkDZezby8/eq988vjn8z+2tdUqWQpJyVJLq05GnUJqgplFOYrI6OPtu/OTz9//8ZcGrOLTIz17frndv9nP2tXOz55fTo/GOq5/A6cpl12hAJrKAAAAAElFTkSuQmCC"
     },
     "winxp/caption/kwin/hover/minimize": {
       "size": [
@@ -67094,9 +66998,9 @@
       "regions": [],
       "review": {
         "status": "approved",
-        "comment": "TODO: corner pixels only, a few levels off where the button lets the title through."
+        "comment": "TODO: one corner pixel, where the guest's own title is one level off."
       },
-      "approved_pixels": "iVBORw0KGgoAAAANSUhEUgAAACoAAAAVCAIAAAC/jet0AAAC70lEQVR42qXWP6seVRDH8e/MOXtvEm6qNGm0shG7NHZ2KXwLAdsUltaSKr3CBcG3EJuEWFmI4EsQLKxsIqiJJDfPnz1nzsxY3H2uiqTIs4eFhYXP/nZn5izLdO/Z+ZMXr3eeb7O2ez9/8mK692zh2yO5nD9+/vGHt776jtnYzuw6w2mGCOYAEYzABpkMZzZa67dO//r607MffmrAGi7bvT94pO/dZqpsZi72NKMP+sCDEXhgAw+a0Qbbmc1uvHr18sx//f7LOyocz7+4U29c0zY4nTipuNMNkkgS1BFBgAqDWvBgqkxVppK//b4/u67A8fyGVmDXeL3n2sSuMw9mW560G92XYkbSB+aYEZGlaC0CrOQV2Hc2M33QjF1jNvadZjRjtuX6ZSXDiYQUFapepq/iFTA/jIzTBzYwZwQWmNMGzbFBBAkCS64s5zW8An2w64yKO+ZY4MFwRuKCsxxD4BIL6GVXWckrkMlsRBCJOX7pE09ciEJCCJEAIiSkgSz5a/jS+7mTEySeS5VQVFAoFU3E0cNIhxOFUL3q/dF86X0zABUSIglAEEUPd9HAE5IMchCz+uHt1/AKdKMZKhQF8CQSUbRSKkUpgoAGEcQghFHEDzO0hldYdogqU0EFvxrQik6UCS0U8EACNyLFRPwwe2v4P8WvhUy++Yz/r7uPqXr4fCaj0FJG/Kf4x/Fl4zVjKrxppUIhBE9MsMCQkXK18Y7mS/xslEK+wUfgQiSReGBBH/nv+KN5BWwwd4qQwd2HiEBBTuEafsI4ZUzMSk+6M4xh+MiMJW4Nr4BZ3zdRJBwbiAgFcXIQJ3hjVHqRlvRBb2mbGNvhrS/xK3jd7OP29T+fbyaf83QqVVMLiWQVJqJITDqKumDBQHtP21i8fPnuzbabI4I1XM6/vfjoff3k4c/P/tiWWoqkKommFq3FyShTSEkYY4SeRGS0/s7N+dHnH/z4SwVW8em+nT+92O7f7mft9c7Pn15M9/uRfHvJ7W+bQpdaRj2kzAAAAABJRU5ErkJggg=="
+      "approved_pixels": "iVBORw0KGgoAAAANSUhEUgAAACoAAAAVCAIAAAC/jet0AAAC5UlEQVR42qXWP4seVRTH8e+5987uRjZVmjRa2YidjZ1dCt9CwDaFpbVY5QUIC4JvITYJsbIQwZcgWFjZrKAmstl9/sy955/FzrMqkiI7l4GBgc/8Zs45dximh+dnz15e7TzfZG33fvbs5fTwfCWXs6cvPv7w3lffMSvbmd3AnK6IoA4QgQVqZGLOrPQ+7h3/9fWnpz/81IE1XLZ7/+JJefc+U2Mzc7mnK8MYhgcWeKCGB13pxnZms7NXry5O/dfvv/ygCGt4e+ukdON44qjhzlBIIkkojggCNDBaxYOpMTWZav72+/70TgHW8AbsOld7TiZ2g9mYdXnSoQxfihnJMNRRJSJrLa0KsJI3YD/YzAyjK7vOrOwHXenKrMv160qGEwkpRWjlOn0Vb4D6YWScYaihjgUaqNON7qgRQYLAkivLeQ1vwDB2A2u4o44GHphjiQvOcpjANRYo111lJW9AJrMSQSTq+LVPPHEhKgkhRAKIkJAKsuSv4Uvv50FOkHguVaJQhAK1URJxymGkw4lKlHLT+1vzpfddAYqQEEkAghTK4S4l8IQkgzRiLn54+zW8AUPpShFqAfAkEimURm3UQhUEShBBGCFYFT/M0BreYNkhpTBViuA3A9ooE3WiVCp4IIErkaIifpi9Nfyf4rdKJt98xv/Xg6e0cvh8JlbpKRb/Kf7t+LLxujJVXreyQCUET1TQQBFLudl4t+ZL/KzUSr7GR+BCJJF4oMGw/Hf8rXkD1JgHVcjgwWNEoCLHcIIfYcfYxFwYyXBMMcUtM5a4NbwBqmPfpSDhqCEiVMRJI47wjjVGlZ4MY/TUTdjWvI8lfgVvm33cv/Pni83kcx5PtZUslUSyCRNRJaZitbiggVHGSN1oXFy8c7fv5ohkDZezby8/eq988vjn8z+2tdUqWQpJyVJLq05GnUJqgplFOYrI6OPtu/OTz9//8ZcGrOLTIz17frndv9nP2tXOz55fTo/GOq5/A6cpl12hAJrKAAAAAElFTkSuQmCC"
     },
     "winxp/caption/gtk3/hover/minimize": {
       "size": [
@@ -67106,9 +67010,9 @@
       "regions": [],
       "review": {
         "status": "approved",
-        "comment": "TODO: corner pixels only, a few levels off where the button lets the title through."
+        "comment": "TODO: one corner pixel, where the guest's own title is one level off."
       },
-      "approved_pixels": "iVBORw0KGgoAAAANSUhEUgAAACoAAAAVCAIAAAC/jet0AAAC70lEQVR42qXWP6seVRDH8e/MOXtvEm6qNGm0shG7NHZ2KXwLAdsUltaSKr3CBcG3EJuEWFmI4EsQLKxsIqiJJDfPnz1nzsxY3H2uiqTIs4eFhYXP/nZn5izLdO/Z+ZMXr3eeb7O2ez9/8mK692zh2yO5nD9+/vGHt776jtnYzuw6w2mGCOYAEYzABpkMZzZa67dO//r607MffmrAGi7bvT94pO/dZqpsZi72NKMP+sCDEXhgAw+a0Qbbmc1uvHr18sx//f7LOyocz7+4U29c0zY4nTipuNMNkkgS1BFBgAqDWvBgqkxVppK//b4/u67A8fyGVmDXeL3n2sSuMw9mW560G92XYkbSB+aYEZGlaC0CrOQV2Hc2M33QjF1jNvadZjRjtuX6ZSXDiYQUFapepq/iFTA/jIzTBzYwZwQWmNMGzbFBBAkCS64s5zW8An2w64yKO+ZY4MFwRuKCsxxD4BIL6GVXWckrkMlsRBCJOX7pE09ciEJCCJEAIiSkgSz5a/jS+7mTEySeS5VQVFAoFU3E0cNIhxOFUL3q/dF86X0zABUSIglAEEUPd9HAE5IMchCz+uHt1/AKdKMZKhQF8CQSUbRSKkUpgoAGEcQghFHEDzO0hldYdogqU0EFvxrQik6UCS0U8EACNyLFRPwwe2v4P8WvhUy++Yz/r7uPqXr4fCaj0FJG/Kf4x/Fl4zVjKrxppUIhBE9MsMCQkXK18Y7mS/xslEK+wUfgQiSReGBBH/nv+KN5BWwwd4qQwd2HiEBBTuEafsI4ZUzMSk+6M4xh+MiMJW4Nr4BZ3zdRJBwbiAgFcXIQJ3hjVHqRlvRBb2mbGNvhrS/xK3jd7OP29T+fbyaf83QqVVMLiWQVJqJITDqKumDBQHtP21i8fPnuzbabI4I1XM6/vfjoff3k4c/P/tiWWoqkKommFq3FyShTSEkYY4SeRGS0/s7N+dHnH/z4SwVW8em+nT+92O7f7mft9c7Pn15M9/uRfHvJ7W+bQpdaRj2kzAAAAABJRU5ErkJggg=="
+      "approved_pixels": "iVBORw0KGgoAAAANSUhEUgAAACoAAAAVCAIAAAC/jet0AAAC5UlEQVR42qXWP4seVRTH8e+5987uRjZVmjRa2YidjZ1dCt9CwDaFpbVY5QUIC4JvITYJsbIQwZcgWFjZrKAmstl9/sy955/FzrMqkiI7l4GBgc/8Zs45dximh+dnz15e7TzfZG33fvbs5fTwfCWXs6cvPv7w3lffMSvbmd3AnK6IoA4QgQVqZGLOrPQ+7h3/9fWnpz/81IE1XLZ7/+JJefc+U2Mzc7mnK8MYhgcWeKCGB13pxnZms7NXry5O/dfvv/ygCGt4e+ukdON44qjhzlBIIkkojggCNDBaxYOpMTWZav72+/70TgHW8AbsOld7TiZ2g9mYdXnSoQxfihnJMNRRJSJrLa0KsJI3YD/YzAyjK7vOrOwHXenKrMv160qGEwkpRWjlOn0Vb4D6YWScYaihjgUaqNON7qgRQYLAkivLeQ1vwDB2A2u4o44GHphjiQvOcpjANRYo111lJW9AJrMSQSTq+LVPPHEhKgkhRAKIkJAKsuSv4Uvv50FOkHguVaJQhAK1URJxymGkw4lKlHLT+1vzpfddAYqQEEkAghTK4S4l8IQkgzRiLn54+zW8AUPpShFqAfAkEimURm3UQhUEShBBGCFYFT/M0BreYNkhpTBViuA3A9ooE3WiVCp4IIErkaIifpi9Nfyf4rdKJt98xv/Xg6e0cvh8JlbpKRb/Kf7t+LLxujJVXreyQCUET1TQQBFLudl4t+ZL/KzUSr7GR+BCJJF4oMGw/Hf8rXkD1JgHVcjgwWNEoCLHcIIfYcfYxFwYyXBMMcUtM5a4NbwBqmPfpSDhqCEiVMRJI47wjjVGlZ4MY/TUTdjWvI8lfgVvm33cv/Pni83kcx5PtZUslUSyCRNRJaZitbiggVHGSN1oXFy8c7fv5ohkDZezby8/eq988vjn8z+2tdUqWQpJyVJLq05GnUJqgplFOYrI6OPtu/OTz9//8ZcGrOLTIz17frndv9nP2tXOz55fTo/GOq5/A6cpl12hAJrKAAAAAElFTkSuQmCC"
     },
     "winxp/caption/gtk4/hover/minimize": {
       "size": [
@@ -67118,9 +67022,9 @@
       "regions": [],
       "review": {
         "status": "approved",
-        "comment": "TODO: corner pixels only, a few levels off where the button lets the title through."
+        "comment": "TODO: one corner pixel, where the guest's own title is one level off."
       },
-      "approved_pixels": "iVBORw0KGgoAAAANSUhEUgAAACoAAAAVCAIAAAC/jet0AAAC70lEQVR42qXWP6seVRDH8e/MOXtvEm6qNGm0shG7NHZ2KXwLAdsUltaSKr3CBcG3EJuEWFmI4EsQLKxsIqiJJDfPnz1nzsxY3H2uiqTIs4eFhYXP/nZn5izLdO/Z+ZMXr3eeb7O2ez9/8mK692zh2yO5nD9+/vGHt776jtnYzuw6w2mGCOYAEYzABpkMZzZa67dO//r607MffmrAGi7bvT94pO/dZqpsZi72NKMP+sCDEXhgAw+a0Qbbmc1uvHr18sx//f7LOyocz7+4U29c0zY4nTipuNMNkkgS1BFBgAqDWvBgqkxVppK//b4/u67A8fyGVmDXeL3n2sSuMw9mW560G92XYkbSB+aYEZGlaC0CrOQV2Hc2M33QjF1jNvadZjRjtuX6ZSXDiYQUFapepq/iFTA/jIzTBzYwZwQWmNMGzbFBBAkCS64s5zW8An2w64yKO+ZY4MFwRuKCsxxD4BIL6GVXWckrkMlsRBCJOX7pE09ciEJCCJEAIiSkgSz5a/jS+7mTEySeS5VQVFAoFU3E0cNIhxOFUL3q/dF86X0zABUSIglAEEUPd9HAE5IMchCz+uHt1/AKdKMZKhQF8CQSUbRSKkUpgoAGEcQghFHEDzO0hldYdogqU0EFvxrQik6UCS0U8EACNyLFRPwwe2v4P8WvhUy++Yz/r7uPqXr4fCaj0FJG/Kf4x/Fl4zVjKrxppUIhBE9MsMCQkXK18Y7mS/xslEK+wUfgQiSReGBBH/nv+KN5BWwwd4qQwd2HiEBBTuEafsI4ZUzMSk+6M4xh+MiMJW4Nr4BZ3zdRJBwbiAgFcXIQJ3hjVHqRlvRBb2mbGNvhrS/xK3jd7OP29T+fbyaf83QqVVMLiWQVJqJITDqKumDBQHtP21i8fPnuzbabI4I1XM6/vfjoff3k4c/P/tiWWoqkKommFq3FyShTSEkYY4SeRGS0/s7N+dHnH/z4SwVW8em+nT+92O7f7mft9c7Pn15M9/uRfHvJ7W+bQpdaRj2kzAAAAABJRU5ErkJggg=="
+      "approved_pixels": "iVBORw0KGgoAAAANSUhEUgAAACoAAAAVCAIAAAC/jet0AAAC5UlEQVR42qXWP4seVRTH8e+5987uRjZVmjRa2YidjZ1dCt9CwDaFpbVY5QUIC4JvITYJsbIQwZcgWFjZrKAmstl9/sy955/FzrMqkiI7l4GBgc/8Zs45dximh+dnz15e7TzfZG33fvbs5fTwfCWXs6cvPv7w3lffMSvbmd3AnK6IoA4QgQVqZGLOrPQ+7h3/9fWnpz/81IE1XLZ7/+JJefc+U2Mzc7mnK8MYhgcWeKCGB13pxnZms7NXry5O/dfvv/ygCGt4e+ukdON44qjhzlBIIkkojggCNDBaxYOpMTWZav72+/70TgHW8AbsOld7TiZ2g9mYdXnSoQxfihnJMNRRJSJrLa0KsJI3YD/YzAyjK7vOrOwHXenKrMv160qGEwkpRWjlOn0Vb4D6YWScYaihjgUaqNON7qgRQYLAkivLeQ1vwDB2A2u4o44GHphjiQvOcpjANRYo111lJW9AJrMSQSTq+LVPPHEhKgkhRAKIkJAKsuSv4Uvv50FOkHguVaJQhAK1URJxymGkw4lKlHLT+1vzpfddAYqQEEkAghTK4S4l8IQkgzRiLn54+zW8AUPpShFqAfAkEimURm3UQhUEShBBGCFYFT/M0BreYNkhpTBViuA3A9ooE3WiVCp4IIErkaIifpi9Nfyf4rdKJt98xv/Xg6e0cvh8JlbpKRb/Kf7t+LLxujJVXreyQCUET1TQQBFLudl4t+ZL/KzUSr7GR+BCJJF4oMGw/Hf8rXkD1JgHVcjgwWNEoCLHcIIfYcfYxFwYyXBMMcUtM5a4NbwBqmPfpSDhqCEiVMRJI47wjjVGlZ4MY/TUTdjWvI8lfgVvm33cv/Pni83kcx5PtZUslUSyCRNRJaZitbiggVHGSN1oXFy8c7fv5ohkDZezby8/eq988vjn8z+2tdUqWQpJyVJLq05GnUJqgplFOYrI6OPtu/OTz9//8ZcGrOLTIz17frndv9nP2tXOz55fTo/GOq5/A6cpl12hAJrKAAAAAElFTkSuQmCC"
     },
     "win7/caption/svg/hover/minimize": {
       "size": [
@@ -67336,7 +67240,7 @@
         "status": "approved",
         "comment": "TODO: corner pixels only: Windows had painted the hovered button before this capture and leaves its soft corners behind."
       },
-      "approved_pixels": "iVBORw0KGgoAAAANSUhEUgAAACoAAAAVCAIAAAC/jet0AAADQElEQVR42qWWsYtdRRTGf2dmXja7JilcbdKk004QBW1SSgRLGyvbp+BaBZUoIjYGQRFWREJcEMROMLD+BcZ/QGKhpbCihmje7r773p2ZM5/FfbtB3WbfO9ziMtzfmfud+c5hOP963t7dP+hcp4xPdycPjQ/PbtXxTrd379T4eKc7u1XTB89Nn3/ywntflXv7ms41z5SqXAmBXAC8AcyLhvd5ZtaXRzcmO1cfvq780+/16pXzH3+zDG6eTdKbX/QXNy1FJlPdn9IXclFr1IY3JIrLnez0WV3PQeeTyeQ8v35/49lz62Fp/LtPngnA34daG3FmZCnaKJEio2ghWDRiIAZSsBgIRgyWAqPIKLL35+G59ZXwi5sxAQed9jtSVNdr1tNnclGulEqp8kauEuRKcYrLGyEQQwBWxBOQK/enioHpnG5On9Vnvr52lv/FU1tTCTUFs1GyYXEVPAGlMp0TAjlTyuI5MbKbgWGYHS+ugiegL8qFYJRKdVWnNr1wbdZX5Urv6t1q485nG8UZTrFJYpFiFTwNKeZZwaw1ffnGCUV74rXOB6HQRAIM6cEHS+MJ6Hr1RSmCTi6aEnKAFo3hvxXakfpV8MXZzzNnEsEAXnx/Vpzs5EZuun19g2hD5haQbKjbME9WxBNQnFwVAxocYRAwYYaZAZb4+aN1oCVouBuiaqF+FXywHn0hBlIUQwnNCDKwobeTPf7WvDgK5gJozVzH1lseH/pefSFFhn5wDc5EsNgigEyoidZw4c2K66jvl8cfqB9FDAG33l3/r3kMGQ1rUJqq06qq/0v9cvhi6s0zKQqzK293wprRjGoUyJjLBjUNXFad6ng7Vr88noDqzDIxIpSiAc00pChmGYpURK3Ual5VHXfpaPtV8ATknGd9iGbNSdHMcAzDw6DAssjNslMrNcuzt1zxxWhdBU+Hs3bxwv7dCcr0o5iCzNRkCtbAwS0W4bLSVN28olyZTy49IuC3v1bCbXt3//JjeumdH/f+OEijNbMWaE2YRcxc5gTHmkJz90YjqpZLm+XbD5++/cvozt306uWyHP75D+uce2W2vTs57U3toPPtW5ONl6dr43588/C0+N49H988XBv3/wDk5p5H30JvGAAAAABJRU5ErkJggg=="
+      "approved_pixels": "iVBORw0KGgoAAAANSUhEUgAAACoAAAAVCAIAAAC/jet0AAADQElEQVR42qWWsYtdRRTGf2dmXja77qZItEmTTjtBFLRJKREsbaxsn4KxCipRRGwMgoKsiIS4IIiVhYH1LzD+AxILLYUVNcTk7e67792ZOfNZ3JcN6jb73uEWl+H+ztzvzHcOw9YbeXt3/6BznTA+2508Mj48fbmOd7q9v0+Mj3e605dr+vD56QtPnXn/63J3X9O55plSlSshkAuAN4B50fA+z8z68tjGZOfK2WvKP/9Rr1za+uTbZXDzbJLe+rI/f85SZDLV/Sl9IRe1Rm14Q6K43MlOn9X1HHQ+mUy2+O2H689troel8e8/fTYA9w61NuLUyFK0USJFRtFCsGjEQAykYDEQjBgsBUaRUWTvr8PN9ZXw82djAg467XekqK7XrKfP5KJcKZVS5Y1cJciV4hSXN0IghgCsiCcgV+5PFQPTOd2cPqvPfHP1NP+Lpy9PJdQUzEbJhsVV8ASUynROCORMKYvn2MhuBoZhdrS4Cp6AvigXglEq1VWd2vTi1VlflSu9q3erjdufbxRnOMUmiUWKVfA0pJhnBbPW9NWbxxTtydc7H4RCEwkwpIcfLI0noOvVF6UIOr5oSsgBWjSG/1ZoD9Svgi/Ofp45lQgG8NIHs+JkJzdy061rG0QbMreAZEPdhnmyIp6A4uSqGNDgCIOACTPMDLDELx+vAy1Bw90QVQv1q+CD9egLMZCiGEpoRpCBDb2d7Im358VRMBdAa+Y6st7y+ND36gspMvSDa3AmgsUWAWRCTbSGC29WXA/6fnn8ofpRxBBw8731/5rHkNGwBqWpOq2q+r/UL4cvpt48k6Iwu/ROJ6wZzahGgYy5bFDTwGXVqY63I/XL4wmoziwTI0IpGtBMQ4pilqFIRdRKreZV1XGXHmy/Cp6AnPOsD9GsOSmaGY5heBgUWBa5WXZqpWZ59pYrvhitq+DpcNbOn9m/M0GZfhRTkJmaTMEaOLjFIlxWmqqbV5Qr88mFRwX8fm8l3LZ39y8+rpff/Wnvz4M0WjNrgdaEWcTMZU5wrCk0d280omq5cK5899Ezt34d3b6TXrtYlsO/+HGdzVdn27uTk97UDjrfvjnZeGW6Nu7HNw5Piu/d9fGNw7Vx/w/nIJ5Igzx2/AAAAABJRU5ErkJggg=="
     },
     "winxp/caption/kwin/restore/restore": {
       "size": [
@@ -67566,18 +67470,6 @@
       },
       "approved_pixels": "iVBORw0KGgoAAAANSUhEUgAAACgAAAASCAYAAAApH5ymAAAAb0lEQVRIS2P8////f4ZBDBhBDrx+5TxVnLhu/TaG6tpqBmqaN+pASgAoRkZDkBIwGoKUgtEQpBSMhiClYOiGoJauEV7PX7t8Dqs8rrqYEvOw1iSUGIitsUCJeaNVHSUAnklam1spMQcFgKKYmuYBAJGgATfUhhfHAAAAEGRlQkczNEM3ODYyQTUwNDQ1RTUwzDMLHQAAAABJRU5ErkJggg=="
     },
-    "winxp/caption/svg/rest/minimize": {
-      "size": [
-        21,
-        21
-      ],
-      "regions": [],
-      "review": {
-        "status": "approved",
-        "comment": "TODO: corner pixels only, a few levels off where the button lets the title through."
-      },
-      "approved_pixels": "iVBORw0KGgoAAAANSUhEUgAAACoAAAAVCAIAAAC/jet0AAAC/ElEQVR42qWUsW5dRRCGv9ndkyhIUNjQuMkbUCEkpIhXSIvS0QTRQ2gSIVqKiCqiwdQURFDwCgiJjoYeyZbAcZJr516fs7szP8W5NkHQ5J7RarXS6puZf2d2GO4c3X10cnTa9Ip299HJcOdoiz/pu+Hlw/fKvdt7D79vp2d9PWqstK7aSYnaADwAxqb5PFYupvbWa6vDT/bmu3u39x4+bqdnbQfcJH32zXSwbyWzWuv5mqlRmyLogQcSzeVOdaaqzcT5xler1ev88dNX7x7slyV4Ap690PWBa4OVbEOhZIZsKVk2ciInSrKcSEZOVhJDZsgc/fXiYL8sxAtwvtHZhpK1mXQxMVVqU+20TuvyoHYJaqc5zeVBSuSUgIV4AWrn+Vo5sR7ZjExVU6V21crU1TpTV4geBEgolMyGYnP4JXgBWmc9khK10tp21Ubt1EZ16lUhMQPDsG3shXgBpqbaSEbrdFd3esiDHnLRpRZ21UdzFUMSWxdL8DK7GKuSWYQ8cBHzLhwCAhz6fBYFMKQr/bvjBdhMmppKBhFCEgmStrmZyZAjsxDMeSvFpfol+Lb2Y+VamZ8FgQAzDMuzRhPIiECy+d3mebIQL0BzaldOyEwCg4QJM2z2EmCmIEIE7obo2qpfgs+tx9TIiZJldpl7koElLCAMA0eYCyDCXFettzs+/3tNjZLB7MfPb/Afe/vBiEwoLtvKw5rr8t/vjv+jfsjMqf+PGTICC2ih7kRX93+p3w3fTr2xUrJeHiYvm8vmhgpwWXe643Glfne8AN25qOSM0PufbsDCFEYYzaxiTTTRO72bd3XHXboMvwQvQK31YkrZLJySzQzHMDzRjYZVUcOq0zu9yqtH7Xjbql+Al+NncfDG2ckKVaYhlyQzhUzJ5mnllptwWQt1N++odsbVzTcFHD9dhNtHh5uPb7UP7v929Od5Ga6bRSJCmGXMXOYkx0Ip3D0Isnq7ud9++PKdr3++ASzBy+Evg1y/f3eLV7Hjp/HF4/HbXwdgCf433/N//r84+kkAAAAASUVORK5CYII="
-    },
     "win7/caption/svg/rest/minimize": {
       "size": [
         28,
@@ -67769,54 +67661,6 @@
         "comment": ""
       },
       "approved_pixels": "iVBORw0KGgoAAAANSUhEUgAAACgAAAASCAYAAAApH5ymAAAA3klEQVRIS2N0cnT6zzCIASPIgU6OTlRxYlCgF0NOXgkDNc2DOxBkODUAzIHUMm/UgZSCoR2CWrpG4AC4dvkcRkDgksOXBskxD28IwgxEdyQucRAgxoGkmEcwitEdg89xhBwIAqSaR9CB6IbCALZoJ8aBpJpHlAOx+RwXILYcJBQTMECUA5ENG3QhSGqaIRSCpJo3tHMxOeUWMcUMKeUqUWmQEAB5BGzpHwaGnCJIa4aSxgKyeVRzIAicO36MoaSqhioOhJkHduCUST2EAgkvAPn4////DIyMjGDHUdM8AHzB3haeWz8/AAAAEGRlQkdBQ0M0NDBERUU3NDU0RkE1KjIQ4QAAAABJRU5ErkJggg=="
-    },
-    "winxp/caption/svg/pressed/close": {
-      "size": [
-        21,
-        21
-      ],
-      "regions": [],
-      "review": {
-        "status": "approved",
-        "comment": "TODO: corner pixels only, a few levels off where the button lets the title through."
-      },
-      "approved_pixels": "iVBORw0KGgoAAAANSUhEUgAAACoAAAAVCAIAAAC/jet0AAAC+UlEQVR42qWWPW8cVRSG3+e9c2djXASkEBPbMStFIAR0KV1EIkJ0iRQJJIiTCGiAjVA6fgAdHRLZWHR8ZWNoqcAukQDlF0ARe22cIFhwIn9UnktxZ9dOUrFzNTO6I93n3POec+6ZUbyw2lsebO/up/8ztnf3ez/8HedvxwurveV/xsIHcf42veXB6ePrn7z75u69jYAsCitCyxTGUsuUVoACIQqrSnpqZu7cp18s90/IPn28Py4+zfbu/rUzL8fB5tHCpSnQEXtkwqiAwgQUEJIhpQTEqdlXbv0sqQleTE545+5Ge7I4FsOEKaBlolVAzJgxGCFJ9VNSGmxOTlhSE7zILy2YCByB0ipR4ewyARkMIIboyMRojI1bklE0JZTm2KkXXnr7wwhBChJCSVKSNHex80T7+ce2boRbUmlapjQlOnnmNaPnrlwNwsjIFtBe6CA9Pf+qJHhIfxPckgrqVEVz58vPLBlOXbmac+YMI9B6r2t4xEQT3JKiiVasy0R3vrqOBGpf6gDPLnTy4o1e12BjCw5MNMHr4JdQkIsFw9rX17OP7UvZcTaXboRACNhyrqVDwR8bt6QIoa5VMazS/jfdPMmwjW07m6gV1Oob4Fm9gpQPiYbMMGiATr71QbBDhiG7P9q+CV6rLwwM+8MheHPpBgY0de6iA8E42GT3GakfG69Lr7A8dLy90Mki/rjVBd1bWhTEyaMn3ngfY8TDuW+CW6q7sXK5LnRyY1q/2aUe+vO7RSGkZ15/r86uDnLfBM/bM6qkv376Uah/s/tIb80m7v+6kmEdUt8Er3s+1Ot3V3/rr/2OJFJKqq9Kybr77aJRklJ9H4yx8SI37RwxHvskjExUSaRUkeepSgcONMGLnb3qyek5tu4eYpKkqkJKtvYrJYkqYSGSVFWpqlI5NbOzV0lqgtNb2To7vf7LR++0BpvRHI4n9ck9mIw0lVOzL378+fdrM8Jnp/vj4rOKl/d6K1vj/Kwt/xvPP4iX93or98fCt+L5B/8BVTUwZIFqDu4AAAAASUVORK5CYII="
-    },
-    "winxp/caption/kwin/pressed/close": {
-      "size": [
-        21,
-        21
-      ],
-      "regions": [],
-      "review": {
-        "status": "approved",
-        "comment": "TODO: corner pixels only, a few levels off where the button lets the title through."
-      },
-      "approved_pixels": "iVBORw0KGgoAAAANSUhEUgAAACoAAAAVCAIAAAC/jet0AAAC8klEQVR42qWWPW8cVRSG3+e9c2djXASkEBPbMStFIAR0KV1EIkJ0iRQJJIhDBDTARigdP4CODolsLDq+sjG0VGCXSIDyC6CIvTZ2ECyYyB+V51Lc2bWTVOxczYzuSPc597znnHtmFC+t9pYHO3sH6f+Mnb2D3vd/xfk78dJqb/nvsfBBnL9Db3lw9uT6x++8vndvIyCLworQMoWx1DKlFaBAiMKqkp6YmbvwyefL/VOyz57sj4tPs7N3cP3ci3GwebxwaQp0zB6ZMCqgMAEFhGRIKQFxaval2z9JaoIXkxPe3dpoTxYnYpgwBbRMtAqIGTMGIySpfkpKg83JCUtqghf5pQUTgWNQWiUqnF0mIIMBxBAdmRiNsXFLMoqmhNKcOPPcC299ECFIQUIoSUqS5i53Hms/+8jWjXBLKk3LlKZEp8+9YvTM1WtBGBnZAtoLHaQn51+WBA/ob4JbUkGdqmjufvGpJcOZq9dyzpxhBFrvdQ0PmWiCW1I00Yp1mejulzeQQO0rHeDphU5evNHrGmxswaGJJngd/BIKcrFgWPvqRvaxfSU7zubSzRAIAVvOtXQk+GPjlhQh1LUqhlXa/7qbJxm2sW1nE7WCWn0DPKtXkPIh0ZAZBg3Q6TfeD3bIMGT3R9s3wWv1hYFhfzgCby7dxICmLlx2IBgHm+w+I/Vj43XpFZaHjrcXOlnE77e7oHtLi4I4efzUa+9hjHgw901wS3U3Vi7XhU5uTOu3utRDf3y7KIT01Kvv1tnVYe6b4Hl7RpX0548/CPVvdR/qrdnEv7+sZFhH1DfB654P9fq91V/7a78hiZSS6qtSsra+WTRKUqrvwzE2XuSmnSPGI5+EkYkqiZQq8jxV6dCBJnixu189Pj3H9tYRJkmqKqRk66BSkqgSFiJJVZWqKpVTM7v7laQmOL2V7fPT6z9/+HZrsBnN0XhSn9zDyUhTOTX7/Eeffbc2I3x+uj8uPqv45n5vZXucn7Xlf+LF+w3w7Xjx/n9U+zBjwnZzEQAAAABJRU5ErkJggg=="
-    },
-    "winxp/caption/gtk3/pressed/close": {
-      "size": [
-        21,
-        21
-      ],
-      "regions": [],
-      "review": {
-        "status": "approved",
-        "comment": "TODO: corner pixels only, a few levels off where the button lets the title through."
-      },
-      "approved_pixels": "iVBORw0KGgoAAAANSUhEUgAAACoAAAAVCAIAAAC/jet0AAAC8klEQVR42qWWPW8cVRSG3+e9c2djXASkEBPbMStFIAR0KV1EIkJ0iRQJJIhDBDTARigdP4CODolsLDq+sjG0VGCXSIDyC6CIvTZ2ECyYyB+V51Lc2bWTVOxczYzuSPc597znnHtmFC+t9pYHO3sH6f+Mnb2D3vd/xfk78dJqb/nvsfBBnL9Db3lw9uT6x++8vndvIyCLworQMoWx1DKlFaBAiMKqkp6YmbvwyefL/VOyz57sj4tPs7N3cP3ci3GwebxwaQp0zB6ZMCqgMAEFhGRIKQFxaval2z9JaoIXkxPe3dpoTxYnYpgwBbRMtAqIGTMGIySpfkpKg83JCUtqghf5pQUTgWNQWiUqnF0mIIMBxBAdmRiNsXFLMoqmhNKcOPPcC299ECFIQUIoSUqS5i53Hms/+8jWjXBLKk3LlKZEp8+9YvTM1WtBGBnZAtoLHaQn51+WBA/ob4JbUkGdqmjufvGpJcOZq9dyzpxhBFrvdQ0PmWiCW1I00Yp1mejulzeQQO0rHeDphU5evNHrGmxswaGJJngd/BIKcrFgWPvqRvaxfSU7zubSzRAIAVvOtXQk+GPjlhQh1LUqhlXa/7qbJxm2sW1nE7WCWn0DPKtXkPIh0ZAZBg3Q6TfeD3bIMGT3R9s3wWv1hYFhfzgCby7dxICmLlx2IBgHm+w+I/Vj43XpFZaHjrcXOlnE77e7oHtLi4I4efzUa+9hjHgw901wS3U3Vi7XhU5uTOu3utRDf3y7KIT01Kvv1tnVYe6b4Hl7RpX0548/CPVvdR/qrdnEv7+sZFhH1DfB654P9fq91V/7a78hiZSS6qtSsra+WTRKUqrvwzE2XuSmnSPGI5+EkYkqiZQq8jxV6dCBJnixu189Pj3H9tYRJkmqKqRk66BSkqgSFiJJVZWqKpVTM7v7laQmOL2V7fPT6z9/+HZrsBnN0XhSn9zDyUhTOTX7/Eeffbc2I3x+uj8uPqv45n5vZXucn7Xlf+LF+w3w7Xjx/n9U+zBjwnZzEQAAAABJRU5ErkJggg=="
-    },
-    "winxp/caption/gtk4/pressed/close": {
-      "size": [
-        21,
-        21
-      ],
-      "regions": [],
-      "review": {
-        "status": "approved",
-        "comment": "TODO: corner pixels only, a few levels off where the button lets the title through."
-      },
-      "approved_pixels": "iVBORw0KGgoAAAANSUhEUgAAACoAAAAVCAIAAAC/jet0AAAC8klEQVR42qWWPW8cVRSG3+e9c2djXASkEBPbMStFIAR0KV1EIkJ0iRQJJIhDBDTARigdP4CODolsLDq+sjG0VGCXSIDyC6CIvTZ2ECyYyB+V51Lc2bWTVOxczYzuSPc597znnHtmFC+t9pYHO3sH6f+Mnb2D3vd/xfk78dJqb/nvsfBBnL9Db3lw9uT6x++8vndvIyCLworQMoWx1DKlFaBAiMKqkp6YmbvwyefL/VOyz57sj4tPs7N3cP3ci3GwebxwaQp0zB6ZMCqgMAEFhGRIKQFxaval2z9JaoIXkxPe3dpoTxYnYpgwBbRMtAqIGTMGIySpfkpKg83JCUtqghf5pQUTgWNQWiUqnF0mIIMBxBAdmRiNsXFLMoqmhNKcOPPcC299ECFIQUIoSUqS5i53Hms/+8jWjXBLKk3LlKZEp8+9YvTM1WtBGBnZAtoLHaQn51+WBA/ob4JbUkGdqmjufvGpJcOZq9dyzpxhBFrvdQ0PmWiCW1I00Yp1mejulzeQQO0rHeDphU5evNHrGmxswaGJJngd/BIKcrFgWPvqRvaxfSU7zubSzRAIAVvOtXQk+GPjlhQh1LUqhlXa/7qbJxm2sW1nE7WCWn0DPKtXkPIh0ZAZBg3Q6TfeD3bIMGT3R9s3wWv1hYFhfzgCby7dxICmLlx2IBgHm+w+I/Vj43XpFZaHjrcXOlnE77e7oHtLi4I4efzUa+9hjHgw901wS3U3Vi7XhU5uTOu3utRDf3y7KIT01Kvv1tnVYe6b4Hl7RpX0548/CPVvdR/qrdnEv7+sZFhH1DfB654P9fq91V/7a78hiZSS6qtSsra+WTRKUqrvwzE2XuSmnSPGI5+EkYkqiZQq8jxV6dCBJnixu189Pj3H9tYRJkmqKqRk66BSkqgSFiJJVZWqKpVTM7v7laQmOL2V7fPT6z9/+HZrsBnN0XhSn9zDyUhTOTX7/Eeffbc2I3x+uj8uPqv45n5vZXucn7Xlf+LF+w3w7Xjx/n9U+zBjwnZzEQAAAABJRU5ErkJggg=="
     },
     "win7/caption/svg/pressed/close": {
       "size": [
@@ -68034,54 +67878,6 @@
       },
       "approved_pixels": "iVBORw0KGgoAAAANSUhEUgAAACgAAAASCAYAAAApH5ymAAAApklEQVRIS2N0cnT6zzCIASPIgU6OTlRxYlCgF0NOXgkDNc2DOxBkODUAzIHUMm/UgZQCrCGopWtEtLnXLp9DUYstiikxb+g6ED1ksAFQyBAbguSahzMEyTUQVxSTa96oA0EAW1IgNsmMhuBoCOIDA1rMEAuILQeJBejmUaWxAA/JPwwMOUWQ5hYlrRlk88AOnDKph1gP4iweQODc8WMMJVU1DNQ0DwCzCe+NCngcEwAAABBkZUJHNzg4MjI4NzdFRDA1N0MwNhBIjP4AAAAASUVORK5CYII="
     },
-    "winxp/caption/svg/pressed/maximize": {
-      "size": [
-        21,
-        21
-      ],
-      "regions": [],
-      "review": {
-        "status": "approved",
-        "comment": "TODO: corner pixels only, a few levels off where the button lets the title through."
-      },
-      "approved_pixels": "iVBORw0KGgoAAAANSUhEUgAAACoAAAAVCAIAAAC/jet0AAACRklEQVR42qWWy2oUQRSGv3OqajpDUPASAiE4CxcOuPMNXLgPYrLILgrBR5itCyEP4VZ64SYPkAR8BhHizjFkESLJBCcZIUyXi6q+TIxGqw9FM90937nV36cbt36Y756ML6b+f2x8Mc13TtzagVs/zHdPk/BTt3Yg+c5Jf/H7yuu3w6MxYhFBLeowHdSCYDLUISaeqsUXvaV721sv9r85kP7icSrekfHF9PGzl8NTQ+c26lCDyZDgIqvdiSIGEVDwIL2F7PO7VaANbue7Ojz6wa0HZHcx3Uiqi5ga1JSkIAKAgB+e+fmuAm1wG881w3TRDHVoB7WoQS1iEEUE1RIOfNPScQsgWibrBq+e8lfb+vDl6qUWuAJlyg7t8C8ms9W3wG3J2+jiRlMTf3jfCJ+Ih/C2dGGArfef4p+qPSt3bvD84dXS2+FV9TUfxRKWalxS6tYYgKKgKBrVJ+JV9TYKNWQtzMDGzPCh7XXz0/EQvtMYC0S44o25nq+rT8cb0hNFtO5ehHWmgYFvdr4d3my+RF6l3jz5jVeNx0pELfCQrwktqz2KXL/qW43HtwVuIx8SB2Cw+uiGoVG5qMKn4rYWSzUUw+uhUo0xGEUNAqLg8R4PvjHCU3EbR6+Pbq6+UbzHFxQCBSJIgfdRO7X60nF7Pil6S3eG41kmHKsAHooiNi1cn057C3PnkwJog0u+N+ov/1x583E4sjND+0+q8R7ve/fntgdP9r96kP7yJBUHt3mZ741SPtZ2R25j4jYv872zJPzMbUx+Ad25yHjQ3PwKAAAAAElFTkSuQmCC"
-    },
-    "winxp/caption/kwin/pressed/maximize": {
-      "size": [
-        21,
-        21
-      ],
-      "regions": [],
-      "review": {
-        "status": "approved",
-        "comment": "TODO: corner pixels only, a few levels off where the button lets the title through."
-      },
-      "approved_pixels": "iVBORw0KGgoAAAANSUhEUgAAACoAAAAVCAIAAAC/jet0AAACPklEQVR42qWWy2oUQRSGv3OqajpDUPAShBCchQsD7nwDF+6DmCyyUyH4CLN1IeQh3Eov3OQBkoDPIELcOYYsApKZ4GRGCFPloqovM0aj3Yeime6e79zq79ON2z7JD87Gk1n4HxtPZvn+mds6dtsn+cGwET50W8eS75+t3/u+8frt4HSMWERQizpMB7UgmAx1iEmnagm+t3pnb/f50TcHtMFlPJk9evpyMDR0bqIONZgMiS6yyp0oYhABhQDSW8k+v9sE2uB2uauD0x/cuE92G9NNpLqEqUFNQQoiAAiEwXlY7irQBrfpXDNMF81Qh3ZQixrUIgZRRFAt4MjXrTluAUSLZF3/1RP+arsfvixeaoErUKTs0A7/YjJffQvcFrxNLq41NelHCLXwDfEY3hYuDLD7/lP6U7lnxc71nz1YLL0dXlZf8UkscammJYVujQHwHu9r1TfEy+ptEmrMWpiDjZnjY9ur5jfHY/hObSyQ4JI35mq+qr45XpOeKKJV9xKscw2MfL3z7fB68yXxKtXmyW+8ajqWImqBx3xNbFnlUeTqVd2qPb4tcJv4mDgA/c2H1wyN0kUZviluK7GUQzG+HkrVGINR1CAgCoEQCBBqI7wpbtPoDcnN4hslBILHC3hEEE8ISTuV+prj9mLqe6u3BuN5Jh7LAAG8T02L12ez3srSxdQDbXDJD0fraz833nwcjOzc0P6TakIghN7dpb3+46OvAWR9bdoUB7dzmR+OmnysHYzci6nbucwPzxvjvwDURMh2d+7zjwAAAABJRU5ErkJggg=="
-    },
-    "winxp/caption/gtk3/pressed/maximize": {
-      "size": [
-        21,
-        21
-      ],
-      "regions": [],
-      "review": {
-        "status": "approved",
-        "comment": "TODO: corner pixels only, a few levels off where the button lets the title through."
-      },
-      "approved_pixels": "iVBORw0KGgoAAAANSUhEUgAAACoAAAAVCAIAAAC/jet0AAACPklEQVR42qWWy2oUQRSGv3OqajpDUPAShBCchQsD7nwDF+6DmCyyUyH4CLN1IeQh3Eov3OQBkoDPIELcOYYsApKZ4GRGCFPloqovM0aj3Yeime6e79zq79ON2z7JD87Gk1n4HxtPZvn+mds6dtsn+cGwET50W8eS75+t3/u+8frt4HSMWERQizpMB7UgmAx1iEmnagm+t3pnb/f50TcHtMFlPJk9evpyMDR0bqIONZgMiS6yyp0oYhABhQDSW8k+v9sE2uB2uauD0x/cuE92G9NNpLqEqUFNQQoiAAiEwXlY7irQBrfpXDNMF81Qh3ZQixrUIgZRRFAt4MjXrTluAUSLZF3/1RP+arsfvixeaoErUKTs0A7/YjJffQvcFrxNLq41NelHCLXwDfEY3hYuDLD7/lP6U7lnxc71nz1YLL0dXlZf8UkscammJYVujQHwHu9r1TfEy+ptEmrMWpiDjZnjY9ur5jfHY/hObSyQ4JI35mq+qr45XpOeKKJV9xKscw2MfL3z7fB68yXxKtXmyW+8ajqWImqBx3xNbFnlUeTqVd2qPb4tcJv4mDgA/c2H1wyN0kUZviluK7GUQzG+HkrVGINR1CAgCoEQCBBqI7wpbtPoDcnN4hslBILHC3hEEE8ISTuV+prj9mLqe6u3BuN5Jh7LAAG8T02L12ez3srSxdQDbXDJD0fraz833nwcjOzc0P6TakIghN7dpb3+46OvAWR9bdoUB7dzmR+OmnysHYzci6nbucwPzxvjvwDURMh2d+7zjwAAAABJRU5ErkJggg=="
-    },
-    "winxp/caption/gtk4/pressed/maximize": {
-      "size": [
-        21,
-        21
-      ],
-      "regions": [],
-      "review": {
-        "status": "approved",
-        "comment": "TODO: corner pixels only, a few levels off where the button lets the title through."
-      },
-      "approved_pixels": "iVBORw0KGgoAAAANSUhEUgAAACoAAAAVCAIAAAC/jet0AAACPklEQVR42qWWy2oUQRSGv3OqajpDUPAShBCchQsD7nwDF+6DmCyyUyH4CLN1IeQh3Eov3OQBkoDPIELcOYYsApKZ4GRGCFPloqovM0aj3Yeime6e79zq79ON2z7JD87Gk1n4HxtPZvn+mds6dtsn+cGwET50W8eS75+t3/u+8frt4HSMWERQizpMB7UgmAx1iEmnagm+t3pnb/f50TcHtMFlPJk9evpyMDR0bqIONZgMiS6yyp0oYhABhQDSW8k+v9sE2uB2uauD0x/cuE92G9NNpLqEqUFNQQoiAAiEwXlY7irQBrfpXDNMF81Qh3ZQixrUIgZRRFAt4MjXrTluAUSLZF3/1RP+arsfvixeaoErUKTs0A7/YjJffQvcFrxNLq41NelHCLXwDfEY3hYuDLD7/lP6U7lnxc71nz1YLL0dXlZf8UkscammJYVujQHwHu9r1TfEy+ptEmrMWpiDjZnjY9ur5jfHY/hObSyQ4JI35mq+qr45XpOeKKJV9xKscw2MfL3z7fB68yXxKtXmyW+8ajqWImqBx3xNbFnlUeTqVd2qPb4tcJv4mDgA/c2H1wyN0kUZviluK7GUQzG+HkrVGINR1CAgCoEQCBBqI7wpbtPoDcnN4hslBILHC3hEEE8ISTuV+prj9mLqe6u3BuN5Jh7LAAG8T02L12ez3srSxdQDbXDJD0fraz833nwcjOzc0P6TakIghN7dpb3+46OvAWR9bdoUB7dzmR+OmnysHYzci6nbucwPzxvjvwDURMh2d+7zjwAAAABJRU5ErkJggg=="
-    },
     "win7/caption/svg/pressed/maximize": {
       "size": [
         40,
@@ -68298,18 +68094,6 @@
       },
       "approved_pixels": "iVBORw0KGgoAAAANSUhEUgAAACgAAAASCAYAAAApH5ymAAAAiElEQVRIS2P8////f4ZBDBhBDrx+5TxVnLhu/TaG6tpqBmqaN+pASgAoRjBCUEvXiGgzr10+h6IWWxRTat7QdCB6yGADoJAhNgQpMQ9rCFJiIHouxuYRUjw86sDREMQFRjMJAwPugnrQ52JiAbHlILEAm3mjjQVKALyx0NrcSok5KABUk1DTPADv5Wc3n/bu9AAAABBkZUJHRTM4NkZFNzY3QUMxRkFBNnEaXBUAAAAASUVORK5CYII="
     },
-    "winxp/caption/svg/rest/maximize": {
-      "size": [
-        21,
-        21
-      ],
-      "regions": [],
-      "review": {
-        "status": "approved",
-        "comment": "TODO: corner pixels only, a few levels off where the button lets the title through."
-      },
-      "approved_pixels": "iVBORw0KGgoAAAANSUhEUgAAACoAAAAVCAIAAAC/jet0AAAC7UlEQVR42qXUsW5dRRDG8f/s7omjSFDY0LjJOyCEhBTxCqlAiI4mCIkSQkMT0VFYFAhoMDUSIJo8AU1qGgo6kC2BcZJr517fs7szH8W5dkSTKPdMdbTSb87M7s4yvHd05+uTo9OmF4w7X50M7/y14f/27Xh5/81y9/buwU/t9Kwv11pXWlftpERtAB4A66bpe125GNurNxaHH++iAO7e3j34uZ2etS24Sfr0u3F/z0pmsdTjJWOjNkXQAw8kmsud6oxVq5HzlS8Wi5f48/6Xb+zvlTk8AY+eaGfg2mAl21AomSFbSpaNnMiJkiwnkpGTlcSQGTJH/zzZ3yszeQHOVzpbUbJWoy5Gxkptqp3WaV0e1C5B7TSnuTxIiZwSMJMXoHYeL5UTyzUHd3Z4Zrz20VKhZDYUm1bm8AK0znJNStTKc6OHGYbZ1cocXoCxqTaS0frzvYtkhCQ2KebwMq2uq5JZhIC3P1/XqrFTu0anuka3FvTgj29vNFEAQ3qadGtegNWosalkEIAkEiRtajOTIUdmgBsYKMVl93P45uzXlWuFZACa8kxnlKceTSAD8GTTvk3vyUxegObUrpw2BWKQMGGGTVkCzBQAnnE3RNem+zl8unqMjZwoWVzVnmRgCQsIw8ABuhkQYa6rq7c9n+ZeY6NkpnlwTTeTaccsT3tqQkAYLjysuS7nfnv+tPshYwjoboHCkKEJGTKmy9KC7kRX9/91vx3fvHrrSsmayr9/7/ozB9e60x2Pq+635wXozkUlZ4Te+mQFFqYwwmhmFRtFFbWz7uZd3XGXLn8/hxeg1noxpmwWTslmhmMYnuhGw6qoYdXpnV7l1aN2vG26n8HL8aPYf/nsZIEq45BLkplCpmQBDm65CZe1UHfzjmpnvbj5ioDjh7O4fXC4+vBWe/ez347+Pi/DjlkkIoRZxsxlTnIslMLdgyCrt5t77ZcvXv/m1+uWbQ4vhw8GuX7/4RYvEscP496Pq+8fJIYyh/8H6MLwBXS0TBwAAAAASUVORK5CYII="
-    },
     "win7/caption/svg/rest/maximize": {
       "size": [
         27,
@@ -68501,18 +68285,6 @@
         "comment": ""
       },
       "approved_pixels": "iVBORw0KGgoAAAANSUhEUgAAACgAAAASCAYAAAApH5ymAAAAtUlEQVRIS2P8////f4ZBDBhBDrx+5TxVnLhu/TaG6tpqBmqaN+pASgAoRoZuCGrpGoE9f+3yOYxAwCWHLw2Sax7OEIQZiO5IXOIgQIwDSTUPbxSjOwaf4wg5EATIMY9gGkQ2FAawRTsxDkR3JDHmEXQgNp/jAsSWg4RiAgaIysWDOgTJSTP4ahJyzBu6uZjccgtXCJJrHlGZhFhAbCYhFhCVSUgBI9eBrc2tpAQUXgBKg9Q0DwBgF083Nsz9zQAAABBkZUJHQ0U4QjI4MUE1MDk4MUE5RYDXjfAAAAAASUVORK5CYII="
-    },
-    "winxp/caption/svg/rest/close": {
-      "size": [
-        21,
-        21
-      ],
-      "regions": [],
-      "review": {
-        "status": "approved",
-        "comment": "TODO: corner pixels only, a few levels off where the button lets the title through."
-      },
-      "approved_pixels": "iVBORw0KGgoAAAANSUhEUgAAACoAAAAVCAIAAAC/jet0AAADlklEQVR42qXWT4hVVRwH8O/v3HtnTCalYtR5GkIguKkWLVrEGJREq5wGAilIInglhC5r4TYqqMDsj0GoFFgRZLiIoiAIQsp2rSQwIeaPjTrz3rz75t7zO7/ft8V9M7V17lkdzu9+zu/8vRwUs9e6Jxfmbihvs3Tf+Kt45Pdi9tpLJxfmljbJ8xceHX9/puydffuflZs+LFlXTEqNCAEpAqAZAMYKAMw8VqlaG2ybfOv1M8A9snX81EzZO7dZTvLmu69mOzqS5T7o2eoKY40Y6Q5LNAOIpDRjiow1q2EqV1d6vfnizgfP/taZLNrwAMD6yzI2LmNjyHLJC8lz5AVCYMgkyyRkCLmEDBIQsuabkBeDxbnOZNGS5wBYrvqgL3nOash6jXXNGKmRqkxKN2oESI0wZVKaIYSQZQBa8gCAGn2wYv1lL/sTjz09eeIDL0uWpZcDK/veX/HVZe/d2v3JD9ufO8Z6jZYkBMmLUfoWvEmvHJZcG7Cutzw0DWDXO+ddI1OERqaaGvecvwRg4uAsLIEOYqO04U362mNkHal6/bUjTaDz0UVYghss3fvl5abx70P74SZ0wEGup988D6Mu6srriklhtnj8maZx95kfSdvz+a8j/NQ+mMIUNCHlfyuwaR4AeDVErKGKZHSncP6VQ43Z89kvTWVudn8IFHGBCZN4Evcm1IYHAEjKuoLG9Y2hkPMvP7kxufnD90ugCIN4aDwT3EbhFnx09DxFutFN6CJAQOf0dxu+88UfIeC/4bvCVDxtHL1N89HRY6ypEZ5IJzl16mIjF7sHmsrOc5el6QJJPEmKYX32bXgAwBSpNVOkJbpNnfx6hI8+DvD6iw8DkK3bdn51VeBCh6lYZNJR+hY8AGAcDZ+qU+9daPDC0SdAggS4dOSBpnHHhXlxDQ3eWPwWfPTXY10xVtR6+PO3ABa6B2GJzcV1o9vSs/sAVN9/CjemBI1MG3u/eS4kr05PZtvvkjsmwvgWyXIIQBc44EIVj5JqsYgUESvGmOrYH9qVVc5ccQBteA5ANXq1FiQTd8lyCQI3CJo7GlxhUVJEitBETUlNk+v6vWvD8/lbXt7d4fISlNlYjSwHBHQRCl1oGQym4kZTSYnJkrKnkKm9AFpy6X5cvjn956Vjh3sLc2NFThGXAPcsiABCy2jiFuhmDreMHo2+a++B09+c+Ok+jOWtePH8WvfD1dt9qc3dSN1TveJQvyX/F/AiuSLSfU65AAAAAElFTkSuQmCC"
     },
     "win7/caption/svg/rest/close": {
       "size": [
@@ -68738,9 +68510,9 @@
       "regions": [],
       "review": {
         "status": "approved",
-        "comment": "TODO: corner pixels only, a few levels off where the button lets the title through."
+        "comment": "TODO: one corner pixel, where the guest's own title is one level off."
       },
-      "approved_pixels": "iVBORw0KGgoAAAANSUhEUgAAACoAAAAVCAIAAAC/jet0AAACQ0lEQVR42qWWP2sUQRTAf+/NzG2OoOCfEAjBaw/s/A72FmpxpcXhR0hrIeRD2G9hk1rMgR9CiJ0nXBGU5IKXRAy3z2Jm93bvouDu8IqdYX/v/7xdwmiWH58trpb2P2txtcyPz8JoFkaz/Pi8FX4eRjPJP54Nd388e/12erpAPCKoRwOuh3oQXIYGxKWteqwY7D04Onx+8i2ADHe/t8V7srhaPn76anru6N1FA+pwGRJVZCt1oohDBBQMZLCTfX73AuiC++2+Tk9/cucR2X1cP5EaEqYOdSUpiAAgYNML2+4r0AX3aa8Zro9maEB7qEcd6hGHKCKolnDk66s9rgCipbMBCYhPgiKAAZhhxq2rA+6B0uWA9hCPRjjWSRBBFK1FLNLQ1QGvzPukIvGKSBKtnptprzzogEfzvlRRK1V0U5uVW4s7mW+PV9GXPG7d9yhS9m3ki4KiqEXfEq+i92WjxhtCA3auwZs1k98ej+Z7tbFQwhXv3O38Kvr2eK31RJHyHq5gXU9gzFtluxteT74gevByuHk7Dz+cNuoHjTHSAY/+OqgPxc3BIhvC6uUOeGk+5u3fS2p1TfeYjrhPM7h0/PD9l9RBVdc4h1NMKJaIgmGGpWHaEfdp8ltSs/5FMcMKCoECEaTAbKP72uP+8roY7N2bLjamaXwvnUBRpKTF8+VysLN1eV0AXXDJJ/Ph/q9nbz5N5x4Nf+2X6sQMs8HDraODJydfDWS4f90WhzC+ySfzNj9rk3kY/w7jm3xy0Qq/COObP4Pq6NVvG+3eAAAAAElFTkSuQmCC"
+      "approved_pixels": "iVBORw0KGgoAAAANSUhEUgAAACoAAAAVCAIAAAC/jet0AAACKUlEQVR42qWWP2sUQRTAf+/NzG2OoOCfIATx2oCd38E+hVqktAh+hLQWQj6E/RU2qcUE/BBC7DwhRUDiiZeLGG6exczu7d5FwZ3hFTvD/t7/ebuEvbPx8cVsvrD/WbP5Ynx8EfbOCnEZf7jYefBt99WbyfkM8YigHg24AepBcBUaEJe36rE42r53dPjs9GsASnCZzRePn76cfHcMbqMBdbgKSSqqpTpRxCECCgYy2qo+vX0OlOB+c6iT85/cekR1FzfMpIaMqUNdTQoiAAjY5IdtDhUowX3ea4UbohUa0AHqUYd6xCGKCKo1nPj26o8rgGjtbEAC4rOgCGAAZphx4yrAPVC7HNAB4tEEpzoJIoiirYhFOroK8Ma8zyoyr4hk0ea5m/bGgwI8mfe1ilapkpvardxK3Nl8f7yJvuZxq74nkbpvEx8jMbai74k30fu6UdMNoQM71+HNusnvjyfzg9ZYqOGGd+5mfhl9f7zVeqJIfQ+XsK4mMOWtsV2Gt5MviB682Fm/nYfvzzv1g84YKcCTvw7aQ3F9sMiasHy5AK/Np7z9e0mrrvkeU4j7PINrxw/ffc4d1HSNczjFhLhAFAwzLA/TQtznyW9ZzeoXxQyLRIGICBIxW+u+/ri/vIqj7TuT2do0Te/lE4gxJy2dLxajrY3LqwiU4DI+me48/LX7+uNk6tHw135pTswwG93fODp4cvrFgCI87F+PT6Z9ftZOpmH/dxl+/QflounP6+o3FwAAAABJRU5ErkJggg=="
     },
     "winxp/caption/kwin/pressed/minimize": {
       "size": [
@@ -68750,9 +68522,9 @@
       "regions": [],
       "review": {
         "status": "approved",
-        "comment": "TODO: corner pixels only, a few levels off where the button lets the title through."
+        "comment": "TODO: one corner pixel, where the guest's own title is one level off."
       },
-      "approved_pixels": "iVBORw0KGgoAAAANSUhEUgAAACoAAAAVCAIAAAC/jet0AAACP0lEQVR42qWWvWoUURSAv3PuvTtZgoI/QQjBbRfsfAf7FGqxpcXiI6S1EPIQ9lPYpBaz4EMIsXOFLQKSbHDzg2HnWNw7szO7UXDmcoq5l/nO/z0zhNEsPz5bXC3tf9biapkfn4XRLIxm+fF5K/w8jGaSfz4bPvm5//b99HSBeERQjwZcD/UguAwNiEtb9Vgx2H10dPjy5EcAuuCyuFo+e/Fmeu7o3UcD6nAZElVkK3WiiEMEFAxksJN9/fAK6IL77b5OT39x7ynZQ1w/kRoSpg51JSmIACBg0wvb7ivQBfdprxmuj2ZoQHuoRx3qEYcoIqiWcOTrqz2uAKKlswEJiE+CIoABmGHGnasD7oHS5YD2EI9GONZJEEEUrUUs0tDVAa/M+6Qi8YpIEq2em2mvPOiAR/O+VFErVXRTm5VbizuZb49X0Zc8bt33KFL2beSLgqKoRd8Sr6L3ZaPGG0IDdq7BmzWT3x6P5nu1sVDCFe/c3fwq+vZ4rfVEkfIermBdT2DMW2W7G15PviB68Hq4eTsPP5026geNMdIBj/46qA/FzcEiG8Lq5Q54aT7m7d9LanVN95iOuE8zuHT88OO31EFV1ziHU0woloiCYYalYdoR92nyW1Kz/kUxwwoKgQIRpMBso/va4/7yuhjsPpguNqZpfC+dQFGkpMXz5XKws3V5XQBdcMkn8+Hezf67L9O5R8Nf+6U6McNs8Hjr6OD5yXcDGe5dt8UhjG/zybzNz9pkHsa/w/g2n1y0wi/C+PYPenno1Gzta4EAAAAASUVORK5CYII="
+      "approved_pixels": "iVBORw0KGgoAAAANSUhEUgAAACoAAAAVCAIAAAC/jet0AAACKUlEQVR42qWWP2sUQRTAf+/NzG2OoOCfIATx2oCd38E+hVqktAh+hLQWQj6E/RU2qcUE/BBC7DwhRUDiiZeLGG6exczu7d5FwZ3hFTvD/t7/ebuEvbPx8cVsvrD/WbP5Ynx8EfbOCnEZf7jYefBt99WbyfkM8YigHg24AepBcBUaEJe36rE42r53dPjs9GsASnCZzRePn76cfHcMbqMBdbgKSSqqpTpRxCECCgYy2qo+vX0OlOB+c6iT85/cekR1FzfMpIaMqUNdTQoiAAjY5IdtDhUowX3ea4UbohUa0AHqUYd6xCGKCKo1nPj26o8rgGjtbEAC4rOgCGAAZphx4yrAPVC7HNAB4tEEpzoJIoiirYhFOroK8Ma8zyoyr4hk0ea5m/bGgwI8mfe1ilapkpvardxK3Nl8f7yJvuZxq74nkbpvEx8jMbai74k30fu6UdMNoQM71+HNusnvjyfzg9ZYqOGGd+5mfhl9f7zVeqJIfQ+XsK4mMOWtsV2Gt5MviB682Fm/nYfvzzv1g84YKcCTvw7aQ3F9sMiasHy5AK/Np7z9e0mrrvkeU4j7PINrxw/ffc4d1HSNczjFhLhAFAwzLA/TQtznyW9ZzeoXxQyLRIGICBIxW+u+/ri/vIqj7TuT2do0Te/lE4gxJy2dLxajrY3LqwiU4DI+me48/LX7+uNk6tHw135pTswwG93fODp4cvrFgCI87F+PT6Z9ftZOpmH/dxl+/QflounP6+o3FwAAAABJRU5ErkJggg=="
     },
     "winxp/caption/gtk3/pressed/minimize": {
       "size": [
@@ -68762,9 +68534,9 @@
       "regions": [],
       "review": {
         "status": "approved",
-        "comment": "TODO: corner pixels only, a few levels off where the button lets the title through."
+        "comment": "TODO: one corner pixel, where the guest's own title is one level off."
       },
-      "approved_pixels": "iVBORw0KGgoAAAANSUhEUgAAACoAAAAVCAIAAAC/jet0AAACP0lEQVR42qWWvWoUURSAv3PuvTtZgoI/QQjBbRfsfAf7FGqxpcXiI6S1EPIQ9lPYpBaz4EMIsXOFLQKSbHDzg2HnWNw7szO7UXDmcoq5l/nO/z0zhNEsPz5bXC3tf9biapkfn4XRLIxm+fF5K/w8jGaSfz4bPvm5//b99HSBeERQjwZcD/UguAwNiEtb9Vgx2H10dPjy5EcAuuCyuFo+e/Fmeu7o3UcD6nAZElVkK3WiiEMEFAxksJN9/fAK6IL77b5OT39x7ynZQ1w/kRoSpg51JSmIACBg0wvb7ivQBfdprxmuj2ZoQHuoRx3qEYcoIqiWcOTrqz2uAKKlswEJiE+CIoABmGHGnasD7oHS5YD2EI9GONZJEEEUrUUs0tDVAa/M+6Qi8YpIEq2em2mvPOiAR/O+VFErVXRTm5VbizuZb49X0Zc8bt33KFL2beSLgqKoRd8Sr6L3ZaPGG0IDdq7BmzWT3x6P5nu1sVDCFe/c3fwq+vZ4rfVEkfIermBdT2DMW2W7G15PviB68Hq4eTsPP5026geNMdIBj/46qA/FzcEiG8Lq5Q54aT7m7d9LanVN95iOuE8zuHT88OO31EFV1ziHU0woloiCYYalYdoR92nyW1Kz/kUxwwoKgQIRpMBso/va4/7yuhjsPpguNqZpfC+dQFGkpMXz5XKws3V5XQBdcMkn8+Hezf67L9O5R8Nf+6U6McNs8Hjr6OD5yXcDGe5dt8UhjG/zybzNz9pkHsa/w/g2n1y0wi/C+PYPenno1Gzta4EAAAAASUVORK5CYII="
+      "approved_pixels": "iVBORw0KGgoAAAANSUhEUgAAACoAAAAVCAIAAAC/jet0AAACKUlEQVR42qWWP2sUQRTAf+/NzG2OoOCfIATx2oCd38E+hVqktAh+hLQWQj6E/RU2qcUE/BBC7DwhRUDiiZeLGG6exczu7d5FwZ3hFTvD/t7/ebuEvbPx8cVsvrD/WbP5Ynx8EfbOCnEZf7jYefBt99WbyfkM8YigHg24AepBcBUaEJe36rE42r53dPjs9GsASnCZzRePn76cfHcMbqMBdbgKSSqqpTpRxCECCgYy2qo+vX0OlOB+c6iT85/cekR1FzfMpIaMqUNdTQoiAAjY5IdtDhUowX3ea4UbohUa0AHqUYd6xCGKCKo1nPj26o8rgGjtbEAC4rOgCGAAZphx4yrAPVC7HNAB4tEEpzoJIoiirYhFOroK8Ma8zyoyr4hk0ea5m/bGgwI8mfe1ilapkpvardxK3Nl8f7yJvuZxq74nkbpvEx8jMbai74k30fu6UdMNoQM71+HNusnvjyfzg9ZYqOGGd+5mfhl9f7zVeqJIfQ+XsK4mMOWtsV2Gt5MviB682Fm/nYfvzzv1g84YKcCTvw7aQ3F9sMiasHy5AK/Np7z9e0mrrvkeU4j7PINrxw/ffc4d1HSNczjFhLhAFAwzLA/TQtznyW9ZzeoXxQyLRIGICBIxW+u+/ri/vIqj7TuT2do0Te/lE4gxJy2dLxajrY3LqwiU4DI+me48/LX7+uNk6tHw135pTswwG93fODp4cvrFgCI87F+PT6Z9ftZOpmH/dxl+/QflounP6+o3FwAAAABJRU5ErkJggg=="
     },
     "winxp/caption/gtk4/pressed/minimize": {
       "size": [
@@ -68774,9 +68546,9 @@
       "regions": [],
       "review": {
         "status": "approved",
-        "comment": "TODO: corner pixels only, a few levels off where the button lets the title through."
+        "comment": "TODO: one corner pixel, where the guest's own title is one level off."
       },
-      "approved_pixels": "iVBORw0KGgoAAAANSUhEUgAAACoAAAAVCAIAAAC/jet0AAACP0lEQVR42qWWvWoUURSAv3PuvTtZgoI/QQjBbRfsfAf7FGqxpcXiI6S1EPIQ9lPYpBaz4EMIsXOFLQKSbHDzg2HnWNw7szO7UXDmcoq5l/nO/z0zhNEsPz5bXC3tf9biapkfn4XRLIxm+fF5K/w8jGaSfz4bPvm5//b99HSBeERQjwZcD/UguAwNiEtb9Vgx2H10dPjy5EcAuuCyuFo+e/Fmeu7o3UcD6nAZElVkK3WiiEMEFAxksJN9/fAK6IL77b5OT39x7ynZQ1w/kRoSpg51JSmIACBg0wvb7ivQBfdprxmuj2ZoQHuoRx3qEYcoIqiWcOTrqz2uAKKlswEJiE+CIoABmGHGnasD7oHS5YD2EI9GONZJEEEUrUUs0tDVAa/M+6Qi8YpIEq2em2mvPOiAR/O+VFErVXRTm5VbizuZb49X0Zc8bt33KFL2beSLgqKoRd8Sr6L3ZaPGG0IDdq7BmzWT3x6P5nu1sVDCFe/c3fwq+vZ4rfVEkfIermBdT2DMW2W7G15PviB68Hq4eTsPP5026geNMdIBj/46qA/FzcEiG8Lq5Q54aT7m7d9LanVN95iOuE8zuHT88OO31EFV1ziHU0woloiCYYalYdoR92nyW1Kz/kUxwwoKgQIRpMBso/va4/7yuhjsPpguNqZpfC+dQFGkpMXz5XKws3V5XQBdcMkn8+Hezf67L9O5R8Nf+6U6McNs8Hjr6OD5yXcDGe5dt8UhjG/zybzNz9pkHsa/w/g2n1y0wi/C+PYPenno1Gzta4EAAAAASUVORK5CYII="
+      "approved_pixels": "iVBORw0KGgoAAAANSUhEUgAAACoAAAAVCAIAAAC/jet0AAACKUlEQVR42qWWP2sUQRTAf+/NzG2OoOCfIATx2oCd38E+hVqktAh+hLQWQj6E/RU2qcUE/BBC7DwhRUDiiZeLGG6exczu7d5FwZ3hFTvD/t7/ebuEvbPx8cVsvrD/WbP5Ynx8EfbOCnEZf7jYefBt99WbyfkM8YigHg24AepBcBUaEJe36rE42r53dPjs9GsASnCZzRePn76cfHcMbqMBdbgKSSqqpTpRxCECCgYy2qo+vX0OlOB+c6iT85/cekR1FzfMpIaMqUNdTQoiAAjY5IdtDhUowX3ea4UbohUa0AHqUYd6xCGKCKo1nPj26o8rgGjtbEAC4rOgCGAAZphx4yrAPVC7HNAB4tEEpzoJIoiirYhFOroK8Ma8zyoyr4hk0ea5m/bGgwI8mfe1ilapkpvardxK3Nl8f7yJvuZxq74nkbpvEx8jMbai74k30fu6UdMNoQM71+HNusnvjyfzg9ZYqOGGd+5mfhl9f7zVeqJIfQ+XsK4mMOWtsV2Gt5MviB682Fm/nYfvzzv1g84YKcCTvw7aQ3F9sMiasHy5AK/Np7z9e0mrrvkeU4j7PINrxw/ffc4d1HSNczjFhLhAFAwzLA/TQtznyW9ZzeoXxQyLRIGICBIxW+u+/ri/vIqj7TuT2do0Te/lE4gxJy2dLxajrY3LqwiU4DI+me48/LX7+uNk6tHw135pTswwG93fODp4cvrFgCI87F+PT6Z9ftZOpmH/dxl+/QflounP6+o3FwAAAABJRU5ErkJggg=="
     },
     "win7/caption/svg/pressed/minimize": {
       "size": [
@@ -71070,9 +70842,9 @@
       "regions": [],
       "review": {
         "status": "approved",
-        "comment": "TODO: the drawn faces of lit, held and checked buttons; the mouse pointer in the Windows capture."
+        "comment": "TODO: the mouse pointer in the Windows capture."
       },
-      "approved_pixels": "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"
+      "approved_pixels": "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"
     },
     "winxp/display-properties/qt/appearance": {
       "size": [

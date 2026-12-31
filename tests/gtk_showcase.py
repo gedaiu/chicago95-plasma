@@ -354,6 +354,19 @@ def consistency_widgets():
     for state, switch in switch_widgets():
         yield "Indicators", f"switch {state}", [switch]
 
+    for state, flag in (
+        ("hovered", Gtk.StateFlags.PRELIGHT),
+        ("pressed", Gtk.StateFlags.ACTIVE),
+        ("checked", Gtk.StateFlags.CHECKED),
+    ):
+        flat = Gtk.ToggleButton()
+        if V4:
+            flat.add_css_class("flat")
+        else:
+            flat.get_style_context().add_class("flat")
+        flat.set_size_request(40, 30)
+        flat.set_state_flags(flag, False)
+        yield "Buttons", f"flat {state}", [flat]
     for name in ("button", "disabled-button", "entry", "disabled-entry", "selection"):
         control = Gtk.Button() if "button" in name else Gtk.Entry()
         control.set_size_request(140, 24)

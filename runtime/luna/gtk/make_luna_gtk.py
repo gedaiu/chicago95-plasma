@@ -1209,15 +1209,22 @@ def widget_rules():
             border_color="transparent",
         ),
         block(
-            "button.flat:hover, toolbar button:hover, button.flat:checked, toolbar button:checked",
-            background_image=vertical("button-body"),
-            border_color=stops.BORDER,
+            "button.flat:hover, toolbar button:hover",
+            background_image=vertical("tool-hover"),
+            border_color=stops.TOOL_BORDER,
+            box_shadow="inset 0 -2px #E3E0D5, inset 0 -1px #D7D2C6",
+        ),
+        block(
+            "button.flat:checked, toolbar button:checked",
+            background_image=vertical("white"),
+            border_color=stops.TOOL_BORDER_ON,
             box_shadow="none",
         ),
         block(
             "button.flat:active, toolbar button:active",
-            background_image=vertical("button-pressed"),
-            border_color=stops.BORDER,
+            background_image=vertical("tool-pressed"),
+            border_color=stops.TOOL_BORDER_PRESSED,
+            box_shadow="inset 0 2px #E3E1DA, inset 0 -2px #E6E5DE, inset 0 1px #DCDAD1, inset 0 -1px #EBEAE5",
         ),
         block(
             "entry, spinbutton, textview, .view, treeview.view",

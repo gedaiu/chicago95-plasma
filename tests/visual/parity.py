@@ -1181,6 +1181,14 @@ def luna_title_behind(button, size):
     return title.crop((left, LUNA_BUTTON_TOP, left + size[0], LUNA_BUTTON_TOP + size[1]))
 
 
+def blended_once(under, layer):
+    """The layer on an opaque picture as Qt and GTK mix it: multiplied by its alpha first, then one rounding."""
+    under, layer = (np.asarray(image.convert("RGBA")).astype(float) for image in (under, layer))
+    alpha = layer[..., 3:] / 255
+    shown = np.rint(layer[..., :3] * alpha) + np.rint(under[..., :3] * (1 - alpha))
+    return Image.fromarray(shown.clip(0, 255).astype(np.uint8), "RGB")
+
+
 def caption_pixels(theme, button, state, look, glass, columns=None):
     from aero.test_aero_imported_art import render
 
@@ -1196,8 +1204,11 @@ def caption_pixels(theme, button, state, look, glass, columns=None):
     # KSvg takes the element named after the size for Luna's buttons at 100%.
     element = f"{size[0]}-{size[1]}-{ELEMENTS[state]}" if look == "luna" else ELEMENTS[state]
     layer = render((theme / f"{button}.svg").read_bytes(), size, element)
+    layer = layer.crop((x, y, x + width, y + height))
+    if look == "luna":
+        return blended_once(glass, layer)
     face = glass.convert("RGBA")
-    face.alpha_composite(layer.crop((x, y, x + width, y + height)))
+    face.alpha_composite(layer)
     return face.convert("RGB")
 
 
@@ -2788,7 +2799,7 @@ def toolbar_pointer_mask(image, cursor):
 )
 def test_device_manager_console_states(device_manager_console_states, visual_output):
     # TODO: win7 marked in tolerance-policy.json: 381 pixels of icon art and text.
-    # TODO: winxp marked in tolerance-policy.json: the drawn faces of lit, held and checked buttons, the mouse pointer.
+    # TODO: winxp marked in tolerance-policy.json: the mouse pointer in the Windows capture.
     theme, expected, actual, cursor = device_manager_console_states
     mask = toolbar_pointer_mask(expected, cursor)
     exact(expected, actual, visual_output / theme / "device-manager" / "qt" / "console-tree-states", mask)

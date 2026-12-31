@@ -1663,6 +1663,7 @@ class LunaStyle(QProxyStyle):
 
         self.scroll_module = chicago95lunascroll
         self.scroll_area_frame = chicago95lunawidgets.paint_scroll_area_frame
+        self.split_tool_part = chicago95lunawidgets.split_tool_part
         self.primitive_painters.update(chicago95lunawidgets.PRIMITIVE_PAINTERS)
         self.control_painters.update(chicago95lunawidgets.CONTROL_PAINTERS)
 
@@ -1726,6 +1727,8 @@ class LunaStyle(QProxyStyle):
         painter_for = self.primitive_painters.get(element)
         if painter_for is paint_push_button:
             return paint_push_button(painter, option, widget)
+        if element == QStyle.PE_PanelButtonTool:
+            return painter_for(painter, option, self.split_tool_part(option, widget))
         if painter_for is None:
             return super().drawPrimitive(element, option, painter, widget)
         painter_for(painter, option)

@@ -1261,3 +1261,19 @@ def test_spin_stepper_scales_away_the_plus_and_minus_icon_an_icon_theme_without_
 ):
     steppers = css(version).split("spinbutton:not(.vertical) button:disabled {", 1)[1].split("}", 1)[0]
     assert "-gtk-icon-source: none; -gtk-icon-transform: scale(0);" in steppers
+
+
+@pytest.mark.parametrize("version", ["3.0", "4.0"])
+@pytest.mark.parametrize(
+    ("state", "border", "colours"),
+    [
+        ("hover", "#CECEC3", ["#FDFDFB", "#F6F6F1", "#F1F1EA", "#D7D2C6"]),
+        ("checked", "#7A98AF", ["#FFFFFF"]),
+        ("active", "#9D9D92", ["#E7E6E0", "#E2E1D9", "#E0E0D7", "#EBEAE5"]),
+    ],
+)
+def test_flat_button_has_the_border_and_face_of_windows_xps_tool_button(version, state, border, colours):
+    sheet = (REPO / f"luna/gtk/Chicago95Luna/gtk-{version}/gtk.css").read_text()
+    body = sheet.split(f"button.flat:{state}, toolbar button:{state} {{")[1].split("}")[0]
+
+    assert [colour for colour in [f"border-color: {border}", *colours] if colour not in body] == []

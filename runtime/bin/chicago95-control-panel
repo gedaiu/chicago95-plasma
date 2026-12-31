@@ -763,6 +763,8 @@ class XpClassicToolbarLook:
     ICON_INSET, ICON_TOP, BASELINE = 3, 3, 20
     SPLIT_ARROW, DROP_ARROW = (9, 12), (9, 12)
     DISABLED_INK, DISABLED_ARROW, ARROW_EMBOSSED = "#808080", "#808080", True
+    HELD_INK, HELD_SHIFT = "#000000", 0
+    FACES = {}
 
     @staticmethod
     def paint_separator(painter, column, rows):

@@ -11,10 +11,10 @@ import numpy as np
 import pytest
 from conftest import REPO, load_script
 from PIL import Image
-from PySide6.QtCore import QPoint, QRect
+from PySide6.QtCore import QPoint, QRect, Qt
 from PySide6.QtGui import QImage, QPixmap
 from PySide6.QtTest import QTest
-from PySide6.QtWidgets import QWidget
+from PySide6.QtWidgets import QStyle, QToolButton, QWidget
 from reference import qimage_to_pil, rgb565
 from test_devmgr import INVENTORY
 
@@ -295,6 +295,128 @@ def test_toolbar_icon_is_the_guests_own_on_its_own_band(qt_app, luna_look, name,
     native = levels(reference("control-panel.png"))[31:55, left:right]
 
     assert (levels(qimage_to_pil(header.grab().toImage()))[31:55, left:right] != native).any(axis=2).sum() == 0
+
+
+TOOLBAR_STATES = {
+    # The state's row in the sheet, the button, what is held down, and the pointer's place.
+    "up lit": (0, "Up", None, (158, 34)),
+    "search lit": (1, "Search", None, (232, 34)),
+    "folders lit": (2, "Folders", None, (309, 34)),
+    "views lit": (3, "Views", None, (346, 29)),
+    "back lit": (4, "Back", None, (62, 34)),
+    "forward lit": (5, "Forward", None, (92, 29)),
+    "up held": (6, "Up", "button", (158, 34)),
+    "search held": (7, "Search", "button", (232, 34)),
+    "views held": (8, "Views", "button", (346, 29)),
+    "back held": (9, "Back", "button", (62, 34)),
+    "forward held": (10, "Forward", "button", (92, 29)),
+    "back's arrow held": (11, "Back", "arrow", (78, 34)),
+    "forward's arrow held": (12, "Forward", "arrow", (122, 34)),
+}
+TOOLBAR_LABELS = {"Back": (36, 62), "Search": (197, 235), "Folders": (269, 309)}
+
+
+class StillButton(luna_explorer.XpToolbarButton):
+    """A tool button lit or held by hand."""
+
+    held = None
+
+    def initStyleOption(self, option):
+        super().initStyleOption(option)
+        option.state |= QStyle.State_MouseOver
+        if self.held:
+            option.state |= QStyle.State_Sunken
+            option.activeSubControls = QStyle.SC_ToolButtonMenu if self.held == "arrow" else QStyle.SC_ToolButton
+
+    def underMouse(self):
+        """An open menu takes the pointer away."""
+        return self.held is None
+
+
+def held_toolbar(monkeypatch, name, held):
+    monkeypatch.setattr(luna_explorer, "XpToolbarButton", StillButton)
+    header, toolbar = explorer_header()
+    button = toolbar.add_button()
+    button.held = held
+    button.setText(name)
+    pictures = chicago95explorer.xp_toolbar_pictures(load_script("chicago95-control-panel").control_panel_asset, name)
+    button.setIcon(chicago95explorer.xp_toolbar_icon(pictures))
+    button.show_pictures(pictures)
+    if name in TOOLBAR_LABELS:
+        button.setToolButtonStyle(Qt.ToolButtonTextBesideIcon)
+    if name in ("Back", "Forward"):
+        button.setPopupMode(QToolButton.MenuButtonPopup)
+    if name == "Views":
+        button.setPopupMode(QToolButton.InstantPopup)
+    toolbar.resizeEvent(None)
+    return header, button
+
+
+def toolbar_state(name):
+    row, *_ = TOOLBAR_STATES[name]
+    return levels(reference("control-panel/toolbar-states.png"))[38 * row : 38 * (row + 1)]
+
+
+@pytest.mark.parametrize("state", TOOLBAR_STATES)
+def test_lit_or_held_tool_button_is_the_guests_own_outside_its_label_and_the_pointer(
+    qt_app, luna_look, monkeypatch, state
+):
+    _row, name, held, (pointer_left, pointer_top) = TOOLBAR_STATES[state]
+    header, _button = held_toolbar(monkeypatch, name, held)
+    left, *_seam, right = luna_explorer.LunaToolbarLook96.FACES[name]
+    differs = (levels(qimage_to_pil(header.grab().toImage()))[24:62, :380] != toolbar_state(state)).any(axis=2)
+    # The first pixels of its shadow stand a row above it.
+    differs[pointer_top - 1 :, pointer_left:] = False
+    label = slice(*TOOLBAR_LABELS.get(name, (0, 0)))
+    differs[8:28, label] = False
+
+    assert differs[:, left:right].sum() == 0
+
+
+def test_held_search_button_moves_its_label_a_pixel_and_turns_it_white(qt_app, luna_look, monkeypatch):
+    shown = {}
+    for held in (None, "button"):
+        header, _button = held_toolbar(monkeypatch, "Search", held)
+        label = levels(qimage_to_pil(header.grab().toImage()))[24:62, 197:236].sum(axis=2)
+        shown[held] = np.argwhere(label < 300 if held is None else label > 740).min(axis=0).tolist()
+
+    assert [after - before for before, after in zip(shown[None], shown["button"], strict=True)] == [1, 1]
+
+
+def test_tool_buttons_keep_their_drawn_faces_at_any_other_scale(qt_app, luna_look, monkeypatch):
+    header, _button = held_toolbar(monkeypatch, "Up", None)
+    monkeypatch.setattr(originals, "applies", lambda _painter: False)
+    monkeypatch.setattr(originals, "paint", lambda *_arguments: pytest.fail("an original was painted"))
+    header.grab()
+
+
+@pytest.mark.parametrize(("state", "tile"), [("hover", 1), ("pressed", 2), ("checked", 5)])
+def test_console_button_face_is_the_guests_own_outside_its_icon_and_the_pointer(qt_app, luna_look, state, tile):
+    native = levels(reference("device-manager/console-tree-states.png"))[:, 27 * tile + 4 : 27 * tile + 27]
+    frame = originals.TOOL_FRAMES[state]
+    face = np.array(originals.sized("tool-button", frame, 23, 22))
+    differs = (face[..., :3] != native[:22]).any(axis=2) & (face[..., 3] == 255)
+    differs[3:19, 3:20] = False
+    if state != "checked":
+        differs[10:, 7:] = False
+
+    assert differs.sum() == 0
+
+
+def test_device_manager_paints_the_original_face_under_a_held_button(qt_app, luna_look, monkeypatch):
+    devmgr = load_script("chicago95-devmgr")
+    window = devmgr.DeviceManagerWindow(load=lambda: devmgr.snapshot_from(INVENTORY))
+    window.resize(632, 417)
+    bands = window.findChild(devmgr.XPConsoleBands)
+    window.grab()
+    button = next(b for b in bands.findChildren(QToolButton) if b.isEnabled() and b.width() == 22)
+    painted_parts = []
+    monkeypatch.setattr(originals, "paint", lambda _painter, rect, *part: painted_parts.append((rect.height(), *part)))
+    button.setDown(True)
+    window.grab()
+    window.close()
+
+    assert (22, "tool-button", originals.TOOL_FRAMES["pressed"]) in painted_parts
 
 
 def test_go_icon_is_the_guests_own_on_its_own_band(qt_app, luna_look):

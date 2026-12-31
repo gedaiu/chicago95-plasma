@@ -695,3 +695,17 @@ def test_luna_top_tab_artwork_matches_qt_and_selected_tab_opens_into_page(qt_app
             if selected:
                 assert gtk.getpixel((sample_x, 20)) == gtk.getpixel((sample_x, 21)) == (252, 252, 254)
                 assert expected[:3] == [(230, 139, 44), (255, 200, 60), (255, 199, 60)]
+
+
+@pytest.mark.parametrize("version", ["3.0", "4.0"])
+@pytest.mark.parametrize(("state", "face"), [("hovered", "hover"), ("pressed", "pressed"), ("checked", "checked")])
+def test_flat_button_is_within_eight_levels_of_windows_xps_tool_button(gtk_images, version, state, face):
+    import chicago95lunaoriginals as originals
+    import numpy as np
+
+    shown = np.asarray(gtk_images[version, "flat", state]).astype(int)
+    height, width = shown.shape[:2]
+    native = np.array(originals.sized("tool-button", originals.TOOL_FRAMES[face], width, height))[..., :3].astype(int)
+    # XP also shades the last columns beside the right border.
+    assert np.abs(shown - native)[4:-4, 4:-4].max() <= 8
+    assert np.abs(shown - native)[:, width // 2].max() <= 8
