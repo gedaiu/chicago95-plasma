@@ -1,5 +1,6 @@
 import colorsys
 import configparser
+import re
 import sys
 from xml.etree import ElementTree
 
@@ -191,8 +192,8 @@ def drawn_elements(root):
     ]
 
 
-def test_decoration_draws_fewer_than_60_elements_in_under_10_kb(theme):
-    markup = (theme / "decoration.svg").read_text()
+def test_drawn_decoration_is_fewer_than_60_elements_in_under_10_kb_beside_windows_pictures(theme):
+    markup = re.sub(r'<g id="[^"]*"[^>]*><rect[^>]*/><image[^>]*/></g>', "", (theme / "decoration.svg").read_text())
     assert (len(drawn_elements(ElementTree.fromstring(markup))) < 60, len(markup.encode()) < 10 * 1024) == (True, True)
 
 
@@ -354,6 +355,7 @@ def test_inactive_window_hot_and_pressed_buttons_equal_the_active_window_ones(th
 
 
 MENU_ICON, NATIVE_ICON_TOP, NATIVE_BUTTON_TOP = 16, 8, 6
+MAXIMIZED_BUTTON_TOP = 2
 
 
 @pytest.fixture(scope="module", params=(96, 120))
@@ -374,7 +376,7 @@ def test_taller_button_row_is_kept_out_of_the_120_dpi_theme(layout_at_dpi):
 @pytest.mark.parametrize("maximized", [False, True], ids=["restored", "maximized"])
 def test_96_dpi_menu_icon_is_centred_on_a_whole_pixel_two_rows_below_the_button(theme, maximized):
     window = LunaWindow(WIDTH, HEIGHT, theme=theme, maximized=maximized)
-    button_top = 0 if maximized else NATIVE_BUTTON_TOP
+    button_top = MAXIMIZED_BUTTON_TOP if maximized else NATIVE_BUTTON_TOP
 
     assert window.button_rects()["M"].center().y() - MENU_ICON / 2 == button_top + NATIVE_ICON_TOP - NATIVE_BUTTON_TOP
 

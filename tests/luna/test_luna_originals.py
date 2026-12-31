@@ -19,6 +19,7 @@ from .luna_sprites import requires_sprites, sprite_dir
 ROOT = REPO.parent
 IMPORTER = ROOT / "tools/import-windows-xp-luna.py"
 ORIGINALS = REPO / "luna/aurorae/originals"
+CONTROL_ORIGINALS = REPO / "luna/lib/luna-originals"
 KINDS = ("minimize", "maximize", "restore", "close", "help")
 
 
@@ -41,6 +42,11 @@ def test_refuses_to_import_an_unknown_kind_named_wallpaper(tmp_path):
 def test_refuses_a_folder_that_holds_no_caption_button_bitmap(tmp_path):
     with pytest.raises(SystemExit, match="holds no BLUE_CAPTIONBUTTON_BMP.png"):
         importer().import_captions(tmp_path, tmp_path)
+
+
+def test_refuses_a_folder_that_holds_no_push_button_bitmap(tmp_path):
+    with pytest.raises(SystemExit, match="holds no BLUE_BUTTON_BMP.png"):
+        importer().import_controls(tmp_path, tmp_path)
 
 
 def test_magenta_is_transparent_and_a_colour_is_multiplied_by_its_alpha_rounding_down(tmp_path):
@@ -67,11 +73,13 @@ def test_hover_corner_keeps_the_resting_corner_under_it():
 
 
 @requires_sprites
-@pytest.mark.parametrize("kind", ["captions", "frames"])
-def test_committed_pictures_equal_a_fresh_import(kind, tmp_path):
+@pytest.mark.parametrize(
+    ("kind", "folder"), [("captions", ORIGINALS), ("frames", ORIGINALS), ("controls", CONTROL_ORIGINALS)]
+)
+def test_committed_pictures_equal_a_fresh_import(kind, folder, tmp_path):
     importer().IMPORTERS[kind](sprite_dir() / "images", tmp_path)
 
-    assert {path.name: (ORIGINALS / path.name).read_bytes() for path in tmp_path.iterdir()} == {
+    assert {path.name: (folder / path.name).read_bytes() for path in tmp_path.iterdir()} == {
         path.name: path.read_bytes() for path in tmp_path.iterdir()
     }
 
@@ -112,27 +120,38 @@ def test_button_of_any_other_size_keeps_the_drawing(theme, kind):
 
 PIECES = {
     "topleft": (28, 30),
-    "top": (48, 30),
+    "top": (417, 30),
     "topright": (35, 30),
-    "left": (28, 31),
-    "right": (35, 31),
+    "left": (28, 320),
+    "right": (35, 320),
     "bottomleft": (28, 4),
-    "bottom": (48, 4),
+    "bottom": (417, 4),
     "bottomright": (35, 4),
 }
 
 
 @pytest.mark.parametrize("state", ["active", "inactive"])
 @pytest.mark.parametrize("piece", PIECES)
-def test_frame_piece_at_its_own_size_is_windows_own_picture(theme, piece, state):
+def test_frame_piece_of_any_length_is_windows_own_picture(theme, piece, state):
     width, height = PIECES[piece]
+    named = f"{9999 if piece in ('top', 'bottom') else width}-{9999 if piece in ('left', 'right') else height}"
     with Image.open(ORIGINALS / f"frame-{state}-{piece}.png") as original:
         expected = Image.new("RGBA", (width, height), "white")
         expected.alpha_composite(original.convert("RGBA"), (width - original.width if piece == "right" else 0, 0))
     prefix = "decoration" if state == "active" else "decoration-inactive"
-    actual = drawn(theme / "decoration.svg", f"{width}-{height}-{prefix}-{piece}", width, height)
+    actual = drawn(theme / "decoration.svg", f"{named}-{prefix}-{piece}", width, height)
 
     assert ImageChops.difference(actual, expected.convert("RGB")).getbbox() is None
+
+
+@pytest.mark.parametrize("state", ["active", "inactive"])
+def test_maximized_title_of_26_rows_is_windows_own_picture(theme, state):
+    prefix = "decoration-maximized" if state == "active" else "decoration-maximized-inactive"
+    with Image.open(ORIGINALS / f"frame-{state}-maximized.png") as original:
+        expected = original.convert("RGB")
+    actual = drawn(theme / "decoration.svg", f"9999-26-{prefix}-center", *expected.size)
+
+    assert (expected.size, ImageChops.difference(actual, expected).getbbox()) == ((417, 26), None)
 
 
 def test_frame_of_120_dpi_and_the_plain_frame_pieces_hold_no_picture(theme):

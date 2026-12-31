@@ -47,7 +47,8 @@ def uncomposited(over_active, over_inactive, active, inactive):
     return (*(min(255, round(255 * channel / -opacity)) for channel in premultiplied), -opacity)
 
 
-def native_window_icon(active, inactive, scale, origin=ORIGIN):
+def native_window_icon(active, inactive, scale, origin=ORIGIN, titles=None):
+    """The icon in both captions. Known bare titles give the colour behind each pixel, else its neighbours do."""
     size = round(SMALL_ICON * scale)
     icon = Image.new("RGBA", (size, size))
     for y in range(size):
@@ -55,7 +56,7 @@ def native_window_icon(active, inactive, scale, origin=ORIGIN):
             at = (origin[0] + x, origin[1] + y)
             # Luna's title runs down its rows; a classic one runs across them.
             beside = origin[0] - 1 if origin == AERO_ORIGIN else origin[0] + size
-            behind = (at[0], TITLE_ROW) if origin == ORIGIN else (beside, at[1])
-            titles = (caption.getpixel(behind) for caption in (active, inactive))
-            icon.putpixel((x, y), uncomposited(active.getpixel(at), inactive.getpixel(at), *titles))
+            behind = at if titles else (at[0], TITLE_ROW) if origin == ORIGIN else (beside, at[1])
+            colours = (title.getpixel(behind) for title in titles or (active, inactive))
+            icon.putpixel((x, y), uncomposited(active.getpixel(at), inactive.getpixel(at), *colours))
     return icon

@@ -30,12 +30,13 @@ def test_a_thumb_from_17_pixels_on_shows_its_grip(length):
 
 @pytest.mark.parametrize("axis", ("horizontal", "vertical"))
 def test_a_disabled_scrollbar_has_no_thumb_to_cover(axis):
-    assert "background-image" not in gtk96.scroll_thumb_css(axis, ":disabled", "disabled")
+    assert "background-image" not in gtk96.scroll_thumb_css(f"scrollbar.{axis}", axis, ":disabled", "disabled", 17)
 
 
-def test_no_part_of_an_upright_progress_trough_is_drawn_wider_than_the_12_pixels_it_fills():
-    trough = gtk96.progress_css().split("progressbar.vertical > trough {")[1].split("}")[0]
-    drawings = [b64decode(data).decode() for data in re.findall(r"base64,([^\"]+)", trough)]
+@pytest.mark.parametrize("gtk3", [True, False])
+def test_no_part_of_an_upright_progress_trough_is_drawn_wider_than_the_12_pixels_it_fills(gtk3):
+    trough = gtk96.progress_css(gtk3).split("progressbar.vertical > trough {")[1].split("}")[0]
+    drawings = [b64decode(data).decode() for data in re.findall(r"svg\+xml;base64,([^\"]+)", trough)]
     assert max(int(re.search(r'width="(\d+)"', drawing)[1]) for drawing in drawings) <= 12
 
 
@@ -78,3 +79,10 @@ def test_a_track_with_marks_above_it_turns_its_thumb_round_the_grooves_middle():
 def test_a_resting_tab_ends_one_pixel_before_the_next_tab_as_xp_leaves_a_gap_between_them():
     resting = gtk96.notebook_css().split("tabs > tab {")[1].split("}")[0]
     assert (gtk96.far("x", 1) in resting, gtk96.far("x", 0) in resting) == (True, False)
+
+
+@pytest.mark.parametrize("gtk3", [True, False])
+def test_menu_bar_of_19_rows_ends_in_a_white_line(gtk3):
+    menu_bar = gtk96.bar_css(gtk3).partition("menubar {")[2].partition("}")[0]
+
+    assert ("min-height: 19px" in menu_bar, "border-bottom: 1px solid #FFFFFF" in menu_bar) == (True, True)

@@ -5,11 +5,13 @@ A control is one drawing, cut into the parts that keep their size and the parts 
 
 import chicago95luna as luna
 import chicago95lunamarks as marks
+import chicago95lunaoriginals as originals
 import chicago95lunaslider as slider
 import chicago95lunatiles as tiles
 import chicago95lunawidgets as widgets
 from aero_gtk4 import BARE, STANDARD, far, layers_css, on_grid, rule, solid, span, stacked, svg_image
 from aero_gtk96 import artwork_files
+from aero_originals import NOTHING, nine, picture, without_gradients_at_100_percent
 
 INK, DISABLED_INK = "#000000", "#ACA899"
 FACE, SELECTION = "#ECE9D8", "#316AC5"
@@ -222,10 +224,13 @@ BUTTON_SELECTORS = {
 }
 
 
-def button_css():
+def button_css(gtk3):
+    def face(state):
+        original = originals.box("button", originals.BUTTON_FRAMES[state], height=BUTTON_SIZE[1], gtk3=gtk3)
+        return originals.scaled_css(original, cut(button_art(state), BUTTON_SIZE, (6, 6, 6, 6)))
+
     return "".join(
-        rule(selector.format(PUSH_BUTTON), {**BARE, **layers_css(cut(button_art(state), BUTTON_SIZE, (6, 6, 6, 6)))})
-        for state, selector in BUTTON_SELECTORS.items()
+        rule(selector.format(PUSH_BUTTON), {**BARE, **face(state)}) for state, selector in BUTTON_SELECTORS.items()
     ) + (
         rule(PUSH_BUTTON, {**EMPTY, "color": INK, "padding": "0 4px 1px"})
         + rule(f"{PUSH_BUTTON}:disabled", {"color": luna.DISABLED_TEXT})
@@ -247,10 +252,16 @@ def drop_tile(state):
     body = inner_svg(tiles.tile_svg("tile", state, 15, 17))
     kind, direction, _, _ = tiles.drop_chevron(15, 17)
     chevron = svg_image(9, 6, tiles.chevron_shape(kind, direction, 0, 0, tiles.TILE_INKS[state]))
-    return [
+    drawing = [
         (chevron, f"{far('x', 5)} calc(50% + 0.5px)", "9px 6px"),
         (svg_image(15, 17, body), f"{far('x', 2)} 2px", f"15px {span('y', 4)}"),
     ]
+    index = originals.STATE_FRAMES[state]
+    original = [
+        originals.whole("combo-arrow", index, f"{far('x', 5)} 50%"),
+        originals.fitted("combo-button", index, f"{far('x', 1)} 1px", (17, 19), f"17px {span('y', 2)}"),
+    ]
+    return originals.scaled(original, drawing)
 
 
 def combo_box(state):
@@ -283,7 +294,7 @@ def combo_css(gtk3):
             },
         )
     )
-    rules.append(rule(f"{combo}:disabled, {combo}:disabled label", {"color": DISABLED_INK}))
+    rules.append(rule(f"{combo}:disabled, {combo}:disabled label, {combo}:disabled cellview", {"color": DISABLED_INK}))
     arrow = {"background": "none", "-gtk-icon-source": "none", "min-width": "0", "min-height": "0"}
     owner = "combobox" if gtk3 else "dropdown"
     rules.append(rule(f"{combo} > box > arrow, {owner}:disabled > {combo.split(' > ', 1)[1]} > box > arrow", arrow))
@@ -335,9 +346,22 @@ def check_face(state, mark):
     return svg_image(side, side, body)
 
 
-def check_layer(state, mark):
+MARK_SELECTIONS = {"": "off", ":checked": "on", ":indeterminate": "mixed"}
+
+
+def indicator_layers(kind, state, mark, drawing):
     side = luna.INDICATOR_SIZE
-    return f"{check_face(state, mark)} 0 0 / {side}px {side}px no-repeat"
+    index = originals.SELECTIONS[MARK_SELECTIONS[mark]] + originals.STATE_FRAMES[state]
+    original, _, _ = originals.whole(kind, index, "0 0")
+    images = [original, *[NOTHING] * (len(drawing) - 1)]
+    return ", ".join(
+        f"-gtk-scaled({image}, {layer}) 0 0 / {side}px {side}px no-repeat"
+        for image, layer in zip(images, drawing, strict=True)
+    )
+
+
+def check_layer(state, mark):
+    return indicator_layers("check", state, mark, [check_face(state, mark)])
 
 
 def radio_face(state, checked):
@@ -346,7 +370,7 @@ def radio_face(state, checked):
     layers = [svg_image(side, side, inner_svg(marks.soft_radio_face_svg(face, side)))]
     if checked:
         layers.insert(0, svg_image(side, side, inner_svg(marks.soft_radio_mark_svg(state, side))))
-    return ", ".join(f"{layer} 0 0 / {side}px {side}px no-repeat" for layer in layers)
+    return indicator_layers("radio", state, checked, layers)
 
 
 def indicator_css(gtk3):
@@ -390,7 +414,7 @@ def spin_css(gtk3):
         rule(f"{editor} > button > image", {"min-width": "0", "min-height": "0", "opacity": "0"}),
         rule(f"{text}, {text}:disabled", {**bare, "padding": "1px 3px 6px 3px"}),
         rule(f"{editor}:disabled, {text}:disabled", {"color": DISABLED_INK}),
-        rule(button, {**bare, "min-width": "17px"}),
+        rule(button, {**bare, "min-width": "18px"}),
     ]
     for pseudo, state in STATES.items():
         for name, top, bottom in (("up", 2, 0), ("down", 0, 2)):
@@ -398,10 +422,16 @@ def spin_css(gtk3):
             _, direction, _, row = tiles.spin_chevron(kind, 15, 10)
             arrow = svg_image(7, 4, tiles.chevron_shape("narrow", direction, 0, 0, tiles.TILE_INKS[state]))
             tile = svg_image(15, 10, inner_svg(tiles.tile_svg(kind, state, 15, 10)))
-            layers = [
-                (arrow, f"4px {top + row}px", "7px 4px"),
-                (tile, f"0 {top}px", f"15px {span('y', top + bottom)}"),
+            drawing = [
+                (arrow, f"5px {top + row}px", "7px 4px"),
+                (tile, f"1px {top}px", f"15px {span('y', top + bottom)}"),
             ]
+            index, start = originals.STATE_FRAMES[state], top // 2
+            original = [
+                originals.whole(f"{kind}-arrow", index, f"5px {start + 2}px"),
+                originals.fitted(kind, index, f"0 {start}px", (17, 11), f"17px {span('y', 1)}"),
+            ]
+            layers = originals.scaled(original, drawing)
             rules.append(rule(f"{button}.{name}{pseudo}", {**BARE, **layers_css(layers)}))
     return "".join(rules)
 
@@ -417,7 +447,18 @@ def progress_art(width):
     )
 
 
-def progress_css():
+def progress_chunks(level):
+    """One block and the gap after it, along the way the bar fills."""
+    chunk, gap = marks.PROGRESS_120_CHUNK, marks.PROGRESS_120_PERIOD - marks.PROGRESS_120_CHUNK
+    clear = (0, 0, 0, 0)
+    if level:
+        rows = [[*row, *[clear] * gap] for row in originals.sized("progress-chunk", 0, chunk, 12)]
+        return picture(rows), "0 0", f"{chunk + gap}px 12px"
+    rows = [*[[clear] * 12] * gap, *originals.sized("progress-chunk-upright", 0, 12, chunk)]
+    return picture(rows), "0 100%", f"12px {chunk + gap}px"
+
+
+def progress_css(gtk3):
     period, chunk = marks.PROGRESS_120_PERIOD, marks.PROGRESS_120_CHUNK
     colours = ", ".join(f"{colour} {100 * position:g}%" for position, colour in marks.PROGRESS_120_RAMP)
     rules = []
@@ -428,18 +469,41 @@ def progress_css():
         ("horizontal", "bottom", "right", plain_gap, "3px 1px 3px 4px", 40),
         ("vertical", "right", "top", shaded_gap, "1px 3px 4px", 14),
     ):
-        trough = layers_css(cut(progress_art(drawn), (drawn, 17), (4, 4, 4, 4), lap=1))
         level = axis == "horizontal"
+        original = (
+            originals.box("progress-trough", 0, height=18, gtk3=gtk3)
+            if level
+            else originals.box("progress-trough-upright", 0, width=18, fixed="x")
+        )
+        trough = originals.scaled_css(original, cut(progress_art(drawn), (drawn, 17), (4, 4, 4, 4), lap=1))
         bar = f"progressbar.{axis} > trough"
         cross = {"min-height" if level else "min-width": "12px", "min-width" if level else "min-height": "0"}
         bands = f"repeating-linear-gradient(to {travel}, transparent 0, {gap}, #ffffff {period}px)"
         shading = f"linear-gradient(to {across}, {colours})"
-        fill = layers_css([(bands, "0 0", "100% 100%"), (shading, "0 0", "100% 100%")])
+        drawing = [(bands, "0 0", "100% 100%"), (shading, "0 0", "100% 100%")]
+        fill = {
+            **originals.scaled_css([progress_chunks(level)], drawing),
+            "background-repeat": f"no-repeat, no-repeat, repeat-{'x' if level else 'y'}",
+        }
         rules += [
             rule(bar, {**BARE, **cross, "padding": padding, "margin": "0", **trough}),
             rule(f"{bar} > progress", {**BARE, **cross, "padding": "0", "margin": "0", **fill}),
         ]
     return "".join(rules)
+
+
+def original_stepper(level, forward, state, place, cross):
+    direction = (("up", "down"), ("left", "right"))[level][forward]
+    index = originals.SCROLL_ARROWS[direction] + originals.STATE_FRAMES[state]
+    inset, length = originals.SCROLL_ARROW_PLACE, tiles.SCROLL_CROSS
+    glyph = originals.frame("scroll-arrow", index)
+    after = length - inset - len(glyph[0] if level else glyph)
+    along = f"{inset}px" if place == "0" else f"calc(100% - {after}px)"
+    size = (length, cross) if level else (cross, length)
+    return [
+        originals.whole("scroll-arrow", index, f"{along} {inset}px" if level else f"{inset}px {along}"),
+        originals.fitted("scroll-button", index, f"{place} 0" if level else f"0 {place}", size),
+    ]
 
 
 def stepper_layers(level, forward, state, place="0"):
@@ -471,51 +535,67 @@ def stepper_layers(level, forward, state, place="0"):
 def scrollbar_css(gtk3):
     cross = tiles.SCROLL_CROSS
     rules = [rule("scrollbar, scrollbar > contents", {**BARE, "padding": "0", "margin": "0", "background": "none"})]
+
+    def track_layers(level, state, depth):
+        extent = (1, cross) if level else (cross, 1)
+        drawing = [(svg_image(*extent, inner_svg(tiles.scroll_trough_svg(level))), "0 0", "100% 100%")]
+        name = "scroll-track" if level else "scroll-track-upright"
+        original = [originals.along(name, originals.STATE_FRAMES[state], depth, level=level, gtk3=gtk3)]
+        return originals.scaled(original, drawing)
+
+    def button_layers(level, forward, state, depth, place="0"):
+        return originals.scaled(
+            original_stepper(level, forward, state, place, depth), stepper_layers(level, forward, state, place)
+        )
+
     if gtk3:
         steppers = {f"-GtkScrollbar-has-{way}-stepper": "true" for way in ("backward", "forward")}
         rules.append(rule("scrollbar", steppers))
     for axis in ("horizontal", "vertical"):
         level = axis == "horizontal"
-        extent = (1, cross) if level else (cross, 1)
-        track = [(svg_image(*extent, inner_svg(tiles.scroll_trough_svg(level))), "0 0", "100% 100%")]
-        for pseudo, state in STATES.items():
-            if gtk3:
-                rules += [
-                    rule(
-                        f"scrollbar.{axis} button.{name}{pseudo}",
-                        {
-                            **BARE,
-                            "min-width": f"{cross}px",
-                            "min-height": f"{cross}px",
-                            "padding": "0",
-                            "margin": "0",
-                            "-gtk-icon-source": "none",
-                            **layers_css([*stepper_layers(level, name == "down", state), *track]),
-                        },
-                    )
-                    for name in ("up", "down")
-                ]
-            elif state in ("normal", "disabled"):
-                arrows = [*stepper_layers(level, False, state), *stepper_layers(level, True, state, "100%")]
-                rules.append(
-                    rule(
-                        f"scrollbar.{axis}{pseudo} > range > trough",
-                        {
-                            **BARE,
-                            "margin": "0",
-                            "padding": f"0 {cross}px" if level else f"{cross}px 0",
-                            **layers_css([*arrows, *track]),
-                        },
-                    )
-                )
-            rules.append(scroll_thumb_css(axis, pseudo, state))
         # A bar on its own is as thick as the control Windows gives it; one beside a view keeps the system metric.
-        alone = ":not(.bottom):not(.top)" if level else ":not(.left):not(.right)"
-        rules.append(
-            rule(f"scrollbar.{axis}{alone} slider", {f"min-{'height' if level else 'width'}": f"{cross + 1}px"})
-        )
-        if gtk3:
-            rules.append(rule(f"scrollbar.{axis} trough", {**BARE, "margin": "0", "padding": "0", **layers_css(track)}))
+        alone = f"scrollbar.{axis}" + (":not(.bottom):not(.top)" if level else ":not(.left):not(.right)")
+        for bar, depth in ((f"scrollbar.{axis}", cross), (alone, cross + 1)):
+            for pseudo, state in STATES.items():
+                track = track_layers(level, "disabled" if state == "disabled" else "normal", depth)
+                if gtk3:
+                    rules += [
+                        rule(
+                            f"{bar} button.{name}{pseudo}",
+                            {
+                                **BARE,
+                                "min-width": f"{cross}px",
+                                "min-height": f"{cross}px",
+                                "padding": "0",
+                                "margin": "0",
+                                "-gtk-icon-source": "none",
+                                **layers_css([*button_layers(level, name == "down", state, depth), *track]),
+                            },
+                        )
+                        for name in ("up", "down")
+                    ]
+                elif state in ("normal", "disabled"):
+                    arrows = [
+                        *button_layers(level, False, state, depth),
+                        *button_layers(level, True, state, depth, "100%"),
+                    ]
+                    rules.append(
+                        rule(
+                            f"{bar}{pseudo} > range > trough",
+                            {
+                                **BARE,
+                                "margin": "0",
+                                "padding": f"0 {cross}px" if level else f"{cross}px 0",
+                                **layers_css([*arrows, *track]),
+                            },
+                        )
+                    )
+                if gtk3 and state in ("normal", "disabled"):
+                    rules.append(
+                        rule(f"{bar}{pseudo} trough", {**BARE, "margin": "0", "padding": "0", **layers_css(track)})
+                    )
+                rules.append(scroll_thumb_css(bar, axis, pseudo, state, depth))
+        rules.append(rule(f"{alone} slider", {f"min-{'height' if level else 'width'}": f"{cross + 1}px"}))
     return "".join(rules)
 
 
@@ -536,11 +616,33 @@ def grip_cover(level, art):
     return svg_image(8, length, face), f"5px {slide}", f"8px {length}px"
 
 
-def scroll_thumb_css(axis, pseudo, state):
+def original_thumb(level, state, depth):
+    turn, index = "" if level else "-upright", originals.STATE_FRAMES[state]
+    name = f"scroll-thumb{turn}"
+    face = (
+        originals.box(name, index, height=depth, fixed="y", gtk3=True)
+        if level
+        else originals.box(name, index, width=depth, fixed="x", gtk3=True)
+    )
+    grip = originals.frame(f"scroll-grip{turn}", index)
+    side = len(grip)
+    start = (depth - side) // 2
+    slide = f"calc({GRIP_COVER_SLOPE * 100}% + {GRIP_COVER_OFFSET}px)"
+    if level:
+        middle = [[row[11]] * GRIP_COVER_LENGTH for row in originals.sized(name, index, 22, depth)[start:][:side]]
+        cover = picture(middle), f"{slide} {start}px", f"{GRIP_COVER_LENGTH}px {side}px"
+    else:
+        middle = [originals.sized(name, index, depth, 22)[11][start:][:side]] * GRIP_COVER_LENGTH
+        cover = picture(middle), f"{start}px {slide}", f"{side}px {GRIP_COVER_LENGTH}px"
+    place = f"50% {start}px" if level else f"{start}px 50%"
+    return [cover, originals.whole(f"scroll-grip{turn}", index, place), *face]
+
+
+def scroll_thumb_css(bar, axis, pseudo, state, depth):
     level, cross, length = axis == "horizontal", tiles.SCROLL_CROSS, 12
-    slot = f"scrollbar.{axis} slider{pseudo}"
+    slot = f"{bar} slider{pseudo}"
     if state == "disabled":
-        return rule(f"{slot}, scrollbar.{axis}:disabled slider", {"opacity": "0", "background": "none"})
+        return rule(f"{slot}, {bar}:disabled slider", {"opacity": "0", "background": "none"})
     art = inner_svg(tiles.scroll_thumb_svg(level, length, state, include_grip=False))
     extent = (length, cross) if level else (cross, length)
     grip_extent = (8, 7) if level else (7, 8)
@@ -551,7 +653,8 @@ def scroll_thumb_css(axis, pseudo, state):
     place = "50% 6px" if level else "5px 50%"
     *edges, face = cut(art, extent, (4, 4, 4, 4), lap=1)
     layers = [*edges, grip_cover(level, art), (grip, place, "{}px {}px".format(*grip_extent)), face]
-    return rule(slot, {**BARE, "padding": "0", "margin": "0", **box, **layers_css(layers)})
+    art_layers = originals.scaled(original_thumb(level, state, depth), layers)
+    return rule(slot, {**BARE, "padding": "0", "margin": "0", **box, **layers_css(art_layers)})
 
 
 def groove_layers(axis, down=0, before=0, after=0):
@@ -605,7 +708,15 @@ def slider_css(gtk3):
                     "padding": "0",
                     cross: "4px",
                     length: "0",
-                    **layers_css(groove_layers(axis, after=longer)),
+                    **originals.scaled_css(
+                        originals.box(
+                            "slider-track",
+                            0,
+                            **({"height": 4, "fixed": "y"} if level else {"width": 4, "fixed": "x"}),
+                            room=(0, longer, 0, 0) if level else (0, 0, 0, longer),
+                        ),
+                        groove_layers(axis, after=longer),
+                    ),
                 },
             ),
         ]
@@ -620,12 +731,15 @@ def slider_css(gtk3):
         size = (thumb_across, thumb_along) if level else (thumb_along, thumb_across)
         reach, reach_before = ("-8px 0 -9px", "-9px 0 -8px") if level else ("0 -9px 0 -8px", "0 -8px 0 -9px")
         for pseudo, state in STATES.items():
-            for marks_class, point in (
-                ("", "after"),
-                (".marks-before:not(.marks-after)", "before"),
-                (".marks-before.marks-after", None),
+            for marks_class, point, turn in (
+                ("", "after", ""),
+                (".marks-before:not(.marks-after)", "before", "-before"),
+                (".marks-before.marks-after", None, "-both"),
             ):
-                art = svg_image(*size, inner_svg(slider.thumb_svg(level, state, point)))
+                drawing = svg_image(*size, inner_svg(slider.thumb_svg(level, state, point)))
+                name = f"slider-thumb{'' if level else '-upright'}{turn}"
+                original, _, _ = originals.whole(name, originals.THUMB_FRAMES[state], "0 0")
+                art = f"-gtk-scaled({original}, {drawing})"
                 rules.append(
                     rule(
                         f"scale.{axis}{marks_class}{child}trough{child}slider{pseudo}",
@@ -648,7 +762,8 @@ def group_css():
         f'<rect x="0.5" y="0.5" width="{side - 1}" height="{side - 1}" rx="{radius}" fill="none" '
         f'stroke="{luna.GROUP_FRAME}"/>'
     )
-    layers = cut(frame, (side, side), (6, 6, 6, 6), (0, 6, 0, 0))
+    drawing = cut(frame, (side, side), (6, 6, 6, 6), (0, 6, 0, 0))
+    layers = originals.scaled(originals.box("group", 0, room=(0, 0, 6, 0)), drawing)
     return (
         rule("frame", {**BARE, **layers_css(layers)})
         + rule("frame > border", {"border": "none"})
@@ -693,6 +808,28 @@ def resting_tab_art():
     ), (width, height)
 
 
+def original_selected_tab():
+    """The page's edge shows in both lower corners."""
+    corners = [(solid(luna.TAB_BORDER), f"{side} 100%", "1px 1px") for side in ("0", "100%")]
+    return [*corners, *originals.box("tab", 2)]
+
+
+def original_resting_tab(name, *, covered):
+    """A tab two pixels lower, whose first two pixels a selected one before it may cover."""
+    left, *margins = originals.PARTS[name].margins
+    rows = [row[covered:] for row in originals.frame(name, 0)]
+    return nine(rows, (left - covered, *margins), room=(covered, 0, 2, 0))
+
+
+def original_page(strip):
+    """Its middle is dithered by one level both ways. A smooth picture turns to the next level where Windows does, and
+    the bands under it hold the ends that GTK 3 fades."""
+    left, right, top, bottom = originals.PARTS["tab-page"].margins
+    middle = [row[left:-right] for row in originals.frame("tab-page", 0)[top:-bottom]]
+    place = f"{left}px {strip + top}px", f"{span('x', left + right)} {span('y', strip + top + bottom)}"
+    return [(picture(middle), *place), *originals.box("tab-page", 0, room=(0, 0, strip, 0))]
+
+
 def notebook_css():
     """Tabs two pixels inside the control; the selected one grows over both neighbours and the page's edge."""
     strip = TAB_STRIP
@@ -716,7 +853,7 @@ def notebook_css():
     lip = [(solid(luna.TAB_LIP), f"{far('x')} 2px", f"2px {span('y', 2)}")]
     cuts = (4, 4, 5, 2)
 
-    def tab_after(near, last):
+    def tab_after(near, last, name="tab"):
         # The gap XP leaves before the next tab, or the page's lip after the last one.
         far_side = 2 if last else 1
         layers = cut(resting, resting_size, cuts, (0, 2, far_side, 0))
@@ -728,15 +865,26 @@ def notebook_css():
                 (svg_image(2, 2, resting, (2, 16, 2, 2)), f"2px {far('y')}", "2px 2px"),
                 *(layer for layer in layers if not layer[1].startswith("0px ")),
             ]
-        return layers_css([*layers, *(lip if last else [])])
+        name = "tab-last" if last else name
+        return originals.scaled_css(
+            original_resting_tab(name, covered=2 if near else 0), [*layers, *(lip if last else [])]
+        )
 
     plain = {**BARE, **EMPTY, "color": INK}
     return (
-        rule("notebook, notebook.frame", {**BARE, "padding": "0", **layers_css(page)})
+        rule(
+            "notebook, notebook.frame",
+            {
+                **BARE,
+                "padding": "0",
+                **originals.scaled_css(original_page(strip), page),
+            },
+        )
         + rule(PAGE, {**BARE, **EMPTY, "background": "none", "margin": "0", "padding": "0 0 0 2px"})
         + rule(f"{PAGE} > tabs", {"margin": "0", "padding": "0"})
         + rule("notebook > stack, notebook > stack:not(:only-child)", {"background": "none", "border": "none"})
         + rule(tab, {**plain, "margin": "0", "padding": "3px 6px 2px", **tab_after(False, False)})
+        + rule(f"{tab}:first-child", tab_after(False, False, "tab-first"))
         + rule(f"{tab}:last-child", {"padding": "3px 6px 2px", **tab_after(False, True)})
         + rule(f"{tab}:checked + tab", tab_after(True, False))
         + rule(f"{tab}:checked + tab:last-child", tab_after(True, True))
@@ -746,7 +894,7 @@ def notebook_css():
                 **plain,
                 "margin": "0 -2px -1px",
                 "padding": "2px 8px 4px",
-                **layers_css(cut(selected, selected_size, (4, 4, 4, 1))),
+                **originals.scaled_css(original_selected_tab(), cut(selected, selected_size, (4, 4, 4, 1))),
             },
         )
         + rule(f"{tab}:checked:last-child", {"margin": "0 0 -1px -2px"})
@@ -847,6 +995,11 @@ def tree_view_css():
 
 
 def branch_box(expanded):
+    original, _, _ = originals.whole("tree-expander", int(expanded), "0 0")
+    return f"-gtk-scaled({original}, {drawn_branch_box(expanded)})"
+
+
+def drawn_branch_box(expanded):
     side = widgets.BRANCH_SIZE
     across, down_to = (1 + reach for reach in widgets.BRANCH_SLANT)
     face = ramp("face", widgets.BRANCH_FACE, f'x1="1" y1="1" x2="{across}" y2="{down_to}"')
@@ -936,7 +1089,7 @@ def status_glow():
     )
 
 
-def status_css():
+def status_css(gtk3):
     bar = ".statusbar, statusbar > box, statusbar > frame"
     tint = ", ".join(
         f"rgba({red}, {green}, {blue}, {alpha / 255:.3f}) {at}px"
@@ -947,21 +1100,23 @@ def status_css():
     return (
         rule(
             bar,
-            layers_css(
+            originals.scaled_css(
+                originals.box("status-bar", 0, height=20, gtk3=gtk3),
                 [
                     (f"linear-gradient(to left, {tint})", f"{far('x')} 0", "13px 100%"),
                     (status_glow(), "0 0", f"{widgets.STATUS_GLOW[-1][0]}px 100%"),
                     (css_edge_gradient(20, widgets.STATUS_TOP_ROWS, widgets.STATUS_BOTTOM_ROWS), "0 0", "100% 100%"),
-                ]
+                ],
             ),
         )
         + rule(
             f"{pane}, {pane}:not(:last-child)",
-            layers_css(
+            originals.scaled_css(
+                [originals.fitted("status-pane", 0, f"{far('x')} 2px", (3, 18), f"3px {span('y', 2)}")],
                 [
                     (solid("#FFFFFF"), f"{far('x')} 4px", f"1px {span('y', 6)}"),
                     (shade, f"{far('x', 1)} 4px", f"1px {span('y', 6)}"),
-                ]
+                ],
             ),
         )
         + rule(f"{pane}:not(:first-child) label", {"padding-left": "2px"})
@@ -975,7 +1130,17 @@ def bar_css(gtk3):
     button = "toolbar > toolbutton > button.text-button" if gtk3 else ".toolbar > button.flat.text-below"
     return "".join(
         (
-            rule("menubar", {**BARE, **EMPTY, "min-height": "19px", "padding": "0", "background": FACE}),
+            rule(
+                "menubar",
+                {
+                    **BARE,
+                    **EMPTY,
+                    "min-height": "19px",
+                    "padding": "0",
+                    "background": FACE,
+                    "border-bottom": "1px solid #FFFFFF",
+                },
+            ),
             rule(
                 item,
                 {
@@ -1057,22 +1222,22 @@ def luna_gtk96_controls_css(assets, *, gtk3):
     with on_grid(STANDARD):
         sheet = "".join(
             (
-                button_css(),
+                button_css(gtk3),
                 entry_css(gtk3),
                 combo_css(gtk3),
                 indicator_css(gtk3),
                 spin_css(gtk3),
                 view_css(gtk3),
                 group_css(),
-                progress_css(),
+                progress_css(gtk3),
                 scrollbar_css(gtk3),
                 slider_css(gtk3),
                 notebook_css(),
-                status_css(),
+                status_css(gtk3),
                 bar_css(gtk3),
                 explorer_css() if gtk3 else "",
                 separator_css(),
                 label_css(),
             )
         )
-    return artwork_files(sheet, assets) if gtk3 else sheet
+    return artwork_files(without_gradients_at_100_percent(sheet), assets) if gtk3 else sheet

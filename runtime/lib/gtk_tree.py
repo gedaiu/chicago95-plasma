@@ -1,15 +1,14 @@
 """Classic tree expander artwork and GTK 4 tree-view geometry."""
 
 
-def paint_aero_expander(context, x, y, expanded):
+def paint_original_expander(context, originals, x, y, expanded):
     """The theme's own plus or minus box, a CSS pixel for each of its pixels."""
     import io
     from base64 import b64decode
 
-    import aero_originals
     import cairo
 
-    bitmap, _, _ = aero_originals.whole("tree-expander", int(expanded), "0 0")
+    bitmap, _, _ = originals.whole("tree-expander", int(expanded), "0 0")
     contents = b64decode(bitmap.partition("base64,")[2].partition('"')[0])
     context.set_source_surface(cairo.ImageSurface.create_from_png(io.BytesIO(contents)), x, y)
     context.paint()
@@ -22,6 +21,11 @@ def classic_gtk3_tree(tree, text_column, *, xp_origin=False, aero=False, luna=Fa
     import cairo
     from gi.repository import Gtk
 
+    originals = None
+    if aero:
+        import aero_originals as originals
+    elif luna:
+        import chicago95lunaoriginals as originals
     xp_origin = xp_origin or luna
 
     class Caption(Gtk.CellRendererText):
@@ -79,8 +83,8 @@ def classic_gtk3_tree(tree, text_column, *, xp_origin=False, aero=False, luna=Fa
                     cr.rectangle(column, y, 1, 1)
             cr.fill()
 
-            if model.iter_has_child(node) and aero and widget.get_scale_factor() == 1:
-                paint_aero_expander(cr, x - 4, y - 4, widget.row_expanded(self.path))
+            if model.iter_has_child(node) and originals and widget.get_scale_factor() == 1:
+                paint_original_expander(cr, originals, x - 4, y - 4, widget.row_expanded(self.path))
             elif model.iter_has_child(node):
                 if luna:
                     cr.set_source_rgb(0.471, 0.596, 0.710)

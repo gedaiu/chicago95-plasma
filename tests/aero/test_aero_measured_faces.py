@@ -161,7 +161,7 @@ def test_gtk3_tree_box_is_the_theme_bitmap_at_100_percent(expanded):
     context = cairo.Context(surface)
     context.set_source_rgb(1, 1, 1)
     context.paint()
-    gtk_tree.paint_aero_expander(context, 2, 2, expanded)
+    gtk_tree.paint_original_expander(context, originals, 2, 2, expanded)
     surface.flush()
     drawn = np.ndarray((13, 13, 4), np.uint8, surface.get_data())[2:11, 2:11, 2::-1]
     frame = np.array(originals.frame("tree-expander", int(expanded)), float)

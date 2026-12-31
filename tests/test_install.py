@@ -1952,6 +1952,17 @@ def test_look_1995_with_taskbar_style_luna_selects_the_luna_plasma_theme_and_the
     ) == (True, True, True, True)
 
 
+def test_luna_generator_setup_installs_writes_the_same_decoration_as_the_shipped_one(tmp_path):
+    run_bash_with_steps(tmp_path, "install_luna_theme_files")
+    installed = tmp_path / ".local/share/chicago95/luna-generators/luna/aurorae/make_luna_aurorae.py"
+    written = tmp_path / "written"
+    command = [sys.executable, str(installed), "--out", str(written)]
+    finished = subprocess.run(command, check=False, capture_output=True, text=True)
+
+    assert finished.returncode == 0, finished.stderr
+    assert (written / "decoration.svg").read_text() == (REPO / "luna/aurorae/theme/decoration.svg").read_text()
+
+
 def test_look_1995_installs_only_the_flat_themes(tmp_path):
     log = dry_run_log(tmp_path, "--components=look,taskbar,fonts", "--look=1995")
 
@@ -2707,6 +2718,12 @@ def test_tools_install_the_windows_7_bitmaps_beside_their_modules(tmp_path, fold
     log = dry_run_log(tmp_path, "--components=controlpanel", "--look=aero")
     installed = tmp_path / ".local/lib/chicago95" / folder
     assert f"would: cp -r {REPO}/lib/{folder} {installed}.new" in log
+
+
+def test_tools_install_the_windows_xp_bitmaps_beside_their_modules(tmp_path):
+    log = dry_run_log(tmp_path, "--components=controlpanel", "--look=luna")
+    installed = tmp_path / ".local/lib/chicago95/luna-originals"
+    assert f"would: cp -r {REPO}/luna/lib/luna-originals {installed}.new" in log
 
 
 def test_se98_taskbar_frames_keep_large_icon_sizes_on_reinstall(tmp_path):

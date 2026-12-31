@@ -1203,6 +1203,7 @@ install_luna_theme_files() {
   put_file "$REPO/aurorae/bevel.py" "$LUNA_GENERATORS/aurorae/bevel.py"
   put_file "$REPO/luna/palette.py" "$LUNA_GENERATORS/luna/palette.py"
   put_tree "$REPO/luna/plasma-style/base" "$LUNA_GENERATORS/luna/plasma-style/base"
+  put_tree "$REPO/luna/aurorae/originals" "$LUNA_GENERATORS/luna/aurorae/originals"
   put_file "$REPO/luna/artwork.json" "$LUNA_GENERATORS/luna/artwork.json"
   for luna_file in "$REPO"/luna/aurorae/*.py "$REPO"/luna/plasma-style/*.py; do
     put_file "$luna_file" "$LUNA_GENERATORS/luna/${luna_file#"$REPO"/luna/}"
@@ -1515,6 +1516,7 @@ step_tools_common() { # shared by every PySide6 component; idempotent
   # boot and Distro Setup pages), and the interactive boot/login flow test runs without the source checkout.
   for luna_module in "$REPO"/luna/lib/*.py; do put_file "$luna_module" ~/.local/lib/chicago95/"$(basename "$luna_module")"; done
   put_tree "$REPO/luna/lib/images" ~/.local/lib/chicago95/images
+  put_tree "$REPO/luna/lib/luna-originals" ~/.local/lib/chicago95/luna-originals
   for screen_tree in qml images splash sddm; do
     put_tree "$REPO/luna/$screen_tree" "$HOME/.local/share/chicago95/luna/$screen_tree"
   done

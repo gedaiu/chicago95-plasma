@@ -168,11 +168,11 @@ def lightness(image, x, y):
 
 def test_push_button_halo_fades_into_the_window_at_its_top_left_corner(style):
     # Cancel's rim in themes/winxp/run.png starts at 177,143: #E0DCC9 above the button (182,143), #E2DECB beside
-    # it (177,148..160; ours is one green level short, see test_luna_push_button_bevel.py), and towards the corner
-    # #E4DFCE at 178,143 then #E9E7D5 at 177,143, short of the window's #ECE9D8.
+    # it (177,148..160), and towards the corner #E4DFCE at 178,143 then #E9E7D5 at 177,143,
+    # short of the window's #ECE9D8.
     image = paint_button_option(style, QStyle.State_None)
 
-    assert [hex_at(image, 5, 0), hex_at(image, 0, 11)] == ["#E0DCC9", "#E2DDCB"]
+    assert [hex_at(image, 5, 0), hex_at(image, 0, 11)] == ["#E0DCC9", "#E2DECB"]
     assert lightness(image, 5, 0) < lightness(image, 1, 0) < lightness(image, 0, 0) < QColor(WINDOW_FACE).lightness()
 
 
@@ -637,11 +637,11 @@ def test_horizontal_slider_at_120_dpi_points_a_13_by_26_thumb_down_over_a_four_r
     }
 
 
-def test_horizontal_slider_at_120_dpi_with_ticks_below_keeps_its_pointed_thumb_above_aca899_tick_marks(style):
+def test_horizontal_slider_at_120_dpi_with_ticks_below_keeps_its_pointed_thumb_above_a1a192_tick_marks(style):
     image = slider_at_120_dpi(style, Qt.Horizontal, QRect(0, 0, 146, 34), QSlider.TicksBelow)
     under_the_thumb = {hex_at(image, x, y) for x in range(image.width()) for y in range(30, image.height())}
 
-    assert (inked(image, [(54, 3), (54, 28)]), "#ACA899" in under_the_thumb) == ([True, True], True)
+    assert (inked(image, [(54, 3), (54, 28)]), "#A1A192" in under_the_thumb) == ([True, True], True)
 
 
 def test_vertical_slider_at_120_dpi_points_its_thumb_right_across_rows_35_through_47_at_one_quarter(style):
@@ -807,14 +807,14 @@ def test_status_pane_at_96_dpi_ends_in_a_dark_then_a_white_column_between_the_sh
     assert [[hex_at(image, x, y) for x in (77, 78, 79)] for y in (3, 4, 16, 17)] == [
         [WINDOW_FACE] * 3,
         [WINDOW_FACE, "#CBC7B5", "#FFFFFF"],
-        [WINDOW_FACE, "#C7C4B2", "#FFFFFF"],
-        [WINDOW_FACE, "#C8C5B3", "#FFFFFF"],
+        [WINDOW_FACE, "#CAC6B6", "#FFFFFF"],
+        [WINDOW_FACE, "#CAC6B5", "#FFFFFF"],
     ]
 
 
 def test_status_bar_at_96_dpi_shades_five_rows_from_its_top_and_nine_from_its_bottom(style):
     assert status_bar_column(style, 1, 120) == [
-        *("#969486", "#BFBDB0", "#D7D4C5", "#E8E5D4", "#EEEBD9"),
+        *("#959385", "#BFBDB0", "#D7D4C5", "#E8E5D4", "#EEEBD9"),
         *[WINDOW_FACE] * 6,
         *("#EBE8D6", "#EBE8D6", "#EBE8D4", "#EAE6D3", "#E7E4D1", "#E3E1CD", "#DDDBC7", "#D9D6C0", "#DFDCCA"),
     ]

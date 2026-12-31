@@ -539,8 +539,8 @@ def scale_rules():
     yield block("scale marks", padding="0", margin="0", border="0")
     yield block(
         "scale mark indicator",
-        color="#ACA899",
-        background_color="#ACA899",
+        color="#A1A192",
+        background_color="#A1A192",
         background_image="none",
         border="0",
         padding="0",
@@ -783,6 +783,7 @@ def titlebar_state(state, gradient, overlay, caption, *, device_face=None, dpi=9
 
 
 CAPTION_KINDS = aurorae.DPI_CAPTION_KINDS
+CAPTION_ASSETS = Path("../caption")
 # GTK 3 allocates integer CSS sizes. A 23px slot at 120 DPI holds the
 # complete 27-device-pixel face and its fractional transparent gutter.
 GTK3_CAPTION_TEXTURE_SIZE = 23
@@ -928,7 +929,77 @@ def device_frame_layers(near, far, overhang):
     ]
 
 
-def window_frame_css(gtk3, dpi):
+def frame_picture(assets, state, piece):
+    name = f"frame-{state}-{piece}"
+    return f"-gtk-scaled({caption_url(assets / f'{name}.png')}, {caption_url(assets / f'{name}@2.svg')})"
+
+
+def original_strip(gtk3, image, place, wider):
+    """GTK 3 fades both ends of a stretched picture: a wider copy under the neighbours fills them."""
+    return [(image, *place), *([(image, *wider)] if gtk3 else [])]
+
+
+def original_title_layers(assets, state, gtk3):
+    left, right, rows, clear = aurorae.CORNER_W, aurorae.RIGHT_W, aurorae.TOP_H, TITLE_RADIUS
+    last_row = aurorae_stops.TITLE[state][-1][1]
+    top = frame_picture(assets, state, "top")
+    return layered(
+        [
+            (frame_picture(assets, state, "topleft"), "0 0", f"{left}px {rows}px"),
+            (frame_picture(assets, state, "topright"), "100% 0", f"{right}px {rows}px"),
+            *original_strip(
+                gtk3,
+                top,
+                (f"{left}px 0", f"calc(100% - {left + right}px) {rows}px"),
+                (f"{clear}px 0", f"calc(100% - {2 * clear}px) {rows}px"),
+            ),
+            (solid(last_row), f"0 {rows}px", "100% 100%"),
+        ]
+    )
+
+
+def original_maximized_layers(assets, state):
+    left, right, rows = aurorae.CORNER_W, aurorae.RIGHT_W, aurorae.MAX_ROWS
+    middle = frame_picture(assets, state, "maximized")
+    return layered(
+        [
+            (frame_picture(assets, state, "maximizedleft"), "0 0", f"{left}px {rows}px"),
+            (frame_picture(assets, state, "maximizedright"), "100% 0", f"{right}px {rows}px"),
+            (middle, f"{left}px 0", f"calc(100% - {left + right}px) {rows}px"),
+            (middle, "0 0", f"100% {rows}px"),
+            (solid(aurorae_stops.TITLE[state][-1][1]), f"0 {rows}px", "100% 100%"),
+        ]
+    )
+
+
+def original_border_layers(assets, state, gtk3):
+    """The title's pictures leave the window's top corners open: the face keeps clear of them."""
+    left, right, rows, edge = aurorae.CORNER_W, aurorae.RIGHT_W, aurorae.TOP_H, aurorae.BORDER
+    clear = TITLE_RADIUS
+    side, longer = (f"{edge}px calc(100% - {rest}px)" for rest in (rows + edge, clear))
+    return layered(
+        [
+            (frame_picture(assets, state, "bottomleft"), "0 100%", f"{left}px {edge}px"),
+            (frame_picture(assets, state, "bottomright"), "100% 100%", f"{right}px {edge}px"),
+            *original_strip(
+                gtk3,
+                frame_picture(assets, state, "bottom"),
+                (f"{left}px 100%", f"calc(100% - {left + right}px) {edge}px"),
+                ("0 100%", f"100% {edge}px"),
+            ),
+            *original_strip(
+                gtk3, frame_picture(assets, state, "left"), (f"0 {rows}px", side), (f"0 {clear}px", longer)
+            ),
+            *original_strip(
+                gtk3, frame_picture(assets, state, "right"), (f"100% {rows}px", side), (f"100% {clear}px", longer)
+            ),
+            (solid(FACE), f"{clear}px 0", f"calc(100% - {2 * clear}px) 100%"),
+            (solid(FACE), f"0 {clear}px", f"100% calc(100% - {clear}px)"),
+        ]
+    )
+
+
+def window_frame_css(gtk3, dpi, assets=CAPTION_ASSETS):
     frame = restored_csd(gtk3)
     device_layers = dpi == 120 and not gtk3
     width = 4
@@ -978,6 +1049,10 @@ def window_frame_css(gtk3, dpi):
     if device_layers:
         # The theme's 96 DPI rule keeps its inset bands in this state unless they are taken away here too.
         inactive = dict(box_shadow="none", background_image=inactive["background_image"])
+    if dpi == 96:
+        square = dict(box_shadow="none", border_radius="0")
+        active.update(square, **original_border_layers(assets, "active", gtk3))
+        inactive = dict(square, **original_border_layers(assets, "inactive", gtk3))
     rules = block(frame, **active) + block(f"{frame}:backdrop", **inactive)
     if dpi == 96:
         # XP's title bitmap spans the frame's sides: the bar reaches over them.
@@ -985,7 +1060,24 @@ def window_frame_css(gtk3, dpi):
             f"{restored_csd(False)} headerbar.titlebar",
             margin=f"0 -{width}px",
             padding="4px 5px 0 6px" if gtk3 else "4px 6px 0",
+            border_radius="0",
+            **original_title_layers(assets, "active", gtk3),
         )
+        rules += block(
+            f"{restored_csd(False)} headerbar.titlebar:backdrop", **original_title_layers(assets, "inactive", gtk3)
+        )
+        maximized = "window.maximized headerbar.titlebar"
+        rules += block(
+            maximized,
+            min_height=f"{aurorae.MAX_ROWS}px",
+            padding="0 2px 0 3px" if gtk3 else "0 3px",
+            border_radius="0",
+            **original_maximized_layers(assets, "active"),
+        )
+        rules += block(f"{maximized}:backdrop", **original_maximized_layers(assets, "inactive"))
+        if gtk3:
+            # The frame's node already lays the face, clear of the title's open corners.
+            rules += block(restored_csd(False), background_color="transparent", background_image="none")
         # The faces, the icon and the text each stand on a row of their own.
         rules += block(f"{restored_csd(False)} headerbar.titlebar .title", margin="1px 0 0 2px")
         rules += block(f"{restored_csd(False)} headerbar.titlebar.chicago95-caption image", margin="0 0 2px")
@@ -1024,7 +1116,7 @@ def window_frame_css(gtk3, dpi):
     return rules
 
 
-def titlebar_block(active, inactive, caption, assets=Path("../caption"), *, gtk3=False, dpi=96):
+def titlebar_block(active, inactive, caption, assets=CAPTION_ASSETS, *, gtk3=False, dpi=96):
     faces = {name: assets / TITLE_120_FACES[name] if dpi == 120 and not gtk3 else None for name in (active, inactive)}
     return (
         titlebar_state("", active, aurorae_stops.SIDE_OVERLAY, "#FFFFFF", device_face=faces[active], dpi=dpi)
@@ -1032,7 +1124,7 @@ def titlebar_block(active, inactive, caption, assets=Path("../caption"), *, gtk3
             ":backdrop", inactive, aurorae_stops.INACTIVE_SIDE_OVERLAY, caption, device_face=faces[inactive], dpi=dpi
         )
         + caption_controls(assets, gtk3=gtk3, dpi=dpi)
-        + window_frame_css(gtk3, dpi)
+        + window_frame_css(gtk3, dpi, assets)
     )
 
 
@@ -2321,6 +2413,10 @@ def write_theme(out):
     for kind, (_, index) in itertools.product(CAPTION_KINDS, CAPTION_STATES):
         name = original_filename(kind, index)
         shutil.copyfile(aurorae.ORIGINALS / name, captions / name)
+    for picture in sorted(aurorae.ORIGINALS.glob("frame-*.png")):
+        shutil.copyfile(picture, captions / picture.name)
+        _, state, piece = picture.stem.split("-")
+        (captions / f"{picture.stem}@2.svg").write_text(aurorae.frame_piece_svg(state, piece, 2))
     write_caption_faces(captions / "large", True)
     combo_assets = out / "combo"
     combo_assets.mkdir(parents=True, exist_ok=True)

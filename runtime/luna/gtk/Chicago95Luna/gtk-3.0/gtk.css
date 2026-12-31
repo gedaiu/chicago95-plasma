@@ -772,8 +772,8 @@ scale marks {
 }
 
 scale mark indicator {
-  color: #ACA899;
-  background-color: #ACA899;
+  color: #A1A192;
+  background-color: #A1A192;
   background-image: none;
   border: 0;
   padding: 0;
@@ -1697,19 +1697,62 @@ window.maximized headerbar button.titlebutton.maximize:backdrop:disabled, window
 }
 window.csd:not(.popup):not(.unified):not(.maximized):not(.fullscreen):not(.tiled):not(.tiled-top):not(.tiled-bottom):not(.tiled-left):not(.tiled-right) > decoration {
   border: none;
-  border-radius: 8px 8px 0 0;
+  border-radius: 0;
   padding: 0 4px 4px;
   margin: 0;
-  box-shadow: inset 0 -4px #0048F1, inset 4px 0 #0855DD, inset -4px 0 #0048F1, inset 0 -3px #003DDD, inset 3px 0 #166AEE, inset -3px 0 #003DDD, inset 0 -2px #001EA0, inset 2px 0 #0831D9, inset -2px 0 #001EA0, inset 0 -1px #00138C, inset 1px 0 #0019CF, inset -1px 0 #00138C;
-  background-color: #ECE9D8;
-  background-image: none;
+  box-shadow: none;
+  background-color: transparent;
+  background-image: -gtk-scaled(url("../caption/frame-active-bottomleft.png"), url("../caption/frame-active-bottomleft@2.svg")), -gtk-scaled(url("../caption/frame-active-bottomright.png"), url("../caption/frame-active-bottomright@2.svg")), -gtk-scaled(url("../caption/frame-active-bottom.png"), url("../caption/frame-active-bottom@2.svg")), -gtk-scaled(url("../caption/frame-active-bottom.png"), url("../caption/frame-active-bottom@2.svg")), -gtk-scaled(url("../caption/frame-active-left.png"), url("../caption/frame-active-left@2.svg")), -gtk-scaled(url("../caption/frame-active-left.png"), url("../caption/frame-active-left@2.svg")), -gtk-scaled(url("../caption/frame-active-right.png"), url("../caption/frame-active-right@2.svg")), -gtk-scaled(url("../caption/frame-active-right.png"), url("../caption/frame-active-right@2.svg")), linear-gradient(#ECE9D8, #ECE9D8), linear-gradient(#ECE9D8, #ECE9D8);
+  background-position: 0 100%, 100% 100%, 28px 100%, 0 100%, 0 30px, 0 6px, 100% 30px, 100% 6px, 6px 0, 0 6px;
+  background-size: 28px 4px, 35px 4px, calc(100% - 63px) 4px, 100% 4px, 4px calc(100% - 34px), 4px calc(100% - 6px), 4px calc(100% - 34px), 4px calc(100% - 6px), calc(100% - 12px) 100%, 100% calc(100% - 6px);
+  background-repeat: no-repeat;
 }
 window.csd:not(.popup):not(.unified):not(.maximized):not(.fullscreen):not(.tiled):not(.tiled-top):not(.tiled-bottom):not(.tiled-left):not(.tiled-right) > decoration:backdrop {
-  box-shadow: inset 0 -4px #7586DC, inset 4px 0 #758CDC, inset -4px 0 #7586DC, inset 0 -3px #7587DD, inset 3px 0 #758CDD, inset -3px 0 #7587DD, inset 0 -2px #6D74CD, inset 2px 0 #7480DC, inset -2px 0 #6D74CD, inset 0 -1px #4F53BC, inset 1px 0 #5B68CD, inset -1px 0 #4F53BC;
+  box-shadow: none;
+  border-radius: 0;
+  background-color: transparent;
+  background-image: -gtk-scaled(url("../caption/frame-inactive-bottomleft.png"), url("../caption/frame-inactive-bottomleft@2.svg")), -gtk-scaled(url("../caption/frame-inactive-bottomright.png"), url("../caption/frame-inactive-bottomright@2.svg")), -gtk-scaled(url("../caption/frame-inactive-bottom.png"), url("../caption/frame-inactive-bottom@2.svg")), -gtk-scaled(url("../caption/frame-inactive-bottom.png"), url("../caption/frame-inactive-bottom@2.svg")), -gtk-scaled(url("../caption/frame-inactive-left.png"), url("../caption/frame-inactive-left@2.svg")), -gtk-scaled(url("../caption/frame-inactive-left.png"), url("../caption/frame-inactive-left@2.svg")), -gtk-scaled(url("../caption/frame-inactive-right.png"), url("../caption/frame-inactive-right@2.svg")), -gtk-scaled(url("../caption/frame-inactive-right.png"), url("../caption/frame-inactive-right@2.svg")), linear-gradient(#ECE9D8, #ECE9D8), linear-gradient(#ECE9D8, #ECE9D8);
+  background-position: 0 100%, 100% 100%, 28px 100%, 0 100%, 0 30px, 0 6px, 100% 30px, 100% 6px, 6px 0, 0 6px;
+  background-size: 28px 4px, 35px 4px, calc(100% - 63px) 4px, 100% 4px, 4px calc(100% - 34px), 4px calc(100% - 6px), 4px calc(100% - 34px), 4px calc(100% - 6px), calc(100% - 12px) 100%, 100% calc(100% - 6px);
+  background-repeat: no-repeat;
 }
 window.csd:not(.popup):not(.unified):not(.maximized):not(.fullscreen):not(.tiled):not(.tiled-top):not(.tiled-bottom):not(.tiled-left):not(.tiled-right) headerbar.titlebar {
   margin: 0 -4px;
   padding: 4px 5px 0 6px;
+  border-radius: 0;
+  background-color: transparent;
+  background-image: -gtk-scaled(url("../caption/frame-active-topleft.png"), url("../caption/frame-active-topleft@2.svg")), -gtk-scaled(url("../caption/frame-active-topright.png"), url("../caption/frame-active-topright@2.svg")), -gtk-scaled(url("../caption/frame-active-top.png"), url("../caption/frame-active-top@2.svg")), -gtk-scaled(url("../caption/frame-active-top.png"), url("../caption/frame-active-top@2.svg")), linear-gradient(#0043CF, #0043CF);
+  background-position: 0 0, 100% 0, 28px 0, 6px 0, 0 30px;
+  background-size: 28px 30px, 35px 30px, calc(100% - 63px) 30px, calc(100% - 12px) 30px, 100% 100%;
+  background-repeat: no-repeat;
+}
+window.csd:not(.popup):not(.unified):not(.maximized):not(.fullscreen):not(.tiled):not(.tiled-top):not(.tiled-bottom):not(.tiled-left):not(.tiled-right) headerbar.titlebar:backdrop {
+  background-color: transparent;
+  background-image: -gtk-scaled(url("../caption/frame-inactive-topleft.png"), url("../caption/frame-inactive-topleft@2.svg")), -gtk-scaled(url("../caption/frame-inactive-topright.png"), url("../caption/frame-inactive-topright@2.svg")), -gtk-scaled(url("../caption/frame-inactive-top.png"), url("../caption/frame-inactive-top@2.svg")), -gtk-scaled(url("../caption/frame-inactive-top.png"), url("../caption/frame-inactive-top@2.svg")), linear-gradient(#7A93DF, #7A93DF);
+  background-position: 0 0, 100% 0, 28px 0, 6px 0, 0 30px;
+  background-size: 28px 30px, 35px 30px, calc(100% - 63px) 30px, calc(100% - 12px) 30px, 100% 100%;
+  background-repeat: no-repeat;
+}
+window.maximized headerbar.titlebar {
+  min-height: 26px;
+  padding: 0 2px 0 3px;
+  border-radius: 0;
+  background-color: transparent;
+  background-image: -gtk-scaled(url("../caption/frame-active-maximizedleft.png"), url("../caption/frame-active-maximizedleft@2.svg")), -gtk-scaled(url("../caption/frame-active-maximizedright.png"), url("../caption/frame-active-maximizedright@2.svg")), -gtk-scaled(url("../caption/frame-active-maximized.png"), url("../caption/frame-active-maximized@2.svg")), -gtk-scaled(url("../caption/frame-active-maximized.png"), url("../caption/frame-active-maximized@2.svg")), linear-gradient(#0043CF, #0043CF);
+  background-position: 0 0, 100% 0, 28px 0, 0 0, 0 26px;
+  background-size: 28px 26px, 35px 26px, calc(100% - 63px) 26px, 100% 26px, 100% 100%;
+  background-repeat: no-repeat;
+}
+window.maximized headerbar.titlebar:backdrop {
+  background-color: transparent;
+  background-image: -gtk-scaled(url("../caption/frame-inactive-maximizedleft.png"), url("../caption/frame-inactive-maximizedleft@2.svg")), -gtk-scaled(url("../caption/frame-inactive-maximizedright.png"), url("../caption/frame-inactive-maximizedright@2.svg")), -gtk-scaled(url("../caption/frame-inactive-maximized.png"), url("../caption/frame-inactive-maximized@2.svg")), -gtk-scaled(url("../caption/frame-inactive-maximized.png"), url("../caption/frame-inactive-maximized@2.svg")), linear-gradient(#7A93DF, #7A93DF);
+  background-position: 0 0, 100% 0, 28px 0, 0 0, 0 26px;
+  background-size: 28px 26px, 35px 26px, calc(100% - 63px) 26px, 100% 26px, 100% 100%;
+  background-repeat: no-repeat;
+}
+window.csd:not(.popup):not(.unified):not(.maximized):not(.fullscreen):not(.tiled):not(.tiled-top):not(.tiled-bottom):not(.tiled-left):not(.tiled-right) {
+  background-color: transparent;
+  background-image: none;
 }
 window.csd:not(.popup):not(.unified):not(.maximized):not(.fullscreen):not(.tiled):not(.tiled-top):not(.tiled-bottom):not(.tiled-left):not(.tiled-right) headerbar.titlebar .title {
   margin: 1px 0 0 2px;

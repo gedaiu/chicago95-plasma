@@ -1,6 +1,6 @@
 """The gallery fixture shows the application icon Windows drew in the reference caption."""
 
-from gallery.window_icon import native_window_icon
+from gallery.window_icon import LUNA_ORIGIN, native_window_icon
 from PIL import Image
 
 ACTIVE, INACTIVE = (0, 0, 128), (128, 128, 128)
@@ -50,3 +50,10 @@ def test_a_half_transparent_pixel_over_gradient_titles_is_recovered_from_the_tit
     inactive.alpha_composite(icon, (6, 5))
     recovered = native_window_icon(active.convert("RGB"), inactive.convert("RGB"), 1)
     assert recovered.getpixel((15, 15)) == HALF_BLACK
+
+
+def test_a_clear_pixel_is_recovered_from_a_known_title_whose_neighbours_have_other_colours():
+    titles = [Image.new("RGB", (40, 40), colour) for colour in (ACTIVE, INACTIVE)]
+    for title, colour in zip(titles, ("black", "white"), strict=True):
+        title.paste(colour, (9, 12, 10, 13))
+    assert native_window_icon(*titles, 1, LUNA_ORIGIN, titles).getpixel((3, 4)) == (0, 0, 0, 0)

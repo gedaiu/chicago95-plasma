@@ -1345,24 +1345,28 @@ class SessionStatusDialog(chicago95ui.ClassicDialog, StatusParts):
 
 
 LUNA_FRAME_ART = "luna/aurorae/theme/decoration.svg", "~/.local/share/chicago95/luna-dialog-frame.svg"
-LUNA_WINDOW_TITLE, LUNA_WINDOW_BORDER, LUNA_WINDOW_END = 30, 4, 28
+LUNA_WINDOW_TITLE, LUNA_WINDOW_BORDER = 30, 4
+LUNA_WINDOW_LEFT_END, LUNA_WINDOW_RIGHT_END = 28, 35
+# The window frame art names Windows' own title pieces after the largest size they are drawn at.
+LUNA_TITLE_PIECES = "28-30-", "9999-30-", "35-30-"
 LUNA_DIALOG_TITLE, LUNA_DIALOG_BORDER = 29, 3
 # The picture the sign-in dialog stretches down its body: as wide as the dialog, whose title does not stretch.
 LUNA_DIALOG_FRAME_PICTURE = QSize(417, 64)
 # The sign-in's other frames, saved beside that one: file name suffix to width, active title and close button.
 LUNA_DIALOG_FRAME_VARIANTS = {"": (417, True, False), "-inactive": (417, False, False), "-message": (614, True, True)}
-LUNA_CLOSE_BUTTON = QRectF(-26, 5, 21, 21)
+# Windows' own button, whose first row is clear.
+LUNA_CLOSE_BUTTON, LUNA_CLOSE_PIECE = QRectF(-26, 4, 21, 22), "21-22-active-center"
 
 
-def luna_window_band(art, parts, width, height, state=""):
+def luna_window_band(art, elements, width, height):
     """A band of Luna's window frame across width: its two ends at their own size around the stretched middle."""
     band = QImage(width, height, QImage.Format_ARGB32_Premultiplied)
     band.fill(Qt.transparent)
     painter = QPainter(band)
-    end = LUNA_WINDOW_END
-    spans = QRectF(0, 0, end, height), QRectF(end, 0, width - 2 * end, height), QRectF(width - end, 0, end, height)
-    for part, span in zip(parts, spans, strict=True):
-        art.render(painter, f"decoration-{state}{part}", span)
+    left, right = LUNA_WINDOW_LEFT_END, LUNA_WINDOW_RIGHT_END
+    spans = (0, left), (left, width - left - right), (width - right, right)
+    for element, (start, length) in zip(elements, spans, strict=True):
+        art.render(painter, element, QRectF(start, 0, length, height))
     painter.end()
     return band
 
@@ -1376,25 +1380,30 @@ def luna_dialog_frame(size, *, active=True, close=False):
     candidates = os.path.join(here, "..", LUNA_FRAME_ART[0]), os.path.expanduser(LUNA_FRAME_ART[1])
     art = QSvgRenderer(next(filter(os.path.isfile, candidates)))
     width, height = size.width(), size.height()
-    title = luna_window_band(art, ("topleft", "top", "topright"), width, LUNA_WINDOW_TITLE, state)
-    bottom = luna_window_band(art, ("bottomleft", "bottom", "bottomright"), width, LUNA_WINDOW_BORDER, state)
+    titles, bottoms = (
+        [f"decoration-{state}{edge}{side}" for side in ("left", "", "right")] for edge in ("top", "bottom")
+    )
+    titles = [size + element for size, element in zip(LUNA_TITLE_PIECES, titles, strict=True)]
+    title = luna_window_band(art, titles, width, LUNA_WINDOW_TITLE)
+    bottom = luna_window_band(art, bottoms, width, LUNA_WINDOW_BORDER)
     frame = QImage(size, QImage.Format_ARGB32_Premultiplied)
     frame.fill(Qt.transparent)
     painter = QPainter(frame)
-    painter.drawImage(QPoint(0, 0), title, QRect(0, 0, width, 14))
-    painter.drawImage(QPoint(0, 14), title, QRect(0, 15, width, 15))
+    painter.drawImage(QPoint(0, 0), title, QRect(0, 0, width, 10))
+    painter.drawImage(QPoint(0, 10), title, QRect(0, 11, width, 19))
     painter.drawImage(QPoint(0, height - 3), bottom, QRect(0, 0, width, 1))
     painter.drawImage(QPoint(0, height - 2), bottom, QRect(0, 2, width, 2))
     sides = QRect(0, LUNA_DIALOG_TITLE, width, height - LUNA_DIALOG_TITLE - LUNA_DIALOG_BORDER)
     # The left border goes without its outer column, the right one without its inner column.
     border = LUNA_DIALOG_BORDER
-    for part, left, shown in (("left", -1, 0), ("right", width - LUNA_WINDOW_END, width - border)):
+    left_end, right_end = LUNA_WINDOW_LEFT_END, LUNA_WINDOW_RIGHT_END
+    for part, left, end, shown in (("left", -1, left_end, 0), ("right", width - right_end, right_end, width - border)):
         painter.setClipRect(QRect(shown, sides.top(), border, sides.height()))
-        art.render(painter, f"decoration-{state}{part}", QRectF(left, sides.top(), LUNA_WINDOW_END, sides.height()))
+        art.render(painter, f"decoration-{state}{part}", QRectF(left, sides.top(), end, sides.height()))
     painter.setClipping(False)
     if close:
         button = QSvgRenderer(os.path.join(here, "..", "luna/aurorae/theme/close.svg"))
-        button.render(painter, "active-center", LUNA_CLOSE_BUTTON.translated(width, 0))
+        button.render(painter, LUNA_CLOSE_PIECE, LUNA_CLOSE_BUTTON.translated(width, 0))
     painter.end()
     return frame
 

@@ -8,19 +8,25 @@ FOLDER holds the images of luna.msstyles as BLUE_<NAME>_BMP.png, as the QuickXP 
 
 The kinds:
   captions  the window buttons with their symbols, in eight states
-  frames    the window frame in eight pieces, active and inactive: the title 30 rows high, the borders 4 pixels wide
+  frames    the window frame in eight pieces, active and inactive: the title 30 rows high, the borders 4 pixels wide,
+            and the title of a maximized window in three, 26 rows high
+  controls  every state of the buttons, check boxes, fields, scroll bars, progress bars, track bars, tabs, status
+            bar and window frame, one strip each as in the theme, its rows unfiltered for aero_originals
 
-Magenta is transparent. Windows multiplies a colour by its alpha rounding down, then rounds the blend: a picture holds
-the colours for which a single, rounded multiplication draws the same levels.
+Magenta is transparent, red in the status bar, and the corner's own colour in a track bar's thumb. Windows multiplies a
+colour by its alpha rounding down, then rounds the blend: a picture holds the colours for which a single, rounded
+multiplication draws the same levels.
 """
 
+import struct
 import sys
+import zlib
 from pathlib import Path
 
 import numpy as np
 from PIL import Image
 
-MAGENTA = (255, 0, 255)
+MAGENTA, RED = (255, 0, 255), (255, 0, 0)
 STATES = (
     "active",
     "hover",
@@ -47,10 +53,57 @@ CAPTIONS = {
     "close": "CLOSEBUTTON",
 }
 FRAME_STATES = ("active", "inactive")
-TITLE_ROWS, BORDER = 30, 4
-LEFT_CORNER, MIDDLE, RIGHT_CORNER = 28, 48, 35
-# The bottom border has narrower corners than the title, and stretches between them with the window.
-TYPICAL_WINDOW_WIDTH = 480
+TITLE_ROWS, MAXIMIZED_ROWS, BORDER = 30, 26, 4
+LEFT_CORNER, RIGHT_CORNER = 28, 35
+# Windows stretches the strips between the corners to the window. They are stored as long as on the reference window.
+WINDOW_WIDTH, SIDE_ROWS = 480, 320
+
+# These name no transparent colour: Windows takes the one in their corner.
+CORNER_KEYED = "TRACKBAR"
+CONTROLS = {
+    "button": "BUTTON",
+    "check": "CHECKBOX13",
+    "radio": "RADIOBUTTON13",
+    "combo-button": "COMBOBUTTON",
+    "combo-arrow": "COMBOBUTTONGLYPH",
+    "spin-up": "SPINBUTTONBACKGROUNDUP",
+    "spin-down": "SPINBUTTONBACKGROUNDDOWN",
+    "spin-up-arrow": "SPINUPGLYPH",
+    "spin-down-arrow": "SPINDOWNGLYPH",
+    "scroll-button": "SCROLLARROWS",
+    "scroll-arrow": "SCROLLARROWGLYPHS",
+    "scroll-track": "SCROLLSHAFTHORIZONTAL",
+    "scroll-track-upright": "SCROLLSHAFTVERTICAL",
+    "scroll-thumb": "SCROLLTHUMBHORIZONTAL",
+    "scroll-thumb-upright": "SCROLLTHUMBVERTICAL",
+    "scroll-grip": "SCROLLTHUMBGRIPPERHORIZONTAL",
+    "scroll-grip-upright": "SCROLLTHUMBGRIPPERVERTICAL",
+    "progress-trough": "PROGRESSTRACK",
+    "progress-trough-upright": "PROGRESSTRACKVERT",
+    "progress-chunk": "PROGRESSCHUNK",
+    "progress-chunk-upright": "PROGRESSCHUNKVERT",
+    "group": "GROUPBOX",
+    "slider-track": "SLIDERTRACK",
+    "slider-thumb": "TRACKBARDOWN13",
+    "slider-thumb-before": "TRACKBARUP13",
+    "slider-thumb-both": "TRACKBARHORIZONTAL",
+    "slider-thumb-upright": "TRACKBARRIGHT13",
+    "slider-thumb-upright-before": "TRACKBARLEFT13",
+    "slider-thumb-upright-both": "TRACKBARVERTICAL",
+    "tree-expander": "TREEEXPANDCOLLAPSE",
+    "tab": "TABITEM",
+    "tab-first": "TABITEMLEFT",
+    "tab-last": "TABITEMRIGHT",
+    "tab-lone": "TABITEMBOTH",
+    "tab-page": "TABPANEEDGE",
+    "tab-body": "TABBACKGROUND",
+    "status-bar": "STATUSBACKGROUND",
+    "status-pane": "STATUSPANE",
+    "frame-title": "FRAMECAPTION",
+    "frame-left": "FRAMELEFT",
+    "frame-right": "FRAMERIGHT",
+    "frame-bottom": "FRAMEBOTTOM",
+}
 
 
 def bitmap(folder, name):
@@ -59,7 +112,10 @@ def bitmap(folder, name):
         raise SystemExit(f"{folder} holds no {path.name}")
     with Image.open(path) as image:
         pixels = np.asarray(image.convert("RGBA")).astype(int)
-    pixels[(pixels[..., :3] == MAGENTA).all(axis=2)] = 0
+    clear = RED if name.startswith("STATUS") else MAGENTA
+    if name.startswith(CORNER_KEYED):
+        clear = tuple(pixels[0, 0, :3])
+    pixels[(pixels[..., :3] == clear).all(axis=2)] = 0
     pixels[..., :3] = pixels[..., :3] * pixels[..., 3:] // 255
     return pixels
 
@@ -79,6 +135,23 @@ def save(pixels, path):
     Image.fromarray(straight(pixels).astype(np.uint8), "RGBA").save(path, optimize=True)
 
 
+def save_unfiltered(pixels, path):
+    height, width = pixels.shape[:2]
+    rows = b"".join(b"\0" + row.tobytes() for row in straight(pixels).astype(np.uint8))
+    chunks = (
+        (b"IHDR", struct.pack(">IIBBBBB", width, height, 8, 6, 0, 0, 0)),
+        (b"IDAT", zlib.compress(rows, 9)),
+        (b"IEND", b""),
+    )
+    path.write_bytes(
+        b"\x89PNG\r\n\x1a\n"
+        + b"".join(
+            struct.pack(">I", len(body)) + kind + body + struct.pack(">I", zlib.crc32(kind + body))
+            for kind, body in chunks
+        )
+    )
+
+
 def as_shown(state, faces):
     shown = np.zeros_like(faces[state])
     for earlier in (*PAINTED_OVER.get(state, ()), state):
@@ -92,48 +165,60 @@ def import_captions(folder, output):
         height, side = strip.shape[0] // len(STATES), glyphs.shape[1]
         faces = {}
         for index, state in enumerate(STATES):
-            face = faces[state] = strip[index * height : (index + 1) * height]
+            shown = faces[state] = strip[index * height : (index + 1) * height]
             place = np.s_[GLYPH_PLACE : GLYPH_PLACE + side, GLYPH_PLACE : GLYPH_PLACE + side]
-            face[place] = over(face[place], glyphs[index * side : (index + 1) * side])
+            shown[place] = over(shown[place], glyphs[index * side : (index + 1) * side])
         for state in STATES:
             save(as_shown(state, faces), output / f"{kind}-{state}.png")
 
 
-def stretched(length, near, far, wanted):
-    """Which source row or column each wanted one shows: the ends stay, the middle repeats its nearest one."""
+def stretched(length, near, far, wanted, *, tie=0):
+    """Which source line each wanted one shows: the ends stay, the middle repeats its nearest one. A pixel's centre
+    between two source rows shows the earlier; between two columns, with tie=1, the later."""
     middle, room = length - near - far, wanted - near - far
-    repeated = near + (np.arange(room) * 2 + 1) * middle // (2 * room)
+    repeated = near + ((np.arange(room) * 2 + 1) * middle - 1 + tie) // (2 * room)
     return np.concatenate([np.arange(near), repeated, np.arange(length - far, length)])
 
 
-def frame_pieces(title, left, right, bottom):
-    title = title[stretched(len(title), 9, 17, TITLE_ROWS)]
+def whole_title(title, rows):
+    title = title[stretched(len(title), 9, 17, rows)]
+    return title[:, stretched(title.shape[1], LEFT_CORNER, RIGHT_CORNER, WINDOW_WIDTH, tie=1)]
+
+
+def frame_pieces(title, left, right, bottom, maximized):
+    title, maximized = whole_title(title, TITLE_ROWS), whole_title(maximized, MAXIMIZED_ROWS)
     bottom = bottom[stretched(len(bottom), 2, 2, BORDER)]
-    whole_bottom = bottom[:, stretched(bottom.shape[1], 5, 5, TYPICAL_WINDOW_WIDTH)]
-    between = np.linspace(LEFT_CORNER, TYPICAL_WINDOW_WIDTH - RIGHT_CORNER - 1, MIDDLE).astype(int)
+    bottom = bottom[:, stretched(bottom.shape[1], 5, 5, WINDOW_WIDTH, tie=1)]
+    left, right = (side[stretched(len(side), 0, 0, SIDE_ROWS)] for side in (left, right))
     return {
         "topleft": title[:, :LEFT_CORNER],
-        "top": title[:, stretched(title.shape[1], LEFT_CORNER, RIGHT_CORNER, LEFT_CORNER + MIDDLE + RIGHT_CORNER)][
-            :, LEFT_CORNER:-RIGHT_CORNER
-        ],
+        "top": title[:, LEFT_CORNER:-RIGHT_CORNER],
         "topright": title[:, -RIGHT_CORNER:],
-        "left": left[:, stretched(left.shape[1], 2, 2, BORDER)],
-        "right": right[:, stretched(right.shape[1], 2, 2, BORDER)],
-        "bottomleft": whole_bottom[:, :LEFT_CORNER],
-        "bottom": whole_bottom[:, between],
-        "bottomright": whole_bottom[:, -RIGHT_CORNER:],
+        "left": left[:, stretched(left.shape[1], 2, 2, BORDER, tie=1)],
+        "right": right[:, stretched(right.shape[1], 2, 2, BORDER, tie=1)],
+        "bottomleft": bottom[:, :LEFT_CORNER],
+        "bottom": bottom[:, LEFT_CORNER:-RIGHT_CORNER],
+        "bottomright": bottom[:, -RIGHT_CORNER:],
+        "maximizedleft": maximized[:, :LEFT_CORNER],
+        "maximized": maximized[:, LEFT_CORNER:-RIGHT_CORNER],
+        "maximizedright": maximized[:, -RIGHT_CORNER:],
     }
 
 
 def import_frames(folder, output):
-    strips = [bitmap(folder, f"FRAME{part}") for part in ("CAPTION", "LEFT", "RIGHT", "BOTTOM")]
+    strips = [bitmap(folder, f"FRAME{part}") for part in ("CAPTION", "LEFT", "RIGHT", "BOTTOM", "MAXIMIZED")]
     for index, state in enumerate(FRAME_STATES):
         halves = [np.split(strip, len(FRAME_STATES))[index] for strip in strips]
         for piece, pixels in frame_pieces(*halves).items():
             save(pixels, output / f"frame-{state}-{piece}.png")
 
 
-IMPORTERS = {"captions": import_captions, "frames": import_frames}
+def import_controls(folder, output):
+    for name, source in CONTROLS.items():
+        save_unfiltered(bitmap(folder, source), output / f"{name}.png")
+
+
+IMPORTERS = {"captions": import_captions, "frames": import_frames, "controls": import_controls}
 
 
 if __name__ == "__main__":

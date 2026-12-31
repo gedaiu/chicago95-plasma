@@ -9,6 +9,7 @@ import shutil
 import subprocess
 import sys
 from contextlib import contextmanager, nullcontext
+from dataclasses import replace
 from functools import cache
 from pathlib import Path
 from shlex import quote
@@ -866,7 +867,12 @@ def gallery_pair(theme, installed, visual_output, *, views=False):
         # The views window is the same program: its icon is the one the two main-page captions give.
         captions = [Image.open(reference / f"{state}.png").convert("RGB") for state in ("active", "inactive")]
         origin = {"luna": LUNA_ORIGIN, "aero": AERO_ORIGIN}.get(session.look, ORIGIN)
-        native_window_icon(*captions, scale, origin).save(icon)
+        titles = None
+        if session.look == "luna":
+            originals = REPO / "luna/aurorae/originals"
+            titles = [Image.open(originals / f"frame-{state}-topleft.png") for state in ("active", "inactive")]
+            titles = [title.convert("RGB") for title in titles]
+        native_window_icon(*captions, scale, origin, titles).save(icon)
     frames = gallery.capture(session, scale, views=views, native_geometry=geometry, renderers=renderers, icon=icon)
     # Keep whole windows and frame crops current when a run selects individual controls.
     for (renderer, state), frame in frames.items():
@@ -915,9 +921,9 @@ def window_outside_selection_caret(frame, key):
 @gallery_parameters("widget_gallery", GALLERY_SCALES)
 @pytest.mark.parametrize("control", [*gallery.LAYOUT["controls"], *gallery.INTERACTIONS])
 def test_widget_gallery_matches_windows(widget_gallery, control, renderer, visual_output):
-    # TODO: winxp marked in tolerance-policy.json: antialiased corners and smooth faces; GTK cuts a half-full
-    # bar's last segment, sets the vertical thumb a pixel high, the password dots a pixel low and shows a caret
-    # beside a selection.
+    # TODO: winxp GTK controls marked in tolerance-policy.json: the page of the tabs shaded a level or two off, a
+    # progress fill that ends mid-block, a vertical thumb a pixel short, password dots a pixel low, and in GTK 4 two
+    # button rim pixels.
     # TODO: win7 marked in tolerance-policy.json: letters only, ClearType against the toolkit's own text rendering.
     theme, scale, native, frames = widget_gallery
     # TODO: GTK progress/half and scrollbar/horizontal of win98, win2k and winxp-classic are marked in
@@ -1026,16 +1032,24 @@ def test_win7_kwin_side_light_ends_within_a_row_of_windows_on_a_378_pixel_window
     assert np.abs(expected - actual).max() <= 16
 
 
+def with_the_line_under_the_menu_bar(native):
+    """The XP reference measured the titles' rows alone; the white line under them belongs to our menu bar."""
+    left, top, width, height = native.controls["menu-bar/rest"]
+    return replace(native, controls={**native.controls, "menu-bar/rest": (left, top, width, height + 1)})
+
+
 @gallery_parameters("navigation_gallery", NAVIGATION_SCALES)
 @pytest.mark.parametrize("control", [*gallery.VIEWS["controls"], "whole-window"])
 def test_widget_gallery_navigation(navigation_gallery, control, renderer, visual_output):
-    # TODO: winxp marked in tolerance-policy.json: antialiased corners, smooth thumb and arrow faces.
+    # TODO: winxp GTK marked in tolerance-policy.json: the second tab's page shading and progress/vertical.
     # TODO: win7 marked in tolerance-policy.json: letters only, ClearType against the toolkit's own text rendering.
     theme, scale, native_frames, frames = navigation_gallery
     # TODO: GTK progress/vertical of win98, win2k and winxp-classic is marked in tolerance-policy.json: the fill
     # ends mid-chunk where Windows draws the whole chunk it has started.
     native = native_frames["views"]
     actual = frames[renderer, "views"]
+    if (theme, control) == ("winxp", "menu-bar/rest"):
+        native = with_the_line_under_the_menu_bar(native)
     if control == "whole-window":
         # TODO: the windows marked in test_widget_gallery_window_matches_windows are marked here for the same pixels.
         exact(native.image, actual.image, visual_output / theme / "widget-gallery" / renderer / "views", scale=scale)
@@ -1051,7 +1065,7 @@ def test_luna_navigation_gallery_keeps_the_native_menu_gap(navigation_gallery, r
     expected, actual = native_frames["views"], frames[renderer, "views"]
     assert actual.image.size == expected.image.size
     assert actual.client == expected.client
-    assert actual.controls["menu-bar/rest"] == tuple(expected.controls["menu-bar/rest"])
+    assert actual.controls["menu-bar/rest"] == with_the_line_under_the_menu_bar(expected).controls["menu-bar/rest"]
 
 
 @gallery_parameters("widget_gallery", GALLERY_SCALES, ("gtk3", "gtk4", "kwin"))
@@ -1060,7 +1074,7 @@ def test_luna_navigation_gallery_keeps_the_native_menu_gap(navigation_gallery, r
 def test_window_frame_matches_windows(widget_gallery, part, state, renderer, visual_output):
     # TODO: win7 marked in tolerance-policy.json: the glass, the title's lettering and halo, and in GTK the pixels where
     # the client's lines join. Rendered with the effect runtime/aero/build-native.sh builds for the running KWin.
-    # TODO: winxp marked in tolerance-policy.json: antialiased frame corners, one-level title bands.
+    # TODO: winxp title-bar marked in tolerance-policy.json: lettering and pixels one level off.
     theme, scale, native, frames = widget_gallery
     # TODO: title-bar of win2k and winxp-classic kwin and GTK active is marked in tolerance-policy.json:
     # ramp columns one level off GDI's truncated steps.
@@ -1149,6 +1163,24 @@ def aero_recorded_strip(folder, button, frame, columns):
     return strip
 
 
+# How far each button starts from the window's right edge, and its row in the title.
+LUNA_BUTTON_OFFSETS, LUNA_BUTTON_TOP = {"close": 27, "maximize": 50, "minimize": 73}, 6
+
+
+def luna_title_behind(button, size):
+    """Windows' title under a restored window's button: it darkens towards the window's edge."""
+    originals = REPO / "luna/aurorae/originals"
+    with (
+        Image.open(originals / "frame-active-top.png") as middle,
+        Image.open(originals / "frame-active-topright.png") as end,
+    ):
+        title = Image.new("RGB", (middle.width + end.width, end.height))
+        title.paste(middle.convert("RGB"), (0, 0))
+        title.paste(end.convert("RGB"), (middle.width, 0))
+    left = title.width - LUNA_BUTTON_OFFSETS[button]
+    return title.crop((left, LUNA_BUTTON_TOP, left + size[0], LUNA_BUTTON_TOP + size[1]))
+
+
 def caption_pixels(theme, button, state, look, glass, columns=None):
     from aero.test_aero_imported_art import render
 
@@ -1159,7 +1191,11 @@ def caption_pixels(theme, button, state, look, glass, columns=None):
     if columns:
         # A reference that holds part of the cell still compares the artwork at the cell's own size.
         x, size = columns[0], (AERO_CELL_WIDTHS[button], size[1])
-    layer = render((theme / f"{button}.svg").read_bytes(), size, ELEMENTS[state])
+    if look == "luna" and state not in ("restore", "disabled"):
+        glass = luna_title_behind(button, glass.size)
+    # KSvg takes the element named after the size for Luna's buttons at 100%.
+    element = f"{size[0]}-{size[1]}-{ELEMENTS[state]}" if look == "luna" else ELEMENTS[state]
+    layer = render((theme / f"{button}.svg").read_bytes(), size, element)
     face = glass.convert("RGBA")
     face.alpha_composite(layer.crop((x, y, x + width, y + height)))
     return face.convert("RGB")
@@ -1191,8 +1227,7 @@ def svg_themes(qt_app, tmp_path_factory):
 )
 def test_caption_matches_windows_pixels(theme, renderer, state, index, svg_themes, live_kwin, live_gtk, visual_output):
     # TODO: win7 marked in tolerance-policy.json: the glass behind the cell, and up to four corner pixels in GTK 3.
-    # TODO: winxp marked in tolerance-policy.json: smooth button faces and glyph edges against the bitmap's
-    # dither.
+    # TODO: winxp marked in tolerance-policy.json: corner pixels where the title shows through.
     _folder, metadata = THEMES[theme]
     look, scale = metadata["look"], 1
     source = caption_source(metadata, state, index)
@@ -1453,7 +1488,6 @@ def run_dialog_images(theme, qt_app, svg_themes, request, monkeypatch):
 @reference_parameters("theme", feature_themes("run_scale", default=1))
 def test_run_dialog(theme, run_dialog_images, visual_output):
     # TODO: winxp-classic marked in tolerance-policy.json: 16-bit title dither and the Run icon art.
-    # TODO: winxp marked too: Run icon art, the banded combo arrow bitmap and button corner pixels.
     # TODO: win7 marked in tolerance-policy.json: ClearType text only.
     exact(*run_dialog_images, visual_output / theme / "run" / "qt", scale=THEMES[theme][1].get("run_scale", 1))
 
@@ -1618,7 +1652,6 @@ def native_run_states(tmp_path_factory):
 
 @reference_parameters(("theme", "state"), RUN_STATES)
 def test_run_native_states(theme, state, native_run_states, visual_output):
-    # TODO: winxp marked in tolerance-policy.json: button corner and combo arrow bitmap pixels.
     expected, actual, name = native_run_states(theme, state)
     exact(expected, actual, visual_output / theme / "run" / "qt" / name)
 
@@ -1657,7 +1690,6 @@ def test_winxp_run_buttons_match_native_left_edge_and_height(native_run_states):
 def test_winxp_run_default_rim_follows_keyboard_focus(
     state, button, left, edge, top, bottom, native_run_states, visual_output
 ):
-    # TODO: winxp marked in tolerance-policy.json: one corner pixel one level off.
     expected, actual, _ = native_run_states("winxp", state)
     bounds = (left, top, left + 10, bottom)
     output = visual_output / "winxp/run/qt/default-rim" / state / button / edge
@@ -1705,7 +1737,6 @@ def run_history_popup(tmp_path_factory):
 @reference_parameters("theme", RUN_HISTORY_THEMES)
 @pytest.mark.parametrize("state", ("open", "down"))
 def test_run_history_popup(theme, state, run_history_popup, visual_output):
-    # TODO: winxp marked in tolerance-policy.json: disabled arrow corners against XP's bitmap.
     # TODO: win7 marked in tolerance-policy.json: ClearType text only.
     expected, actual = run_history_popup(theme, state)
     exact(expected, actual, visual_output / theme / "run/qt" / f"history-{state}")
@@ -3035,7 +3066,7 @@ def test_properties(theme, component, tmp_path, visual_output):
     # monitor's number circle and seam.
     # TODO: winxp-classic display-properties marked in tolerance-policy.json: smooth art, not the bitmap dither.
     # TODO: win2k and winxp-classic control-panel marked too: a heading pixel, the vector flag, one-level rounding.
-    # TODO: winxp marked in tolerance-policy.json: smooth monitor art, button corners and the vector flag.
+    # TODO: winxp marked in tolerance-policy.json: smooth monitor art, one-level rounding behind captions.
     folder, metadata = THEMES[theme]
     with Image.open(folder / f"{component}.png") as frame:
         expected = frame.convert("RGB")
@@ -3058,7 +3089,7 @@ def test_properties(theme, component, tmp_path, visual_output):
 def test_display_properties_tabs(theme, page, tmp_path, visual_output):
     # TODO: winxp-classic desktop, screen-saver and themes marked in tolerance-policy.json: smooth monitor art, the
     # drifting saver logo and an icon shadow one level off.
-    # TODO: winxp marked in tolerance-policy.json: smooth monitor art, button corners and arrow bitmaps.
+    # TODO: winxp marked in tolerance-policy.json: smooth monitor art, resampled pictures and the samples' lettering.
     expected, actual = display_page_images(theme, page, tmp_path)
     exact(
         expected,
@@ -3364,7 +3395,7 @@ def test_shutdown_button_states(theme, tmp_path, visual_output):
 
 @collect_when("winxp" in SHUTDOWN_BUTTON_THEMES)
 def test_winxp_shutdown_cancel_states(tmp_path, visual_output):
-    # TODO: winxp marked in tolerance-policy.json: button corner pixels.
+    # TODO: winxp marked in tolerance-policy.json: the mouse pointer in the capture, button pixels one level off.
     expected, actual = shutdown_button_state_images("winxp", tmp_path, "cancel-states")
     mask = np.ones((expected.height, expected.width), dtype=bool)
     left, top, right, bottom = THEME_METADATA["winxp"]["shutdown_cancel_cursor"]
@@ -3798,7 +3829,7 @@ def radio_frames(theme, version, state, live_gtk):
     ],
 )
 def test_radio_indicator(theme, version, state, live_gtk, visual_output):
-    # TODO: winxp marked in tolerance-policy.json: antialiased ring and dot against XP's bitmap.
+    # TODO: winxp GTK 4 marked in tolerance-policy.json: ring pixels one or two levels off.
     expected, actual = radio_frames(theme, version, state, live_gtk)
     exact(
         expected,
@@ -3820,7 +3851,6 @@ def test_win98_gtk3_radio_selection_mark_matches_vm(live_gtk):
 @pytest.mark.parametrize("state", ("normal", "checked", *THEMES["winxp"][1]["radio_extra_states"]))
 @collect_when(is_standard_dpi(RADIO_SCALES["winxp"]))
 def test_winxp_luna_radio_indicator_qt(state, qt_app, visual_output):
-    # TODO: winxp marked in tolerance-policy.json: antialiased ring and dot against XP's bitmap.
     from chicago95luna import INDICATOR_SIZE
     from PySide6.QtCore import QRect
     from PySide6.QtGui import QColor, QImage, QPainter

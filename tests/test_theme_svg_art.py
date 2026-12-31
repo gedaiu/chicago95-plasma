@@ -22,10 +22,28 @@ ASSETS = sorted(
 )
 
 
+# KSvg draws an element named after a size, as "21-22-active-center", at that size alone: Windows' own picture.
+SIZED_ELEMENT = re.compile(r"\d+-\d+-")
+
+
+def drawn_for_every_scale(node):
+    if SIZED_ELEMENT.match(node.get("id", "")):
+        return
+    yield node
+    for child in node:
+        yield from drawn_for_every_scale(child)
+
+
+def test_picture_outside_an_element_named_after_its_size_counts_as_art_for_every_scale():
+    root = ET.fromstring('<svg><g id="21-22-close"><image/></g><g id="close"><image/><path/></g></svg>')
+
+    assert [node.tag for node in drawn_for_every_scale(root)] == ["svg", "g", "image", "path"]
+
+
 @pytest.mark.parametrize("asset", ASSETS, ids=str)
 def test_svg_scales_as_vector_art(qt_app, asset):
     path = ROOT / asset
-    for node in ET.parse(path).iter():
+    for node in drawn_for_every_scale(ET.parse(path).getroot()):
         assert node.tag.rsplit("}", 1)[-1] not in {"image", "feImage"}, asset
         # A repeated dot field belongs in a tile or reusable symbol. Likewise,
         # long stacks of single-row boxes conceal edges that should be paths.

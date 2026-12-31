@@ -7767,9 +7767,7 @@ class WallpaperDelegate(QStyledItemDelegate):
             focus.rect, focus.palette, focus.state = words, option.palette, option.state
             focus.backgroundColor = option.palette.highlight().color()
             if chicago95ui.luna_widgets():
-                from chicago95luna import paint_inverted_dots
-
-                paint_inverted_dots(painter, words, focus.backgroundColor, corner_dot=True)
+                chicago95ui.paint_focus_dots(painter, QRectF(words), chicago95ui.inverted_colour(focus.backgroundColor))
                 return
             option.widget.style().drawPrimitive(QStyle.PE_FrameFocusRect, focus, painter, option.widget)
 

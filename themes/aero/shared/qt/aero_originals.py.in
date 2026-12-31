@@ -17,6 +17,7 @@ from aero_gtk4 import layers_css, solid
 FOLDER = Path(__file__).with_name("aero-originals")
 SIGNATURE = b"\x89PNG\r\n\x1a\n"
 NOTHING = solid("rgba(0, 0, 0, 0)")
+NO_COLOUR = (0, 0, 0, 0)
 
 
 class Part(NamedTuple):
@@ -119,14 +120,15 @@ def css_colour(colour):
     return f"rgba({', '.join(f'{channel:.6g}' for channel in straight)}, {alpha / 255:.6g})"
 
 
-def bands(colours, direction):
-    """Equal bands of the colours along the direction, without any blending between them."""
+def bands(colours, direction, lead=0):
+    """Equal bands of the colours along the direction, without any blending between them. A lead in percent has a pixel
+    whose centre lies between two bands show the later one."""
     if len(set(colours)) == 1:
         return solid(css_colour(colours[0]))
     stops, start = [], 0
     for colour, run in groupby(colours):
         end = start + len(tuple(run))
-        stops += [f"{css_colour(colour)} {100 * at / len(colours):.6g}%" for at in (start, end)]
+        stops += [f"{css_colour(colour)} {max(100 * at / len(colours) - lead, 0):.6g}%" for at in (start, end)]
         start = end
     return f"linear-gradient(to {direction}, {', '.join(stops)})"
 
@@ -149,42 +151,56 @@ def lines(colours):
         start += length
 
 
-def nine(rows, margins, middle_rows=bands):
-    """The layers of a bitmap stretched over the whole box."""
+def nine(rows, margins, middle_rows=bands, room=(0, 0, 0, 0)):
+    """The layers of a bitmap stretched over the box, except for the room at its left, right, top and bottom."""
     left, right, top, bottom = margins
+    along, down = room[:2], room[2:]
     width, height = len(rows[0]), len(rows)
     columns = list(zip(*rows, strict=True))
     layers = []
 
-    def fixed(start, length, near, whole):
-        return (f"{start}px" if start < near else less(whole - start - length)), f"{length}px"
+    def fixed(start, length, near, whole, spare):
+        place = f"{start + spare[0]}px" if start < near else less(whole - start - length + spare[1])
+        return place, f"{length}px"
 
     def add(image, horizontal, vertical):
         layers.append((image, f"{horizontal[0]} {vertical[0]}", f"{horizontal[1]} {vertical[1]}"))
 
-    between, stretch = (f"{left}px", less(left + right)), (f"{top}px", less(top + bottom))
+    between = f"{left + along[0]}px", less(left + right + sum(along))
+    stretch = f"{top + down[0]}px", less(top + bottom + sum(down))
     sides = [(start, length) for start, length in ((0, left), (width - right, right)) if length]
     ends = [(start, length) for start, length in ((0, top), (height - bottom, bottom)) if length]
     for row, depth in ends:
         end = rows[row : row + depth]
         for start, length in sides:
             corner = picture([line[start : start + length] for line in end])
-            add(corner, fixed(start, length, left, width), fixed(row, depth, top, height))
-        for start, length, image in lines(columns[left][row : row + depth]):
-            add(image, between, fixed(row + start, length, top, height))
+            add(corner, fixed(start, length, left, width, along), fixed(row, depth, top, height, down))
+        inner = [line[left : width - right] for line in end]
+        if not inner[0]:
+            continue
+        varying = [len(set(line)) > 1 for line in inner]
+        even = [NO_COLOUR if varies else line[0] for line, varies in zip(inner, varying, strict=True)]
+        for start, length, image in lines(even):
+            add(image, between, fixed(row + start, length, top, height, down))
+        for at, line in enumerate(inner):
+            if varying[at]:
+                add(bands(line, "right", lead=0.05), between, fixed(row + at, 1, top, height, down))
     middle = rows[top : height - bottom]
+    if not middle:
+        return layers
     for side, length in sides:
         if len(set(map(tuple, middle))) == 1:
             for start, count, image in lines(middle[0][side : side + length]):
-                add(image, fixed(side + start, count, left, width), stretch)
+                add(image, fixed(side + start, count, left, width, along), stretch)
             continue
         at = side
         for column, run in groupby(column[top : height - bottom] for column in columns[side : side + length]):
             count = len(tuple(run))
             if any(alpha for *_, alpha in column):
-                add(middle_rows(column, "bottom"), fixed(at, count, left, width), stretch)
+                add(middle_rows(column, "bottom"), fixed(at, count, left, width, along), stretch)
             at += count
-    add(middle_rows(columns[left][top : height - bottom], "bottom"), between, stretch)
+    if left + right < width:
+        add(middle_rows(columns[left][top : height - bottom], "bottom"), between, stretch)
     return layers
 
 

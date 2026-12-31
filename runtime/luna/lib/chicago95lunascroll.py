@@ -6,6 +6,7 @@ chicago95lunaslider.py), fitted to luna.msstyles. At 120 DPI both are XP's own, 
 
 from functools import cache, lru_cache
 
+import chicago95lunaoriginals as originals
 import chicago95lunatiles as tiles
 from chicago95luna import TAB_PAGE_FILL, paint_chevron, window_cells
 from chicago95lunaslider import (
@@ -17,13 +18,13 @@ from chicago95lunaslider import (
     TRACK_INSETS,
     thumb_svg,
 )
-from PySide6.QtCore import QPointF, QRect, QRectF, Qt
+from PySide6.QtCore import QPoint, QPointF, QRect, QRectF, Qt
 from PySide6.QtGui import QColor, QLinearGradient, QPainter, QPainterPath, QPolygonF, QTransform
 from PySide6.QtSvg import QSvgRenderer
 from PySide6.QtWidgets import QSlider, QStyle
 
 SCROLL_EXTENT = 17
-TICK_INK = "#ACA899"
+TICK_INK = "#A1A192"
 
 
 def part_state(option, sub_control):
@@ -41,12 +42,23 @@ def renderer(svg):
     return QSvgRenderer(svg.encode())
 
 
-def paint_trough(painter, rect, horizontal):
+def paint_trough(painter, rect, horizontal, state="normal"):
+    if originals.applies(painter):
+        name = "scroll-track" if horizontal else "scroll-track-upright"
+        originals.paint(painter, rect, name, originals.STATE_FRAMES[state])
+        return
     cross = rect.height() if horizontal else rect.width()
     renderer(tiles.scroll_trough_svg(horizontal, cross=cross)).render(painter, QRectF(rect))
 
 
 def paint_stepper(painter, rect, horizontal, forward, state):
+    if originals.applies(painter):
+        direction = (("up", "down"), ("left", "right"))[horizontal][forward]
+        index = originals.SCROLL_ARROWS[direction] + originals.STATE_FRAMES[state]
+        originals.paint(painter, rect, "scroll-button", index)
+        place = originals.SCROLL_ARROW_PLACE
+        originals.paint_whole(painter, rect.topLeft() + QPoint(place, place), "scroll-arrow", index)
+        return
     cross = rect.height() if horizontal else rect.width()
     svg = tiles.scroll_stepper_svg(horizontal, forward, state, cross=cross, include_chevron=False)
     renderer(svg).render(painter, QRectF(rect))
@@ -54,8 +66,21 @@ def paint_stepper(painter, rect, horizontal, forward, state):
     paint_chevron(painter, rect.topLeft(), chevron, tiles.TILE_INKS[state])
 
 
+def paint_original_thumb(painter, rect, length, turn, state):
+    index = originals.STATE_FRAMES[state]
+    originals.paint(painter, rect, f"scroll-thumb{turn}", index)
+    if length < tiles.SCROLL_GRIPPED_LENGTH:
+        return
+    grip = originals.frame(f"scroll-grip{turn}", index)
+    place = QPoint((rect.width() - len(grip[0])) // 2, (rect.height() - len(grip)) // 2)
+    originals.paint_whole(painter, rect.topLeft() + place, f"scroll-grip{turn}", index)
+
+
 def paint_scroll_slider(painter, rect, horizontal, state):
     length, cross = (rect.width(), rect.height()) if horizontal else (rect.height(), rect.width())
+    if originals.applies(painter):
+        paint_original_thumb(painter, rect, length, "" if horizontal else "-upright", state)
+        return
     renderer(tiles.scroll_thumb_svg(horizontal, max(length, 6), state, cross=cross)).render(painter, QRectF(rect))
 
 
@@ -127,7 +152,8 @@ def paint_scroll_bar(painter, option, style, widget):
     horizontal = bool(option.state & QStyle.State_Horizontal)
     rect_of = lambda sub_control: style.subControlRect(QStyle.CC_ScrollBar, option, sub_control, widget)  # noqa: E731
     scrollable = option.maximum > option.minimum
-    paint_trough(painter, option.rect, horizontal)
+    enabled = option.state & QStyle.State_Enabled
+    paint_trough(painter, option.rect, horizontal, "normal" if enabled else "disabled")
     rtl = horizontal and option.direction == Qt.RightToLeft
     for line, sub_control in ((False, QStyle.SC_ScrollBarSubLine), (True, QStyle.SC_ScrollBarAddLine)):
         forward = line != rtl
@@ -192,8 +218,25 @@ def paint_groove(painter, groove, orientation):
     painter.fillRect(QRect(groove.right() - 1, groove.top(), 2, groove.height()), QColor(GROOVE_END_GLINT))
 
 
+THUMB_POINTS = {"after": "", "before": "-before", None: "-both"}
+
+
+def paint_original_track_bar(painter, option, state):
+    horizontal, point = option.orientation == Qt.Horizontal, slider_point(option)
+    turn = QRect if horizontal else mirrored
+    fraction = slider_fraction(option, option.sliderPosition)
+    groove, thumb = slider_parts(turn(option.rect), fraction, THUMB_SIZE, point)
+    originals.paint(painter, turn(groove), "slider-track")
+    name = f"slider-thumb{'' if horizontal else '-upright'}{THUMB_POINTS[point]}"
+    originals.paint_whole(painter, turn(thumb).topLeft(), name, originals.THUMB_FRAMES[state])
+
+
 def paint_track_bar(painter, option, state):
     """The vertical track bar is the horizontal one seen in a mirror on the diagonal."""
+    if originals.applies(painter):
+        paint_original_track_bar(painter, option, state)
+        return
+    state = "hover" if state == "focused" else state
     horizontal, point = option.orientation == Qt.Horizontal, slider_point(option)
     size = THUMB_120_SIZE if painter.device().devicePixelRatioF() == 1.25 else THUMB_SIZE
     painter.save()
@@ -232,7 +275,7 @@ def paint_slider(painter, option, style, widget):
     state = part_state(option, QStyle.SC_SliderHandle)
     focused = widget is not None and widget.property("showTrackbarFocus") and option.state & QStyle.State_HasFocus
     if state == "normal" and focused:
-        state = "hover"
+        state = "focused"
     paint_track_bar(painter, option, state)
     if option.subControls & QStyle.SC_SliderTickmarks and option.tickPosition != QSlider.NoTicks:
         paint_tick_marks(painter, option, style, widget)

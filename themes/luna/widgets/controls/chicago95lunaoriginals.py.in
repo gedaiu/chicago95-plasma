@@ -1,0 +1,185 @@
+"""Windows XP's own control bitmaps for a scale of 100%, painted by Qt or layered for the GTK sheets.
+
+Windows gives each pixel of a stretched middle the bitmap's line under its centre: between two rows the earlier one,
+between two columns the later one.
+"""
+
+from functools import cache
+from pathlib import Path
+from typing import NamedTuple
+
+from aero_gtk4 import layers_css
+from aero_originals import NOTHING, bands, nine, picture, read_strip, strip
+from PySide6.QtGui import QImage
+
+WINDOW = (236, 233, 216)
+FOLDER = Path(__file__).with_name("luna-originals")
+
+
+class Part(NamedTuple):
+    frames: int = 1
+    # Fixed pixels at the left, right, top and bottom.
+    margins: tuple = (0, 0, 0, 0)
+    tiled: bool = False
+
+
+PARTS = {
+    "button": Part(5, (8, 8, 9, 9)),
+    "check": Part(12),
+    "radio": Part(8),
+    "combo-button": Part(4, (3, 3, 3, 3)),
+    "combo-arrow": Part(4),
+    "spin-up": Part(4, (4, 4, 4, 4)),
+    "spin-down": Part(4, (4, 4, 4, 4), tiled=True),
+    "spin-up-arrow": Part(4),
+    "spin-down-arrow": Part(4),
+    "scroll-button": Part(16, (5, 5, 5, 5)),
+    "scroll-arrow": Part(16),
+    "scroll-track": Part(4, (0, 0, 1, 1)),
+    "scroll-track-upright": Part(4, (1, 1, 0, 0)),
+    "scroll-thumb": Part(4, (5, 5, 5, 5)),
+    "scroll-thumb-upright": Part(4, (5, 5, 5, 5)),
+    "scroll-grip": Part(4),
+    "scroll-grip-upright": Part(4),
+    "progress-trough": Part(1, (4, 4, 3, 3), tiled=True),
+    "progress-trough-upright": Part(1, (3, 3, 4, 4), tiled=True),
+    "progress-chunk": Part(1, (0, 0, 6, 5), tiled=True),
+    "progress-chunk-upright": Part(1, (6, 5, 0, 0), tiled=True),
+    "group": Part(1, (4, 4, 4, 4), tiled=True),
+    "slider-track": Part(1, (2, 2, 2, 2)),
+    "slider-thumb": Part(5),
+    "slider-thumb-before": Part(5),
+    "slider-thumb-both": Part(5),
+    "slider-thumb-upright": Part(5),
+    "slider-thumb-upright-before": Part(5),
+    "slider-thumb-upright-both": Part(5),
+    "tree-expander": Part(2),
+    "tab": Part(5, (6, 6, 6, 6)),
+    "tab-first": Part(5, (6, 6, 6, 6)),
+    "tab-last": Part(5, (6, 6, 6, 6)),
+    "tab-lone": Part(5, (6, 6, 6, 6)),
+    "tab-page": Part(1, (2, 4, 2, 4)),
+    "tab-body": Part(1),
+    "status-bar": Part(1, (50, 17, 5, 9), tiled=True),
+    "status-pane": Part(1, (0, 2, 2, 2), tiled=True),
+    "frame-title": Part(2, (28, 35, 9, 17)),
+    "frame-left": Part(2, (2, 2, 0, 0)),
+    "frame-right": Part(2, (2, 2, 0, 0)),
+    "frame-bottom": Part(2, (5, 5, 2, 2)),
+}
+BUTTON_FRAMES = {"normal": 0, "hover": 1, "pressed": 2, "disabled": 3, "default": 4}
+STATE_FRAMES = {"normal": 0, "hover": 1, "pressed": 2, "disabled": 3}
+THUMB_FRAMES = {"normal": 0, "hover": 1, "pressed": 2, "focused": 3, "disabled": 4}
+SELECTIONS = {"off": 0, "on": 4, "mixed": 8}
+SCROLL_ARROWS = {"up": 0, "down": 4, "left": 8, "right": 12}
+SCROLL_ARROW_PLACE = 4
+
+
+@cache
+def frame(name, state):
+    part = PARTS[name]
+    if not 0 <= state < part.frames:
+        raise IndexError(f"{name} has {part.frames} frames")
+    rows = read_strip(FOLDER / f"{name}.png")
+    height = len(rows) // part.frames
+    return rows[state * height : (state + 1) * height]
+
+
+def lines_shown(native, near, far, wanted, tiled, tie=0):
+    """The bitmap's line under each of the wanted ones."""
+    middle, room = native - near - far, wanted - near - far
+    if room < 0:
+        return [((2 * line + 1) * native - 1) // (2 * wanted) for line in range(wanted)]
+    if tiled:
+        shown = [near + line % middle for line in range(room)]
+    else:
+        shown = [near + ((2 * line + 1) * middle - 1 + tie) // (2 * room) for line in range(room)]
+    return [*range(near), *shown, *range(native - far, native)]
+
+
+@cache
+def sized(name, state, width, height):
+    """The rows of the bitmap at another size."""
+    rows = frame(name, state)
+    _, (left, right, top, bottom), tiled = PARTS[name]
+    columns = lines_shown(len(rows[0]), left, right, width, tiled, tie=1)
+    return [[rows[row][column] for column in columns] for row in lines_shown(len(rows), top, bottom, height, tiled)]
+
+
+@cache
+def blended_like_windows(pixel):
+    """The premultiplied pixel. Qt rounds what shows through it a level down at times: it holds that level itself, for
+    the window colour these controls stand on."""
+    *colour, alpha = pixel
+    levels = []
+    for channel, under in zip(colour, WINDOW, strict=True):
+        through = under * (255 - alpha)
+        rounded_by_qt = (through + (through >> 8) + 128) >> 8
+        levels.append(round(channel * alpha / 255) + (round(through / 255) - rounded_by_qt if alpha else 0))
+    return bytes((*levels, alpha))
+
+
+@cache
+def image(name, state, width, height):
+    pixels = b"".join(blended_like_windows(pixel) for row in sized(name, state, width, height) for pixel in row)
+    return QImage(pixels, width, height, 4 * width, QImage.Format_RGBA8888_Premultiplied).convertToFormat(
+        QImage.Format_ARGB32_Premultiplied
+    )
+
+
+def applies(painter):
+    return painter.device().devicePixelRatioF() == 1
+
+
+def paint(painter, rect, name, state=0):
+    if rect.width() > 0 and rect.height() > 0:
+        painter.drawImage(rect.topLeft(), image(name, state, rect.width(), rect.height()))
+
+
+def paint_whole(painter, place, name, state=0):
+    rows = frame(name, state)
+    painter.drawImage(place, image(name, state, len(rows[0]), len(rows)))
+
+
+def whole(name, state, position):
+    """A bitmap at its own size, as one CSS layer."""
+    return fitted(name, state, position, (len(frame(name, state)[0]), len(frame(name, state))))
+
+
+def fitted(name, state, position, size, css_size=None):
+    """A bitmap at the size its box has at 96 DPI, as one CSS layer."""
+    return picture(sized(name, state, *size)), position, css_size or "{}px {}px".format(*size)
+
+
+def box(name, state, width=None, height=None, *, fixed="", gtk3=False, room=(0, 0, 0, 0)):
+    """The CSS layers of a bitmap over its box, exact where the box has the given sides. A side named in fixed never
+    has another length. GTK 4 smears thin bands, GTK 3 fades the ends of a stretched picture."""
+    native = frame(name, state)
+    rows = sized(name, state, width or len(native[0]), height or len(native))
+    left, right, top, bottom = PARTS[name].margins
+    if "x" in fixed:
+        left, right = len(rows[0]), 0
+    if "y" in fixed:
+        top, bottom = len(rows), 0
+    return nine(rows, (left, right, top, bottom), bands if gtk3 or not height else strip, room)
+
+
+def along(name, state, cross, *, level, gtk3):
+    """A bitmap that is the same all along its box, as one layer."""
+    if level:
+        colours = [row[0] for row in sized(name, state, 1, cross)]
+        return (bands if gtk3 else strip)(colours, "bottom"), "0 0", "100% 100%"
+    colours = sized(name, state, cross, 1)[0]
+    return bands(colours, "right") if gtk3 else picture([colours]), "0 0", "100% 100%"
+
+
+def scaled(original, drawing):
+    """The original's layers at 100%, the drawing's at every other scale."""
+    return [
+        *((f"-gtk-scaled({NOTHING}, {image})", position, size) for image, position, size in drawing),
+        *((f"-gtk-scaled({image}, {NOTHING})", position, size) for image, position, size in original),
+    ]
+
+
+def scaled_css(original, drawing):
+    return layers_css(scaled(original, drawing))

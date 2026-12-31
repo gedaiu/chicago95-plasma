@@ -180,9 +180,9 @@ def gtk_gallery(version):
         content.set_child(viewport)
         content.set_size_request(*layout["client"])
     if views:
-        # Classic and Luna leave a strip between the menu bar and the canvas. On the device grid it is one device
+        # Classic and Windows 7 leave a strip between the menu bar and the canvas. On the device grid it is one device
         # pixel, which the menu bar's own box holds past its last painted row.
-        strip = int(classic or look in ("luna", "aero")) and not (device_grid and scale != 1)
+        strip = int(classic or look == "aero") and not (device_grid and scale != 1)
         box = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=int(strip))
         menu = gtk_menu(Gtk, modern)
         if modern:
@@ -662,7 +662,7 @@ def qt_gallery():
     if views:
         box = W.QVBoxLayout(root)
         box.setContentsMargins(0, 0, 0, 0)
-        box.setSpacing(int(classic or look in ("luna", "aero")))
+        box.setSpacing(int(classic or look == "aero"))
         menu = W.QMenuBar(root)
         menu.setNativeMenuBar(False)
         for title in ("&File", "&Edit", "&View", "&Help"):

@@ -67,6 +67,14 @@ def load_images(folder, face):
     return images
 
 
+@pytest.fixture
+def drawn_controls(monkeypatch):
+    """These GTK pictures wear the sheet for other scales, whose controls are drawn: so are Qt's beside them."""
+    import chicago95lunaoriginals
+
+    monkeypatch.setattr(chicago95lunaoriginals, "applies", lambda painter: False)
+
+
 @pytest.mark.parametrize("kind,state", CASES)
 def test_gtk_versions_match_same_indicator_state(gtk_images, kind, state, tmp_path):
     a, b = (gtk_images[version, kind, state] for version in ("3.0", "4.0"))
@@ -84,6 +92,7 @@ def test_gtk_versions_match_same_indicator_state(gtk_images, kind, state, tmp_pa
 
 
 @pytest.mark.parametrize("state", STATES)
+@pytest.mark.usefixtures("drawn_controls")
 def test_qt_and_gtk_checkboxes_share_mark_pixels(qt_app, gtk_images, state):
     import chicago95luna
 
@@ -501,6 +510,7 @@ def test_luna_scrollbar_thumb_has_four_visible_grip_ridges(gtk_images, version, 
 @pytest.mark.parametrize("orientation", ("horizontal", "vertical"))
 @pytest.mark.parametrize("state", ("normal", "start", "end", "disabled", "hovered", "pressed"))
 @pytest.mark.parametrize("point", (None, "before", "after"))
+@pytest.mark.usefixtures("drawn_controls")
 def test_luna_slider_thumb_matches_qt_between_the_grooves_ends(qt_app, gtk_images, orientation, state, point, tmp_path):
     import chicago95luna
     from PySide6.QtCore import Qt
@@ -536,7 +546,7 @@ def test_luna_slider_thumb_matches_qt_between_the_grooves_ends(qt_app, gtk_image
         actual = gtk_images[version, "slider" if point is None else f"slider-{point}", f"{state}-{orientation}"]
         assert (actual.width if horizontal else actual.height) == 180
         if point:
-            ticks = sum(pixel == (172, 168, 153) for pixel in actual.get_flattened_data())
+            ticks = sum(pixel == (161, 161, 146) for pixel in actual.get_flattened_data())
             assert ticks == 15, "five visible ticks required"
         # Marks take five rows when they stand before the thumb.
         top = 5 if point == "before" else 0
@@ -573,6 +583,7 @@ def test_luna_slider_gtk_geometry_and_track_match(gtk_images, orientation, state
 
 @pytest.mark.parametrize("orientation", ("horizontal", "vertical"))
 @pytest.mark.parametrize("state", ("empty", "low", "half", "full", "disabled", "inverted", "rtl"))
+@pytest.mark.usefixtures("drawn_controls")
 def test_luna_progress_qt_gtk_thickness_inset_and_fill(qt_app, gtk_images, orientation, state):
     import chicago95luna
     from PySide6.QtCore import Qt
@@ -650,6 +661,7 @@ def test_luna_switches_match_in_both_positions_and_states(gtk_images, active, st
 
 
 @pytest.mark.parametrize("state", ("first", "second", "disabled", "hovered"))
+@pytest.mark.usefixtures("drawn_controls")
 def test_luna_top_tab_artwork_matches_qt_and_selected_tab_opens_into_page(qt_app, gtk_images, state):
     import chicago95luna
     from PySide6.QtGui import QColor

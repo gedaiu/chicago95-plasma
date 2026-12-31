@@ -14,8 +14,10 @@ grips, frames, tree branch boxes and focus rectangles.
 
 from math import ceil, floor
 
+import chicago95lunaoriginals as originals
 from chicago95luna import (
     FIELD_BORDER,
+    MENU_BAR_HEIGHT,
     device_pixels,
     edge_rows_gradient,
     fill_rows,
@@ -119,6 +121,8 @@ def paint_tip_label(painter, option):
 
 def paint_menu_bar_area(painter, option):
     painter.fillRect(option.rect, QColor(BAR_FACE))
+    if option.rect.height() > MENU_BAR_HEIGHT:
+        painter.fillRect(option.rect.left(), option.rect.bottom(), option.rect.width(), 1, QColor("#FFFFFF"))
 
 
 def paint_menu_bar_item(painter, option):
@@ -213,6 +217,8 @@ def status_glow(height, scale):
 def paint_status_bar(painter, option):
     if painter.device().devicePixelRatioF() == 1.25:
         return paint_status_bar_120(painter, option)
+    if originals.applies(painter):
+        return originals.paint(painter, option.rect, "status-bar")
     bar = option.rect
     painter.fillRect(bar, edge_rows_gradient(bar, STATUS_TOP_ROWS, STATUS_BOTTOM_ROWS))
     painter.drawImage(bar.topLeft(), status_glow(bar.height(), painter.device().devicePixelRatioF()))
@@ -224,6 +230,9 @@ def paint_status_separator(painter, option):
     """XP's pane ends in a separator inside the bar's face; panes have no frame."""
     bar = painter.device()
     end = min(option.rect.right() + 1, bar.width())
+    if originals.applies(painter):
+        # The pane lies two rows inside the bar, and its separator repeats from there down.
+        return originals.paint(painter, QRect(end - 3, 2, 3, bar.height() - 2), "status-pane")
     dark, light = end - 2, end - 1
     rows = QRect(dark, 4, 1, bar.height() - 6)
     shade = QLinearGradient(0, rows.top(), 0, rows.bottom() + 1)
@@ -267,6 +276,9 @@ def branch_face(inner):
 
 
 def paint_branch_box(painter, box, opened):
+    if originals.applies(painter):
+        originals.paint_whole(painter, box.topLeft(), "tree-expander", int(opened))
+        return
     inner = box.adjusted(1, 1, -1, -1)
     painter.setBrushOrigin(0, 0)
     painter.fillRect(inner, branch_face(inner))

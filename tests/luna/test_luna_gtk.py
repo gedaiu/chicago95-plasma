@@ -186,10 +186,30 @@ def test_120dpi_gtk4_frame_layers_run_from_the_outer_band_in_over_corners_in_the
     ]
 
 
-def test_gtk3_and_96dpi_frames_keep_their_inset_bands():
-    for css in (generator.window_frame_css(True, 120), generator.window_frame_css(False, 96)):
-        assert css.count("box-shadow: inset 0 -") == 2
-        assert "frame-overhang" not in css.split("headerbar")[0]
+def test_120dpi_gtk3_frame_keeps_its_inset_bands():
+    css = generator.window_frame_css(True, 120)
+
+    assert css.count("box-shadow: inset 0 -") == 2
+    assert "frame-overhang" not in css.split("headerbar")[0]
+
+
+@pytest.mark.parametrize(("gtk3", "padding"), [(True, "0 2px 0 3px"), (False, "0 3px")])
+def test_96dpi_maximized_title_bar_is_26_rows_without_padding_above_or_below_the_buttons(gtk3, padding):
+    body = rule_bodies(generator.window_frame_css(gtk3, 96), "window.maximized headerbar.titlebar")[0]
+
+    assert f"padding: {padding};" in body
+    assert "min-height: 26px;" in body
+
+
+@pytest.mark.parametrize(("gtk3", "copies"), [(True, 2), (False, 1)])
+def test_96dpi_frame_is_windows_eight_pictures_and_gtk3_lays_each_strip_twice(gtk3, copies):
+    css = generator.window_frame_css(gtk3, 96)
+
+    assert "inset" not in css
+    for state in ("active", "inactive"):
+        corners = [css.count(f"frame-{state}-{piece}.png") for piece in ("topleft", "topright", "bottomleft")]
+        strips = [css.count(f"frame-{state}-{piece}.png") for piece in ("top", "left", "right", "bottom")]
+        assert (corners, strips) == ([1] * 3, [copies] * 4)
 
 
 def test_120dpi_gtk3_frame_sides_are_four_logical_pixels_across_and_down_with_one_clear_outside_the_bands():
@@ -513,7 +533,7 @@ def test_title_bar_darkens_towards_both_frame_edges_over_aurorae_corner_width(st
 def test_title_side_shading_spans_the_aurorae_corner_width():
     aurorae = (REPO / "luna/aurorae/make_luna_aurorae.py").read_text()
 
-    assert re.search(r"^CORNER_W, \w+, \w+ = (\d+),", aurorae, re.M).group(1) == str(generator.SIDE_SHADING_WIDTH)
+    assert re.search(r"^CORNER_W, .* = (\d+),", aurorae, re.M).group(1) == str(generator.SIDE_SHADING_WIDTH)
 
 
 def test_band_shadow_lists_the_deepest_band_first_because_gtk_paints_the_last_shadow_on_top():

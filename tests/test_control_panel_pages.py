@@ -211,7 +211,9 @@ def test_luna_scroll_pages_preserve_the_tab_gradient(control_panel, qt_app, monk
         # The viewport must preserve the frame's gradient after scrolling, resizing
         # and switching tabs, rather than replacing it with the beige window face.
         for y in (60, 180, 320):
-            assert image.pixelColor(2, y) == image.pixelColor(250, y)
+            # Windows' own page wobbles by a level from one column to the next.
+            edge, middle = (image.pixelColor(x, y).getRgb() for x in (2, 250))
+            assert max(abs(one - other) for one, other in zip(edge, middle, strict=True)) <= 1
             assert image.pixelColor(250, y).name().upper() != "#ECE9D8"
         assert image.pixelColor(250, 60) != image.pixelColor(250, 320)
     tabs.close()

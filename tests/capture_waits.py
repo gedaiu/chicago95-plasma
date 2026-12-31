@@ -5,6 +5,8 @@ import sys
 import time
 from pathlib import Path
 
+LOOK_EVERY = 25
+
 
 def hover_until_reported(point, away, report, move, attempts=10, patience=2.0):
     """Move onto a control until it reports the pointer; a move the compositor lost is made again from outside."""
@@ -24,6 +26,17 @@ def hover_until_reported(point, away, report, move, attempts=10, patience=2.0):
 def presentation_is_overdue(looks, seconds):
     """A slow screenshot tool alone never uses up a window's time to appear."""
     return looks >= 10 and seconds >= 15
+
+
+def once_active(window, later, settle, proceed, looks=400):
+    """Call `proceed` `settle` milliseconds after the window turns active, or after the last look.
+
+    An inactive window wears the faded caption buttons.
+    """
+    if looks and not window.is_active():
+        later(LOOK_EVERY, lambda: once_active(window, later, settle, proceed, looks - 1))
+        return
+    later(settle, proceed)
 
 
 if __name__ == "__main__":

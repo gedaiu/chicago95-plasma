@@ -260,3 +260,22 @@ def test_the_xp_log_on_preview_shows_the_users_logo(control_panel, qt_app, red_l
     preview.refresh({"LOGIN_STYLE": "luna", **xp_branding(red_logo)})
 
     assert red_pixels(shown(preview, qt_app)) > 30
+
+
+def test_selected_wallpaper_name_shows_its_blue_between_the_inverted_focus_dots(control_panel, qt_app, monkeypatch):
+    from PySide6.QtGui import QColor, QImage, QPainter, QStandardItem, QStandardItemModel
+    from PySide6.QtWidgets import QListView, QStyle, QStyleOptionViewItem
+
+    monkeypatch.setattr(control_panel.chicago95ui, "luna_widgets", lambda: True)
+    view = QListView()
+    model = QStandardItemModel()
+    model.appendRow(QStandardItem("Bliss"))
+    option = QStyleOptionViewItem()
+    option.widget, option.font, option.rect = view, view.font(), view.rect()
+    option.palette.setColor(option.palette.ColorRole.Highlight, QColor("#316AC5"))
+    option.state = QStyle.State_Selected | QStyle.State_HasFocus
+    image = QImage(view.size(), QImage.Format_RGB32)
+    with QPainter(image) as painter:
+        control_panel.WallpaperDelegate(view, 20).paint(painter, option, model.index(0, 0))
+
+    assert [image.pixelColor(x, 0).name() for x in range(20, 24)] == ["#316ac5", "#ce953a"] * 2

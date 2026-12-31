@@ -151,7 +151,7 @@ def test_tab_state_pixel(style, palette, state, x, y, colour):
 
 
 def test_scroll_bar_trough_is_the_beige_gradient_across_the_bar(style, palette):
-    image = luna_states.scroll_bar(style, palette, "disabled", QStyle.SC_None)
+    image = luna_states.scroll_bar(style, palette, "normal", QStyle.SC_None)
     assert [colour_at(image, x, 60) for x in (0, 15, 16)] == ["#EEEDE5", "#FEFEFB", "#EEEDE5"]
 
 

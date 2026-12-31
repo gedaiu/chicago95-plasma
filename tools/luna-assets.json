@@ -48,6 +48,8 @@
   "widgets/scrollbar/chicago95lunatiles.py.in": "luna/lib/chicago95lunatiles.py",
   "shared/gtk/chicago95lunagtk96.py.in": "luna/lib/chicago95lunagtk96.py",
   "widgets/checkbox/chicago95lunamarks.py.in": "luna/lib/chicago95lunamarks.py",
+  "widgets/controls/chicago95lunaoriginals.py.in": "luna/lib/chicago95lunaoriginals.py",
+  "widgets/controls/originals": "luna/lib/luna-originals",
   "shared/chicago95luna.py.in": "luna/lib/chicago95luna.py",
   "widgets/dialog/chicago95lunadialogs.py.in": "luna/lib/chicago95lunadialogs.py",
   "widgets/dialog/chicago95lunapower.py.in": "luna/lib/chicago95lunapower.py",

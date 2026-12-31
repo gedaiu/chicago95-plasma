@@ -15,6 +15,7 @@ from collections import namedtuple
 from math import ceil, floor
 from pathlib import Path
 
+import chicago95lunaoriginals as originals
 import chicago95lunaplates
 import chicago95ui
 from chicago95luna import (
@@ -78,10 +79,22 @@ PREVIEW_BUTTON_FILES = (
 
 
 def paint_caption_button(painter, renderer, element, face):
-    """The window decoration's button on a square face; its drawing may hold clear rows above its own."""
+    """The window decoration's button on a square face; its drawing may hold clear rows above its own.
+    At 100% the decoration has Windows' own picture, named after its size."""
+    original = f"21-22-{element}"
+    if face.width() * painter.device().devicePixelRatioF() <= 21 and renderer.elementExists(original):
+        element = original
     bounds = renderer.boundsOnElement(element)
     lead = (bounds.height() - bounds.width()) * face.width() / bounds.width()
     renderer.render(painter, element, face.adjusted(0, -lead, 0, 0))
+
+
+def paint_original_borders(painter, rect, state, title, border):
+    sides = QRect(rect.left(), rect.top() + title, border, rect.height() - title - border)
+    originals.paint(painter, sides, "frame-left", state)
+    originals.paint(painter, sides.translated(rect.width() - border, 0), "frame-right", state)
+    bottom = QRect(rect.left(), rect.bottom() + 1 - border, rect.width(), border)
+    originals.paint(painter, bottom, "frame-bottom", state)
 
 
 def first_existing(candidates):
@@ -821,22 +834,18 @@ class LunaSheetSample(QWidget):
     def window(self, painter, rect, caption, prefix, button_count):
         message = button_count == 1
         title, border = (29, 3) if message else (30, 4)
-        corner = 28
-        middle = rect.height() - title - border
-        painter.save()
-        painter.setClipRect(rect)
-        for top, height, row in ((0, title, "top"), (title, middle, ""), (title + middle, border, "bottom")):
-            y = rect.top() + top
-            for left, name in ((rect.left() + border - 4, "left"), (rect.right() + 1 - corner, "right")):
-                self.decoration.render(painter, prefix + row + name, QRectF(left, y, corner, height))
-            if row:
-                span = QRectF(rect.left() + corner - 1, y, rect.width() - 2 * corner + 1, height)
-                self.decoration.render(painter, prefix + row, span)
-        painter.restore()
+        active = "inactive" not in prefix
+        if originals.applies(painter):
+            originals.paint(painter, QRect(rect.topLeft(), QSize(rect.width(), title)), "frame-title", int(not active))
+        else:
+            self.drawn_band(painter, rect, prefix + "top", rect.top(), title, border)
+        if originals.applies(painter) and not message:
+            paint_original_borders(painter, rect, int(not active), title, border)
+        else:
+            self.drawn_borders(painter, rect, prefix, title, border)
         body = rect.adjusted(border, title, -border, -border)
         painter.fillRect(body, QColor("#ECE9D8" if message else "#FFFFFF"))
-        active = "inactive" not in prefix
-        self.caption(painter, rect.topLeft() + QPoint(6 if message else 8, 21 if message else 22), caption, active)
+        self.caption(painter, rect.topLeft() + QPoint(7 if message else 8, 21 if message else 22), caption, active)
         state = "active-center" if active else "inactive-center"
         left = rect.right() + 1 - (5 if message else 6)
         for renderer in self.buttons[-button_count:][::-1]:
@@ -846,12 +855,36 @@ class LunaSheetSample(QWidget):
             left -= SAMPLE_BUTTON_GAP
         return QRect(rect.topLeft(), QSize(rect.width(), title))
 
+    def drawn_borders(self, painter, rect, prefix, title, border):
+        top, bottom = rect.top() + title, rect.bottom() + 1 - border
+        self.drawn_band(painter, rect, prefix, top, bottom - top, border)
+        painter.save()
+        painter.setClipRect(QRect(rect.left(), bottom, rect.width(), 1))
+        self.drawn_band(painter, rect, prefix + "bottom", bottom, 4, border)
+        # A dialog's three rows go without the second of a window's four.
+        painter.setClipRect(QRect(rect.left(), bottom + 1, rect.width(), border - 1))
+        self.drawn_band(painter, rect, prefix + "bottom", bottom + border - 4, 4, border)
+        painter.restore()
+
+    def drawn_band(self, painter, rect, element, y, height, border):
+        """The two ends of a row of the frame and, but beside the window's body, the stretched middle."""
+        left_end, right_end = 28, 35
+        painter.save()
+        painter.setClipRect(rect, Qt.IntersectClip)
+        self.decoration.render(painter, element + "left", QRectF(rect.left() + border - 4, y, left_end, height))
+        self.decoration.render(painter, element + "right", QRectF(rect.right() + 1 - right_end, y, right_end, height))
+        if not element.endswith("-"):
+            span = QRectF(rect.left() + left_end - 1, y, rect.width() - left_end - right_end + 1, height)
+            self.decoration.render(painter, element, span)
+        painter.restore()
+
     @staticmethod
     def caption(painter, at, caption, active):
         font = QFont()
         font.setFamilies(CAPTION_FAMILIES)
         font.setPixelSize(13)
         font.setBold(True)
+        font.setStyleStrategy(QFont.PreferAntialias | QFont.NoSubpixelAntialias)
         painter.setFont(font)
         if active:
             painter.setPen(QColor("#0A1883"))

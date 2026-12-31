@@ -223,6 +223,11 @@ and continuous gradients at the display resolution instead of scaling these bitm
 Its `src/FriendlyDialog.cpp` documents the normal/pressed/hot frame mapping,
 with keyboard focus using the hot frame and disabled Stand By using frame 9.
 
+Luna's title bar buttons, window frame and controls at 100% scale are drawn from the bitmaps of `luna.msstyles`, as
+extracted by [QuickXP](https://github.com/freitagdavid/QuickXP) (`themes/luna`). `tools/import-windows-xp-luna.py`
+writes them to `themes/luna/widgets/titlebar/originals` (`captions` and `frames`) and
+`themes/luna/widgets/controls/originals` (`controls`). Every other scale keeps the drawn shapes.
+
 ### Boot and shut-down sequences
 
 `themes/<theme>/sequence/` holds one QEMU framebuffer capture per screen each guest shows from power-on to its desktop

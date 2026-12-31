@@ -60,6 +60,8 @@ BUTTON = {{caption-size}}
 BUTTON_CELL = BUTTON + 3
 # KWin centres the 16px menu icon in the button height: an even height sets it on whole pixels, as Windows does.
 BUTTON_LEAD = 1
+ANY_LENGTH = 9999
+MAXIMIZED_BUTTON_TOP = 2
 ORIGINALS = HERE / "originals"
 INACTIVE_BORDER_BLEND = 0.5
 WHITE = "#FFFFFF"
@@ -280,9 +282,44 @@ def mask_pieces(x0, edge):
     )
 
 
+FRAME_STYLES = {"active": ("decoration-", ACTIVE), "inactive": ("decoration-inactive-", INACTIVE)}
+
+
+def maximized_title_svg(state, density):
+    title = stops.TITLE["maximized"] if state == "active" else rescaled_to_maximized(stops.TITLE["inactive"])
+    band = f"<defs>{gradient('t', title, 0, MAX_ROWS, DIGITS)}</defs>{box_path(0, 0, MAX_CENTER, MAX_ROWS, url('t'))}"
+    return linked_svg(MAX_CENTER, MAX_ROWS, band, intrinsic_size=(density * MAX_CENTER, density * MAX_ROWS))
+
+
+def frame_piece_svg(state, name, density):
+    """One piece of the drawn frame as a file of its own, sized for a display with that many pixels to the dot."""
+    if name.startswith("maximized"):
+        return maximized_title_svg(state, density)
+    prefix, style = FRAME_STYLES[state]
+    pieces = {
+        "topleft": lambda: corner_piece(prefix, 0, False, style.corner_rims[0]),
+        "top": lambda: box_path(CORNER_W, 0, MIDDLE_W, TOP_H, url(gradient_id(prefix, "t"))),
+        "topright": lambda: corner_piece(prefix, 0, True, style.corner_rims[1]),
+        "left": lambda: side_piece(prefix, 0, False, BORDER),
+        "right": lambda: side_piece(prefix, 0, True, BORDER),
+        "bottomleft": lambda: bottom_corner_piece(prefix, 0, False, BORDER),
+        "bottom": lambda: box_path(CORNER_W, TOP_H + EDGE_LEN, MIDDLE_W, BORDER, url(gradient_id(prefix, "bb"))),
+        "bottomright": lambda: bottom_corner_piece(prefix, 0, True, BORDER),
+    }
+    x, width = (CORNER_W, MIDDLE_W) if name in ("top", "bottom") else corner_columns(0, name.endswith("right"))
+    y = 0 if name.startswith("top") else TOP_H if name in ("left", "right") else TOP_H + EDGE_LEN
+    height = {0: TOP_H, TOP_H: EDGE_LEN}.get(y, BORDER)
+    if name in ("left", "right"):
+        x, width = (0, BORDER) if name == "left" else (FRAME_W - BORDER, BORDER)
+    definitions = frame_definitions(prefix, style, style.title, TOP_H)
+    body = f'<defs>{definitions}</defs><g transform="translate({-x},{-y})">{pieces[name]()}</g>'
+    return linked_svg(width, height, body, intrinsic_size=(density * width, density * height))
+
+
 def frame_originals(step):
-    """Windows' own frame for 100%, each piece named after its size so that KSvg takes it for no larger one."""
-    for index, (state, prefix) in enumerate((("active", "decoration-"), ("inactive", "decoration-inactive-"))):
+    """Windows' own frame for 100%, each piece named after the largest size KSvg takes it for: any length along the
+    window, no more than its own thickness across."""
+    for index, (state, (prefix, _)) in enumerate(FRAME_STYLES.items()):
         columns = (("left", 0, CORNER_W, 0), ("", CORNER_W, MIDDLE_W, 0))
         columns += (("right", CORNER_W + MIDDLE_W, RIGHT_W, RIGHT_W - BORDER),)
         rows = (("top", 0, TOP_H), ("", TOP_H, EDGE_LEN), ("bottom", TOP_H + EDGE_LEN, BORDER))
@@ -293,10 +330,25 @@ def frame_originals(step):
             size = (width, height) if edge else (BORDER, height)
             place = f"translate({index * step + x},{FRAME_H + GAP + y})"
             image = picture(f"frame-{state}-{piece}", size, x=0 if edge else border_x)
+            across, down = width if side else ANY_LENGTH, height if edge else ANY_LENGTH
             yield (
-                f'<g id="{width}-{height}-{prefix}{piece}" transform="{place}">'
+                f'<g id="{across}-{down}-{prefix}{piece}" '
+                f'transform="{place} scale({across / width:.8g},{down / height:.8g})">'
                 f'<rect width="{width}" height="{height}" fill="none"/>{image}</g>'
             )
+
+
+def maximized_originals(step):
+    """KWin draws a maximized window's title from the centre piece alone."""
+    y = 2 * (FRAME_H + GAP)
+    for index, state in enumerate(FRAME_STYLES):
+        prefix = "decoration-maximized-" if state == "active" else "decoration-maximized-inactive-"
+        image = picture(f"frame-{state}-maximized", (MIDDLE_W, MAX_ROWS))
+        yield (
+            f'<g id="{ANY_LENGTH}-{MAX_ROWS}-{prefix}center" '
+            f'transform="translate({index * step},{y}) scale({ANY_LENGTH / MIDDLE_W:.8g},1)">'
+            f'<rect width="{MIDDLE_W}" height="{MAX_ROWS}" fill="none"/>{image}</g>'
+        )
 
 
 def decoration_svg(at_120_dpi=False):
@@ -324,10 +376,10 @@ def decoration_svg(at_120_dpi=False):
             maximized_pieces("decoration-maximized-", max_x),
             maximized_pieces("decoration-maximized-inactive-", max_x + max_step),
             mask_pieces(max_x + 2 * max_step, edge),
-            *(() if at_120_dpi else frame_originals(step)),
+            *(() if at_120_dpi else (*frame_originals(step), *maximized_originals(step))),
         ]
     )
-    height = FRAME_H if at_120_dpi else 2 * FRAME_H + GAP
+    height = FRAME_H if at_120_dpi else 2 * (FRAME_H + GAP) + MAX_ROWS
     return linked_svg(max_x + 2 * max_step + FRAME_W, height, body)
 
 
@@ -592,7 +644,10 @@ def picture(name, size=(BUTTON, BUTTON), *, x=0, y=0):
     """Windows' own bitmap as part of a drawing."""
     data = b64encode((ORIGINALS / f"{name}.png").read_bytes()).decode()
     width, height = size
-    return f'<image x="{x}" y="{y}" width="{width}" height="{height}" xlink:href="data:image/png;base64,{data}"/>'
+    return (
+        f'<image x="{x}" y="{y}" width="{width}" height="{height}" image-rendering="optimizeSpeed" '
+        f'xlink:href="data:image/png;base64,{data}"/>'
+    )
 
 
 def button_originals(kind):
@@ -679,7 +734,7 @@ def write_theme(out, dpi=96):
         "button": BUTTON,
         "button_height": BUTTON + lead,
         "button_top": 2 - lead,
-        "button_top_maximized": -lead,
+        "button_top_maximized": MAXIMIZED_BUTTON_TOP - lead if lead else 0,
     }
     (out / "Chicago95Lunarc").write_text(RC.format(**layout))
     (out / "metadata.json").write_text(METADATA)

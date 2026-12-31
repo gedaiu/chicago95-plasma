@@ -23,6 +23,7 @@ from functools import cache, lru_cache
 from math import ceil, floor
 from weakref import WeakKeyDictionary
 
+import chicago95lunaoriginals as originals
 import chicago95lunaplates
 import chicago95lunatiles
 from PySide6.QtCore import QEvent, QPoint, QPointF, QRect, QRectF, QSize, Qt
@@ -527,6 +528,9 @@ def button_120_renderer(width, height, state):
 
 def paint_push_button(painter, option):
     state = button_state(option)
+    if originals.applies(painter):
+        originals.paint(painter, option.rect, "button", originals.BUTTON_FRAMES[state])
+        return
     if 1.23 <= painter.device().devicePixelRatioF() <= 1.27:
         from chicago95ui import begin_device_pixel_paint
 
@@ -662,6 +666,11 @@ def paint_indicator_fill(painter, box, option):
     INDICATOR_FILLERS[state](painter, inner)
 
 
+def paint_original_indicator(painter, option, name, selection):
+    index = originals.SELECTIONS[selection] + originals.STATE_FRAMES[indicator_state(option)]
+    originals.paint_whole(painter, indicator_box(option.rect).topLeft(), name, index)
+
+
 @lru_cache(maxsize=12)
 def checkbox_120_image(state, selection):
     from chicago95lunamarks import CHECKBOX_120_TICK, checkbox_120_svg
@@ -689,10 +698,11 @@ def indicator_120_cells(painter, option):
 
 
 def paint_check_box(painter, option):
+    selection = "mixed" if option.state & QStyle.State_NoChange else "on" if option.state & QStyle.State_On else "off"
+    if originals.applies(painter):
+        paint_original_indicator(painter, option, "check", selection)
+        return
     if abs(painter.device().devicePixelRatioF() - 1.25) < 0.001:
-        selection = (
-            "mixed" if option.state & QStyle.State_NoChange else "on" if option.state & QStyle.State_On else "off"
-        )
         image = checkbox_120_image(indicator_state(option), selection)
         painter.drawImage(indicator_120_cells(painter, option), image)
         return
@@ -740,6 +750,9 @@ def radio_renderer(size, state, checked):
 def paint_radio_button(painter, option):
     from chicago95lunamarks import native_size
 
+    if originals.applies(painter):
+        paint_original_indicator(painter, option, "radio", "on" if option.state & QStyle.State_On else "off")
+        return
     scale = painter.device().devicePixelRatioF()
     if abs(scale - 1.25) < 0.001:
         box = indicator_120_cells(painter, option)
@@ -872,6 +885,9 @@ def paint_menu_item(painter, option, start_menu=False):
 
 
 def paint_group_frame(painter, rect):
+    if originals.applies(painter):
+        originals.paint(painter, rect, "group")
+        return
     painter.save()
     radius = GROUP_RADIUS_120 if painter.device().devicePixelRatioF() == 1.25 else GROUP_RADIUS
     stroke_rounded(painter, window_cells(painter, rect), radius, GROUP_FRAME)
@@ -918,6 +934,10 @@ def tool_button_size(base, has_caption):
 def menu_title_size(base, scale):
     """XP leaves 13 pixels around a menu bar title's text, and none between titles."""
     return base if scale == 1.25 else QSize(base.width() + 4, max(base.height(), MENU_BAR_HEIGHT))
+
+
+def menu_bar_size(base, scale):
+    return QSize(base.width(), base.height() + (scale != 1.25))
 
 
 def captioned(option, widget):
@@ -1073,13 +1093,13 @@ def window_cells(painter, rect):
     return QRect(left - snapped.x(), top - snapped.y(), right - left, bottom - top)
 
 
-def paint_inverted_dots(painter, rect, ground, *, corner_dot=False):
+def paint_inverted_dots(painter, rect, ground):
     """DrawFocusRect over a selection: every other pixel of the ring black, the ones between inverted."""
     inverted = QColor.fromRgb(ground.rgb() ^ 0xFFFFFF)
     ring = [(x, y) for y in (rect.top(), rect.bottom()) for x in range(rect.left(), rect.right() + 1)]
     ring += [(x, y) for x in (rect.left(), rect.right()) for y in range(rect.top() + 1, rect.bottom())]
     for x, y in ring:
-        between = (x - rect.left() + y - rect.top()) % 2 == corner_dot
+        between = (x - rect.left() + y - rect.top()) % 2 == 0
         painter.fillRect(x, y, 1, 1, inverted if between else QColor(Qt.black))
 
 
@@ -1126,8 +1146,35 @@ def tab_cells(painter, option, bar):
     return rect
 
 
+TAB_ORIGINALS = {
+    QStyleOptionTab.TabPosition.Beginning: "tab-first",
+    QStyleOptionTab.TabPosition.End: "tab-last",
+    QStyleOptionTab.TabPosition.OnlyOneTab: "tab-lone",
+}
+
+
+def paint_original_tab(painter, option, rect, *, in_sheet):
+    if option.state & QStyle.State_Selected:
+        rect = rect.adjusted(-TAB_SPREAD, 0, TAB_SPREAD, 0)
+        originals.paint(painter, rect, "tab", 2)
+        for edge in (rect.left(), rect.right()):
+            painter.fillRect(edge, rect.bottom(), 1, 1, QColor(TAB_BORDER))
+        return
+    top, bottom = tab_body_rows(rect, False)
+    state = "disabled" if not option.state & QStyle.State_Enabled else "normal"
+    if state == "normal" and option.state & QStyle.State_MouseOver:
+        state = "hover"
+    name = "tab" if in_sheet else TAB_ORIGINALS.get(option.position, "tab")
+    body = QRect(rect.left(), top, rect.width(), bottom - top + 1)
+    originals.paint(painter, body, name, {"normal": 0, "hover": 1, "disabled": 3}[state])
+
+
 def paint_tab_shape(painter, option, bar=None):
     """The selected tab spreads two pixels over what stands on either side of it."""
+    if originals.applies(painter):
+        in_sheet = tab_last_room(bar) == SHEET_TAB_LAST_ROOM
+        paint_original_tab(painter, option, tab_cells(painter, option, bar), in_sheet=in_sheet)
+        return
     painter.save()
     painter.setRenderHint(QPainter.Antialiasing, False)
     rect = tab_cells(painter, option, bar)
@@ -1135,11 +1182,10 @@ def paint_tab_shape(painter, option, bar=None):
         paint_selected_tab(painter, rect.adjusted(-TAB_SPREAD, 0, TAB_SPREAD, 0))
         painter.restore()
         return
-    at_96 = painter.device().devicePixelRatioF() == 1
     ends_row = option.position == QStyleOptionTab.TabPosition.End
-    if at_96 or ends_row:
+    if ends_row:
         top, bottom = tab_body_rows(rect, False)
-        room = TAB_END_ROOM if ends_row and tab_last_room(bar) == TAB_END_ROOM else 1
+        room = TAB_END_ROOM if tab_last_room(bar) == TAB_END_ROOM else 1
         lip = QRect(rect.right() - room + 1, top, room, bottom - top + 1)
         painter.fillRect(lip, QColor(TAB_LIP))
         rect.setRight(lip.left() - 1)
@@ -1153,8 +1199,27 @@ def paint_tab_page_shadow(painter, rect):
         painter.fillRect(rect.left(), rect.bottom() - inset, rect.width() - inset, 1, QColor(colour))
 
 
+def paint_original_tab_page(painter, rect, *, dialog_texture):
+    originals.paint(painter, rect, "tab-page")
+    if not dialog_texture:
+        return
+    _, right, top, bottom = originals.PARTS["tab-page"].margins
+    # The page of a dialog starts four pixels inside the tab control.
+    body = rect.adjusted(right, top, -right, -bottom)
+    rows = originals.frame("tab-body", 0)
+    texture = originals.image("tab-body", 0, len(rows[0]), len(rows))
+    brush = QBrush(texture)
+    painter.save()
+    painter.setBrushOrigin(body.topLeft())
+    painter.fillRect(QRect(body.left(), body.top(), body.width(), min(body.height(), len(rows))), brush)
+    painter.restore()
+
+
 def paint_tab_page(painter, option, *, dialog_texture=False):
     """XP stretches the page's shading over a tab control, but a dialog's page wears it at its natural height."""
+    if originals.applies(painter):
+        paint_original_tab_page(painter, option.rect, dialog_texture=dialog_texture)
+        return
     scale = painter.device().devicePixelRatioF()
     painter.save()
     painter.setRenderHint(QPainter.Antialiasing, False)
@@ -1231,14 +1296,30 @@ def paint_field(painter, option, disabled_border, disabled_ring, plate_width):
     return button
 
 
+def paint_original_plate(painter, rect, name, arrow, state):
+    """A button with its symbol in the middle."""
+    index = originals.STATE_FRAMES[state]
+    glyph = originals.frame(arrow, index)
+    originals.paint(painter, rect, name, index)
+    place = QPoint((rect.width() - len(glyph[0])) // 2, (rect.height() - len(glyph)) // 2)
+    originals.paint_whole(painter, rect.topLeft() + place, arrow, index)
+
+
 def paint_drop_tile(painter, rect, state):
     """The drop-down button of 96 DPI."""
+    if originals.applies(painter):
+        # XP's own bitmap holds the white ring around the tile.
+        paint_original_plate(painter, rect.adjusted(-1, -1, 1, 1), "combo-button", "combo-arrow", state)
+        return
     tiles = chicago95lunatiles
     plate(tiles.tile_svg("tile", state, rect.width(), rect.height())).render(painter, QRectF(rect))
     paint_chevron(painter, rect.topLeft(), tiles.drop_chevron(rect.width(), rect.height()), tiles.TILE_INKS[state])
 
 
 def paint_spin_tile(painter, rect, kind, state):
+    if originals.applies(painter):
+        paint_original_plate(painter, rect, kind, f"{kind}-arrow", state)
+        return
     tiles = chicago95lunatiles
     plate(tiles.tile_svg(kind, state, rect.width(), rect.height())).render(painter, QRectF(rect))
     chevron = tiles.spin_chevron(kind, rect.width(), rect.height())
@@ -1274,6 +1355,8 @@ def paint_spin_box(painter, option):
     painter.setRenderHint(QPainter.Antialiasing, False)
     at_120 = painter.device().devicePixelRatioF() == 1.25
     button = paint_field(painter, option, FIELD_BORDER, (0, 0, 0, 0), PLATE_120_WIDTH if at_120 else PLATE_WIDTH)
+    ring = int(originals.applies(painter))
+    button.adjust(-ring, -ring, ring, ring)
     halves = zip(("up", "down"), spin_halves(button), (QStyle.SC_SpinBoxUp, QStyle.SC_SpinBoxDown), strict=True)
     for direction, half, sub_control in halves:
         if at_120:
@@ -1296,6 +1379,10 @@ def begin_progress_paint(painter, rect):
 
 
 def paint_progress_groove(painter, option):
+    if originals.applies(painter):
+        horizontal = option.state & QStyle.State_Horizontal
+        originals.paint(painter, option.rect, "progress-trough" if horizontal else "progress-trough-upright")
+        return
     rect = begin_progress_paint(painter, option.rect)
     painter.setRenderHint(QPainter.Antialiasing)
     painter.setPen(Qt.NoPen)
@@ -1316,6 +1403,7 @@ def paint_progress_chunks(painter, option):
         return
     from chicago95lunamarks import PROGRESS_120_CHUNK, PROGRESS_120_PERIOD, PROGRESS_120_RAMP
 
+    at_100_percent = originals.applies(painter)
     rect = begin_progress_paint(painter, option.rect)
     horizontal = bool(option.state & QStyle.State_Horizontal)
     reverse = (option.direction == Qt.RightToLeft) if horizontal else True
@@ -1334,6 +1422,10 @@ def paint_progress_chunks(painter, option):
     painter.setClipRect(track, Qt.IntersectClip)
     for offset in range(0, filled if cross > 0 else 0, PROGRESS_120_PERIOD):
         start = length - 4 - offset - chunk if reverse else 4 + offset
+        if at_100_percent:
+            cell = QRect(start, 3, chunk, cross) if horizontal else QRect(3, start, cross, chunk)
+            originals.paint(painter, cell, "progress-chunk" if horizontal else "progress-chunk-upright")
+            continue
         if horizontal:
             painter.fillRect(QRect(start, 3, chunk, cross), ramp)
             continue
@@ -1920,6 +2012,7 @@ class LunaStyle(QProxyStyle):
             QStyle.CT_SpinBox: lambda: QSize(base.width(), max(base.height(), FIELD_HEIGHT)),
             QStyle.CT_PushButton: lambda: push_button_size(option, base),
             QStyle.CT_ToolButton: lambda: tool_button_size(base, captioned(option, widget)),
+            QStyle.CT_MenuBar: lambda: menu_bar_size(base, layout_scale(widget) if widget else 1),
             QStyle.CT_MenuBarItem: lambda: menu_title_size(base, layout_scale(widget) if widget else 1),
         }
         return adjusters.get(contents_type, lambda: base)()

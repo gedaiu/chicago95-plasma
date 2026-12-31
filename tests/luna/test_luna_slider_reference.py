@@ -40,12 +40,12 @@ def test_native_slider_shape_and_marks_follow_tick_position(qt_app, orientation,
         return columns[-1] - columns[0] + 1
 
     ends = [[width(y) for y in rows] for rows in (range(5), range(20, 15, -1))]
-    pointed, square = [1, 3, 5, 7, 9], [11] * 5
+    pointed, square = [1, 3, 5, 7, 9], [9, 11, 11, 11, 11]
     # XP's thumb points down unless its marks stand above it alone, or on both sides.
     assert ends == {
         QSlider.TicksAbove: [pointed, square],
         QSlider.TicksBothSides: [square, square],
     }.get(ticks, [square, pointed])
-    marks = sum(pixel == (172, 168, 153) for pixel in image.get_flattened_data())
+    marks = sum(pixel == (161, 161, 146) for pixel in image.get_flattened_data())
     assert marks == (0 if ticks == QSlider.NoTicks else 30 if ticks == QSlider.TicksBothSides else 15)
     slider.close()

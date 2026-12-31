@@ -47,10 +47,9 @@ def test_push_button_first_two_face_columns_are_the_one_level_lighter_xp_colours
     assert (xp_cancel[10:17, 2] - xp_cancel[10:17, 5]).tolist() == [[1, 1, 1]] * 7
 
 
-def test_push_button_left_rim_is_e2ddcb_on_rows_5_to_18_one_green_level_under_xp_e2decb(cancel, xp_cancel):
-    # Qt rounds 233 x 226 / 255 down to 206 where XP rounds it up, so the rim is one level of green short here.
+def test_push_button_left_rim_is_xps_e2decb_on_rows_5_to_18(cancel, xp_cancel):
     assert {tuple(pixel) for pixel in xp_cancel[5:19, 0].tolist()} == {(0xE2, 0xDE, 0xCB)}
-    assert {tuple(pixel) for pixel in cancel[5:19, 0].tolist()} == {(0xE2, 0xDD, 0xCB)}
+    assert {tuple(pixel) for pixel in cancel[5:19, 0].tolist()} == {(0xE2, 0xDE, 0xCB)}
 
 
 @pytest.mark.parametrize(
@@ -90,8 +89,7 @@ def test_push_button_rim_is_the_xp_colour_on_each_side_over_the_window_behind_it
     drawn = [image.pixelColor(x, y).getRgb()[:3] for x, y in ((12, 0), (0, 10), (59, 10), (12, 19))]
     native = [QColor(colour).getRgb()[:3] for colour in (top, left, right, bottom)]
 
-    left_over_the_dialog_face = (0xE2, 0xDD, 0xCB)
-    assert drawn == [native[0], left_over_the_dialog_face if window == "#ECE9D8" else native[1], *native[2:]]
+    assert drawn == native
 
 
 @pytest.mark.parametrize(

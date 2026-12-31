@@ -12,7 +12,7 @@ import time
 from pathlib import Path
 
 import gi
-from capture_waits import presentation_is_overdue
+from capture_waits import once_active, presentation_is_overdue
 
 VERSION, THEME, OUTPUT = sys.argv[1:4]
 AUDIT = "--consistency" in sys.argv[4:]
@@ -287,8 +287,8 @@ def consistency_widgets():
             bar.set_decoration_layout(":minimize,maximize,close")
             if not V4:
                 bar.set_show_close_button(True)
-            if CLASSIC_CAPTION_CROPS and not V4:
-                # The classic title bar has a single line; a second one would centre the buttons lower.
+            if (CLASSIC_CAPTION_CROPS or LUNA_CAPTION_CROPS) and not V4:
+                # The title bar has a single line; a second one would centre the buttons lower.
                 bar.set_has_subtitle(False)
             bar._caption_state = state, flag, target
             yield "Window decorations", "caption " + state, [bar]
@@ -755,11 +755,11 @@ def main():
                         press.set_device(window.get_display().get_default_seat().get_pointer())
                         child.event(press)
         if native_caption and NATIVE_CAPTION:
-            GLib.timeout_add(200, prepare_native_caption, children[0])
+            once_active(window, GLib.timeout_add, 200, lambda: prepare_native_caption(children[0]))
         elif COMPOSITOR_CAPTIONS:
-            GLib.timeout_add(200, prepare_compositor_caption, children[0])
+            once_active(window, GLib.timeout_add, 200, lambda: prepare_compositor_caption(children[0]))
         else:
-            GLib.timeout_add(200, capture)
+            once_active(window, GLib.timeout_add, 200, capture)
         return False
 
     def prepare_native_caption(header):

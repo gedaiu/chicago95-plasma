@@ -450,7 +450,7 @@ def test_main_saves_the_luna_dialog_frame_with_its_blue_title_and_clear_corner(
         frame.pixelColor(60, 0).name(),
         frame.pixelColor(0, 0).alpha(),
         frame.pixelColor(60, 40).alpha(),
-    ) == (0, (417, 64), "#0058ee", 0, 0)
+    ) == (0, (417, 64), "#0058eb", 0, 0)
 
 
 def test_main_saves_the_inactive_luna_dialog_frame_beside_the_active_one_with_a_paler_title(
