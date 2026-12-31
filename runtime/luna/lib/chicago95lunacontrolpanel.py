@@ -381,6 +381,7 @@ class LunaToolbarLook96(LunaToolbarLook):
     DROP_ARROW = (5, 18)
     # The guest embosses a disabled Views arrow in black where the other captions get white.
     DISABLED_DROP_SHADOW = "#000000"
+    DISABLED_ARROW = "#C9C9C2"
 
     @staticmethod
     def paint_separator(painter, column, rows):

@@ -1433,7 +1433,20 @@ def on_capture_display(theme, capture, render, native=None):
     """A render as the named native capture's guest display shows it."""
     if capture in THEMES[theme][1].get("rgb555_captures", ()):
         return rgb555(render, native)
+    if capture in THEMES[theme][1].get("rgb565_captures", ()):
+        return rgb565(render)
     return sixteen_colours(render) if (theme, capture) in SIXTEEN_COLOUR_CAPTURES else render
+
+
+RGB565_CAPTURES = [
+    (theme, capture) for theme, metadata in THEME_METADATA.items() for capture in metadata.get("rgb565_captures", ())
+]
+
+
+@reference_parameters(("theme", "capture"), RGB565_CAPTURES)
+def test_rgb565_capture_holds_no_colour_a_16_bit_display_lacks(theme, capture):
+    with Image.open(THEMES[theme][0] / capture) as reference:
+        assert rgb565(reference).tobytes() == reference.convert("RGB").tobytes()
 
 
 STANDARD_SIXTEEN_COLOUR_CAPTURES = [
@@ -1830,7 +1843,6 @@ def indexed_taskbar_grey(image):
 
 @pytest.mark.parametrize("theme", THEMES)
 def test_taskbar_band(theme, installed, visual_output):
-    # TODO: winxp marked in tolerance-policy.json: nine rows one level off the native bitmap gradient.
     # TODO: win7 marked in tolerance-policy.json: wallpaper resampling shows through the glass, max 2 levels.
     folder, metadata = THEMES[theme]
     with Image.open(folder / "taskbar-band.png") as reference:
@@ -2106,7 +2118,7 @@ def test_desktop_surface(theme, state, desktop_scenes, visual_output):
     # TODO: win7 context-menu marked too: ClearType text, Gadgets/Personalize icon art; live captures drift a level.
     # TODO: winxp-classic idle and context-menu marked too: 24 icon and 8 shadow pixels one level off in 8-bit blending.
     # TODO: winxp marked in tolerance-policy.json: wallpaper resampling; context-menu shadow within two levels.
-    # TODO: winxp populated-taskbar marked too: the start lettering's font, the drawn task button's edges.
+    # TODO: winxp populated-taskbar marked too: the start lettering's font.
     # TODO: win7 populated-taskbar marked too: one or two levels of glass, the Start orb's soft rim.
     folder, metadata = THEMES[theme]
     spec = metadata["desktop_samples"]
@@ -2941,7 +2953,8 @@ def aero_start_search_strip(tmp_path_factory):
 
 @pytest.mark.parametrize("theme", THEMES)
 def test_start_menu(theme, qt_app, tmp_path, visual_output, monkeypatch, request):
-    # TODO: Luna and Windows 7 are approved with shell icon art and search text residue.
+    # TODO: winxp and win7 marked in tolerance-policy.json: winxp the user name's font, picture frame and green arrow;
+    # win7 shell icon art and search text.
     from render_report import MENU_SETTINGS
 
     folder, metadata = THEMES[theme]
@@ -3065,9 +3078,8 @@ def render_properties(folder, component, output, size, *, scale=None):
 def test_properties(theme, component, tmp_path, visual_output):
     # TODO: win7 control-panel and display-properties marked in tolerance-policy.json: lettering, glass streaks, the
     # monitor's number circle and seam.
-    # TODO: winxp-classic display-properties marked in tolerance-policy.json: smooth art, not the bitmap dither.
-    # TODO: win2k and winxp-classic control-panel marked too: a heading pixel, the vector flag, one-level rounding.
-    # TODO: winxp marked in tolerance-policy.json: one-level rounding behind captions.
+    # TODO: win2k control-panel marked in tolerance-policy.json: a heading pixel.
+    # TODO: winxp display-properties marked in tolerance-policy.json: one-level rounding behind captions.
     folder, metadata = THEMES[theme]
     with Image.open(folder / f"{component}.png") as frame:
         expected = frame.convert("RGB")
@@ -3088,7 +3100,7 @@ def test_properties(theme, component, tmp_path, visual_output):
     ],
 )
 def test_display_properties_tabs(theme, page, tmp_path, visual_output):
-    # TODO: winxp-classic desktop and screen-saver marked in tolerance-policy.json: smooth monitor art, the
+    # TODO: winxp-classic desktop and screen-saver marked in tolerance-policy.json: the
     # drifting saver logo and list icon pixels one level off.
     # TODO: winxp marked in tolerance-policy.json: the samples' lettering and pixels one level off.
     expected, actual = display_page_images(theme, page, tmp_path)
@@ -3194,8 +3206,6 @@ def test_win95_control_panel_keyboard_case_and_keys_match_native(control_panel_i
     ),
 )
 def test_control_panel_end(theme, tmp_path, visual_output):
-    # TODO: winxp-classic marked in tolerance-policy.json: the vector flag and one-level rounding.
-    # TODO: winxp marked in tolerance-policy.json: the drawn header bands, arrow discs and task headers.
     folder, metadata = THEMES[theme]
     with Image.open(folder / "control-panel" / "end.png") as frame:
         expected = frame.convert("RGB")
@@ -3227,8 +3237,7 @@ XP_CATEGORY_THEMES = feature_themes(
 
 @reference_parameters("xp_category_render", XP_CATEGORY_THEMES, indirect=True)
 def test_control_panel_category(xp_category_render, visual_output):
-    # TODO: winxp-classic marked in tolerance-policy.json: the vector flag, rounding and the heading's free font.
-    # TODO: winxp marked in tolerance-policy.json: heading font, watermark, header bands and arrow discs.
+    # TODO: winxp and winxp-classic marked in tolerance-policy.json: the heading's free font.
     theme, expected, actual = xp_category_render
     exact(expected, actual, visual_output / theme / "control-panel" / "qt" / "category")
 
@@ -3244,7 +3253,6 @@ def test_control_panel_category_background(xp_category_render, visual_output):
 @reference_parameters("xp_category_render", XP_CATEGORY_THEMES, indirect=True)
 @pytest.mark.parametrize("icon", THEMES["winxp"][1]["control_panel_category_icons"])
 def test_control_panel_category_icon(xp_category_render, icon, visual_output):
-    # TODO: winxp marked in tolerance-policy.json: soft icon edges a few levels off over our watermark.
     theme, expected, actual = xp_category_render
     bounds = THEMES[theme][1]["control_panel_category_icons"][icon]
     exact(expected.crop(bounds), actual.crop(bounds), visual_output / theme / "control-panel/qt/category/icons" / icon)
@@ -3347,7 +3355,7 @@ SHUTDOWN_CASES = shutdown_cases(THEME_METADATA)
 @reference_parameters(("theme", "source"), SHUTDOWN_CASES)
 def test_shutdown_chooser(theme, source, tmp_path, visual_output):
     # TODO: win7 marked in tolerance-policy.json: ClearType text, wordmark lettering, icon art, button corners.
-    # TODO: winxp 96dpi marked in tolerance-policy.json: 16-bit gradient flips and the title's free font.
+    # TODO: winxp 96dpi marked in tolerance-policy.json: the title's free font and 16-bit rounding.
     expected, actual = shutdown_chooser_images(theme, tmp_path, source, 1)
     mask = None
     cursor = THEMES[theme][1].get("shutdown_cursor") if source == "shutdown.png" else None
@@ -3388,7 +3396,7 @@ def shutdown_button_state_images(theme, tmp_path, name="button-states"):
 )
 def test_shutdown_button_states(theme, tmp_path, visual_output):
     # TODO: win7 marked in tolerance-policy.json: ClearType captions only.
-    # TODO: winxp marked in tolerance-policy.json: soft button corners up to two levels off.
+    # TODO: winxp marked in tolerance-policy.json: the guest's own noise in the panel around a button.
     expected, actual = shutdown_button_state_images(theme, tmp_path)
     exact(expected, actual, visual_output / theme / "shutdown" / "qt" / "button-states")
 
@@ -3408,7 +3416,7 @@ def test_winxp_shutdown_cancel_states(tmp_path, visual_output):
 @collect_when("winxp" in SHUTDOWN_BUTTON_THEMES)
 @pytest.mark.parametrize("name", ["stand-by", "turn-off", "restart", "cancel"])
 def test_winxp_shutdown_keyboard_focus(name, tmp_path, visual_output):
-    # TODO: winxp marked in tolerance-policy.json: soft button corners up to two levels off.
+    # TODO: winxp marked in tolerance-policy.json: the guest's own noise in the panel around a button.
     component = f"keyboard-focus-{name}"
     expected, actual = shutdown_button_state_images("winxp", tmp_path, component)
     exact(expected, actual, visual_output / "winxp/shutdown/qt" / component)
@@ -4284,8 +4292,7 @@ def test_session_screen(theme, component, state, tmp_path, visual_output):
     # TODO: the Win7 sign-in and lock cases are approved with ClearType text, traced button art and submit orb residue.
     # TODO: XP Classic's 96 DPI sign-in and post-login are approved with the Luna frame's title ramp, caption
     # smoothing and button corner residue.
-    # TODO: winxp marked in tolerance-policy.json: lettering smoothing, the vector flag and the redrawn Turn Off
-    # icon.
+    # TODO: winxp marked in tolerance-policy.json: lettering smoothing, the vector flag and gradients a level off.
     expected, actual, capture = session_screen_images(theme, component, state, tmp_path)
     # Exclude the personal account picture or the guest's software cursor.
     mask = compared_pixels(expected.size, capture, ("exclude",))
@@ -4411,7 +4418,7 @@ LOCK_SCREEN_CASES = [pytest.param(case, id="-".join(case)) for case in installed
 @reference_parameters("installed_lock_screen_capture", LOCK_SCREEN_CASES, indirect=True)
 def test_installed_lock_screen_matches_windows_pixels(installed_lock_screen_capture):
     # TODO: win7-800x600 keeps ClearType text and traced button art residue; its capture jitters by a level.
-    # TODO: winxp marked in tolerance-policy.json: lettering smoothing and the redrawn Turn Off icon; its live
+    # TODO: winxp marked in tolerance-policy.json: lettering smoothing; its live
     # capture drifts a level.
     theme, state, capture, scale, native, actual, output, _ = installed_lock_screen_capture
     # The greeter names whoever runs the suite and shows the product's own banner, so the Qt render of this

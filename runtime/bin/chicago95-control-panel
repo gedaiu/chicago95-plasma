@@ -9752,9 +9752,9 @@ class ControlPanel(QMainWindow):
             control = toolbar.add_button()
             if self.luna_header_96:
                 pictures = chicago95explorer.xp_toolbar_pictures(control_panel_asset, action.text())
-                icon = chicago95explorer.xp_toolbar_icon(pictures)
+                action.setIcon(chicago95explorer.xp_toolbar_icon(pictures))
                 control.show_pictures(pictures)
-            if not icon.isNull():
+            elif not icon.isNull():
                 action.setIcon(icon)
             control.setDefaultAction(action)
             if labelled:

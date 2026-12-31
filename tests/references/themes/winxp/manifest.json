@@ -310,6 +310,9 @@
   "shutdown_os_name": "Windows XP",
   "shutdown_standard_dpi": "shutdown-96dpi.png",
   "shutdown_button_scale": 1,
+  "rgb565_captures": [
+    "shutdown-96dpi.png"
+  ],
   "shutdown_cancel_cursor": [
     30,
     11,

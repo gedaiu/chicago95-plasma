@@ -177,8 +177,24 @@ Item {
                 color: "#5a7edc"
             }
             GradientStop {
-                position: 0.504
+                position: 0.1816
+                color: "#6e90e3"
+            }
+            GradientStop {
+                position: 0.4079
+                color: "#8daaec"
+            }
+            GradientStop {
+                position: 0.5397
                 color: "#91aeee"
+            }
+            GradientStop {
+                position: 0.7171
+                color: "#7f9ee8"
+            }
+            GradientStop {
+                position: 0.9586
+                color: "#5d81dd"
             }
             GradientStop {
                 position: 1
@@ -205,19 +221,55 @@ Item {
                 orientation: Gradient.Horizontal
                 GradientStop {
                     position: 0
-                    color: "#4b72d0"
+                    color: "#466dcd"
                 }
                 GradientStop {
-                    position: 0.219
-                    color: "#c2dafd"
+                    position: 0.0015
+                    color: "#5076d4"
                 }
                 GradientStop {
-                    position: 0.37
-                    color: "#c2d8fd"
+                    position: 0.0396
+                    color: "#5d81d9"
+                }
+                GradientStop {
+                    position: 0.1235
+                    color: "#8faceb"
+                }
+                GradientStop {
+                    position: 0.1724
+                    color: "#aec7f5"
+                }
+                GradientStop {
+                    position: 0.2183
+                    color: "#c2d9fd"
+                }
+                GradientStop {
+                    position: 0.272
+                    color: "#c8deff"
+                }
+                GradientStop {
+                    position: 0.4097
+                    color: "#bdd5fc"
+                }
+                GradientStop {
+                    position: 0.6323
+                    color: "#95b1ee"
+                }
+                GradientStop {
+                    position: 0.897
+                    color: "#5d82db"
+                }
+                GradientStop {
+                    position: 0.9282
+                    color: "#587dd7"
+                }
+                GradientStop {
+                    position: 0.9985
+                    color: "#5076d4"
                 }
                 GradientStop {
                     position: 1
-                    color: "#4a72d0"
+                    color: "#456dcd"
                 }
             }
         }
@@ -232,12 +284,28 @@ Item {
                     color: "#5a7edc"
                 }
                 GradientStop {
-                    position: 0.223
-                    color: "#c5dbfe"
+                    position: 0.0542
+                    color: "#6e90e2"
                 }
                 GradientStop {
-                    position: 0.334
-                    color: "#c5dbfe"
+                    position: 0.1841
+                    color: "#b8d0fa"
+                }
+                GradientStop {
+                    position: 0.2368
+                    color: "#c7ddff"
+                }
+                GradientStop {
+                    position: 0.3569
+                    color: "#c3dafd"
+                }
+                GradientStop {
+                    position: 0.5454
+                    color: "#a8c2f5"
+                }
+                GradientStop {
+                    position: 0.8784
+                    color: "#688ae0"
                 }
                 GradientStop {
                     position: 1
@@ -285,27 +353,75 @@ Item {
             orientation: Gradient.Horizontal
             GradientStop {
                 position: 0
-                color: "#0c369d"
+                color: "#0c3ca1"
             }
             GradientStop {
-                position: 0.02
-                color: "#0c369e"
+                position: 0.0015
+                color: "#06379d"
             }
             GradientStop {
-                position: 0.214
-                color: "#f29139"
+                position: 0.0298
+                color: "#183f95"
             }
             GradientStop {
-                position: 0.3517
-                color: "#f69733"
+                position: 0.0669
+                color: "#3e4d85"
             }
             GradientStop {
-                position: 0.9549
-                color: "#093597"
+                position: 0.1714
+                color: "#c6834d"
+            }
+            GradientStop {
+                position: 0.2104
+                color: "#ea913e"
+            }
+            GradientStop {
+                position: 0.2407
+                color: "#f89737"
+            }
+            GradientStop {
+                position: 0.3071
+                color: "#f79637"
+            }
+            GradientStop {
+                position: 0.4097
+                color: "#e28d40"
+            }
+            GradientStop {
+                position: 0.5249
+                color: "#b87d51"
+            }
+            GradientStop {
+                position: 0.8218
+                color: "#364a87"
+            }
+            GradientStop {
+                position: 0.9468
+                color: "#0f3c98"
+            }
+            GradientStop {
+                position: 0.9771
+                color: "#09399b"
+            }
+            GradientStop {
+                position: 0.978
+                color: "#10409e"
+            }
+            GradientStop {
+                position: 0.9839
+                color: "#1643a1"
+            }
+            GradientStop {
+                position: 0.9956
+                color: "#1241a2"
+            }
+            GradientStop {
+                position: 0.9985
+                color: "#0d3ea0"
             }
             GradientStop {
                 position: 1
-                color: "#1242a8"
+                color: "#1c4ca9"
             }
         }
     }
@@ -317,27 +433,51 @@ Item {
             orientation: Gradient.Horizontal
             GradientStop {
                 position: 0
-                color: "#083799"
+                color: "#003399"
             }
             GradientStop {
-                position: 0.0125
-                color: "#032f92"
+                position: 0.0347
+                color: "#193d8f"
             }
             GradientStop {
-                position: 0.2153
-                color: "#f69437"
+                position: 0.0796
+                color: "#4d527a"
             }
             GradientStop {
-                position: 0.3454
-                color: "#f99634"
+                position: 0.1626
+                color: "#be7f4e"
             }
             GradientStop {
-                position: 0.9637
-                color: "#053292"
+                position: 0.2075
+                color: "#ea913c"
+            }
+            GradientStop {
+                position: 0.2407
+                color: "#f99736"
+            }
+            GradientStop {
+                position: 0.3159
+                color: "#f69538"
+            }
+            GradientStop {
+                position: 0.4253
+                color: "#dd8b42"
+            }
+            GradientStop {
+                position: 0.5659
+                color: "#a87657"
+            }
+            GradientStop {
+                position: 0.8267
+                color: "#334785"
+            }
+            GradientStop {
+                position: 0.9507
+                color: "#0a3795"
             }
             GradientStop {
                 position: 1
-                color: "#002ea0"
+                color: "#003399"
             }
         }
     }

@@ -658,6 +658,8 @@ class ExplorerHeader(QWidget):
         shadow_left = logo.left() - (2 if spec.grips else 1)
         painter.fillRect(shadow_left, logo.top(), 1, logo.height(), SHADOW)
         self.paint_logo(painter, logo)
+        if not spec.grips:
+            painter.fillRect(logo.left(), logo.bottom() + 1, 1, 1, WHITE)
         for top, height in (spec.menu, spec.toolbar, spec.address) if spec.grips else ():
             grip = QRect(4, top + 2, 3, height - 4)
             painter.fillRect(grip, self.palette().window())

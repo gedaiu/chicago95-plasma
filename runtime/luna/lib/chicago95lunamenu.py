@@ -442,7 +442,7 @@ FOOTER_LOOK = RowLook(QSize(24, 24), QPoint(0, 0), 28, 16, 16, WHITE, highlights
 
 
 class ImageListIcon(QIcon):
-    """An icon with its pictures by size, as Windows' image lists draw them: a QPixmap would round their soft colours."""
+    """An icon with its pictures by size, for the image lists' blending: a QPixmap would round their soft colours."""
 
     def __init__(self, icon, pictures):
         super().__init__(icon)
