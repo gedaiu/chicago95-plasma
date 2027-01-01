@@ -239,7 +239,7 @@ spectacle -b -n -f -o "$PWD/$VIEW.png"
     assert (pane.min(axis=2) == 255).sum() > 5000
 
 
-def widget_pixels(directory):
+def widget_pixels(directory, scale=1):
     result = {}
     for _, label, filename in json.loads((directory / "manifest.json").read_text()):
         shot = Image.open(directory / filename).convert("RGBA")
@@ -247,9 +247,67 @@ def widget_pixels(directory):
         canvas.alpha_composite(shot)
         if directory.name == "3.0":
             # GTK 3 captures the window with the showcase's 12px margins.
-            canvas = canvas.crop((12, 12, canvas.width - 12, canvas.height - 12))
+            margin = 12 * scale
+            canvas = canvas.crop((margin, margin, canvas.width - margin, canvas.height - margin))
         result[label] = np.asarray(canvas.convert("RGB"), dtype=int)
     return result
+
+
+@pytest.fixture(scope="module")
+def double_density_pixels(tmp_path_factory):
+    """Each toolkit's controls on a 200% display under the 96 DPI sheet Setup adds, by toolkit and label."""
+    if not shutil.which("kwin_wayland"):
+        pytest.skip("requires a nested Wayland compositor")
+    from aero_gtk96 import aero_gtk96_controls_css
+
+    folder = tmp_path_factory.mktemp("aero-double-density")
+    theme = folder / ".themes/Chicago95Aero"
+    theme.parent.mkdir()
+    theme.symlink_to(REPO / "aero/gtk/Chicago95Aero")
+    for version in ("3.0", "4.0"):
+        config = folder / f".config/gtk-{version}"
+        config.mkdir(parents=True)
+        (config / "gtk.css").write_text(aero_gtk96_controls_css(folder / "controls-96dpi", gtk3=version == "3.0"))
+    runtime = folder / "run"
+    runtime.mkdir(mode=0o700)
+    script = folder / "controls"
+    script.write_text(
+        "#!/bin/sh\nset -e\n"
+        + "".join(
+            f"python3 {quote(str(REPO.parent / 'tests/gtk_showcase.py'))} {version} Chicago95Aero {version} "
+            "--consistency --only checkbox,dropdown\n"
+            for version in ("3.0", "4.0")
+        )
+    )
+    run_session(
+        folder,
+        script,
+        {
+            "HOME": str(folder),
+            "PATH": "/usr/bin:/bin",
+            "XDG_RUNTIME_DIR": str(runtime),
+            "GDK_BACKEND": "wayland",
+            "GSK_RENDERER": "cairo",
+            "GTK_A11Y": "none",
+        },
+        (350, 200),
+        scale=2,
+    )
+    return {version: widget_pixels(folder / version, scale=2) for version in ("3.0", "4.0")}
+
+
+@pytest.mark.parametrize("version", ["3.0", "4.0"])
+def test_check_box_edge_at_200_percent_is_two_columns_of_8e8f8f_then_two_of_f4f4f4(double_density_pixels, version):
+    box = double_density_pixels[version]["checkbox normal"]
+    assert box.shape[:2] == (26, 26)
+    assert box[13, :4].tolist() == [[0x8E, 0x8F, 0x8F]] * 2 + [[0xF4, 0xF4, 0xF4]] * 2
+
+
+@pytest.mark.parametrize("version", ["3.0", "4.0"])
+def test_drop_down_arrow_at_200_percent_is_seven_black_rows_from_14_pixels_to_2(double_density_pixels, version):
+    arrow = double_density_pixels[version]["dropdown normal"][:, -26:]
+    black = (arrow.max(axis=2) == 0).sum(axis=1)
+    assert black[black > 0].tolist() == [14, 12, 10, 8, 6, 4, 2]
 
 
 @pytest.fixture(scope="module")

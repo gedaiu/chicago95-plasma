@@ -3,6 +3,7 @@
 import re
 import subprocess
 import sys
+from base64 import b64decode
 
 import aero_gtk4
 import aero_gtk96
@@ -52,6 +53,22 @@ def test_gtk3_sheet_embeds_no_drawing_which_gtk3_never_paints(tmp_path):
 def test_gtk3_picks_no_gradient_at_100_percent_since_drawing_one_crashes_it(tmp_path):
     sheet = aero_gtk96.aero_gtk96_controls_css(tmp_path, gtk3=True)
     assert set(re.findall(r"-gtk-scaled\(([a-z-]+)\(", sheet)) == {"url"}
+
+
+@TOOLKITS
+def test_every_drawing_shown_above_100_percent_holds_two_pixels_for_each_one_it_covers(gtk3, tmp_path):
+    sheet = aero_gtk96.aero_gtk96_controls_css(tmp_path, gtk3=gtk3)
+    drawing = r'url\("(?:file://[^"]+/([^"/]+\.svg)|data:image/svg\+xml;base64,([^"]+))"\)'
+    picked = re.findall(rf", {drawing}\)", sheet)
+    unpicked = re.findall(rf"(?<!-gtk-scaled\(){drawing}(?!\))", sheet)
+    named = r'width="([\d.]+)" height="([\d.]+)" viewBox="\S+ \S+ (\S+) (\S+)"'
+    densities = set()
+    for name, data in picked:
+        art = (tmp_path / name).read_text() if name else b64decode(data).decode()
+        width, height, columns, rows = map(float, re.search(named, art).groups())
+        densities.add((width / columns, height / rows))
+
+    assert (len(picked) > 100, unpicked, densities) == (True, [], {(2.0, 2.0)})
 
 
 @TOOLKITS

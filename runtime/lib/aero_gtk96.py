@@ -17,6 +17,7 @@ from aero_gtk4 import (
     SPIN,
     STANDARD,
     TAB_EDGE,
+    at_double_density,
     button_states,
     crisp_triangle,
     edit_frame,
@@ -1332,6 +1333,7 @@ def aero_gtk96_controls_css(assets, *, gtk3):
                 notebook_css(),
             )
         )
+    sheet = at_double_density(sheet)
     if not gtk3:
         return with_row_strips(sheet)
     return artwork_files(originals.without_gradients_at_100_percent(with_backdrop_twins(sheet)), assets)

@@ -6,7 +6,8 @@ line here is a background layer measured in device pixels, and the far edges sto
 the box past its last whole device pixel, which whoever knows the control's size declares.
 """
 
-from base64 import b64encode
+import re
+from base64 import b64decode, b64encode
 from contextlib import contextmanager
 from contextvars import ContextVar
 from dataclasses import dataclass
@@ -70,6 +71,29 @@ def svg_image(width, height, body, view=None):
         f'viewBox="{" ".join(f"{value:g}" for value in view)}">{body}</svg>'
     )
     return f'url("data:image/svg+xml;base64,{b64encode(document.encode()).decode()}")'
+
+
+EMBEDDED_DRAWING = r'url\("data:image/svg\+xml;base64,([^"]+)"\)'
+# The second choice of a -gtk-scaled, or a drawing that stands by itself.
+SHOWN_ABOVE_100_PERCENT = re.compile(rf", {EMBEDDED_DRAWING}\)|{EMBEDDED_DRAWING}")
+
+
+def at_double_density(sheet):
+    """GTK rasterises an SVG at the size it names and stretches that: one shown above 100% names twice its own."""
+
+    def doubled(match):
+        picked, alone = match.groups()
+        drawing = b64decode(picked or alone).decode()
+        end = drawing.index(">")
+        larger = re.sub(
+            r'(?<= )(width|height)="([\d.]+)"',
+            lambda side: f'{side[1]}="{2 * float(side[2]):g}"',
+            drawing[:end],
+        )
+        image = f'url("data:image/svg+xml;base64,{b64encode((larger + drawing[end:]).encode()).decode()}")'
+        return f", {image})" if picked else f"-gtk-scaled({match[0]}, {image})"
+
+    return SHOWN_ABOVE_100_PERCENT.sub(doubled, sheet)
 
 
 def layers_css(layers):

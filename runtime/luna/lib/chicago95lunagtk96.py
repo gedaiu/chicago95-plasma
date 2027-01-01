@@ -3,16 +3,25 @@
 A control is one drawing, cut into the parts that keep their size and the parts that stretch between them.
 """
 
-import re
-from base64 import b64decode, b64encode
-
 import chicago95luna as luna
 import chicago95lunamarks as marks
 import chicago95lunaoriginals as originals
 import chicago95lunaslider as slider
 import chicago95lunatiles as tiles
 import chicago95lunawidgets as widgets
-from aero_gtk4 import BARE, STANDARD, far, layers_css, on_grid, rule, solid, span, stacked, svg_image
+from aero_gtk4 import (
+    BARE,
+    STANDARD,
+    at_double_density,
+    far,
+    layers_css,
+    on_grid,
+    rule,
+    solid,
+    span,
+    stacked,
+    svg_image,
+)
 from aero_gtk96 import artwork_files
 from aero_originals import NOTHING, nine, picture, without_gradients_at_100_percent
 
@@ -1266,25 +1275,6 @@ def separator_css():
         ":not(menu):not(popover):not(paned) > separator.horizontal",
         {**BARE, "min-height": "2px", "margin": "0", **layers_css(line)},
     )
-
-
-PICKED_DRAWING = re.compile(r', url\("data:image/svg\+xml;base64,([^"]+)"\)\)')
-
-
-def at_double_density(sheet):
-    """GTK rasterises an SVG at the size it names and stretches that: one picked above 100% names twice its own."""
-
-    def doubled(match):
-        drawing = b64decode(match[1]).decode()
-        larger = re.sub(
-            r'(?<= )(width|height)="([\d.]+)"',
-            lambda side: f'{side[1]}="{2 * float(side[2]):g}"',
-            drawing[: drawing.index(">")],
-        )
-        larger += drawing[drawing.index(">") :]
-        return f', url("data:image/svg+xml;base64,{b64encode(larger.encode()).decode()}"))'
-
-    return PICKED_DRAWING.sub(doubled, sheet)
 
 
 def luna_gtk96_controls_css(assets, *, gtk3):
