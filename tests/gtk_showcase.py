@@ -358,6 +358,7 @@ def consistency_widgets():
         ("hovered", Gtk.StateFlags.PRELIGHT),
         ("pressed", Gtk.StateFlags.ACTIVE),
         ("checked", Gtk.StateFlags.CHECKED),
+        ("checked-hovered", Gtk.StateFlags.CHECKED | Gtk.StateFlags.PRELIGHT),
     ):
         flat = Gtk.ToggleButton()
         if V4:

@@ -32,7 +32,7 @@ FACE = "#ece9d8"
 
 
 @pytest.fixture(scope="module")
-def gtk_images(tmp_path_factory, qt_app):
+def gtk_runtimes(qt_app):
     if not shutil.which("kwin_wayland") or not shutil.which("dbus-run-session"):
         pytest.skip("native GTK visual checks need isolated KWin and D-Bus")
     for version in ("3.0", "4.0"):
@@ -43,6 +43,10 @@ def gtk_images(tmp_path_factory, qt_app):
         )
         if probe.returncode:
             pytest.skip(f"GTK {version} Python bindings unavailable")
+
+
+@pytest.fixture(scope="module")
+def gtk_images(tmp_path_factory, gtk_runtimes):
     from showcase import gtk_controls
 
     folder = tmp_path_factory.mktemp("gtk-visual-consistency")
@@ -697,15 +701,62 @@ def test_luna_top_tab_artwork_matches_qt_and_selected_tab_opens_into_page(qt_app
                 assert expected[:3] == [(230, 139, 44), (255, 200, 60), (255, 199, 60)]
 
 
-@pytest.mark.parametrize("version", ["3.0", "4.0"])
-@pytest.mark.parametrize(("state", "face"), [("hovered", "hover"), ("pressed", "pressed"), ("checked", "checked")])
-def test_flat_button_is_within_eight_levels_of_windows_xps_tool_button(gtk_images, version, state, face):
+TOOL_FACES = {"hovered": "hover", "pressed": "pressed", "checked": "checked", "checked-hovered": "checked-hover"}
+
+
+@pytest.fixture(scope="module")
+def standard_sheets(tmp_path_factory, gtk_runtimes):
+    """The rules Setup adds for a display of 96 DPI."""
+    import chicago95lunagtk96 as gtk96
+
+    assets = tmp_path_factory.mktemp("luna-controls-96dpi")
+    return {version: gtk96.luna_gtk96_controls_css(assets, gtk3=version == "3.0") for version in ("3.0", "4.0")}
+
+
+@pytest.fixture(scope="module", params=[1, 2])
+def tool_faces(request, tmp_path_factory, standard_sheets):
+    from showcase import gtk_controls
+
+    folder = tmp_path_factory.mktemp(f"luna-tool-faces-{request.param}")
+    gtk_controls("luna", folder, audit=True, audit_kinds=("flat",), scale=request.param, sheets=standard_sheets)
+    return request.param, load_images(folder, FACE)
+
+
+def original_tool_face(state, width, height):
+    """Windows XP's own bitmap at the size, as levels on a dialog's face."""
     import chicago95lunaoriginals as originals
+    import numpy as np
+
+    rows = np.array(originals.sized("tool-button", originals.TOOL_FRAMES[TOOL_FACES[state]], width, height)).astype(int)
+    colours, cover = rows[..., :3], rows[..., 3:]
+    return np.round((colours * cover + np.array([0xEC, 0xE9, 0xD8]) * (255 - cover)) / 255)
+
+
+@pytest.mark.parametrize("version", ["3.0", "4.0"])
+@pytest.mark.parametrize("state", ["hovered", "pressed", "checked"])
+def test_flat_button_of_the_plain_theme_is_within_eight_levels_of_windows_xps_tool_button(gtk_images, version, state):
     import numpy as np
 
     shown = np.asarray(gtk_images[version, "flat", state]).astype(int)
     height, width = shown.shape[:2]
-    native = np.array(originals.sized("tool-button", originals.TOOL_FRAMES[face], width, height))[..., :3].astype(int)
+    native = original_tool_face(state, width, height)
     # XP also shades the last columns beside the right border.
     assert np.abs(shown - native)[4:-4, 4:-4].max() <= 8
     assert np.abs(shown - native)[:, width // 2].max() <= 8
+
+
+@pytest.mark.parametrize("version", ["3.0", "4.0"])
+@pytest.mark.parametrize("state", TOOL_FACES)
+def test_flat_button_is_windows_xps_own_picture_at_100_percent_and_a_drawing_at_200(tool_faces, version, state):
+    import numpy as np
+
+    density, images = tool_faces
+    shown = np.asarray(images[version, "flat", state]).astype(int)
+    height, width = (side // density for side in shown.shape[:2])
+    native = original_tool_face(state, width, height)
+    if density == 1:
+        assert np.abs(shown - native).max() <= 1
+        return
+    places = [(width // 2, 0), (0, height // 2), *((width // 2, y) for y in (4, height // 2, height - 5))]
+    drawn = np.array([shown[2 * y + 1, 2 * x + 1] for x, y in places])
+    assert np.abs(drawn - np.array([native[y, x] for x, y in places])).max() <= 8

@@ -86,3 +86,20 @@ def test_menu_bar_of_19_rows_ends_in_a_white_line(gtk3):
     menu_bar = gtk96.bar_css(gtk3).partition("menubar {")[2].partition("}")[0]
 
     assert ("min-height: 19px" in menu_bar, "border-bottom: 1px solid #FFFFFF" in menu_bar) == (True, True)
+
+
+@pytest.mark.parametrize("gtk3", [True, False])
+def test_every_drawing_picked_above_100_percent_holds_two_pixels_for_each_one_it_covers(gtk3, tmp_path):
+    sheet = gtk96.luna_gtk96_controls_css(tmp_path, gtk3=gtk3)
+    if gtk3:
+        names = re.findall(r', url\("file://[^"]+/([^"/]+\.svg)"\)\)', sheet)
+        drawings = [(tmp_path / name).read_text() for name in names]
+    else:
+        drawings = [
+            b64decode(data).decode() for data in re.findall(r', url\("data:[^"]+xml;base64,([^"]+)"\)\)', sheet)
+        ]
+    named = r'width="([\d.]+)" height="([\d.]+)" viewBox="\S+ \S+ (\S+) (\S+)"'
+    sizes = [re.search(named, art) for art in drawings]
+    densities = {(float(size[1]) / float(size[3]), float(size[2]) / float(size[4])) for size in sizes}
+
+    assert (len(drawings) > 100, densities) == (True, {(2.0, 2.0)})

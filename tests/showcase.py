@@ -584,8 +584,9 @@ def group(name):
     return "Containers and text"
 
 
-def gtk_controls(look, scratch, audit=False, audit_kinds=(), scale=1):
-    """Run both GTK versions in one isolated compositor; absent runtimes are recorded, never faked."""
+def gtk_controls(look, scratch, audit=False, audit_kinds=(), scale=1, sheets=None):
+    """Run both GTK versions in one isolated compositor; absent runtimes are recorded, never faked. The sheets are what
+    Setup adds to the user's own, one a version."""
     import os
     import subprocess
     import sys
@@ -666,6 +667,7 @@ def gtk_controls(look, scratch, audit=False, audit_kinds=(), scale=1):
             config.mkdir(parents=True, exist_ok=True)
             with (config / "gtk.css").open("a") as stylesheet:
                 stylesheet.write(f'\n* {{ font-family: "{font_family}"; font-size: 11px; }}\n')
+                stylesheet.write((sheets or {}).get(version, ""))
         commands = []
         for version in ("3.0", "4.0"):
             probe = subprocess.run(

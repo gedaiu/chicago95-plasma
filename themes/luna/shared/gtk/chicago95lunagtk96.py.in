@@ -3,6 +3,9 @@
 A control is one drawing, cut into the parts that keep their size and the parts that stretch between them.
 """
 
+import re
+from base64 import b64decode, b64encode
+
 import chicago95luna as luna
 import chicago95lunamarks as marks
 import chicago95lunaoriginals as originals
@@ -234,6 +237,53 @@ def button_css(gtk3):
     ) + (
         rule(PUSH_BUTTON, {**EMPTY, "color": INK, "padding": "0 4px 1px"})
         + rule(f"{PUSH_BUTTON}:disabled", {"color": luna.DISABLED_TEXT})
+    )
+
+
+TOOL_SIZE = (20, 23)
+# Windows shows a button that is held or switched on over one that is only hovered: the later rule wins.
+TOOL_SELECTORS = {
+    "hover": ":hover",
+    "checked": ":checked",
+    "checked-hover": ":checked:hover",
+    "pressed": ":active",
+}
+
+
+def tool_button_art(state):
+    width, height = TOOL_SIZE
+    border, top, bottom = widgets.TOOL_FACES[state]
+    outline = f'x=".5" y=".5" width="{width - 1}" height="{height - 1}" rx="{widgets.TOOL_RADIUS - 0.5}"'
+    face = down("face", edge_stops(height - 2, top, bottom), 1, height - 1)
+    return f'<defs>{face}</defs><rect {outline} fill="url(#face)" stroke="{border}"/>'
+
+
+def tool_button_css(gtk3):
+    """The face a flat button and a toolbar's button show under the pointer, held down or switched on."""
+
+    def face(state):
+        original = originals.box("tool-button", originals.TOOL_FRAMES[state], gtk3=gtk3)
+        return originals.scaled_css(original, cut(tool_button_art(state), TOOL_SIZE, (4, 4, 4, 4), lap=1))
+
+    return "".join(
+        rule(
+            ", ".join(f"{button}:not(.titlebutton){pseudo}" for button in ("button.flat", "toolbar button")),
+            {**face(state), "border-color": "transparent", "border-radius": "0", "box-shadow": "none"},
+        )
+        for state, pseudo in TOOL_SELECTORS.items()
+    ) + ("" if gtk3 else breadcrumb_css())
+
+
+def breadcrumb_css():
+    """GNOME Files' address bar keeps the theme's own faces, which this sheet would otherwise cover."""
+    crumb = ".nautilus-window .nautilus-pathbar button.flat"
+    return "".join(
+        rule(f"{crumb}{pseudo}", {"background": face, "box-shadow": ring})
+        for pseudo, face, ring in (
+            (":checked", "transparent", "none"),
+            (":hover", "#eff5fb", "inset 0 0 0 1px #a2bfd9"),
+            (":active", "#d2e2f3", "inset 0 0 0 1px #7f9db9"),
+        )
     )
 
 
@@ -1218,11 +1268,31 @@ def separator_css():
     )
 
 
+PICKED_DRAWING = re.compile(r', url\("data:image/svg\+xml;base64,([^"]+)"\)\)')
+
+
+def at_double_density(sheet):
+    """GTK rasterises an SVG at the size it names and stretches that: one picked above 100% names twice its own."""
+
+    def doubled(match):
+        drawing = b64decode(match[1]).decode()
+        larger = re.sub(
+            r'(?<= )(width|height)="([\d.]+)"',
+            lambda side: f'{side[1]}="{2 * float(side[2]):g}"',
+            drawing[: drawing.index(">")],
+        )
+        larger += drawing[drawing.index(">") :]
+        return f', url("data:image/svg+xml;base64,{b64encode(larger.encode()).decode()}"))'
+
+    return PICKED_DRAWING.sub(doubled, sheet)
+
+
 def luna_gtk96_controls_css(assets, *, gtk3):
     with on_grid(STANDARD):
         sheet = "".join(
             (
                 button_css(gtk3),
+                tool_button_css(gtk3),
                 entry_css(gtk3),
                 combo_css(gtk3),
                 indicator_css(gtk3),
@@ -1240,4 +1310,5 @@ def luna_gtk96_controls_css(assets, *, gtk3):
                 label_css(),
             )
         )
+    sheet = at_double_density(sheet)
     return artwork_files(without_gradients_at_100_percent(sheet), assets) if gtk3 else sheet
