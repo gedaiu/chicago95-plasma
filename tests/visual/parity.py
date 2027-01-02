@@ -1075,7 +1075,7 @@ def test_luna_navigation_gallery_keeps_the_native_menu_gap(navigation_gallery, r
 def test_window_frame_matches_windows(widget_gallery, part, state, renderer, visual_output):
     # TODO: win7 marked in tolerance-policy.json: the glass, the title's lettering and halo, and in GTK the pixels where
     # the client's lines join. Rendered with the effect runtime/aero/build-native.sh builds for the running KWin.
-    # TODO: winxp title-bar marked in tolerance-policy.json: lettering and pixels one level off.
+    # TODO: winxp title-bar marked in tolerance-policy.json: the letters' shadow fringe and pixels one level off.
     theme, scale, native, frames = widget_gallery
     # TODO: title-bar of win2k and winxp-classic GTK active is marked in tolerance-policy.json:
     # ramp columns one level off GDI's truncated steps.
@@ -5358,7 +5358,7 @@ SESSION_END_COVERS = [
 )
 def test_session_end_cover(theme, stage, tmp_path, visual_output):
     """What ours covers the screen with while a confirmed shut down closes the session."""
-    # TODO: XP Classic's status dialog is approved with the smoothing of the Luna caption.
+    # TODO: XP Classic's status dialog is marked with caption pixels a few levels off and XP's mouse pointer.
     # TODO: winxp marked in tolerance-policy.json: title ramp, lettering smoothing and corner pixels.
     folder, _metadata = THEMES[theme]
     expected = sequence_frame(theme, stage["stage"])

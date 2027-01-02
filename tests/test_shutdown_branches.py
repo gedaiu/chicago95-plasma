@@ -2,7 +2,7 @@ import sys
 
 import pytest
 from PySide6.QtCore import QRect, Qt, QTimer
-from PySide6.QtGui import QColor, QFont, QImage
+from PySide6.QtGui import QColor, QImage
 from PySide6.QtTest import QTest
 from PySide6.QtWidgets import QApplication
 
@@ -656,7 +656,3 @@ def test_focus_dot_of_the_luna_dialog_button_has_the_colour_of_the_xp_capture(
 
     picture = QImage(str(tmp_path / "luna-dialog-button-focused.png"))
     assert picture.pixelColor(*place).getRgb()[:3] == colour
-
-
-def test_please_wait_caption_of_luna_is_drawn_without_smoothing_like_the_sign_in_dialog(shutdown, app_for_main):
-    assert shutdown.LunaStatusDialog.caption_font().styleStrategy() == QFont.NoAntialias

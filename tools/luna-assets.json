@@ -51,6 +51,7 @@
   "widgets/controls/chicago95lunaoriginals.py.in": "luna/lib/chicago95lunaoriginals.py",
   "widgets/controls/originals": "luna/lib/luna-originals",
   "shared/chicago95luna.py.in": "luna/lib/chicago95luna.py",
+  "widgets/dialog/chicago95lunacaption.py": "luna/lib/chicago95lunacaption.py",
   "widgets/dialog/chicago95lunadialogs.py.in": "luna/lib/chicago95lunadialogs.py",
   "widgets/dialog/chicago95lunapower.py.in": "luna/lib/chicago95lunapower.py",
   "widgets/window-frame/luna_geometry.py.in": "luna/aurorae/luna_geometry.py",

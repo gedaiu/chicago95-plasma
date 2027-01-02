@@ -12,7 +12,7 @@ from aero_originals import split as originals_split
 from conftest import REPO
 from PIL import Image
 from PySide6.QtCore import QPoint, QRect, QSize, Qt
-from PySide6.QtGui import QColor, QFont, QImage, QPainter
+from PySide6.QtGui import QColor, QImage, QPainter
 from PySide6.QtWidgets import (
     QDialog,
     QGroupBox,
@@ -205,17 +205,6 @@ def test_page_of_a_dialog_keeps_the_panes_own_two_columns_before_its_texture(qt_
 
     assert (page[:, :4] == pane[:, :4]).all()
     assert (page[100:200, 4:190] != pane[100:200, 4:190]).any()
-
-
-def test_sample_windows_title_is_smoothed_in_grey_without_coloured_fringes(qt_app):
-    from chicago95lunacontrolpanel import LunaSheetSample
-
-    image = QImage(110, 22, QImage.Format_RGB32)
-    with QPainter(image) as painter:
-        LunaSheetSample.caption(painter, QPoint(4, 16), "Active Window", True)
-        strategy = painter.font().styleStrategy()
-
-    assert strategy == QFont.PreferAntialias | QFont.NoSubpixelAntialias
 
 
 def test_sample_message_box_has_the_three_pixel_borders_the_guest_shows(qt_app):

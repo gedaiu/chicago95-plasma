@@ -262,6 +262,7 @@ def render(manifest, component, state, destination):
             lock=component == "lock-screen",
         )
         if component == "post-login":
+            from login_theme import smoothed_application_font
             from PySide6.QtCore import QUrl
             from test_loading_screen_reference import dress_status_dialog_in_luna, splash_view
 
@@ -269,16 +270,19 @@ def render(manifest, component, state, destination):
             if (look, scale) == ("2001", 1):
                 dress = dress_status_dialog_in_luna(output.parent / "splash", shutdown)
                 banner = output.parent / "splash/brand-banner.png"
-            with splash_view(
-                app,
-                output.parent / "splash",
-                booting=False,
-                size=size,
-                # The guest was captured while "Loading your personal settings...", KSplash's first stage.
-                stage=0,
-                desktopColor="#3a6ea5",
-                **dress,
-            ) as view:
+            with (
+                smoothed_application_font(app),
+                splash_view(
+                    app,
+                    output.parent / "splash",
+                    booting=False,
+                    size=size,
+                    # The guest was captured while "Loading your personal settings...", KSplash's first stage.
+                    stage=0,
+                    desktopColor="#3a6ea5",
+                    **dress,
+                ) as view,
+            ):
                 view.rootObject().setProperty("statusBanner", QUrl.fromLocalFile(str(banner)))
                 view.rootObject().setProperty("statusStripPhase", capture["strip_phase"])
                 QTest.qWait(100)
@@ -304,7 +308,11 @@ def render(manifest, component, state, destination):
             tahoma = Path.home() / ".local/share/fonts/Chicago95" / ("WindowsXP" if look == "2001" else "Windows2000")
             native = {
                 key: (tahoma / name).as_uri()
-                for key, name in (("loginFont", "tahoma.ttf"), ("loginFontBold", "tahomabd.ttf"))
+                for key, name in (
+                    ("loginFont", "tahoma.ttf"),
+                    ("loginFontBold", "tahomabd.ttf"),
+                    ("loginFontField", "Tahoma-96-Regular.ttf"),
+                )
                 if scale == 1 and (tahoma / name).is_file()
             }
             shutil.copy(REPO / "luna/qml/HighColorGradient.qml", theme)
@@ -312,6 +320,8 @@ def render(manifest, component, state, destination):
             if dress:
                 shutdown = load_script("chicago95-shutdown")
                 assert shutdown.save_luna_dialog_frames(str(theme / "luna-dialog-frame.png"))
+                for face in tahoma.glob("Caption-*96-Bold.ttf"):
+                    shutil.copy(face, theme)
             with themed(app, look):
                 actual = render_login(
                     app,

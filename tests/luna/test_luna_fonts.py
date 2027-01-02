@@ -3,6 +3,7 @@ import subprocess
 
 import pytest
 from conftest import REPO
+from fontTools.ttLib import TTFont
 
 pytestmark = pytest.mark.skipif(not shutil.which("fc-match"), reason="needs fc-match")
 RULE = REPO / "luna/fontconfig/61-chicago95-luna-fonts.conf"
@@ -62,3 +63,28 @@ def test_trebuchet_ms_prefers_fira_sans_then_noto_sans_then_dejavu_sans():
     ]
 
     assert [family.removesuffix("</family>") for family in families] == ["Fira Sans", "Noto Sans", "DejaVu Sans"]
+
+
+@pytest.mark.parametrize("family", ["Caption 96 DPI", "Caption Shadow 96 DPI"])
+def test_luna_caption_fonts_run_their_own_program_in_plain_grey(tmp_path, family):
+    configuration = tmp_path / "fonts.conf"
+    configuration.write_text(
+        '<?xml version="1.0"?><!DOCTYPE fontconfig SYSTEM "urn:fontconfig:fonts.dtd"><fontconfig>'
+        f"<dir>{tmp_path}</dir><cachedir>{tmp_path}/cache</cachedir><include>{RULE}</include></fontconfig>"
+    )
+    with TTFont(next((REPO / "sddm").rglob("selawk.ttf"))) as font:
+        for record in font["name"].names:
+            if record.nameID in (1, 16):
+                record.string = f"Chicago95 Windows XP {family}"
+        font.save(tmp_path / "caption.ttf")
+    shown = subprocess.check_output(
+        [
+            "fc-match",
+            "-f",
+            "%{family}|%{antialias}|%{hinting}|%{hintstyle}|%{autohint}|%{rgba}",
+            f"Chicago95 Windows XP {family}",
+        ],
+        env={"PATH": "/usr/bin:/bin", "HOME": str(tmp_path), "FONTCONFIG_FILE": str(configuration)},
+        text=True,
+    )
+    assert shown == f"Chicago95 Windows XP {family}|True|True|3|False|5"

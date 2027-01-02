@@ -1428,8 +1428,7 @@ class LunaStatusDialog(QWidget, StatusParts):
     (tests/visual/parity.py)."""
 
     SIZE = QSize(417, 144)
-    CAPTION_ORIGIN = QPoint(6, 21)
-    CAPTION_SHADOW = QColor("#0a1883")
+    CAPTION_ORIGIN = QPoint(7, 21)
 
     def __init__(self, parent, look, status):
         super().__init__(parent)
@@ -1452,22 +1451,12 @@ class LunaStatusDialog(QWidget, StatusParts):
     def frame_size(self):
         return self.width(), self.height()
 
-    @staticmethod
-    def caption_font():
-        font = QFont("Trebuchet MS")
-        font.setPixelSize(13)
-        font.setBold(True)
-        font.setStyleStrategy(QFont.NoAntialias)
-        font.setHintingPreference(QFont.PreferFullHinting)
-        return font
-
     def paintEvent(self, _event):
+        from chicago95lunacaption import paint_caption
+
         painter = QPainter(self)
         painter.drawImage(QPoint(), self.frame)
-        painter.setFont(self.caption_font())
-        for colour, offset in ((self.CAPTION_SHADOW, QPoint(1, 1)), (QColor(Qt.white), QPoint())):
-            painter.setPen(colour)
-            painter.drawText(self.CAPTION_ORIGIN + offset, "Please wait...")
+        paint_caption(painter, self.CAPTION_ORIGIN, "Please wait...")
 
 
 def desktop_colour():

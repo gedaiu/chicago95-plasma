@@ -63,6 +63,10 @@ Rectangle {
     FontLoader {
         source: root.theme.loginFontBold || ""
     }
+    FontLoader {
+        id: fieldFont
+        source: root.theme.loginFontField || ""
+    }
     NtDialogFonts {
         id: strikes
         active: root.large && String(root.theme.dialogFonts) === "true"
@@ -103,13 +107,13 @@ Rectangle {
         // The labels of the dialog a message box covers are greyed and embossed.
         embossed: root.modern && !dialog.enabled
         color: !root.modern || dialog.enabled ? "#000000" : root.lunaDress ? "#aca899" : "#808080"
-        underlineX: root.lunaDress ? -1 : root.small2000 ? 0 : -root.hair
+        underlineX: root.small2000 ? 0 : -root.hair
         underlineDrop: root.hair
         shortcutEnabled: root.large && dialog.enabled
     }
 
     component RetroField: ClassicField {
-        family: root.uiFamily
+        family: fieldFont.status === FontLoader.Ready && root.pixelScale === 1 && root.screenScale === 1 ? fieldFont.name : root.uiFamily
         bare: root.lunaDress
         passwordCharacter: root.lunaDress ? "\u25cf" : "*"
         dimmed: root.modern && !dialog.enabled
@@ -124,7 +128,7 @@ Rectangle {
         lockEntry: root.large
         // The 9x password box is a row taller than its text's.
         textRise: root.large ? root.hair : root.small2000 ? 2 : height - dialog.rowHeight
-        textInset: root.lunaDress ? 7 : root.small2000 ? 6 : defaultTextInset
+        textInset: root.small2000 ? 6 : defaultTextInset
         textOverhang: root.lunaDress ? 1 : 0
         onAccepted: root.logIn()
     }
@@ -145,7 +149,7 @@ Rectangle {
         width: root.large ? 88 * root.hair : 75
         height: root.large ? 28 * root.hair : 23
         captionOffset: root.native9x || root.small2000 ? -1 : 0
-        captionXOffset: root.small2000 && !root.lunaDress ? -1 : 0
+        captionXOffset: root.small2000 ? -1 : 0
     }
 
     // theme.conf can pin the title bar's colour, or start,end for a gradient, with titleActive.
@@ -418,8 +422,9 @@ Rectangle {
         // 2000's top edge sits a third of the way down the free space above its expanded size, like the
         // original, and stays there while Options grows the dialog; classic is centred.
         anchors.horizontalCenter: parent.horizontalCenter
-        anchors.alignWhenCentered: !root.large
-        anchors.horizontalCenterOffset: root.lunaDress ? -0.25 : 0
+        anchors.alignWhenCentered: !root.large && !root.lunaDress
+        // XP rounds the dialog's place down to a whole pixel.
+        anchors.horizontalCenterOffset: root.lunaDress ? -((parent.width - width) % 2) / 2 : 0
         bare: root.lunaDress
         y: root.lunaDress ? Math.floor((parent.height - 314 * root.pixelScale) / 3) : root.large ? Math.floor((Math.round(parent.height * root.screenScale) - 295) / 3) / root.screenScale : root.modern ? Math.floor((parent.height - 256 * root.pixelScale) / 3) : Math.round((parent.height - 142 * root.pixelScale) * 0.2633)
         transformOrigin: root.modern ? Item.Top : Item.Center
@@ -437,7 +442,7 @@ Rectangle {
         function px(standard, largePixels) {
             return root.large ? largePixels * root.hair : standard;
         }
-        readonly property real labelX: root.lunaDress ? 13 : root.modern ? px(12, 14.5) : 93
+        readonly property real labelX: root.modern ? px(12, 14.5) : 93
         readonly property real fieldX: root.modern ? px(87, 101) : 165
         readonly property real fieldWidth: root.modern ? px(243, 284) : 135
         readonly property real rowHeight: root.modern ? px(20, 24) : 23
@@ -680,7 +685,7 @@ Rectangle {
             y: root.modern ? dialog.bottomButtonsY : 63
             // Windows 2000 has nothing to cancel here.
             enabled: !root.modern
-            captionXOffset: root.large ? root.hair / 2 : root.small2000 && !root.lunaDress ? -1 : 0
+            captionXOffset: root.large ? root.hair / 2 : root.small2000 ? -1 : 0
             disabledShadowX: root.hair
             label: "Cancel"
             KeyNavigation.tab: root.modern ? shutDownButton : sessionCombo.visible ? sessionCombo : userField.input

@@ -31,8 +31,8 @@ import chicago95ui  # must precede the other PySide6 imports
 import dbus
 import dbus.service
 from dbus.mainloop.glib import DBusGMainLoop
-from PySide6.QtCore import QEasingCurve, QObject, QPoint, QPropertyAnimation, QSize, Qt, QTimer, Signal
-from PySide6.QtGui import QColor, QGuiApplication, QIcon, QImage, QLinearGradient, QPainter, QPalette, QPixmap
+from PySide6.QtCore import QEasingCurve, QEvent, QObject, QPoint, QPropertyAnimation, QSize, Qt, QTimer, Signal
+from PySide6.QtGui import QColor, QGuiApplication, QIcon, QImage, QLinearGradient, QPainter, QPalette, QPixmap, QRegion
 from PySide6.QtWidgets import QAbstractButton, QHBoxLayout, QLabel, QPushButton, QSizePolicy, QVBoxLayout, QWidget
 
 SERVICE_NAME = "org.freedesktop.Notifications"
@@ -588,8 +588,11 @@ def motion_for(duration_ms):
     )
 
 
+NO_MOUSE_AREA = QRegion(-1, -1, 1, 1)  # outside the window: Qt takes an empty region for the whole window
+
+
 class PopupHost(QWidget):
-    """Transparent, input-passing column at the bottom-right that holds the popup stack."""
+    """Transparent column at the bottom-right that holds the popup stack and takes the mouse only on its popups."""
 
     def __init__(self):
         # A plain managed top-level (not Qt.Tool) so KWin lists it and applies the placement rule on Wayland.
@@ -602,6 +605,26 @@ class PopupHost(QWidget):
         area = QGuiApplication.primaryScreen().availableGeometry()
         self.column_height = int(area.height() * MAX_STACK_SCREEN_FRACTION) + 2 * SCREEN_MARGIN
         self.setFixedSize(POPUP_WIDTH + 2 * SCREEN_MARGIN, self.column_height)
+
+    def childEvent(self, event):
+        if event.added():
+            event.child().installEventFilter(self)
+
+    def eventFilter(self, _popup, event):
+        if event.type() in (QEvent.Move, QEvent.Resize, QEvent.Show, QEvent.Hide):
+            self.fit_mouse_area()
+        return False
+
+    def showEvent(self, _event):
+        self.fit_mouse_area()
+
+    def fit_mouse_area(self):
+        window = self.windowHandle()
+        if window is None:
+            return
+        # On the native window: QWidget.setMask would clip the painting too, and a sliding popup would leave a trail.
+        popups = self.childrenRegion()
+        window.setMask(NO_MOUSE_AREA if popups.isEmpty() else popups)
 
 
 # Cancel on the "Logging off..." notice (chicago95ui.SESSION_END_HINT) stops the logout by answering KWin's own prompt,

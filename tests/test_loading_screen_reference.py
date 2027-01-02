@@ -5,6 +5,7 @@ from contextlib import contextmanager
 
 import pytest
 from conftest import REPO, load_script
+from login_theme import smoothed_application_font
 from PIL import Image, ImageChops
 from reference import bounding_box, qimage_to_pil, screenshot
 
@@ -71,7 +72,7 @@ def dress_status_dialog_in_luna(folder, shutdown):
 
 def render_splash(qt_app, folder, **options):
     """splash_view's screen as a PIL image."""
-    with splash_view(qt_app, folder, **options) as view:
+    with smoothed_application_font(qt_app), splash_view(qt_app, folder, **options) as view:
         return qimage_to_pil(view.grabWindow())
 
 

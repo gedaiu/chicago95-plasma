@@ -1446,8 +1446,10 @@ install_nt_task_fonts() {
   done
   build_nt_strike make_nt_field_font.py "$root/WindowsXP/tahoma.ttf" "$root/WindowsXP/Tahoma-120-Regular.ttf"
   build_nt_strike make_nt_field_font.py "$root/WindowsXP/tahoma.ttf" "$root/WindowsXP/Tahoma-96-Regular.ttf" field-96
+  build_nt_strike make_nt_field_font.py "$root/Windows2000/tahoma.ttf" "$root/Windows2000/Tahoma-96-Regular.ttf" field-2000
   build_nt_strike make_nt_field_font.py "$root/WindowsXP/tahomabd.ttf" "$root/WindowsXP/Tahoma-96-Bold.ttf" caption-96
   build_nt_strike make_nt_caption_font.py "$root/WindowsXP/trebucbd.ttf" "$root/WindowsXP/Caption-96-Bold.ttf"
+  build_nt_strike make_nt_caption_font.py "$root/WindowsXP/trebucbd.ttf" "$root/WindowsXP/Caption-Shadow-96-Bold.ttf" shadow
   build_nt_strike make_nt_field_font.py "$root/WindowsXP/tahoma.ttf" "$root/WindowsXP/Menu-120-Regular.ttf" menu
 }
 
@@ -1979,17 +1981,25 @@ SDDM_THEME_DIR=/usr/share/sddm/themes/Chicago95Plasma
 # The greeter runs as the sddm user, who cannot read fonts in a home folder, so the UI font goes next to the theme.
 SDDM_FONT="$HOME/.local/share/fonts/MSW98UI-Regular.otf"
 # The edition's own dialog font, regular face then bold, one file per line; nothing unless every face was imported.
+# After them come the faces Setup drew itself: a field's text, which Qt Quick cannot draw unsmoothed, and XP's captions.
 native_sddm_fonts() {
   [ -z "${OPT_FONT:-}" ] || return 0
   local folder="$HOME/.local/share/fonts/Chicago95" face
-  local -a faces
+  local -a faces drawn=()
   case "$SETUP_LOGIN_STYLE:${SETUP_LOOK:-}" in
   classic:1995 | classic:1998) faces=("Windows${SETUP_LOOK:2}/MS-Sans-Serif-96-Regular.ttf") ;;
-  2000:2000) faces=(Windows2000/tahoma.ttf Windows2000/tahomabd.ttf) ;;
-  2000:2001) faces=(WindowsXP/tahoma.ttf WindowsXP/tahomabd.ttf) ;;
+  2000:2000)
+    faces=(Windows2000/tahoma.ttf Windows2000/tahomabd.ttf)
+    drawn=(Windows2000/Tahoma-96-Regular.ttf)
+    ;;
+  2000:2001)
+    faces=(WindowsXP/tahoma.ttf WindowsXP/tahomabd.ttf)
+    drawn=(WindowsXP/Tahoma-96-Regular.ttf WindowsXP/Caption-96-Bold.ttf WindowsXP/Caption-Shadow-96-Bold.ttf)
+    ;;
   *) return 0 ;;
   esac
   for face in "${faces[@]}"; do [ -r "$folder/$face" ] || return 0; done
+  for face in "${drawn[@]}"; do [ ! -r "$folder/$face" ] || faces+=("$face"); done
   printf '%s\n' "${faces[@]/#/$folder/}"
 }
 # sddm.conf.d is read in name order and the last file wins, so zz- beats leftovers such as
@@ -2056,9 +2066,10 @@ sddm_theme_conf() {
   fi
   local -a fonts
   mapfile -t fonts < <(native_sddm_fonts)
-  local regular="${fonts[0]:-}" bold="${fonts[1]:-}"
+  local regular="${fonts[0]:-}" bold="${fonts[1]:-}" field=""
+  [[ "${fonts[2]:-}" != */Tahoma-96-Regular.ttf ]] || field="${fonts[2]}"
   LOGIN_STYLE="$SETUP_LOGIN_STYLE" \
-    LOGIN_FONT="${regular##*/}" LOGIN_FONT_BOLD="${bold##*/}" \
+    LOGIN_FONT="${regular##*/}" LOGIN_FONT_BOLD="${bold##*/}" LOGIN_FONT_FIELD="${field##*/}" \
     LOGIN_TITLE="$SETUP_LOGIN_TITLE" LOGIN_MESSAGE="$SETUP_LOGIN_MESSAGE" \
     LOGIN_ICON="login-icon.$(extension "$(image_source "$SETUP_LOGIN_ICON")")" \
     TITLE_ACTIVE="$([ "$SETUP_LOGIN_STYLE" = 2000 ] && echo '#0A246A,#A6CAF0')" \
@@ -2072,6 +2083,7 @@ sddm_theme_conf() {
     awk -F= 'BEGIN {
             value["loginStyle"] = ENVIRON["LOGIN_STYLE"]; value["loginTitle"] = ENVIRON["LOGIN_TITLE"]
             value["loginFont"] = ENVIRON["LOGIN_FONT"]; value["loginFontBold"] = ENVIRON["LOGIN_FONT_BOLD"]
+            value["loginFontField"] = ENVIRON["LOGIN_FONT_FIELD"]
             value["loginMessage"] = ENVIRON["LOGIN_MESSAGE"]; value["loginIcon"] = ENVIRON["LOGIN_ICON"]
             value["titleActive"] = ENVIRON["TITLE_ACTIVE"]
             value["desktopColor"] = ENVIRON["LOGIN_DESKTOP_COLOR"]
@@ -2085,6 +2097,7 @@ sddm_theme_conf() {
 }
 
 step_sddm() { # login screen; system files, so it asks for the administrator password first
+  [ "$SETUP_LOGIN_STYLE" != 2000 ] || install_nt_task_fonts
   local commands=("sudo mkdir -p $SDDM_THEME_DIR" "sudo cp -r $SDDM_THEME_SRC/. $SDDM_THEME_DIR/")
   [ -f "$SDDM_FONT" ] && commands+=("sudo cp $SDDM_FONT $SDDM_THEME_DIR/")
   local output_profile="${XDG_CONFIG_HOME:-$HOME/.config}/kwinoutputconfig.json"

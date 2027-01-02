@@ -18,7 +18,6 @@ Item {
         id: frame
         anchors.fill: parent
         title: "Please wait..."
-        captionX: 7
     }
     Item {
         id: picture

@@ -9,10 +9,24 @@ from pathlib import Path
 from conftest import REPO
 from login_preview import login_context, prepare_login_theme
 from PySide6.QtCore import QObject, Qt, QTimer, QUrl
+from PySide6.QtGui import QFont
 from PySide6.QtQuick import QQuickView
 from PySide6.QtTest import QTest
 
 THEME = REPO / "sddm/Chicago95Plasma"
+
+
+@contextmanager
+def smoothed_application_font(app):
+    """The greeter and the loading screen turn no smoothing off for the whole process: their dialogs have to."""
+    previous = app.font()
+    font = QFont(previous)
+    font.setStyleStrategy(QFont.PreferAntialias | QFont.NoSubpixelAntialias)
+    app.setFont(font)
+    try:
+        yield
+    finally:
+        app.setFont(previous)
 
 
 @contextmanager
@@ -97,7 +111,7 @@ def render_login(app, folder, **options):
     """The login screen as a PIL image (login_view's options)."""
     from reference import qimage_to_pil
 
-    with login_view(app, folder, **options) as view:
+    with smoothed_application_font(app), login_view(app, folder, **options) as view:
         return qimage_to_pil(view.grabWindow())
 
 

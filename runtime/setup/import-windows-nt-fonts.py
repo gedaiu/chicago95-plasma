@@ -135,6 +135,7 @@ def main():
                 from make_nt_caption_font import make_caption_font
 
                 make_caption_font(sources["trebucbd.ttf"], Path(scratch) / "Caption-96-Bold.ttf")
+                make_caption_font(sources["trebucbd.ttf"], Path(scratch) / "Caption-Shadow-96-Bold.ttf", "shadow")
             for path in Path(scratch).iterdir():
                 path.replace(destination / path.name)
     except (OSError, ValueError, struct.error) as error:

@@ -27,6 +27,7 @@ from chicago95luna import (
     paint_drop_tile,
     paint_push_button,
 )
+from chicago95lunacaption import paint_caption
 from PySide6.QtCore import QPoint, QPointF, QRect, QRectF, QSize, Qt, Signal
 from PySide6.QtGui import (
     QColor,
@@ -888,7 +889,6 @@ APPEARANCE_SAMPLE_96 = SampleLayout(
 )
 THEME_SAMPLE_96 = SampleLayout(QRect(2, 2, 353, 225), QRect(), QRect(35, 37, 217, 127), QRect(), QRect())
 SAMPLE_BEVEL = (("#ECE9D8", "#ECE9D8"), ("#ACA899", "#FFFFFF"), ("#716F64", "#F1EFE2"))
-CAPTION_FAMILIES = ["Chicago95 Windows XP Caption 96 DPI", "Trebuchet MS", "Liberation Sans", "Noto Sans"]
 SAMPLE_BUTTON, SAMPLE_BUTTON_GAP, SAMPLE_SCROLL = 21, 2, 17
 
 
@@ -949,7 +949,7 @@ class LunaSheetSample(QWidget):
             self.drawn_borders(painter, rect, prefix, title, border)
         body = rect.adjusted(border, title, -border, -border)
         painter.fillRect(body, QColor("#ECE9D8" if message else "#FFFFFF"))
-        self.caption(painter, rect.topLeft() + QPoint(7 if message else 8, 21 if message else 22), caption, active)
+        paint_caption(painter, rect.topLeft() + QPoint(7 if message else 8, 21 if message else 22), caption, active)
         state = "active-center" if active else "inactive-center"
         left = rect.right() + 1 - (5 if message else 6)
         for renderer in self.buttons[-button_count:][::-1]:
@@ -981,20 +981,6 @@ class LunaSheetSample(QWidget):
             span = QRectF(rect.left() + left_end - 1, y, rect.width() - left_end - right_end + 1, height)
             self.decoration.render(painter, element, span)
         painter.restore()
-
-    @staticmethod
-    def caption(painter, at, caption, active):
-        font = QFont()
-        font.setFamilies(CAPTION_FAMILIES)
-        font.setPixelSize(13)
-        font.setBold(True)
-        font.setStyleStrategy(QFont.PreferAntialias | QFont.NoSubpixelAntialias)
-        painter.setFont(font)
-        if active:
-            painter.setPen(QColor("#0A1883"))
-            painter.drawText(at + QPoint(1, 1), caption)
-        painter.setPen(QColor("#FFFFFF" if active else "#D8E4F8"))
-        painter.drawText(at, caption)
 
     @staticmethod
     def words(painter, at, caption):

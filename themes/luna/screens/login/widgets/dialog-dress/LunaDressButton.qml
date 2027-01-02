@@ -209,7 +209,7 @@ Item {
     }
     Rectangle {
         visible: dress.button.accessKeyWidth > 0
-        x: caption.x - 1
+        x: caption.x
         y: caption.y + caption.baselineOffset + 1
         width: dress.button.accessKeyWidth
         height: 1

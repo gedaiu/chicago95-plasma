@@ -33,9 +33,11 @@ Bevel {
         font.family: field.family
         font.pixelSize: field.family.endsWith("120 DPI") ? 14 : 11
         readonly property bool native9x: field.family.startsWith("Chicago95 Windows 9")
-        font.hintingPreference: (native9x || field.family.endsWith("Unlock Dialog")) ? Font.PreferNoHinting : field.family.includes("Tahoma") ? Font.PreferFullHinting : Font.PreferDefaultHinting
-        renderType: (native9x || field.family.endsWith("Unlock Dialog") || field.family.includes("Tahoma")) ? TextInput.NativeRendering : TextInput.QtRendering
-        antialiasing: !native9x && !field.family.endsWith("Unlock Dialog") && !field.family.includes("Tahoma")
+        // Qt Quick smooths a field's text whatever it is told: only a font of whole pixels stays sharp.
+        readonly property bool strike: native9x || field.family.endsWith("Unlock Dialog") || field.family.endsWith("Tahoma 96 DPI")
+        font.hintingPreference: strike ? Font.PreferNoHinting : field.family.includes("Tahoma") ? Font.PreferFullHinting : Font.PreferDefaultHinting
+        renderType: strike || field.family.includes("Tahoma") ? TextInput.NativeRendering : TextInput.QtRendering
+        antialiasing: !strike && !field.family.includes("Tahoma")
         cursorDelegate: native9x || (field.lockEntry && field.family.endsWith("Unlock Dialog")) ? classicCursor : null
         color: field.dimmed ? field.dimmedText : "#000000"
         selectionColor: "#000080"

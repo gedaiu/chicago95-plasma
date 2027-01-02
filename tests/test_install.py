@@ -185,6 +185,27 @@ def test_task_fonts_build_the_dialog_strikes_beside_each_imported_tahoma(tmp_pat
     assert built == [f"would: python3 {REPO}/setup/make_nt_dialog_fonts.py 2000 {fonts}/Windows2000"]
 
 
+def test_task_fonts_build_the_unsmoothed_field_text_of_the_2000_sign_in_from_its_tahoma(tmp_path):
+    fonts = import_tahoma(tmp_path, "Windows2000")
+    log = tmp_path / "setup.log"
+    run_bash_with_steps(tmp_path, f"SETUP_DRY_RUN=1; SETUP_LOG={log}; SETUP_HAS_FONT_TOOLS=1; install_nt_task_fonts")
+
+    built = f"make_nt_field_font.py {fonts}/tahoma.ttf {fonts}/Tahoma-96-Regular.ttf field-2000"
+    assert built in log.read_text()
+
+
+@pytest.mark.parametrize("name, shade", [("Caption-96-Bold", ""), ("Caption-Shadow-96-Bold", " shadow")])
+def test_task_fonts_build_the_luna_caption_and_its_shadow_from_an_imported_trebuchet(tmp_path, name, shade):
+    fonts = tmp_path / ".local/share/fonts/Chicago95/WindowsXP"
+    fonts.mkdir(parents=True)
+    (fonts / "trebucbd.ttf").touch()
+    log = tmp_path / "setup.log"
+    run_bash_with_steps(tmp_path, f"SETUP_DRY_RUN=1; SETUP_LOG={log}; SETUP_HAS_FONT_TOOLS=1; install_nt_task_fonts")
+
+    generator = f"python3 {REPO}/setup/make_nt_caption_font.py"
+    assert f"would: {generator} {fonts}/trebucbd.ttf {fonts}/{name}.ttf{shade}\n" in log.read_text()
+
+
 def test_dry_run_of_the_2000_login_draws_the_banner_with_the_shut_down_code(tmp_path):
     subprocess.run(
         [str(REPO / "install.sh"), "--plain", "--yes", "--dry-run", "--login-style=2000", "--components=sddm"],
@@ -2702,6 +2723,31 @@ def test_2000_sign_in_copies_both_faces_of_the_imported_tahoma_beside_the_greete
     assert run_bash_with_steps(tmp_path, "apply_look 2000; native_sddm_fonts") == [
         f"{folder}/tahoma.ttf",
         f"{folder}/tahomabd.ttf",
+    ]
+
+
+@pytest.mark.parametrize(
+    ("look", "edition", "extra"),
+    [
+        ("2000", "Windows2000", ["Tahoma-96-Regular.ttf"]),
+        ("2001", "WindowsXP", ["Tahoma-96-Regular.ttf", "Caption-96-Bold.ttf", "Caption-Shadow-96-Bold.ttf"]),
+    ],
+)
+def test_nt_sign_in_takes_the_fonts_setup_drew_for_its_field_and_caption_along(tmp_path, look, edition, extra):
+    folder = import_tahoma(tmp_path, edition, faces=("tahoma.ttf", "tahomabd.ttf", *extra))
+    shown = run_bash_with_steps(
+        tmp_path, f"apply_look {look}; native_sddm_fonts; sddm_theme_conf | grep ^loginFontField="
+    )
+    assert shown == [
+        *(f"{folder}/{face}" for face in ("tahoma.ttf", "tahomabd.ttf", *extra)),
+        "loginFontField=Tahoma-96-Regular.ttf",
+    ]
+
+
+def test_2000_sign_in_without_a_drawn_field_font_names_none(tmp_path):
+    import_tahoma(tmp_path, "Windows2000")
+    assert run_bash_with_steps(tmp_path, "apply_look 2000; sddm_theme_conf | grep ^loginFontField=") == [
+        "loginFontField="
     ]
 
 

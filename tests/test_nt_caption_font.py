@@ -11,16 +11,33 @@ from PIL import ImageFont
 
 REPO = Path(__file__).resolve().parents[1] / "runtime"
 GENERATOR = REPO / "setup/make_nt_caption_font.py"
+# XP's own greys for 0 to 16 of a pixel's 16 samples, read off five guest captures: light lettering, then its shadow.
+LIGHT_LEVELS = {0, 104, 124, 140, 154, 167, 178, 189, 199, 208, 217, 225, 233, 240, 248, 255}
+SHADOW_LEVELS = {0, 14, 23, 31, 39, 48, 57, 65, 77, 89, 100, 114, 132, 151, 179, 255}
+LETTERS = "Log On to Windows Please wait... Controls"
 TREBUCHET = Path("~/.local/share/fonts/Chicago95/WindowsXP/trebucbd.ttf").expanduser()
+
+
+def make_font(folder, *shade):
+    if not TREBUCHET.is_file():
+        pytest.skip("Import the VM fonts with setup/import-windows-nt-fonts.py")
+    font = folder / "Caption-96-Bold.ttf"
+    subprocess.run([sys.executable, GENERATOR, TREBUCHET, font, *shade], check=True)
+    return font
 
 
 @pytest.fixture(scope="module")
 def caption(tmp_path_factory):
-    if not TREBUCHET.is_file():
-        pytest.skip("Import the VM fonts with setup/import-windows-nt-fonts.py")
-    font = tmp_path_factory.mktemp("caption") / "Caption-96-Bold.ttf"
-    subprocess.run([sys.executable, GENERATOR, TREBUCHET, font], check=True)
-    return font
+    return make_font(tmp_path_factory.mktemp("caption"))
+
+
+@pytest.fixture(scope="module")
+def shadow(tmp_path_factory):
+    return make_font(tmp_path_factory.mktemp("shadow"), "shadow")
+
+
+def levels(font, size):
+    return set(ImageFont.truetype(str(font), size).getmask(LETTERS))
 
 
 def test_builds_no_font_from_a_file_that_is_not_a_font(tmp_path):
@@ -33,9 +50,69 @@ def test_builds_no_font_from_a_file_that_is_not_a_font(tmp_path):
     assert "not a font" in result.stderr
 
 
-def test_carries_no_hinting_program_of_its_own(caption):
-    with TTFont(caption) as font:
-        assert not {"fpgm", "prep", "cvt "} & set(font.keys())
+def test_refuses_a_shade_other_than_the_shadow(tmp_path):
+    result = subprocess.run(
+        [sys.executable, GENERATOR, TREBUCHET, tmp_path / "caption.ttf", "glow"],
+        check=False,
+        capture_output=True,
+        text=True,
+    )
+    assert (result.returncode, (tmp_path / "caption.ttf").exists()) == (2, False)
+
+
+def test_caption_at_13_pixels_has_only_the_greys_windows_xp_gives_light_lettering(caption):
+    assert levels(caption, 13) == LIGHT_LEVELS
+
+
+def test_shadow_at_13_pixels_has_only_the_greys_windows_xp_gives_dark_lettering(shadow):
+    assert levels(shadow, 13) == SHADOW_LEVELS
+
+
+# GTK asks for slight hinting, which runs no program of a font: it takes the picture of the letter the font carries.
+DRAW_AS_GTK = """
+import cairo, sys
+family, letters, size = sys.argv[1:]
+surface = cairo.ImageSurface(cairo.FORMAT_A8, 400, 40)
+context = cairo.Context(surface)
+options = cairo.FontOptions()
+options.set_antialias(cairo.ANTIALIAS_GRAY)
+options.set_hint_style(cairo.HINT_STYLE_SLIGHT)
+context.set_font_options(options)
+context.select_font_face(family, cairo.FONT_SLANT_NORMAL, cairo.FONT_WEIGHT_BOLD)
+context.set_font_size(float(size))
+context.move_to(5, 20)
+context.show_text(letters)
+surface.flush()
+print(*sorted(set(bytes(surface.get_data()))))
+"""
+
+
+def levels_in_gtk(font, folder, family, size):
+    rules = folder / "fonts.conf"
+    rules.write_text(f"<fontconfig><dir>{font.parent}</dir><cachedir>{folder}/cache</cachedir></fontconfig>")
+    shown = subprocess.check_output(
+        [sys.executable, "-c", DRAW_AS_GTK, family, LETTERS, str(size)],
+        env={**os.environ, "FONTCONFIG_FILE": str(rules)},
+        text=True,
+    )
+    return {int(level) for level in shown.split()}
+
+
+def test_caption_and_shadow_have_the_same_windows_xp_greys_in_gtk(caption, shadow, tmp_path):
+    family = "Chicago95 Windows XP Caption{} 96 DPI"
+    assert levels_in_gtk(caption, tmp_path, family.format(""), 13) == LIGHT_LEVELS
+    assert levels_in_gtk(shadow, tmp_path, family.format(" Shadow"), 13) == SHADOW_LEVELS
+
+
+def test_caption_in_gtk_is_smooth_at_another_size(caption, tmp_path):
+    assert len(levels_in_gtk(caption, tmp_path, "Chicago95 Windows XP Caption 96 DPI", 20)) > 100
+
+
+@pytest.mark.parametrize("size", [12, 14, 16, 20, 26])
+def test_caption_and_shadow_keep_the_same_smooth_outline_at_every_other_size(caption, shadow, size):
+    drawn, cast = (ImageFont.truetype(str(font), size).getmask(LETTERS) for font in (caption, shadow))
+    assert bytes(drawn) == bytes(cast)
+    assert len(set(drawn)) > 100
 
 
 def test_letter_n_stands_on_two_solid_stems_with_an_eight_pixel_advance(caption):
@@ -48,9 +125,12 @@ def test_letter_n_stands_on_two_solid_stems_with_an_eight_pixel_advance(caption)
     assert font.getlength("n") == 8
 
 
-def test_names_its_family_apart_from_trebuchet(caption):
-    with TTFont(caption) as font:
-        assert font["name"].getDebugName(1) == "Chicago95 Windows XP Caption 96 DPI"
+def test_caption_and_shadow_have_families_apart_from_trebuchet(caption, shadow):
+    families = []
+    for path in (caption, shadow):
+        with TTFont(path) as font:
+            families.append(font["name"].getDebugName(1))
+    assert families == ["Chicago95 Windows XP Caption 96 DPI", "Chicago95 Windows XP Caption Shadow 96 DPI"]
 
 
 def test_xp_import_copies_arial_bold_italic_for_the_welcome_screen_when_the_folder_has_it(tmp_path):
@@ -69,7 +149,8 @@ def test_xp_import_copies_arial_bold_italic_for_the_welcome_screen_when_the_fold
         env={**os.environ, "XDG_DATA_HOME": str(data)},
         capture_output=True,
     )
-    assert (data / "fonts/Chicago95/WindowsXP/arialbi.ttf").is_file()
+    imported = {path.name for path in (data / "fonts/Chicago95/WindowsXP").iterdir()}
+    assert imported >= {"arialbi.ttf", "Caption-96-Bold.ttf", "Caption-Shadow-96-Bold.ttf"}
 
 
 def import_windows_7(tmp_path, **extra):
