@@ -561,6 +561,8 @@ def install(
     link_user_assets(home, include_aero_vectors=look == "aero" or dict(settings).get("ICONS") == "windows7")
     (home / ".config/plasma-welcomerc").write_text("[General]\nShouldShow=false\nLastSeenVersion=99.0.0\n")
     (home / ".config/networkmanagement.notifyrc").write_text("[Event/LimitedConnectivity]\nAction=\n")
+    # This computer's own failing disk would put its warning in the pictures.
+    (home / ".config/org.kde.kded.smart.notifyrc").write_text("[Event/imminentDeviceFailure]\nAction=\n")
     for size in TEST_ICON_SIZES:
         folder = work / f"data/icons/hicolor/{size}x{size}/apps"
         folder.mkdir(parents=True, exist_ok=True)

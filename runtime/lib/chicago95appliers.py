@@ -1862,7 +1862,7 @@ def start_menu_restart(setup):
     pid_file = Path(setup.environment.get("XDG_RUNTIME_DIR", "/tmp")) / "chicago95-startmenu.pid"
     if pid_file.is_file():
         setup.execute("kill", "-TERM", pid_file.read_text().strip(), quiet=True)
-    setup.execute("systemctl", "--user", "start", "app-chicago95\\x2dstartmenu@autostart.service", quiet=True)
+    setup.execute("systemctl", "--user", "restart", "app-chicago95\\x2dstartmenu@autostart.service", quiet=True)
 
 
 APPLIERS = {

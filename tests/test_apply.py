@@ -382,3 +382,11 @@ def test_applying_no_screen_saver_removes_the_idle_command_from_every_power_prof
         for profile in ("AC", "Battery", "LowBattery")
         for key in ("RunScriptIdleTimeoutSec", "IdleTimeoutCommand")
     ]
+
+
+def test_applying_a_banner_text_restarts_the_start_menu_service_even_while_the_old_menu_is_closing(tmp_path):
+    calls, _ = apply_for_real(with_the_look_installed(tmp_path), {"BANNER_TEXT": "Chicago"})
+
+    # start does nothing for a service whose program is still closing, and leaves the desktop without a menu.
+    menu = [call for call in calls.splitlines() if "chicago95\\x2dstartmenu" in call]
+    assert menu == ["systemctl --user restart app-chicago95\\x2dstartmenu@autostart.service"]
