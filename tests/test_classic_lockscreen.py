@@ -3,7 +3,7 @@ from contextlib import contextmanager
 import pytest
 from conftest import REPO, run_bash_with_steps
 from login_theme import overlapping_pairs
-from PySide6.QtCore import QObject, Qt, QTimer, QUrl, Signal, Slot
+from PySide6.QtCore import QObject, Qt, QTimer, QUrl, Signal, Slot, qInstallMessageHandler
 from PySide6.QtQuick import QQuickItem, QQuickView
 from PySide6.QtTest import QTest
 from reference import qimage_to_pil
@@ -205,6 +205,24 @@ def test_every_text_and_control_sits_inside_its_window(qt_app, tmp_path, modern)
             for child in window.childItems()
             if child.isVisible() and not sits_inside(child, window)
         ] == []
+
+
+@pytest.mark.parametrize(
+    "screen",
+    [THEME / "ClassicLockScreen.qml", REPO / "luna/lockscreen/LunaLockScreen.qml", THEME / "AeroLockScreen.qml"],
+    ids=lambda screen: screen.stem,
+)
+def test_screen_loaded_before_it_is_given_an_authenticator_logs_no_warning_about_onfailed(qt_app, screen):
+    messages = []
+    previous = qInstallMessageHandler(lambda kind, context, text: messages.append(text))
+    view = QQuickView()
+    try:
+        view.setSource(QUrl.fromLocalFile(str(screen)))
+        wait(qt_app, 100)
+    finally:
+        qInstallMessageHandler(previous)
+        view.close()
+    assert (view.errors(), [text for text in messages if "onFailed" in text]) == ([], [])
 
 
 def test_lock_screen_ui_hides_breezes_own_prompt_and_footer():

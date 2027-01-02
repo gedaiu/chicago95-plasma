@@ -291,6 +291,8 @@ Item {
         }
         Connections {
             target: screenLoader.item
+            // The classic dialogs offer no suspend button.
+            ignoreUnknownSignals: true
             function onPasswordEntered(password) {
                 mainBlock.passwordResult(password);
             }

@@ -12,6 +12,8 @@ def test_win95_suspend_svg_matches_the_native_monitor(startmenu, qt_app, monkeyp
 
     monkeypatch.setattr(startmenu, "ICON_SET_DIRS", ())
     monkeypatch.setattr(startmenu, "ROOT_ICON", 24)
+    # The drawing serves every scale above 100%, where the guest's own cell is not used.
+    monkeypatch.setattr(startmenu, "UI_SCALE", 1.25)
     icon = startmenu.root_icon("suspend", "1995").pixmap(24, 24)
     canvas = QImage(24, 24, QImage.Format_RGB32)
     canvas.fill(QColor("#C0C0C0"))

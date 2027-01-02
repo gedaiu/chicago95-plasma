@@ -184,7 +184,9 @@ The comparisons exclude the software cursor and Luna's account picture.
 ### Radio controls
 
 The per-theme `widget-controls/radio-*.png` files isolate idle and selected
-radio indicators. Windows 95 uses `win95-osr2-display-radios.png` at 96 DPI.
+radio indicators. The Windows 95 pair are the 12 × 12 crops at (3, 28) and (3, 7)
+of `win95/shutdown/radio-states.png`, captured in true colour. The 16-colour
+`win95-osr2-display-radios.png` shows the same pixels with the light rim (223) as 192.
 Windows 7 uses `win7-sp1-144dpi-radio-normal.png` and
 `win7-sp1-144dpi-radio-checked.png` at 144 DPI. The other four
 references are 1280×1024 QEMU framebuffer captures at 120 DPI.
@@ -747,6 +749,18 @@ The XP Classic fixture uses client origin (52, 28) for the button in a
 and measures 632 × 52. The band comparison samples the unobstructed
 columns 240 through 619 and the two columns along each outer edge.
 
+The Windows 95 and 98 Start menu files are the 164 × 271 crop at (2, 185) and the
+177 × 342 crop at (2, 114) of the OSR2 and SE QEMU guests at 640 × 480 in 24-bit
+colour, 96 DPI, with the pointer off the menu and no row selected. They replace
+16-colour images. The icons in `data/start-menu/native/1995-classic/` and
+`1998-classic/` come from the same sessions: each row was captured again while
+selected, and a cell keeps the pixels the highlight left unchanged. Cells are
+24 × 24 at x=34 (95) and x=30 (98), four rows below their row's top. Windows
+Update is 32 × 32 at (26, 3). Windows 98 paints the 32 × 32 square behind each
+resting icon one level below the face (191 against 192). The 98 banner is
+`explorer.exe` bitmap 157, 21 × 233, which matches the capture exactly. The 95
+banner is cut from the capture, 21 × 130, and differs from the same bitmap in
+that guest by five pixels at the end of one row.
 The Windows 2000 Start menu file is the 176 × 279 crop at (2, 464) of the
 Windows 2000 Professional QEMU guest at 1024 × 768 in 24-bit colour, with the
 guest overlay set to 96 DPI and the service pack's Set Program Access and

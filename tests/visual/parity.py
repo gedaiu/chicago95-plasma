@@ -4,6 +4,7 @@ import configparser
 import json
 import math
 import os
+import re
 import shlex
 import shutil
 import subprocess
@@ -926,7 +927,7 @@ def test_widget_gallery_matches_windows(widget_gallery, control, renderer, visua
     # button rim pixels.
     # TODO: win7 marked in tolerance-policy.json: letters only, ClearType against the toolkit's own text rendering.
     theme, scale, native, frames = widget_gallery
-    # TODO: GTK progress/half and scrollbar/horizontal of win98, win2k and winxp-classic are marked in
+    # TODO: GTK progress/half and scrollbar/horizontal of the four classic themes are marked in
     # tolerance-policy.json: GTK truncates the fill and the thumb length where Windows rounds them.
     state = "interaction" if control in gallery.INTERACTIONS else "active"
     key = gallery.INTERACTIONS.get(control, control)
@@ -1012,7 +1013,7 @@ def test_widget_gallery_window_matches_windows(widget_gallery, state, renderer, 
     # TODO: win7 marked in tolerance-policy.json: lettering, the frame's marked pixels, and GTK's still default button.
     # TODO: winxp marked in tolerance-policy.json: the caption and control residue marked on the single parts.
     theme, scale, native, frames = widget_gallery
-    # TODO: GTK windows of win98, and GTK and Qt windows of win2k and winxp-classic, are marked in
+    # TODO: GTK windows of win95 and win98, and GTK and Qt windows of win2k and winxp-classic, are marked in
     # tolerance-policy.json: the GTK progress and scrollbar lengths, and title ramp columns one level off.
     output = visual_output / theme / "widget-gallery" / renderer / state
     mask = window_outside_selection_caret(native[state], "entry/text") if state == "interaction" else None
@@ -1044,7 +1045,7 @@ def test_widget_gallery_navigation(navigation_gallery, control, renderer, visual
     # TODO: winxp GTK marked in tolerance-policy.json: the second tab's page shading and progress/vertical.
     # TODO: win7 marked in tolerance-policy.json: letters only, ClearType against the toolkit's own text rendering.
     theme, scale, native_frames, frames = navigation_gallery
-    # TODO: GTK progress/vertical of win98, win2k and winxp-classic is marked in tolerance-policy.json: the fill
+    # TODO: GTK progress/vertical of the four classic themes is marked in tolerance-policy.json: the fill
     # ends mid-chunk where Windows draws the whole chunk it has started.
     native = native_frames["views"]
     actual = frames[renderer, "views"]
@@ -1511,7 +1512,6 @@ def run_dialog_images(theme, qt_app, svg_themes, request, monkeypatch):
 
 @reference_parameters("theme", feature_themes("run_scale", default=1))
 def test_run_dialog(theme, run_dialog_images, visual_output):
-    # TODO: winxp-classic marked in tolerance-policy.json: 16-bit title dither and the Run icon art.
     # TODO: win7 marked in tolerance-policy.json: ClearType text only.
     exact(*run_dialog_images, visual_output / theme / "run" / "qt", scale=THEMES[theme][1].get("run_scale", 1))
 
@@ -4444,6 +4444,9 @@ def test_installed_lock_screen_matches_windows_pixels(installed_lock_screen_capt
 def test_installed_lock_screen_positions_the_credentials_like_windows(installed_lock_screen_capture):
     theme, _, _, scale, native, actual, _, log = installed_lock_screen_capture
     assert actual.size == native.size
+    # KDE's own lock screen listens for onPamTimeoutChanged, which its authenticator no longer has.
+    unheard = re.findall(r'Detected function "(\w+)"', log.read_text())
+    assert [name for name in unheard if name != "onPamTimeoutChanged"] == []
     if theme in ("win2k", "winxp-classic"):
         # A flat fallback gradient can have correct geometry even when the greeter
         # blocks the caption brush. The true-colour caption brightens from its left end to its right.
@@ -4916,6 +4919,7 @@ def shutdown_9x_plymouth_frames(plymouth_boot_strip_frames):
 
 @pytest.mark.parametrize("theme", ("win95", "win98"))
 def test_shutdown_9x_plymouth_full_frame(theme, shutdown_9x_plymouth_frames, visual_output):
+    # TODO: win98 marked in tolerance-policy.json: the message's lettering; its background matches exactly.
     expected, actual = shutdown_9x_plymouth_frames(theme)
     exact(expected, actual, visual_output / theme / "shutdown/plymouth/frame")
 

@@ -228,9 +228,9 @@ Item {
             }
         }
 
-        // DrawFocusRect inverts what it crosses: on Windows 98 three of its dots fall on the flag's black foot.
+        // DrawFocusRect inverts what it crosses: on Windows 95 and 98 three of its dots fall on the flag's black foot.
         Repeater {
-            model: focusOutline.visible && button.look === "1998" && button.pixelScale === 1 && String(button.logoSource).endsWith("/logo-flag-16.png") ? 3 : 0
+            model: focusOutline.visible && ["1995", "1998"].includes(button.look) && button.pixelScale === 1 && String(button.logoSource).endsWith("/logo-flag-16.png") ? 3 : 0
             Rectangle {
                 required property int index
                 x: 7 + 2 * index

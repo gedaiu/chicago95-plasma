@@ -11,7 +11,7 @@ Rectangle {
     id: root
 
     property string userName
-    property var authenticator
+    property var authenticator: null
     property bool modern: false
     property bool xpClassic: false
     property string fullName

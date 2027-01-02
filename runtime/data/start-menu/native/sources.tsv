@@ -73,3 +73,23 @@ native/2001-luna/run-16px.png	winxp	WINDOWS/system32/shell32.dll	group-25	1033	2
 native/2001-luna/run.png	winxp	WINDOWS/system32/shell32.dll	group-25	1033	219	24	24	32
 native/2001-luna/run-32px.png	winxp	WINDOWS/system32/shell32.dll	group-25	1033	218	32	32	32
 native/2001-luna/run-48px.png	winxp	WINDOWS/system32/shell32.dll	group-25	1033	217	48	48	32
+native/1995/windows95-banner.png	win95	Start menu capture	banner			21	130	4
+native/1998/windows98-banner.png	win98	WINDOWS/EXPLORER.EXE	RT_BITMAP	1033	157	21	233	4
+native/1995-classic/programs.png	win95	Start menu capture, pixels unchanged by the row highlight	row-3			24	24	24
+native/1995-classic/documents.png	win95	Start menu capture, pixels unchanged by the row highlight	row-35			24	24	24
+native/1995-classic/settings.png	win95	Start menu capture, pixels unchanged by the row highlight	row-67			24	24	24
+native/1995-classic/find.png	win95	Start menu capture, pixels unchanged by the row highlight	row-99			24	24	24
+native/1995-classic/help.png	win95	Start menu capture, pixels unchanged by the row highlight	row-131			24	24	24
+native/1995-classic/run.png	win95	Start menu capture, pixels unchanged by the row highlight	row-163			24	24	24
+native/1995-classic/suspend.png	win95	Start menu capture, pixels unchanged by the row highlight	row-204			24	24	24
+native/1995-classic/shut_down.png	win95	Start menu capture, pixels unchanged by the row highlight	row-236			24	24	24
+native/1998-classic/update.png	win98	Start menu capture, pixels unchanged by the row highlight	row-3			32	32	24
+native/1998-classic/programs.png	win98	Start menu capture, pixels unchanged by the row highlight	row-43			24	24	24
+native/1998-classic/favorites.png	win98	Start menu capture, pixels unchanged by the row highlight	row-75			24	24	24
+native/1998-classic/documents.png	win98	Start menu capture, pixels unchanged by the row highlight	row-107			24	24	24
+native/1998-classic/settings.png	win98	Start menu capture, pixels unchanged by the row highlight	row-139			24	24	24
+native/1998-classic/find.png	win98	Start menu capture, pixels unchanged by the row highlight	row-171			24	24	24
+native/1998-classic/help.png	win98	Start menu capture, pixels unchanged by the row highlight	row-203			24	24	24
+native/1998-classic/run.png	win98	Start menu capture, pixels unchanged by the row highlight	row-235			24	24	24
+native/1998-classic/log_off.png	win98	Start menu capture, pixels unchanged by the row highlight	row-275			24	24	24
+native/1998-classic/shut_down.png	win98	Start menu capture, pixels unchanged by the row highlight	row-307			24	24	24

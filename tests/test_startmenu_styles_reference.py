@@ -44,7 +44,7 @@ def text_left(image):
 
 
 @pytest.mark.parametrize(("look", "guest"), [("1995", "win95-osr2"), ("1998", "win98-se")])
-def test_start_menu_rows_and_frame_against_vga_guests(startmenu, qt_app, tmp_path, look, guest):
+def test_start_menu_rows_and_frame_against_9x_guests(startmenu, qt_app, tmp_path, look, guest):
     native = screenshot(guest + "-start")
     settings = STYLES["1998"]["settings"] if look == "1998" else "[StartMenu]\nstyle=1995\nbannerText=Windows95\n"
     ours = render_start_menu(startmenu, qt_app, tmp_path, settings)
@@ -60,4 +60,4 @@ def test_start_menu_rows_and_frame_against_vga_guests(startmenu, qt_app, tmp_pat
     for x, y in [(0, 20), (1, 20), (-2, 20), (-1, 20), (60, -2), (60, -1)]:
         actual = ours.getpixel((x % ours.width, y % ours.height))
         expected = native.getpixel((x % native.width, y % native.height))
-        assert (actual if actual != (223, 223, 223) else (192, 192, 192)) == expected, (x, y)
+        assert actual == expected, (x, y)

@@ -86,8 +86,4 @@ def test_icon_and_text_sit_where_the_original_puts_them(menus, item):
         key: value for key, value in expected.items() if not key.startswith("icon")
     }
     for key in ("icon_left", "icon_width", "icon_height"):
-        if (style, item, key) == ("1998", "help", "icon_height"):
-            # The highlighted high-colour Help icon has a 22-row silhouette. VGA uses 24 rows.
-            assert (actual[key], expected[key]) == (22, 24)
-        else:
-            assert abs(actual[key] - expected[key]) <= 1, (actual, expected)
+        assert abs(actual[key] - expected[key]) <= 1, (actual, expected)

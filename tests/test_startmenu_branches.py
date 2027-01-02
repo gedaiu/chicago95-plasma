@@ -751,3 +751,62 @@ def test_2000_root_menu_draws_the_guests_cells_with_a_32_pixel_windows_update(st
         **dict.fromkeys(items, (24, 24)),
         "update": (32, 32),
     }
+
+
+STOCK_RETRO_BANNERS = {
+    "1995": ("Windows95", "#808080", "#C0C0C0", (21, 130)),
+    "1998": ("Windows98", "#00007B,#00007B@95,#0000B0@70,#0000F8@45,#0000EE@20,#0000A9@0", "#ffffff", (21, 233)),
+}
+
+
+def retro_banner(look, **changes):
+    text, background, colour, _size = STOCK_RETRO_BANNERS[look]
+    return {
+        "style": look,
+        "bannerText": text,
+        "bannerBackground": background,
+        "bannerTextColor": colour,
+        "bannerNumberColor": "#FFFFFF",
+        **changes,
+    }
+
+
+@pytest.mark.parametrize("look", STOCK_RETRO_BANNERS)
+@pytest.mark.parametrize(
+    "change", [{"bannerText": "Windows"}, {"bannerBackground": "#008080"}, {"bannerTextColor": "#ffff00"}]
+)
+def test_a_customised_1995_or_1998_banner_is_not_replaced_by_the_original_bitmap(startmenu, qt_app, look, change):
+    assert startmenu.original_banner(retro_banner(look, **change))[0].isNull()
+
+
+@pytest.mark.parametrize("look", STOCK_RETRO_BANNERS)
+def test_the_stock_1995_and_1998_banners_use_the_original_bitmap(startmenu, qt_app, look):
+    banner, _above = startmenu.original_banner(retro_banner(look))
+    assert (banner.width(), banner.height()) == STOCK_RETRO_BANNERS[look][3]
+
+
+def test_windows_update_is_32_pixels_and_programs_24_in_the_1998_menu(startmenu, qt_app, monkeypatch):
+    monkeypatch.setattr(startmenu, "UI_SCALE", 1)
+    sizes = {
+        item: startmenu.ROOT_CELLS[startmenu.root_icon(item, "1998").cacheKey()].width()
+        for item in ("update", "programs")
+    }
+    assert sizes == {"update": 32, "programs": 24}
+
+
+@pytest.mark.parametrize(
+    "look, face, scale, expected",
+    [
+        ("1995", "#c0c0c0", 1, None),
+        ("2000", "#d4d0c8", 1, None),
+        ("1998", "#d4d0c8", 1, None),
+        ("1998", "#c0c0c0", 1.25, None),
+        ("1998", "#c0c0c0", 1, "#bfbfbf"),
+    ],
+)
+def test_only_the_stock_1998_menu_at_100_percent_shades_the_square_behind_icons(
+    startmenu, monkeypatch, look, face, scale, expected
+):
+    monkeypatch.setattr(startmenu, "UI_SCALE", scale)
+    shade = startmenu.icon_square(look, startmenu.QColor(face))
+    assert (shade.name() if shade else None) == expected

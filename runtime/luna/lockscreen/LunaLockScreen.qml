@@ -12,7 +12,7 @@ Item {
 
     property string userName
     property url userPicture
-    property var authenticator
+    property var authenticator: null
     property real configuredScale: 0
     property bool shuttingDown: false
 
