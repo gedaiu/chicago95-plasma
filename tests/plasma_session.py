@@ -565,6 +565,10 @@ def install(
         folder = work / f"data/icons/hicolor/{size}x{size}/apps"
         folder.mkdir(parents=True, exist_ok=True)
         Image.new("RGBA", (size, size), ICON_COLOUR + (255,)).save(folder / f"{TEST_ICON}.png")
+    # Another desktop's notification program (swaync) may claim the same name; the session's own folder comes first.
+    services = work / "data/dbus-1/services"
+    services.mkdir(parents=True, exist_ok=True)
+    (services / "org.freedesktop.Notifications.service").write_text(PLASMA_NOTIFICATIONS)
     for toolkit, program in PROGRAMS.items():
         (work / f"{toolkit}.py").write_text(program)
     (work / "tray.py").write_text(TRAY_PROGRAM)
@@ -623,6 +627,10 @@ def install(
 
 
 HOME_AFTER_SETUP = "home-after-setup"
+PLASMA_NOTIFICATIONS = """[D-BUS Service]
+Name=org.freedesktop.Notifications
+Exec=/usr/bin/plasma_waitforname org.freedesktop.Notifications
+"""
 DESKTOP_LEAVINGS = ("screen.png", "screen-shot-*.png", "effects.txt", "pointer.log")
 
 
