@@ -169,3 +169,14 @@ def test_a_click_on_a_category_shows_only_its_applets(panel, part, qt_app):
         "Sounds and Audio Devices",
         "Speech",
     ]
+
+
+@pytest.mark.parametrize("panel", ["2000"], indirect=True)
+def test_the_2000_heading_leaves_one_pixel_of_its_a_open_as_gdi_rasterises_it(panel):
+    """tests/references/themes/win2k/control-panel.png, row 144: columns 95 to 101 are ###.###."""
+    if not chicago95explorer.web_pane_font("2000", 17, bold=True).family().endswith("Tahoma"):
+        pytest.skip("requires the imported Windows 2000 Tahoma")
+    pane = panel.findChild(chicago95explorer.ExplorerWebPane)
+    image = pane.grab().toImage()
+    foot = [image.pixelColor(column, pane.spec.heading[1] - 1).lightness() < 128 for column in range(93, 100)]
+    assert foot == [True, True, True, False, True, True, True]

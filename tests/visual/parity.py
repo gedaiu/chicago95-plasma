@@ -1013,7 +1013,7 @@ def test_widget_gallery_window_matches_windows(widget_gallery, state, renderer, 
     # TODO: win7 marked in tolerance-policy.json: lettering, the frame's marked pixels, and GTK's still default button.
     # TODO: winxp marked in tolerance-policy.json: the caption and control residue marked on the single parts.
     theme, scale, native, frames = widget_gallery
-    # TODO: GTK windows of win95 and win98, and GTK and Qt windows of win2k and winxp-classic, are marked in
+    # TODO: GTK windows of win95, win98, win2k and winxp-classic are marked in
     # tolerance-policy.json: the GTK progress and scrollbar lengths, and title ramp columns one level off.
     output = visual_output / theme / "widget-gallery" / renderer / state
     mask = window_outside_selection_caret(native[state], "entry/text") if state == "interaction" else None
@@ -1077,7 +1077,7 @@ def test_window_frame_matches_windows(widget_gallery, part, state, renderer, vis
     # the client's lines join. Rendered with the effect runtime/aero/build-native.sh builds for the running KWin.
     # TODO: winxp title-bar marked in tolerance-policy.json: lettering and pixels one level off.
     theme, scale, native, frames = widget_gallery
-    # TODO: title-bar of win2k and winxp-classic kwin and GTK active is marked in tolerance-policy.json:
+    # TODO: title-bar of win2k and winxp-classic GTK active is marked in tolerance-policy.json:
     # ramp columns one level off GDI's truncated steps.
     source = "qt" if renderer == "kwin" else renderer
     directory = visual_output / theme / "window-frame" / renderer / state
@@ -3087,7 +3087,6 @@ def render_properties(folder, component, output, size, *, scale=None):
 def test_properties(theme, component, tmp_path, visual_output):
     # TODO: win7 control-panel and display-properties marked in tolerance-policy.json: lettering, glass streaks, the
     # monitor's number circle and seam.
-    # TODO: win2k control-panel marked in tolerance-policy.json: a heading pixel.
     folder, metadata = THEMES[theme]
     with Image.open(folder / f"{component}.png") as frame:
         expected = frame.convert("RGB")
@@ -3108,8 +3107,7 @@ def test_properties(theme, component, tmp_path, visual_output):
     ],
 )
 def test_display_properties_tabs(theme, page, tmp_path, visual_output):
-    # TODO: winxp-classic desktop and screen-saver marked in tolerance-policy.json: the
-    # drifting saver logo and list icon pixels one level off.
+    # TODO: winxp-classic screen-saver marked in tolerance-policy.json: the drifting saver logo.
     # TODO: winxp marked in tolerance-policy.json: the samples' lettering and pixels one level off.
     expected, actual = display_page_images(theme, page, tmp_path)
     exact(
@@ -3303,7 +3301,6 @@ def test_control_panel_category_link_hover(theme, tmp_path, visual_output):
     ),
 )
 def test_control_panel_selection(theme, tmp_path, visual_output):
-    # TODO: win98 and win2k marked in tolerance-policy.json: the inverted frame's 5-bit level and a heading pixel.
     folder, metadata = THEMES[theme]
     state = f"{metadata['control_panel_selection'].lower()}-selected"
     with Image.open(folder / "control-panel" / f"{state}.png") as frame:
@@ -4298,8 +4295,8 @@ SESSION_CASES = session_cases(THEME_METADATA)
 @reference_parameters(("theme", "component", "state"), SESSION_CASES)
 def test_session_screen(theme, component, state, tmp_path, visual_output):
     # TODO: the Win7 sign-in and lock cases are approved with ClearType text, traced button art and submit orb residue.
-    # TODO: XP Classic's 96 DPI sign-in and post-login are approved with the Luna frame's title ramp, caption
-    # smoothing and button corner residue.
+    # TODO: XP Classic's 96 DPI sign-in and post-login are approved with the smoothing of the
+    # Luna caption.
     # TODO: winxp marked in tolerance-policy.json: lettering smoothing, the vector flag and gradients a level off.
     expected, actual, capture = session_screen_images(theme, component, state, tmp_path)
     # Exclude the personal account picture or the guest's software cursor.
@@ -5361,7 +5358,7 @@ SESSION_END_COVERS = [
 )
 def test_session_end_cover(theme, stage, tmp_path, visual_output):
     """What ours covers the screen with while a confirmed shut down closes the session."""
-    # TODO: XP Classic's status dialog is approved with the Luna frame's title ramp and caption smoothing residue.
+    # TODO: XP Classic's status dialog is approved with the smoothing of the Luna caption.
     # TODO: winxp marked in tolerance-policy.json: title ramp, lettering smoothing and corner pixels.
     folder, _metadata = THEMES[theme]
     expected = sequence_frame(theme, stage["stage"])

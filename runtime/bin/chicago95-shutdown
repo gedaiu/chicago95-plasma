@@ -1344,79 +1344,82 @@ class SessionStatusDialog(chicago95ui.ClassicDialog, StatusParts):
         return "active"
 
 
-LUNA_FRAME_ART = "luna/aurorae/theme/decoration.svg", "~/.local/share/chicago95/luna-dialog-frame.svg"
-LUNA_WINDOW_TITLE, LUNA_WINDOW_BORDER = 30, 4
-LUNA_WINDOW_LEFT_END, LUNA_WINDOW_RIGHT_END = 28, 35
-# The window frame art names Windows' own title pieces after the largest size they are drawn at.
-LUNA_TITLE_PIECES = "28-30-", "9999-30-", "35-30-"
 LUNA_DIALOG_TITLE, LUNA_DIALOG_BORDER = 29, 3
-# The picture the sign-in dialog stretches down its body: as wide as the dialog, whose title does not stretch.
-LUNA_DIALOG_FRAME_PICTURE = QSize(417, 64)
+# The lines a dialog's three-pixel borders keep of the five in Windows' own side and bottom bitmaps.
+LUNA_DIALOG_SIDE_COLUMNS, LUNA_DIALOG_BOTTOM_ROWS = (1, 3, 4), (0, 3, 4)
+# The picture the sign-in dialog stretches down its body: as wide as the dialog, whose title does not stretch, with
+# the 31 rows of the side bitmaps between the title and the bottom.
+LUNA_DIALOG_FRAME_PICTURE = QSize(417, LUNA_DIALOG_TITLE + 31 + LUNA_DIALOG_BORDER)
 # The sign-in's other frames, saved beside that one: file name suffix to width, active title and close button.
 LUNA_DIALOG_FRAME_VARIANTS = {"": (417, True, False), "-inactive": (417, False, False), "-message": (614, True, True)}
 # Windows' own button, whose first row is clear.
+LUNA_BUTTON_SIZE = QSize(75, 23)
+LUNA_BUTTON_STATES = "normal", "pressed", "disabled", "default"
+LUNA_DIALOG_FACE = QColor("#ece9d8")
+LUNA_BUTTON_FOCUS = QRect(3, 3, 69, 17)
 LUNA_CLOSE_BUTTON, LUNA_CLOSE_PIECE = QRectF(-26, 4, 21, 22), "21-22-active-center"
 
 
-def luna_window_band(art, elements, width, height):
-    """A band of Luna's window frame across width: its two ends at their own size around the stretched middle."""
-    band = QImage(width, height, QImage.Format_ARGB32_Premultiplied)
-    band.fill(Qt.transparent)
-    painter = QPainter(band)
-    left, right = LUNA_WINDOW_LEFT_END, LUNA_WINDOW_RIGHT_END
-    spans = (0, left), (left, width - left - right), (width - right, right)
-    for element, (start, length) in zip(elements, spans, strict=True):
-        art.render(painter, element, QRectF(start, 0, length, height))
-    painter.end()
-    return band
-
-
 def luna_dialog_frame(size, *, active=True, close=False):
-    """The frame Luna gives a dialog: its window frame's 30-row title in 29 rows and its four-pixel borders in
-    three, each without the row or column the 96 DPI guest's stretch leaves out (tests/visual/parity.py). The
-    close button comes from the checkout's window frame, which only Setup draws from."""
-    here = os.path.dirname(os.path.realpath(__file__))
-    state = "" if active else "inactive-"
-    candidates = os.path.join(here, "..", LUNA_FRAME_ART[0]), os.path.expanduser(LUNA_FRAME_ART[1])
-    art = QSvgRenderer(next(filter(os.path.isfile, candidates)))
-    width, height = size.width(), size.height()
-    titles, bottoms = (
-        [f"decoration-{state}{edge}{side}" for side in ("left", "", "right")] for edge in ("top", "bottom")
-    )
-    titles = [size + element for size, element in zip(LUNA_TITLE_PIECES, titles, strict=True)]
-    title = luna_window_band(art, titles, width, LUNA_WINDOW_TITLE)
-    bottom = luna_window_band(art, bottoms, width, LUNA_WINDOW_BORDER)
+    """The frame Luna gives a dialog, from Windows' own bitmaps: a 29-row title over three-pixel borders. The close
+    button comes from the checkout's window frame, which only Setup draws from."""
+    import chicago95lunaoriginals as originals
+
+    width, height, state = size.width(), size.height(), int(not active)
+    sides = height - LUNA_DIALOG_TITLE - LUNA_DIALOG_BORDER
     frame = QImage(size, QImage.Format_ARGB32_Premultiplied)
     frame.fill(Qt.transparent)
     painter = QPainter(frame)
-    painter.drawImage(QPoint(0, 0), title, QRect(0, 0, width, 10))
-    painter.drawImage(QPoint(0, 10), title, QRect(0, 11, width, 19))
-    painter.drawImage(QPoint(0, height - 3), bottom, QRect(0, 0, width, 1))
-    painter.drawImage(QPoint(0, height - 2), bottom, QRect(0, 2, width, 2))
-    sides = QRect(0, LUNA_DIALOG_TITLE, width, height - LUNA_DIALOG_TITLE - LUNA_DIALOG_BORDER)
-    # The left border goes without its outer column, the right one without its inner column.
-    border = LUNA_DIALOG_BORDER
-    left_end, right_end = LUNA_WINDOW_LEFT_END, LUNA_WINDOW_RIGHT_END
-    for part, left, end, shown in (("left", -1, left_end, 0), ("right", width - right_end, right_end, width - border)):
-        painter.setClipRect(QRect(shown, sides.top(), border, sides.height()))
-        art.render(painter, f"decoration-{state}{part}", QRectF(left, sides.top(), end, sides.height()))
-    painter.setClipping(False)
+    painter.drawImage(0, 0, originals.image("frame-title", state, width, LUNA_DIALOG_TITLE))
+    native = len(LUNA_DIALOG_SIDE_COLUMNS) + 2
+    for name, left in (("frame-left", 0), ("frame-right", width - LUNA_DIALOG_BORDER)):
+        border = originals.image(name, state, native, sides)
+        for offset, column in enumerate(LUNA_DIALOG_SIDE_COLUMNS):
+            painter.drawImage(left + offset, LUNA_DIALOG_TITLE, border, column, 0, 1, sides)
+    border = originals.image("frame-bottom", state, width, native)
+    for offset, row in enumerate(LUNA_DIALOG_BOTTOM_ROWS):
+        painter.drawImage(0, height - LUNA_DIALOG_BORDER + offset, border, 0, row, width, 1)
     if close:
+        here = os.path.dirname(os.path.realpath(__file__))
         button = QSvgRenderer(os.path.join(here, "..", "luna/aurorae/theme/close.svg"))
         button.render(painter, LUNA_CLOSE_PIECE, LUNA_CLOSE_BUTTON.translated(width, 0))
     painter.end()
     return frame
 
 
+def luna_dialog_button(state):
+    """XP's own push button at the size of the sign-in dialog's."""
+    import chicago95lunaoriginals as originals
+
+    return originals.image(
+        "button", originals.BUTTON_FRAMES[state], LUNA_BUTTON_SIZE.width(), LUNA_BUTTON_SIZE.height()
+    )
+
+
+def luna_focused_button():
+    """The default button with its focus rectangle: every other pixel inverted through the dialog's colour."""
+    button = luna_dialog_button("default").copy()
+    edge = LUNA_BUTTON_FOCUS
+    sides = [(x, y) for x in range(edge.left() + 1, edge.right(), 2) for y in (edge.top(), edge.bottom())]
+    ends = [(x, y) for y in range(edge.top() + 1, edge.bottom(), 2) for x in (edge.left(), edge.right())]
+    for place in sides + ends:
+        levels = zip(button.pixelColor(*place).getRgb(), LUNA_DIALOG_FACE.getRgb()[:3], strict=False)
+        button.setPixelColor(*place, QColor(*(level ^ face for level, face in levels)))
+    return button
+
+
 def save_luna_dialog_frames(path):
-    """The sign-in dialog's frame at path with its inactive and message box variants beside it."""
+    """The sign-in dialog's frame at path with its inactive and message box variants and its buttons beside it."""
     stem, extension = os.path.splitext(path)
-    return all(
+    buttons = os.path.join(os.path.dirname(path), "luna-dialog-button")
+    frames_saved = all(
         luna_dialog_frame(QSize(width, LUNA_DIALOG_FRAME_PICTURE.height()), active=active, close=close).save(
             f"{stem}{suffix}{extension}"
         )
         for suffix, (width, active, close) in LUNA_DIALOG_FRAME_VARIANTS.items()
     )
+    pictures = {state: luna_dialog_button(state) for state in LUNA_BUTTON_STATES} | {"focused": luna_focused_button()}
+    return frames_saved and all(picture.save(f"{buttons}-{name}{extension}") for name, picture in pictures.items())
 
 
 class LunaStatusDialog(QWidget, StatusParts):
@@ -1437,7 +1440,7 @@ class LunaStatusDialog(QWidget, StatusParts):
         self.body.setGeometry(border, title, self.width() - 2 * border, self.height() - title - border)
         self.body.setAutoFillBackground(True)
         palette = self.body.palette()
-        palette.setColor(QPalette.Window, QColor("#ece9d8"))
+        palette.setColor(QPalette.Window, LUNA_DIALOG_FACE)
         palette.setColor(QPalette.WindowText, Qt.black)
         self.body.setPalette(palette)
         self.add_banner(look, QRect(0, 0, self.body.width(), 77), top=title)
@@ -1449,15 +1452,19 @@ class LunaStatusDialog(QWidget, StatusParts):
     def frame_size(self):
         return self.width(), self.height()
 
-    def paintEvent(self, _event):
-        painter = QPainter(self)
-        painter.drawImage(QPoint(), self.frame)
+    @staticmethod
+    def caption_font():
         font = QFont("Trebuchet MS")
         font.setPixelSize(13)
         font.setBold(True)
-        font.setStyleStrategy(QFont.PreferAntialias)
+        font.setStyleStrategy(QFont.NoAntialias)
         font.setHintingPreference(QFont.PreferFullHinting)
-        painter.setFont(font)
+        return font
+
+    def paintEvent(self, _event):
+        painter = QPainter(self)
+        painter.drawImage(QPoint(), self.frame)
+        painter.setFont(self.caption_font())
         for colour, offset in ((self.CAPTION_SHADOW, QPoint(1, 1)), (QColor(Qt.white), QPoint())):
             painter.setPen(colour)
             painter.drawText(self.CAPTION_ORIGIN + offset, "Please wait...")

@@ -133,7 +133,7 @@ EXPECTED_HASHES = {
         "aurorae/close-120.svg": "87acc1e26650bf4a289cfbd8cf0b625c7748c33f5ad5fbce8f04a5f716319b99",
         "aurorae/close.svg": "59fb813c90fb682f90a3a469ccab3018a22817ecd5924f6124bfe510ff8f2a30",
         "aurorae/decoration-120.svg": "9d784bcb28ae599eb00a41e87a7f990570a2738ce293013b39d3571f4c0cd282",
-        "aurorae/decoration.svg": "27fa73f7cdb28098935dd51bd427fc737566bd8d5c24f1b61f33f0e5af70ffd1",
+        "aurorae/decoration.svg": "53bed36efeb5c30339628f32207b736a2d9c854261f610895789cabb3d8ae81c",
         "aurorae/help-120.svg": "a02b3c8f0586be5fa3a4d62d11ca0730c9eba7b02b0716cde3a0f42ed2adaa71",
         "aurorae/help.svg": "2d047e98257fe5b19e06f817a83ef733585004a1fd90a9e3de0c4c7944659e52",
         "aurorae/keepabove.svg": "eeb5e954a5e71d9322bf75e61aade5cc9c3c5003a4e23c2455a6c6b9d10fa8f9",

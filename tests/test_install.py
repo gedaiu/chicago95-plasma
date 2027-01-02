@@ -2040,12 +2040,6 @@ def test_dry_run_of_the_aero_look_installs_the_shutdown_button_svg(tmp_path):
     assert f"{REPO}/aero/shutdown-button.svg -> {tmp_path}/.local/share/chicago95/aero-shutdown-button.svg" in log
 
 
-def test_dry_run_of_the_2001_look_installs_the_luna_frame_of_its_shut_down_status_dialog(tmp_path):
-    log = component_dry_run_log(tmp_path, "--look=2001", "--components=controlpanel")
-
-    assert f"{REPO}/luna/aurorae/theme/decoration.svg -> {tmp_path}/.local/share/chicago95/luna-dialog-frame.svg" in log
-
-
 @pytest.mark.parametrize("look", ["2000", "2001"])
 @pytest.mark.parametrize("group", ["Colors:Window", "Colors:Button", "Colors:Header", "Colors:Complementary"])
 def test_dry_run_of_a_warm_grey_look_gives_the_alternate_background_its_face(tmp_path, look, group):
@@ -2078,6 +2072,14 @@ def test_dry_run_of_the_2001_login_screen_copies_each_luna_frame_of_its_sign_in_
         f"luna-dialog-frame{variant}.png -> /usr/share/sddm/themes/Chicago95Plasma/luna-dialog-frame{variant}.png"
         in log
     )
+
+
+@pytest.mark.parametrize("state", ["normal", "pressed", "disabled", "default", "focused"])
+def test_dry_run_of_the_2001_login_screen_copies_each_luna_button_face_into_the_theme(tmp_path, state):
+    log = component_dry_run_log(tmp_path, "--look=2001", "--components=sddm")
+
+    name = f"luna-dialog-button-{state}.png"
+    assert f"{name} -> /usr/share/sddm/themes/Chicago95Plasma/{name}" in log
 
 
 def test_dry_run_of_the_2001_look_uses_the_xp_flag_and_the_xp_professional_banner(tmp_path):

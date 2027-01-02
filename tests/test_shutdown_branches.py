@@ -2,7 +2,7 @@ import sys
 
 import pytest
 from PySide6.QtCore import QRect, Qt, QTimer
-from PySide6.QtGui import QColor, QImage
+from PySide6.QtGui import QColor, QFont, QImage
 from PySide6.QtTest import QTest
 from PySide6.QtWidgets import QApplication
 
@@ -450,7 +450,7 @@ def test_main_saves_the_luna_dialog_frame_with_its_blue_title_and_clear_corner(
         frame.pixelColor(60, 0).name(),
         frame.pixelColor(0, 0).alpha(),
         frame.pixelColor(60, 40).alpha(),
-    ) == (0, (417, 64), "#0058eb", 0, 0)
+    ) == (0, (417, 63), "#0058eb", 0, 0)
 
 
 def test_main_saves_the_inactive_luna_dialog_frame_beside_the_active_one_with_a_paler_title(
@@ -462,7 +462,7 @@ def test_main_saves_the_inactive_luna_dialog_frame_beside_the_active_one_with_a_
     assert (
         (inactive.width(), inactive.height()),
         inactive.pixelColor(200, 10).lightness() > active.pixelColor(200, 10).lightness(),
-    ) == ((417, 64), True)
+    ) == ((417, 63), True)
 
 
 def test_main_saves_the_614_pixel_luna_message_frame_beside_the_dialog_one_with_a_red_close_button(
@@ -476,7 +476,7 @@ def test_main_saves_the_614_pixel_luna_message_frame_beside_the_dialog_one_with_
         (message.width(), message.height()),
         button.red() > 150 and button.blue() < 120,
         message.pixelColor(300, 10).name(),
-    ) == ((614, 64), True, QImage(str(tmp_path / "frame.png")).pixelColor(300, 10).name())
+    ) == ((614, 63), True, QImage(str(tmp_path / "frame.png")).pixelColor(300, 10).name())
 
 
 @pytest.mark.parametrize("style,name", [("2000", "Windows 2000"), ("2001", "Windows XP")])
@@ -621,3 +621,42 @@ def test_aero_power_menu_requires_confirmation(shutdown, app_for_main, monkeypat
     assert run_main(shutdown, monkeypatch, flag, "--dry-run") == 0
     expected = f"dry-run, would run: mock-session-bus org.kde.Shutdown.{method}\n" if accept else ""
     assert capsys.readouterr().out == expected
+
+
+def test_luna_dialog_frame_sides_are_the_rows_of_windows_own_border_bitmaps(shutdown, app_for_main):
+    from chicago95lunaoriginals import frame as original
+
+    frame = shutdown.luna_dialog_frame(shutdown.LUNA_DIALOG_FRAME_PICTURE)
+    sides = {"frame-left": 0, "frame-right": frame.width() - 3}
+    for name, left in sides.items():
+        rows = original(name, 0)
+        shown = [[frame.pixelColor(left + x, 29 + y).getRgb()[:3] for x in range(3)] for y in range(len(rows))]
+        # A dialog's three-pixel border leaves out the bitmap's first and third columns.
+        assert shown == [[tuple(row[column][:3]) for column in (1, 3, 4)] for row in rows]
+
+
+def test_luna_dialog_button_pictures_are_windows_own_button_at_75_by_23(shutdown, app_for_main, tmp_path):
+    from chicago95lunaoriginals import image
+
+    assert shutdown.save_luna_dialog_frames(str(tmp_path / "luna-dialog-frame.png"))
+    for name, state in (("normal", 0), ("pressed", 2), ("disabled", 3), ("default", 4)):
+        picture = QImage(str(tmp_path / f"luna-dialog-button-{name}.png"))
+        expected = image("button", state, 75, 23).convertToFormat(QImage.Format_RGB32)
+        assert picture.convertToFormat(QImage.Format_RGB32) == expected, name
+
+
+@pytest.mark.parametrize(
+    "place, colour",
+    [((4, 3), (80, 61, 46)), ((3, 6), (89, 39, 43)), ((71, 6), (88, 39, 43)), ((70, 19), (101, 68, 60))],
+)
+def test_focus_dot_of_the_luna_dialog_button_has_the_colour_of_the_xp_capture(
+    shutdown, app_for_main, tmp_path, place, colour
+):
+    shutdown.save_luna_dialog_frames(str(tmp_path / "luna-dialog-frame.png"))
+
+    picture = QImage(str(tmp_path / "luna-dialog-button-focused.png"))
+    assert picture.pixelColor(*place).getRgb()[:3] == colour
+
+
+def test_please_wait_caption_of_luna_is_drawn_without_smoothing_like_the_sign_in_dialog(shutdown, app_for_main):
+    assert shutdown.LunaStatusDialog.caption_font().styleStrategy() == QFont.NoAntialias

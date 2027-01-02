@@ -60,6 +60,23 @@ function classicLayoutAt120Dpi() {
   });
 }
 
+// Logical pixels of the classic title at 100%: its first row and column, its height, the window icon's share, and the
+// gap Windows leaves between the gradient and the caption buttons.
+const CLASSIC_TITLE = { edge: 4, height: 18, icon: 18, buttonGap: 2 };
+// GDI steps each channel of a gradient in truncated 8.24 fixed point.
+const GDI_FIXED_ONE = 1 << 24;
+
+// The colour of each column of GDI's horizontal gradient between two [red, green, blue] levels.
+function titleRamp(start, end, width) {
+  const steps = start.map((level, channel) => Math.floor(((end[channel] - level) * GDI_FIXED_ONE) / width));
+  const hex = (level) => level.toString(16).padStart(2, "0");
+
+  return Array.from({ length: Math.max(width, 0) }, (_, column) => {
+    const levels = start.map((level, channel) => level + Math.floor((column * steps[channel]) / GDI_FIXED_ONE));
+    return "#" + levels.map(hex).join("");
+  });
+}
+
 // Device pixels of the Luna frame at 120 DPI: the artwork in decoration-120.svg and the caption row.
 const LUNA_120_PIXELS = {
   border: 4,

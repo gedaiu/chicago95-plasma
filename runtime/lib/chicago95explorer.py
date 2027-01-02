@@ -871,6 +871,15 @@ class ExplorerWebPane(QWidget):
             painter.fillRect(left, top, right - left, height, QColor(colour))
             left = right
 
+    def paint_heading(self, painter):
+        font = web_pane_font(self.look, self.spec.heading_size, bold=True)
+        left, baseline = self.spec.heading
+        paint_text(painter, "Control Panel", font, left, baseline)
+        if self.look == "2000" and font.family() == chicago95ui.NT_CLASSIC_FONT_FAMILIES["2000"]:
+            # FreeType closes the one pixel GDI leaves open in the foot of this size's bold "a".
+            letter = left + QFontMetrics(font).horizontalAdvance("Control P")
+            painter.fillRect(letter + 5, baseline - 1, 1, 1, self.palette().base())
+
     def paintEvent(self, _event):
         painter = QPainter(self)
         spec = self.spec
@@ -879,7 +888,7 @@ class ExplorerWebPane(QWidget):
         painter.drawPixmap(*spec.icon, self.icon)
         self.paint_rule(painter)
         painter.setPen(self.palette().text().color())
-        paint_text(painter, "Control Panel", web_pane_font(self.look, spec.heading_size, bold=True), *spec.heading)
+        self.paint_heading(painter)
         left, baseline = spec.text[0], self.text_top()
         if self.applet_title.text():
             paint_text(painter, self.applet_title.text(), web_pane_font(self.look, bold=True), left, baseline)

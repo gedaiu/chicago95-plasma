@@ -1510,8 +1510,6 @@ step_tools_common() { # shared by every PySide6 component; idempotent
   done
   put_file "$REPO/data/xp-logon-banner.png" ~/.local/share/chicago95/xp-logon-banner.png
   put_file "$REPO/aero/shutdown-button.svg" ~/.local/share/chicago95/aero-shutdown-button.svg
-  # XP Classic's shut down status keeps Luna's frame, whatever the decoration.
-  put_file "$REPO/luna/aurorae/theme/decoration.svg" ~/.local/share/chicago95/luna-dialog-frame.svg
   # The XP modules and screens whatever the look: the Control Panel previews XP's screens from any look (its log on,
   # boot and Distro Setup pages), and the interactive boot/login flow test runs without the source checkout.
   for luna_module in "$REPO"/luna/lib/*.py; do put_file "$luna_module" ~/.local/lib/chicago95/"$(basename "$luna_module")"; done
@@ -2108,13 +2106,14 @@ step_sddm() { # login screen; system files, so it asks for the administrator pas
     record "$banner"
     commands+=("sudo cp $banner $SDDM_THEME_DIR/brand-banner.png")
   fi
-  # The sign-in dialog's Luna frame, its inactive twin and the frame of its message box.
-  local frame="$STATE_DIR/luna-dialog-frame.png" frames=() variant
+  # The sign-in dialog's Luna frame, its inactive twin, the frame of its message box and the button's faces.
+  local frame="$STATE_DIR/luna-dialog-frame.png" frames=() variant picture
   if xp_classic_login; then
     run env QT_QPA_PLATFORM=offscreen python3 "$REPO/bin/chicago95-shutdown" --luna-dialog-frame "$frame"
-    for variant in "" -inactive -message; do
-      frames+=("${frame%.png}$variant.png")
-      record "${frame%.png}$variant.png"
+    for variant in frame{,-inactive,-message} button-{normal,pressed,disabled,default,focused}; do
+      picture="$STATE_DIR/luna-dialog-$variant.png"
+      frames+=("$picture")
+      record "$picture"
     done
     commands+=("sudo cp ${frames[*]} $SDDM_THEME_DIR/")
   fi

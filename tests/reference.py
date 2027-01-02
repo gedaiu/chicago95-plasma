@@ -202,8 +202,8 @@ def rgb555(image, native=None):
     """Quantize an RGB render to the Windows 98 guest's 800x600 mode, which keeps five bits a channel.
 
     GDI scales a solid colour. The guest cuts a true-colour bitmap's low bits instead, and takes 0.3 of a level off a
-    256-colour icon's palette before it cuts. One capture mixes the three, so beside it a channel takes the native
-    level only when one of these gives it."""
+    256-colour icon's palette before it cuts. Inverting navy happens in the guest's five bits, where 15 becomes 16.
+    One capture mixes the four, so beside it a channel takes the native level only when one of these gives it."""
     render = image.convert("RGB")
     solid = [value * 31 // 255 * 8 for value in range(256)]
     if native is None:
@@ -213,9 +213,10 @@ def rgb555(image, native=None):
 
     cut = [value & 0xF8 for value in range(256)]
     icon = [max(0, int(value * 31 / 255 - 0.3)) * 8 for value in range(256)]
+    inverted_navy = [128 if value == 255 - 128 else solid[value] for value in range(256)]
     pixels, expected = np.asarray(render), np.asarray(native.convert("RGB"))
     shown = np.array(solid, np.uint8)[pixels]
-    for levels in (cut, icon):
+    for levels in (cut, icon, inverted_navy):
         shown = np.where(np.array(levels, np.uint8)[pixels] == expected, expected, shown)
     return Image.fromarray(shown)
 

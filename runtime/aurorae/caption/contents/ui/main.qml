@@ -129,6 +129,57 @@ SystemAurorae {
         }
     }
 
+    // The artwork's gradient is stretched and rounded to the window's width. At 100% paint the columns GDI paints,
+    // from the window icon to the caption buttons, over the title of each frame piece and under its text.
+    KSvg.Svg {
+        id: artworkHints
+        // hasElement() is a plain call: ask again whenever the artwork loads or Setup recolours it.
+        property bool gdiTitleRamp: false
+        function readHints() {
+            gdiTitleRamp = hasElement("gdi-title-ramp");
+        }
+        imagePath: frame.auroraeTheme.decorationPath
+        Component.onCompleted: readHints()
+        onRepaintNeeded: readHints()
+    }
+    Instantiator {
+        model: frame.outputScale === 1 && artworkHints.gdiTitleRamp ? frame.children.filter(item => item instanceof KSvg.FrameSvgItem && String(item.prefix).startsWith("decoration")) : []
+        delegate: Canvas {
+            required property Item modelData
+            readonly property int edge: decoration.client.maximized ? 0 : Theme.CLASSIC_TITLE.edge
+            readonly property Item icon: frame.buttonGroups[0] ?? null
+            readonly property Item buttons: frame.buttonGroups[1] ?? null
+            readonly property color startColor: scheme.titleBarColor
+            readonly property color endColor: scheme.titleBarBlendColor
+            readonly property int rampStart: icon?.width > 0 ? Theme.CLASSIC_TITLE.icon : 0
+            readonly property int rampEnd: buttons?.width > 0 ? buttons.x - Theme.CLASSIC_TITLE.buttonGap - edge : width
+            parent: modelData
+            x: edge
+            y: edge
+            width: Math.max(0, frame.width - 2 * edge)
+            height: Theme.CLASSIC_TITLE.height
+            visible: modelData.opacity > 0
+            smooth: false
+            renderStrategy: Canvas.Immediate
+            onStartColorChanged: requestPaint()
+            onEndColorChanged: requestPaint()
+            onRampStartChanged: requestPaint()
+            onRampEndChanged: requestPaint()
+            onPaint: {
+                const context = getContext("2d");
+                const levels = color => [color.r, color.g, color.b].map(level => Math.round(level * 255));
+                context.fillStyle = startColor;
+                context.fillRect(0, 0, width, height);
+                Theme.titleRamp(levels(startColor), levels(endColor), rampEnd - rampStart).forEach((color, column) => {
+                    context.fillStyle = color;
+                    context.fillRect(rampStart + column, 0, 1, height);
+                });
+                context.fillStyle = endColor;
+                context.fillRect(rampEnd, 0, width - rampEnd, height);
+            }
+        }
+    }
+
     // KSvg scales the frame's nine pieces off a 125% output's pixel grid. Paint the artwork drawn in device
     // pixels in their place, under the caption and buttons.
     Instantiator {

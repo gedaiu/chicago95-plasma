@@ -159,6 +159,9 @@ def maximized_pieces(prefix, title_colors, x0):
     )
 
 
+# The decoration paints this title's gradient itself at 100%, a column at a time.
+GDI_RAMP_HINT = '<rect id="gdi-title-ramp" x="0" y="0" width="1" height="1" fill="none"/>'
+
 write_artwork(
     "decoration.svg",
     svg(
@@ -170,6 +173,7 @@ write_artwork(
                 frame_pieces("decoration-inactive-", INACTIVE_TITLE, FRAME + 8),
                 maximized_pieces("decoration-maximized-", ACTIVE_TITLE, 2 * (FRAME + 8)),
                 maximized_pieces("decoration-maximized-inactive-", INACTIVE_TITLE, 3 * (FRAME + 8)),
+                *([GDI_RAMP_HINT] if MARGIN_LEFT or MARGIN_RIGHT else []),
             ]
         ),
     ),

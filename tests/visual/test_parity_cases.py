@@ -330,6 +330,8 @@ def test_rgb555_shows_navy_192_grey_and_white_as_120_184_and_248():
         (66, 56, 56),
         (102, 96, 96),
         (102, 88, 96),
+        (127, 136, 120),
+        (127, 128, 128),
     ],
 )
 def test_rgb555_beside_a_capture_takes_only_a_level_the_98_guest_gives_that_value(value, native, shown):
